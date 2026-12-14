@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub serveur — veilleur_outil.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-14) — lot 4
+VERSION : 1.1 (2026-12-14) — lot 4 ; 1.1 : import depuis le paquet coeur
 ================================================================================
 
 ROLE
@@ -13,8 +13,10 @@ Wine), à côté du logiciel. Regarde chaque seconde la boîte aux lettres
 instance du logiciel sur le fichier demandé, puis répond.
 
 Le format des demandes et des réponses, et tous les contrôles, sont dans
-hub_echange.py (copié à côté de ce fichier dans l'image de l'outil) : ce
-script ne fait que la boucle et le lancement du processus.
+coeur/hub_echange.py (copié dans l'image de l'outil sous
+/opt/veilleur/coeur/, à côté de ce fichier) : ce script ne fait que la boucle
+et le lancement du processus. Depuis la version 1.1 (dépôt rangé en paquets),
+l'import est « from coeur import hub_echange », comme partout ailleurs.
 
 PLACE DANS L'ARCHITECTURE
 -------------------------
@@ -57,9 +59,9 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import hub_echange  # noqa: E402
+from coeur import hub_echange  # noqa: E402
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 def construire_arguments(commande: str, fichier: Path, racine: str, lecteur: str) -> list[str]:

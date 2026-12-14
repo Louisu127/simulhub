@@ -1,5 +1,5 @@
 # =============================================================================
-# SimulHub — .github/workflows/images.yml — version 1.0 (2026-12-14)
+# SimulHub — .github/workflows/images.yml — version 1.1 (2026-12-14) — 1.1 : chemins de serveur/docker/
 # =============================================================================
 # CONTEXTE POUR REPRISE DU CODE
 #
@@ -22,7 +22,7 @@
 #   G2. Un simple « push » sur main ne déploie RIEN : seule une étiquette v*
 #       (ou un lancement manuel avec une version) publie. On peut donc
 #       travailler sur main sans toucher au serveur.
-#   G3. Le compose déployé est GÉNÉRÉ depuis serveur/docker-compose.yml (un
+#   G3. Le compose déployé est GÉNÉRÉ depuis serveur/docker/docker-compose.yml (un
 #       seul fichier à maintenir) ; le remplacement des trois lignes
 #       « image: » est vérifié, un remplacement manqué arrête le workflow.
 # =============================================================================
@@ -52,11 +52,11 @@ jobs:
       matrix:
         include:
           - nom: simulhub-serveur
-            dockerfile: serveur/simulhub/Dockerfile
+            dockerfile: serveur/docker/simulhub/Dockerfile
           - nom: simulhub-prepomax
-            dockerfile: serveur/prepomax/Dockerfile
+            dockerfile: serveur/docker/prepomax/Dockerfile
           - nom: simulhub-radedit
-            dockerfile: serveur/radedit/Dockerfile
+            dockerfile: serveur/docker/radedit/Dockerfile
     steps:
       - uses: actions/checkout@v4
       - name: Version et propriétaire
@@ -94,12 +94,12 @@ jobs:
           mkdir -p /tmp/deploiement
           {
             echo "# GÉNÉRÉ par .github/workflows/images.yml pour la version $V — ne pas modifier ici."
-            echo "# Source : serveur/docker-compose.yml de l'étiquette v$V."
+            echo "# Source : serveur/docker/docker-compose.yml de l'étiquette v$V."
             sed -E \
               -e "s#image: simulhub-serveur:[^ ]+#image: ghcr.io/$P/simulhub-serveur:$V#" \
               -e "s#image: simulhub-prepomax:[^ ]+#image: ghcr.io/$P/simulhub-prepomax:$V#" \
               -e "s#image: simulhub-radedit:[^ ]+#image: ghcr.io/$P/simulhub-radedit:$V#" \
-              serveur/docker-compose.yml
+              serveur/docker/docker-compose.yml
           } > /tmp/deploiement/docker-compose.yml
           N=$(grep -c "image: ghcr.io/$P/simulhub-" /tmp/deploiement/docker-compose.yml)
           if [ "$N" != "3" ]; then echo "Remplacement des images incomplet ($N/3)"; exit 1; fi

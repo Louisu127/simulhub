@@ -1,6 +1,7 @@
 @echo off
 rem ===========================================================================
 rem SimulHub - lancement de l'interface
+rem version = 1.1 (2026-12-14) - 1.1 : lance le module bureau.hub_gui (paquets)
 rem ---------------------------------------------------------------------------
 rem Utilise pythonw.exe et non python.exe : pythonw ne cree pas de fenetre de
 rem console noire derriere l'interface. Contrepartie : les messages d'erreur
@@ -22,8 +23,10 @@ if not exist "%CHEMIN_PYTHONW%" (
     exit /b 1
 )
 
-rem cd sur le dossier du projet : hub_gui doit pouvoir importer hub_core et
-rem trouver hub_config.ini a cote de lui.
+rem cd sur la racine de SimulHub, puis lancement par -m : Python ajoute alors
+rem le dossier courant a son chemin, et bureau\hub_gui.py trouve les paquets
+rem coeur\ et bureau\ ("from coeur import hub_core"). hub_config.ini reste
+rem a la racine. Lancer bureau\hub_gui.py directement ne marche PAS.
 cd /d "%DOSSIER%"
 
-start "" "%CHEMIN_PYTHONW%" hub_gui.py
+start "" "%CHEMIN_PYTHONW%" -m bureau.hub_gui

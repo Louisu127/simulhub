@@ -1,0 +1,458 @@
+# -*- coding: utf-8 -*-
+"""
+================================================================================
+SimulHub — hub_gui_reglages.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
+================================================================================
+
+ROLE DU MODULE
+--------------
+Boîte « Réglages » de SimulHub : préférences d'usage (enregistrées par
+hub_reglages dans hub_preferences.json) et édition ciblée de hub_config.ini
+(racines, commandes des outils, environnements).
+
+Sortie de hub_gui.py en SimulHub 7.0 (hub_gui 6.0), sans changement de
+comportement, comme prévu depuis la 6.2 (hub_gui dépassait 3400 lignes).
+Ajouts de la 7.0 : choix de la branche principale de la carte (I18) ; les cases
+« replier les phases vides » et « ouvrir le journal en cas d'anomalie »
+disparaissent avec la disposition qui leur donnait un sens.
+
+PLACE DANS L'ARCHITECTURE
+-------------------------
+    hub_gui.py            fenêtre principale, ouvre cette boîte
+          |
+    hub_gui_reglages.py   CE MODULE
+          |
+          +-- hub_reglages   seul autorisé à écrire préférences et .ini
+          +-- hub_theme      thème appliqué à l'enregistrement
+
+La boîte reçoit la fenêtre principale en parent et n'en utilise que trois
+attributs : `config`, `preferences` et `_erreur`. Elle n'importe pas hub_gui
+(import circulaire).
+
+INVARIANTS (ceux de hub_gui qui la concernent, rappelés ici)
+------------------------------------------------------------
+  G12 L'interface n'écrit jamais le .ini elle-même : tout passe par
+      hub_reglages, qui vérifie que le fichier modifié se recharge (R4).
+  G18 La boîte affiche le TEXTE DU .INI, jamais la valeur résolue par le cœur
+      (sans quoi l'enregistrement figerait la lettre du disque du jour).
+  G25 Aucune couleur ici (H1 de hub_theme).
+================================================================================
+"""
+
+from __future__ import annotations
+
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
+    QLabel,
+    QLineEdit,
+    QScrollArea,
+    QSpinBox,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
+from PySide6.QtGui import QFont
+
+from bureau import hub_theme
+from coeur.hub_core import ErreurSimulHub
+from coeur.hub_reglages import (
+    MAXIMUM_LIGNES_SORTIE,
+    MAXIMUM_PARALLELE,
+    ErreurReglages,
+    definir_valeurs_ini,
+    lire_valeurs_ini,
+    sauvegarder_ini,
+)
+
+__version__ = "1.1"
+
+
+class FenetreReglages(QDialog):
+    """Boîte de réglages : préférences d'usage et édition du hub_config.ini.
+
+    L'édition du .ini est CHIRURGICALE et déléguée à hub_reglages (G12) : seule
+    la ligne visée change, les commentaires du fichier sont préservés, et la
+    configuration est rechargée à blanc avant d'être enregistrée. Une valeur
+    fautive est refusée ici plutôt que de rendre SimulHub impossible à démarrer.
+
+    Ce qui n'est PAS modifiable ici, volontairement : les étapes de classement,
+    les phases et les branches. Ce sont des règles de pipeline dont l'ordre est
+    significatif et qui demandent des commentaires pour rester compréhensibles.
+    Elles se modifient dans le fichier, où la documentation est à côté.
+    """
+
+    def __init__(self, parent) -> None:
+        """Args:
+            parent : la fenêtre principale (FenetreSimulHub de hub_gui).
+        """
+        super().__init__(parent)
+        self.fenetre = parent
+        self.config = parent.config
+        self.setWindowTitle("Réglages de SimulHub")
+        self.resize(760, 560)
+
+        self.champs: dict[tuple[str, str], QLineEdit] = {}
+        self.cases: dict[str, QCheckBox] = {}
+
+        # G18 : le texte du fichier, lu une fois, sert de source d'affichage à
+        # tous les onglets. Sans lui, on afficherait ce que le cœur a résolu et
+        # on le réécrirait à l'enregistrement.
+        # Un .ini illisible ici n'est pas bloquant : la boîte retombe sur les
+        # valeurs du cœur, et l'enregistrement, lui, échouera avec un message.
+        try:
+            brut = lire_valeurs_ini(self.config.chemin_ini)
+        except ErreurReglages:
+            brut = {}
+        self.brut: dict[str, list[tuple[str, str]]] = brut
+        # Index de consultation. Les clés sont comparées en minuscules, comme
+        # le fait l'écriture ligne à ligne dans hub_reglages.
+        self.index_brut: dict[tuple[str, str], str] = {
+            (section, cle.lower()): valeur
+            for section, paires in brut.items()
+            for cle, valeur in paires
+        }
+
+        onglets = QTabWidget()
+        onglets.addTab(self._onglet_general(), "Général")
+        onglets.addTab(self._onglet_racines(), "Racines")
+        onglets.addTab(self._onglet_outils(), "Outils")
+        onglets.addTab(self._onglet_environnements(), "Environnements")
+        onglets.addTab(self._onglet_preferences(), "Préférences")
+
+        boutons = QDialogButtonBox(
+            QDialogButtonBox.Save | QDialogButtonBox.Cancel
+        )
+        boutons.button(QDialogButtonBox.Save).setText("Enregistrer")
+        boutons.button(QDialogButtonBox.Cancel).setText("Annuler")
+        boutons.accepted.connect(self.enregistrer)
+        boutons.rejected.connect(self.reject)
+
+        colonne = QVBoxLayout(self)
+        colonne.addWidget(onglets)
+        colonne.addWidget(QLabel(
+            f"Fichier modifié : {self.config.chemin_ini}\n"
+            f"Une sauvegarde .sauvegarde est créée avant chaque enregistrement."
+        ))
+        colonne.addWidget(boutons)
+
+    # --- construction des onglets -------------------------------------------
+
+    def _page(self) -> tuple[QWidget, QFormLayout]:
+        """Une page défilante : le nombre d'outils n'est pas connu d'avance."""
+        interieur = QWidget()
+        formulaire = QFormLayout(interieur)
+        zone = QScrollArea()
+        zone.setWidgetResizable(True)
+        zone.setWidget(interieur)
+        return zone, formulaire
+
+    def _champ(self, formulaire: QFormLayout, section: str, cle: str,
+               libelle: str, valeur: str, aide: str = "") -> None:
+        """Ajoute une ligne éditable reliée à (section, clé) du .ini.
+
+        G18 : la valeur affichée est celle ÉCRITE DANS LE FICHIER quand la clé
+        s'y trouve. L'argument `valeur` n'est qu'un repli, utilisé pour une clé
+        absente du fichier (réglage laissé à sa valeur par défaut, ou nouvelle
+        ligne à créer) ; il vient du cœur et peut être une valeur résolue.
+        """
+        brut = self.index_brut.get((section, cle.lower()))
+        edition = QLineEdit(brut if brut is not None else str(valeur))
+        if aide:
+            edition.setToolTip(aide)
+        self.champs[(section, cle)] = edition
+        formulaire.addRow(libelle, edition)
+
+    def _onglet_general(self) -> QWidget:
+        page, formulaire = self._page()
+        general = self.config
+        self._champ(formulaire, "general", "profondeur_etude",
+                    "Profondeur explorée sous une étude",
+                    general.profondeur_etude,
+                    "Nombre de niveaux de sous-dossiers absorbés dans une étude.")
+        self._champ(formulaire, "general", "dossiers_ignores",
+                    "Dossiers ignorés",
+                    ", ".join(sorted(general.dossiers_ignores)),
+                    "Noms exacts, séparés par des virgules.")
+        self._champ(formulaire, "general", "prefixe_ignore",
+                    "Préfixe des dossiers ignorés", general.prefixe_ignore,
+                    "Attention : le dossier d'état doit commencer par ce préfixe.")
+        self._champ(formulaire, "general", "dossier_outils",
+                    "Dossier des outils", "outils",
+                    "Relatif au dossier de SimulHub. Résolu en : "
+                    + str(general.dossier_outils))
+        self._champ(formulaire, "interface", "seuil_repli",
+                    "Replier une liste au-delà de", general.seuil_repli,
+                    "Nombre de fichiers.")
+        self._champ(formulaire, "nouvelle_etude", "sous_dossiers",
+                    "Squelette d'une nouvelle étude",
+                    ", ".join(general.sous_dossiers_etude))
+        return page
+
+    def _onglet_racines(self) -> QWidget:
+        page, formulaire = self._page()
+        formulaire.addRow(QLabel(
+            "Dossiers parcourus au démarrage. Un dossier de niveau 1 y est un\n"
+            "projet, un dossier de niveau 2 une étude.\n"
+            "\n"
+            "SimulHub est portable : la lettre du disque change d'une machine à\n"
+            "l'autre. Écrivez donc {disque}\\Documents\\Simulations plutôt que\n"
+            "E:\\Documents\\Simulations. Variables disponibles :\n"
+            "   {disque}    lecteur où se trouve SimulHub, ex. « E: »\n"
+            "   {simulhub}  dossier de SimulHub\n"
+            "   {outils}    dossier des applications portables\n"
+            "Un chemin relatif est résolu depuis le dossier de SimulHub.\n"
+            "L'antislash après {disque} est obligatoire : « E:Documents » sans\n"
+            "antislash désigne le dossier courant du lecteur, pas sa racine."
+        ))
+        # Les clés (r1, r2...) sont celles du FICHIER, dans son ordre, et non
+        # une renumérotation de config.racines : si le fichier contient r1 et
+        # r3, réécrire sous les noms r1 et r2 laisserait r3 en place et
+        # dupliquerait une racine.
+        cles = [cle for cle, _ in self.brut.get("racines", [])]
+        for numero, cle in enumerate(cles, start=1):
+            self._champ(formulaire, "racines", cle, f"Racine {numero} ({cle})", "")
+        # Une ligne vide de plus, pour pouvoir en ajouter une sans éditer le
+        # fichier à la main. Les valeurs vides sont ignorées à l'enregistrement.
+        libre = 1
+        while f"r{libre}" in cles:
+            libre += 1
+        self._champ(formulaire, "racines", f"r{libre}",
+                    f"Nouvelle racine (r{libre})", "")
+        return page
+
+    def _onglet_outils(self) -> QWidget:
+        page, formulaire = self._page()
+        formulaire.addRow(QLabel(
+            "Commandes de lancement. Variables disponibles : {fichier},\n"
+            "{dossier}, {nom}, {base}, {etude}, {outils}, {python}.\n"
+            "Toujours écrire {outils}\\... plutôt qu'un chemin absolu : la\n"
+            "lettre du disque change d'une machine à l'autre."
+        ))
+        for outil in self.config.outils.values():
+            self._champ(formulaire, f"outil:{outil.identifiant}", "commande",
+                        outil.libelle, outil.commande,
+                        f"Identifiant : {outil.identifiant}")
+        return page
+
+    def _onglet_environnements(self) -> QWidget:
+        page, formulaire = self._page()
+        formulaire.addRow(QLabel(
+            "Variables posées pour les processus lancés, sans toucher aux\n"
+            "variables du poste. La clé PATH est ajoutée en tête, jamais\n"
+            "remplacée ; ses dossiers sont séparés par des points-virgules.\n"
+            "\n"
+            "Les valeurs sont affichées TELLES QU'ECRITES dans le fichier.\n"
+            "Utilisez {outils}, {simulhub} ou {disque} plutôt qu'un chemin\n"
+            "absolu : la lettre du disque change d'une machine à l'autre.\n"
+            "Une variable peut aussi réutiliser une variable déclarée plus\n"
+            "haut dans la même section, par ex. {OPENRADIOSS_PATH}."
+        ))
+        for environnement in self.config.environnements.values():
+            titre = QLabel(f"— {environnement.identifiant} —")
+            police = QFont()
+            police.setBold(True)
+            titre.setFont(police)
+            formulaire.addRow(titre)
+            section = f"environnement:{environnement.identifiant}"
+            for cle, valeur in environnement.variables.items():
+                self._champ(formulaire, section, cle, cle, valeur)
+            if environnement.chemins:
+                self._champ(formulaire, section, "PATH", "PATH",
+                            ";".join(environnement.chemins),
+                            "Dossiers séparés par des points-virgules.")
+        if not self.config.environnements:
+            formulaire.addRow(QLabel("Aucun environnement déclaré."))
+        return page
+
+    def _onglet_preferences(self) -> QWidget:
+        page, formulaire = self._page()
+        libelles = {
+            "conversion_automatique":
+                "Convertir les résultats automatiquement à la fin d'un calcul\n"
+                "(sinon, la conversion est proposée)",
+            "confirmer_fermeture":
+                "Demander confirmation avant de quitter",
+            "moniteur_au_dessus":
+                "Garder la fenêtre de suivi (mode réduit) au-dessus des\n"
+                "autres applications",
+        }
+        for cle, libelle in libelles.items():
+            case = QCheckBox(libelle)
+            case.setChecked(bool(self.fenetre.preferences.get(cle)))
+            self.cases[cle] = case
+            formulaire.addRow(case)
+
+        # VERSION 5.6 : apparence. Appliquée dès l'enregistrement, sans
+        # redémarrer (H5 de hub_theme).
+        self.choix_theme = QComboBox()
+        for choix in hub_theme.CHOIX_THEMES:
+            self.choix_theme.addItem(hub_theme.LIBELLES_THEMES[choix], choix)
+            nom_icone = {"systeme": "theme_systeme", "clair": "theme_clair",
+                               "sombre": "theme_sombre"}[choix]
+            self.choix_theme.setItemIcon(self.choix_theme.count() - 1,
+                                         hub_theme.icone(nom_icone))
+        index = self.choix_theme.findData(self.fenetre.preferences.get("theme"))
+        self.choix_theme.setCurrentIndex(max(0, index))
+        self.choix_theme.setToolTip(
+            "« Comme Windows » suit le thème clair ou sombre du système, même\n"
+            "s'il change pendant que SimulHub est ouvert.\n"
+            "Les images de courbes exportées restent toujours sur fond blanc."
+        )
+        formulaire.addRow("Thème de l'interface", self.choix_theme)
+
+        # VERSION 1.0 de ce module (SimulHub 7.0) : branche dessinée sur la
+        # ligne principale de la carte du pipeline (I18). Le premier choix,
+        # vide, suit le .ini.
+        self.choix_branche = QComboBox()
+        principale_ini = self.config.branche_principale("")
+        self.choix_branche.addItem(
+            f"Comme le .ini ({principale_ini.libelle})" if principale_ini else "Comme le .ini", "")
+        for branche in self.config.branches:
+            if not branche.tronc:
+                self.choix_branche.addItem(branche.libelle, branche.identifiant)
+        index = self.choix_branche.findData(self.fenetre.preferences.get("branche_principale"))
+        self.choix_branche.setCurrentIndex(max(0, index))
+        self.choix_branche.setToolTip(
+            "Branche dessinée à la suite du tronc sur la carte du pipeline.\n"
+            "Les autres branches sont dessinées au-dessus. N'a aucun effet sur\n"
+            "le classement des fichiers ni sur l'aval d'une phase."
+        )
+        formulaire.addRow("Branche principale de la carte", self.choix_branche)
+
+        self.parallele = QSpinBox()
+        self.parallele.setRange(1, MAXIMUM_PARALLELE)
+        self.parallele.setValue(int(self.fenetre.preferences.get("conversions_paralleles")))
+        self.parallele.setToolTip(
+            "1 = les conversions s'enchaînent l'une après l'autre.\n"
+            "Au-delà du nombre de cœurs physiques, ou si l'outil est limité par\n"
+            "le disque, on ralentit au lieu d'accélérer : à mesurer.\n"
+            "N'a d'effet que sur les phases déclarées « parallelisable » dans le .ini."
+        )
+        formulaire.addRow("Conversions menées en parallèle", self.parallele)
+
+        self.etudes_simultanees = QSpinBox()
+        self.etudes_simultanees.setRange(1, MAXIMUM_PARALLELE)
+        self.etudes_simultanees.setValue(
+            int(self.fenetre.preferences.get("etudes_simultanees"))
+        )
+        self.etudes_simultanees.setToolTip(
+            "Nombre d'études pouvant travailler en même temps.\n"
+            "Jamais deux traitements sur la MEME étude, quel que soit ce nombre.\n"
+            "Le nombre total de processus est ce nombre multiplié par le précédent,\n"
+            "et le disque reste le facteur limitant."
+        )
+        formulaire.addRow("Études travaillant en parallèle", self.etudes_simultanees)
+
+        # G21. Le pas de 500 évite de régler cette valeur à l'unité près, ce
+        # qui n'aurait aucun sens : c'est un ordre de grandeur.
+        self.lignes_max = QSpinBox()
+        self.lignes_max.setRange(0, MAXIMUM_LIGNES_SORTIE)
+        self.lignes_max.setSingleStep(500)
+        self.lignes_max.setSpecialValueText("illimité")
+        self.lignes_max.setValue(int(self.fenetre.preferences.get("lignes_max_sortie")))
+        self.lignes_max.setToolTip(
+            "Nombre de lignes gardées dans la sortie d'un travail.\n"
+            "Au-delà, les lignes les plus ANCIENNES sont supprimées.\n"
+            "0 = illimité : la mémoire monte tant que l'onglet reste ouvert,\n"
+            "ce qui pèse sur un calcul de plusieurs heures.\n"
+            "Le listing complet du moteur reste sur le disque (_0001.out)."
+        )
+        formulaire.addRow("Lignes gardées dans la sortie", self.lignes_max)
+
+        # --- choix d'outil, pour les phases qui en proposent plusieurs -------
+        # Construit à partir du .ini seul (G1) : aucun nom de phase ni d'outil
+        # n'est écrit ici. Une phase qui n'offre qu'un outil n'apparaît pas —
+        # une liste déroulante à une seule entrée n'apprend rien.
+        self.choix_outils: dict[str, QComboBox] = {}
+        preference = self.fenetre.preferences.get("outil_par_phase") or {}
+        for phase in self.config.phases:
+            possibles = self.config.outils_de_phase(phase)
+            if len(possibles) < 2:
+                continue
+            liste = QComboBox()
+            for outil in possibles:
+                liste.addItem(outil.libelle, outil.identifiant)
+            retenu = self.config.outil_choisi(
+                phase, preference.get(phase.identifiant, "")
+            )
+            if retenu is not None:
+                index = liste.findData(retenu.identifiant)
+                if index >= 0:
+                    liste.setCurrentIndex(index)
+            liste.setToolTip(
+                "Les outils proposés produisent des formats différents et se\n"
+                "rangent dans des sous-dossiers différents. Changer d'outil ne\n"
+                "supprime rien : les résultats déjà convertis restent en place."
+            )
+            self.choix_outils[phase.identifiant] = liste
+            formulaire.addRow(f"Outil — {phase.libelle}", liste)
+        return page
+
+    # --- enregistrement ------------------------------------------------------
+
+    def enregistrer(self) -> None:
+        """Applique les préférences puis les modifications du .ini (G12).
+
+        Les préférences d'abord : elles ne peuvent pas empêcher le démarrage.
+        Le .ini ensuite, en une seule écriture vérifiée — si elle échoue, rien
+        n'est modifié et la boîte reste ouverte pour corriger.
+        """
+        try:
+            for cle, case in self.cases.items():
+                self.fenetre.preferences.definir(cle, case.isChecked())
+            self.fenetre.preferences.definir(
+                "conversions_paralleles", int(self.parallele.value())
+            )
+            self.fenetre.preferences.definir(
+                "etudes_simultanees", int(self.etudes_simultanees.value())
+            )
+            # Ne s'applique qu'aux travaux OUVERTS ENSUITE : changer le
+            # plafond d'un QPlainTextEdit déjà rempli ne rendrait pas les
+            # lignes supprimées, et le tronquer en cours de calcul brouillerait
+            # une sortie qu'on est peut-être en train de lire.
+            self.fenetre.preferences.definir(
+                "lignes_max_sortie", int(self.lignes_max.value())
+            )
+            self.fenetre.preferences.definir("theme", self.choix_theme.currentData())
+            self.fenetre.preferences.definir("branche_principale",
+                                             self.choix_branche.currentData() or "")
+            # Le dictionnaire est REECRIT en entier plutôt que mis à jour :
+            # une phase qui n'offre plus qu'un outil doit voir sa préférence
+            # disparaître, sinon elle ressusciterait le jour où un second
+            # outil est déclaré à nouveau.
+            self.fenetre.preferences.definir(
+                "outil_par_phase",
+                {identifiant: liste.currentData()
+                 for identifiant, liste in self.choix_outils.items()
+                 if liste.currentData()},
+            )
+            self.fenetre.preferences.enregistrer()
+        except ErreurSimulHub as erreur:
+            self.fenetre._erreur("Préférences non enregistrées", str(erreur))
+            return
+
+        modifications = [
+            (section, cle, edition.text().strip())
+            for (section, cle), edition in self.champs.items()
+            if edition.text().strip()  # une racine laissée vide n'est pas créée
+        ]
+        try:
+            sauvegarder_ini(self.config.chemin_ini)
+            definir_valeurs_ini(self.config.chemin_ini, modifications)
+        except ErreurReglages as erreur:
+            self.fenetre._erreur("Configuration non enregistrée", str(erreur))
+            return
+
+        # Le thème s'applique APRES l'écriture réussie des préférences : un
+        # thème affiché mais non enregistré reviendrait au prochain démarrage,
+        # ce qui ferait croire à un réglage perdu.
+        hub_theme.appliquer(QApplication.instance(), self.choix_theme.currentData())
+        self.accept()
+
+

@@ -1,12 +1,13 @@
 @echo off
 rem =============================================================================
 rem SimulHub - lancement des tests
-rem version = 1.0 (2026-11-18)
+rem version = 1.1 (2026-12-14) - 1.1 : tests ranges dans tests\
 rem =============================================================================
 rem
 rem CONTEXTE POUR REPRISE
 rem ---------------------
-rem Lance pytest sur les test_hub_*.py de ce dossier (voir pytest.ini). Les
+rem Lance pytest sur les tests\test_hub_*.py (voir pytest.ini, qui ajoute aussi
+rem la racine au chemin de Python pour les imports "from coeur import ..."). Les
 rem tests de RadEdit ont leur propre Lancer_tests.bat dans outils\RadEdit\ :
 rem ils tournent avec un AUTRE interpreteur, ou pyside6-scintilla est installe.
 rem
@@ -29,7 +30,7 @@ if not exist "%PYTHON%" (
     exit /b 1
 )
 
-rem cd sur le dossier : pytest.ini et les modules hub_*.py y sont.
+rem cd sur la racine : pytest.ini y est.
 cd /d "%DOSSIER%"
 "%PYTHON%" -m pytest %*
 rem Code de retour lu tout de suite : une commande intermediaire pourrait le

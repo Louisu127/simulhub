@@ -1,0 +1,558 @@
+# -*- coding: utf-8 -*-
+"""
+================================================================================
+SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.2
+================================================================================
+
+POURQUOI CE FICHIER
+-------------------
+Jusqu'à la version 5.5 de hub_gui.py (3466 lignes), la fenêtre principale
+n'avait AUCUN test : les 520 tests du projet couvraient les cœurs, l'assistant
+de courbes et le moniteur. Or la refonte graphique (livraisons 6.10 puis 7.0)
+réécrit précisément cette fenêtre.
+
+Ces tests ont donc été écrits AVANT de toucher à l'interface, sur la version
+5.5, pour décrire ce qu'elle fait (tests « de caractérisation »). Ils doivent
+continuer de passer après chaque étape de la refonte, sauf là où un
+comportement change volontairement — et alors le test est modifié dans la même
+livraison, avec la raison écrite à côté.
+
+CE QUE CES TESTS PROTEGENT EN PRIORITE
+--------------------------------------
+1. La fenêtre s'ouvre sur un vrai hub_config.ini (celui qui est livré) et un
+   vrai dossier d'études : c'est le chemin d'usage réel.
+2. G4 : la sélection survit à un rescan.
+3. Les écritures d'état passent par hub_etat et arrivent sur le disque ; G22 :
+   annuler la boîte « À refaire » n'écrit rien.
+4. G16 : le masquage d'un panneau est mémorisé dans les préférences.
+5. G19 : le mode réduit MASQUE la fenêtre, il ne la ferme pas.
+6. (6.10) Thème : icônes et descriptions au survol, encadrés stylés par
+   rôle, choix du thème appliqué tout de suite depuis les réglages.
+7. (VERSION 1.1, SimulHub 7.0) Nouvelle disposition : rail et pages (G16
+   réécrit), liste des études avec avancement et prochaine étape (E10, E11),
+   carte du pipeline et détail de la phase choisie (V1 à V6), branche
+   principale choisie dans les préférences (I18).
+
+8. (VERSION 1.2, SimulHub 7.1) Page Courbes : un sous-onglet par tracé, un
+   modèle jamais ouvert deux fois, raccourcis limités à l'onglet affiché,
+   outil interne ouvert dans la page (G24 réécrit, W5, I19).
+
+CE QUI A CHANGÉ VOLONTAIREMENT EN 1.1
+-------------------------------------
+Les tests de la 1.0 qui visaient les « lignes de phase », la barre d'outils et
+le masquage des panneaux par le menu Fenêtre ont été réécrits : ces éléments
+n'existent plus. Ce qu'ils protégeaient est toujours vérifié — une phase par
+phase du .ini (sur la carte), rangement des fichiers (dans le détail), statut
+écrit sur le disque, G22 (annuler n'écrit rien), mode réduit (G19).
+
+Conditions d'exécution : plateforme Qt « offscreen », une seule QApplication
+pour la session, et AUCUNE boîte modale réelle (fixture `sans_dialogue`) —
+une QMessageBox ouverte sans écran bloque pytest indéfiniment.
+================================================================================
+"""
+
+from __future__ import annotations
+
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from pathlib import Path  # noqa: E402
+
+import pytest  # noqa: E402
+from PySide6.QtCore import QCoreApplication, QEvent  # noqa: E402
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox  # noqa: E402
+
+from bureau import hub_gui  # noqa: E402
+from bureau import hub_theme  # noqa: E402
+from coeur.hub_core import charger_configuration  # noqa: E402
+from coeur.hub_etat import STATUT_A_REFAIRE, STATUT_FAIT, lire_etat  # noqa: E402
+from coeur.hub_reglages import lire_preferences  # noqa: E402
+
+__version__ = "1.2"
+
+ICI = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="session")
+def application():
+    return QApplication.instance() or QApplication([])
+
+
+@pytest.fixture(autouse=True)
+def sans_dialogue(monkeypatch):
+    """Remplace les boîtes modales par un enregistreur. Réponse par défaut :
+    « Non » aux questions, ce qui est le choix prudent partout dans hub_gui."""
+    vues = []
+
+    def enregistrer(nom, reponse):
+        def boite(*args, **kwargs):
+            vues.append((nom, args[1] if len(args) > 1 else ""))
+            return reponse
+        return boite
+
+    monkeypatch.setattr(QMessageBox, "warning", enregistrer("warning", QMessageBox.Ok))
+    monkeypatch.setattr(QMessageBox, "information", enregistrer("information", QMessageBox.Ok))
+    monkeypatch.setattr(QMessageBox, "critical", enregistrer("critical", QMessageBox.Ok))
+    monkeypatch.setattr(QMessageBox, "question", enregistrer("question", QMessageBox.No))
+    return vues
+
+
+@pytest.fixture
+def installation(tmp_path):
+    """Une copie de SimulHub réduite au .ini livré, et un dossier d'études.
+
+    Le .ini est celui du projet, seule sa racine est redirigée vers le dossier
+    temporaire : on teste ainsi le pipeline réellement livré.
+    """
+    simulhub = tmp_path / "SimulHub"
+    simulhub.mkdir()
+    etudes = tmp_path / "etudes"
+    texte = (ICI / "hub_config.ini").read_text(encoding="utf-8")
+    ligne = "r1 = {disque}\\Documents\\Simulations"
+    assert ligne in texte, "la racine du .ini livré a changé : adapter ce test"
+    texte = texte.replace(ligne, f"r1 = {etudes.as_posix()}")
+    (simulhub / "hub_config.ini").write_text(texte, encoding="utf-8")
+
+    etude = etudes / "SIR-X" / "SIR-XT01"
+    for chemin in ("geometrie/nez.step", "modele/SIR-XT01.pmx",
+                   "calcul/SIR-XT01_0000.rad", "calcul/SIR-XT01_0001.rad",
+                   "calcul/SIR-XT01A001", "calcul/SIR-XT01A002",
+                   "calcul/SIR-XT01T01"):
+        fichier = etude / chemin
+        fichier.parent.mkdir(parents=True, exist_ok=True)
+        fichier.write_bytes(b"essai")
+    (etudes / "SIR-X" / "SIR-XT02_mousse").mkdir(parents=True)
+    (etudes / "P205" / "impact_v1").mkdir(parents=True)
+    return simulhub / "hub_config.ini", etude
+
+
+@pytest.fixture
+def fenetre(application, installation):
+    ini, _ = installation
+    config = charger_configuration(ini)
+    hub_theme.appliquer(application, "clair")
+    f = hub_gui.FenetreSimulHub(config)
+    yield f
+    # Ni close() ni closeEvent : il appelle QApplication.quit(), qui arrêterait
+    # la boucle d'événements partagée par toute la session de tests.
+    if f.moniteur is not None:
+        f.moniteur.close()
+    f.hide()
+    f.deleteLater()
+    # Destruction effective (sans boucle d'événements, deleteLater n'agit
+    # pas) : voir la même remarque dans test_hub_gui_courbes.
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def _element(fenetre, nom):
+    """Élément de l'arbre (projet ou étude) par son nom affiché."""
+    arbre = fenetre.arbre
+    for i in range(arbre.topLevelItemCount()):
+        projet = arbre.topLevelItem(i)
+        if projet.text(0) == nom:
+            return projet
+        for j in range(projet.childCount()):
+            if projet.child(j).text(0) == nom:
+                return projet.child(j)
+    raise AssertionError(f"{nom} absent de l'arbre")
+
+
+def _ouvrir_etude(fenetre, nom="SIR-XT01"):
+    fenetre.arbre.setCurrentItem(_element(fenetre, nom))
+    assert fenetre.etude_courante is not None and fenetre.etude_courante.nom == nom
+
+
+# =============================================================================
+# Ouverture, liste, sélection
+# =============================================================================
+
+def test_arbre_des_projets_et_etudes(fenetre):
+    noms = {fenetre.arbre.topLevelItem(i).text(0)
+            for i in range(fenetre.arbre.topLevelItemCount())}
+    assert noms == {"SIR-X", "P205"}
+    assert _element(fenetre, "SIR-XT01").parent().text(0) == "SIR-X"
+
+
+def test_selection_conservee_apres_rescan(fenetre):
+    """G4."""
+    _ouvrir_etude(fenetre)
+    fenetre.rafraichir()
+    assert fenetre.etude_courante is not None
+    assert fenetre.etude_courante.nom == "SIR-XT01"
+
+
+def test_filtre(fenetre):
+    fenetre.filtre.setText("mousse")
+    assert not _element(fenetre, "SIR-XT02_mousse").isHidden()
+    assert _element(fenetre, "SIR-XT01").isHidden()
+    assert _element(fenetre, "P205").isHidden()
+    fenetre.filtre.setText("")
+    assert not _element(fenetre, "SIR-XT01").isHidden()
+
+
+def test_liste_montre_avancement_et_prochaine(fenetre, installation):
+    """E10, E11 : la ligne d'une étude porte le décompte et la suggestion."""
+    from bureau.hub_gui_etude import ROLE_LIGNE2, ROLE_RESUME
+    _, etude = installation
+    etat = lire_etat(etude, fenetre.config)
+    for phase in ("depart", "modele", "export_inp"):
+        etat.definir(phase, STATUT_FAIT)
+    from coeur.hub_etat import ecrire_etat
+    ecrire_etat(etat)
+    fenetre.rafraichir()
+    element = _element(fenetre, "SIR-XT01")
+    assert element.data(0, ROLE_RESUME).faites == 3
+    assert element.data(0, ROLE_LIGNE2).startswith("Prochaine : ")
+
+
+# =============================================================================
+# Carte et détail de la phase
+# =============================================================================
+
+def test_un_bloc_par_phase_du_ini(fenetre):
+    _ouvrir_etude(fenetre)
+    attendues = {phase.identifiant for phase in fenetre.config.phases}
+    assert set(fenetre.vue.carte.disposition().blocs) == attendues
+
+
+def test_openradioss_sur_la_ligne_principale(fenetre):
+    """I18 : le .ini livré marque OpenRADIOSS « principale »."""
+    _ouvrir_etude(fenetre)
+    description = fenetre.vue.carte.description()
+    assert description.principale.identifiant == "radioss"
+    assert [r.identifiant for r in description.autres] == ["calculix"]
+
+
+def test_branche_principale_choisie_dans_les_preferences(fenetre):
+    fenetre.preferences.definir("branche_principale", "calculix")
+    _ouvrir_etude(fenetre)
+    assert fenetre.vue.carte.description().principale.identifiant == "calculix"
+
+
+def _choisir(fenetre, identifiant):
+    fenetre.vue.carte.choisir(identifiant)
+    assert fenetre.vue.detail is not None
+    assert fenetre.vue.detail.identifiant_phase == identifiant
+    return fenetre.vue.detail
+
+
+def test_fichiers_ranges_dans_les_phases(fenetre):
+    """Le moteur lit son .rad ; les animations sont les ENTREES de leur
+    conversion (G7, V4). Elles ne figurent pas dans les sorties du moteur : le
+    .ini livré les y masque (`masquer_en_sortie = oui`)."""
+    _ouvrir_etude(fenetre)
+    moteur = _choisir(fenetre, "moteur")
+    assert [f.nom for f in moteur.zone_entrees.fichiers] == ["SIR-XT01_0001.rad"]
+    assert not any(f.nom.startswith("SIR-XT01A") for f in moteur.zone_sorties.fichiers)
+    conversion = _choisir(fenetre, "conversion_animations")
+    assert len(conversion.zone_entrees.fichiers) == 2
+
+
+def test_deux_zones_meme_vides(fenetre):
+    """G7 : « ce qu'elle produit » existe même quand la phase n'a rien produit."""
+    _ouvrir_etude(fenetre)
+    detail = _choisir(fenetre, "conversion_animations")
+    assert detail.zone_sorties.fichiers == []
+    assert not detail.zone_sorties.bouton.isEnabled()
+
+
+def test_phase_retenue_par_etude(fenetre):
+    """V6 : revenir sur une étude retrouve la phase qu'on regardait."""
+    _ouvrir_etude(fenetre)
+    _choisir(fenetre, "starter")
+    _ouvrir_etude(fenetre, "SIR-XT02_mousse")
+    _ouvrir_etude(fenetre)
+    assert fenetre.vue.carte.choisie() == "starter"
+
+
+def test_prochaine_etape_choisie_par_defaut(fenetre, installation):
+    """E11 : à l'ouverture, la phase suggérée est celle du détail, annoncée
+    comme « prochaine étape »."""
+    from PySide6.QtWidgets import QLabel
+    _, etude = installation
+    # Le .inp exporté : c'est l'entrée de la conversion INP2RAD.
+    (etude / "calcul" / "SIR-XT01.inp").write_bytes(b"essai")
+    etat = lire_etat(etude, fenetre.config)
+    for phase in ("depart", "modele", "export_inp"):
+        etat.definir(phase, STATUT_FAIT)
+    from coeur.hub_etat import ecrire_etat
+    ecrire_etat(etat)
+    fenetre.rafraichir()
+    _ouvrir_etude(fenetre)
+    assert fenetre.vue.carte.choisie() == "rad"   # OpenRADIOSS principale (E11)
+    textes = [w.text() for w in fenetre.vue.detail.findChildren(QLabel)]
+    assert "PROCHAINE ÉTAPE" in textes
+
+
+# =============================================================================
+# Écritures d'état
+# =============================================================================
+
+def test_statut_enregistre_sur_le_disque(fenetre, installation, application):
+    _, etude = installation
+    _ouvrir_etude(fenetre)
+    detail = _choisir(fenetre, "starter")
+    detail.puce.actions_statut[STATUT_FAIT].trigger()
+    assert lire_etat(etude, fenetre.config).statut("starter") == STATUT_FAIT
+    application.processEvents()   # réaffichage différé (enregistrer_statut)
+    assert fenetre.vue.carte.description().noeuds()[
+        [n.identifiant for n in fenetre.vue.carte.description().noeuds()].index("starter")
+    ].statut == STATUT_FAIT
+
+
+def test_a_refaire_annule_n_ecrit_rien(fenetre, installation, monkeypatch):
+    """G22 : « Annuler » dans la boîte de commentaire annule aussi le statut."""
+    _, etude = installation
+    monkeypatch.setattr(hub_gui.DialogueNotes, "exec", lambda self: QDialog.Rejected)
+    _ouvrir_etude(fenetre)
+    detail = _choisir(fenetre, "moteur")
+    avant = lire_etat(etude, fenetre.config).statut("moteur")
+    detail.puce.actions_statut[STATUT_A_REFAIRE].trigger()
+    assert lire_etat(etude, fenetre.config).statut("moteur") == avant
+    assert detail.puce.statut() == avant
+
+
+def test_choix_d_outil_memorise(fenetre):
+    """Le menu « changer d'outil » écrit la même préférence que les réglages."""
+    phase = next(p for p in fenetre.config.phases
+                 if len(fenetre.config.outils_de_phase(p)) > 1)
+    autre = fenetre.config.outils_de_phase(phase)[1].identifiant
+    _ouvrir_etude(fenetre)
+    fenetre.choisir_outil(phase.identifiant, autre)
+    choix = lire_preferences(fenetre.config.chemin_ini).get("outil_par_phase")
+    assert choix[phase.identifiant] == autre
+
+
+# =============================================================================
+# Rail, pages, mode réduit
+# =============================================================================
+
+def test_pages_du_rail(fenetre):
+    """G16 (réécrit en 6.0) : trois pages, chacune avec son bouton coché."""
+    for page in (fenetre.PAGE_CALCULS, fenetre.PAGE_COURBES, fenetre.PAGE_JOURNAL,
+                 fenetre.PAGE_ETUDES):
+        fenetre.montrer_page(page)
+        assert fenetre.pages.currentIndex() == page
+        assert fenetre.boutons_pages[page].isChecked()
+
+
+def test_raccourcis_de_la_fenetre(fenetre):
+    raccourcis = {a.shortcut().toString() for a in fenetre.actions()}
+    assert {"F5", "Ctrl+M", "Ctrl+K", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4"} <= raccourcis
+
+
+def test_mode_reduit_masque_sans_fermer(fenetre):
+    """G19."""
+    fenetre.show()
+    fenetre.reduire()
+    assert fenetre.moniteur is not None and fenetre.moniteur.isVisible()
+    assert not fenetre.isVisible()
+    fenetre.restaurer()
+    assert fenetre.moniteur is None and fenetre.isVisible()
+
+
+# =============================================================================
+# Thème, icônes, descriptions (G25, G26)
+# =============================================================================
+
+def test_rail_icones_et_descriptions(fenetre):
+    from PySide6.QtWidgets import QToolButton
+    boutons = [b for b in fenetre.rail.findChildren(QToolButton)
+               if b.property("role") == "rail_bouton"]
+    assert {b.text().split(" ·")[0] for b in boutons} == {
+        "Études", "Calculs", "Courbes", "Journal", "Réduire", "Réglages"}
+    for bouton in boutons:
+        assert bouton.property(hub_theme.PROPRIETE_ICONE)
+        assert bouton.toolTip() and bouton.toolTip() != bouton.text()
+
+
+def test_boutons_a_icone_decrits(fenetre):
+    """G26 : tout bouton à icône de la vue d'étude a une description, et son
+    texte éventuel n'est qu'un compteur."""
+    from PySide6.QtWidgets import QToolButton
+    _ouvrir_etude(fenetre)
+    boutons = [b for b in fenetre.vue.findChildren(QToolButton)
+               if b.property("role") == "icone"]
+    assert len(boutons) >= 7
+    for bouton in boutons:
+        assert bouton.toolTip(), bouton.accessibleName()
+        assert bouton.text() == "" or bouton.text().isdigit()
+
+
+def test_bouton_lancer_garde_son_libelle(fenetre):
+    """G26 : le lancement est écrit en toutes lettres, avec sa portée."""
+    _ouvrir_etude(fenetre)
+    detail = _choisir(fenetre, "starter")
+    assert detail.bouton_lancer is not None
+    assert detail.bouton_lancer.text().startswith("Lancer")
+    assert detail.bouton_lancer.property("role") == "primaire"
+    assert "SIR-XT01_0000.rad" in detail.bouton_lancer.toolTip()
+
+
+def test_puce_suit_le_statut(fenetre):
+    _ouvrir_etude(fenetre)
+    detail = _choisir(fenetre, "starter")
+    detail.puce.actions_statut[STATUT_FAIT].trigger()
+    assert detail.puce.property("role") == "puce"
+    assert detail.puce.property("statut") == STATUT_FAIT
+    assert detail.puce.text().startswith("Fait")
+
+
+def test_encadres_par_niveau(fenetre):
+    """Les signalements sont des encadrés à niveau, sans couleur en dur."""
+    from PySide6.QtWidgets import QLabel
+    _ouvrir_etude(fenetre, "SIR-XT02_mousse")
+    encadres = [w for w in fenetre.vue.findChildren(QLabel)
+                if w.property("role") == "encadre" and w.isVisibleTo(fenetre.vue)]
+    assert encadres
+    assert all(e.property("niveau") in ("info", "alerte", "erreur") for e in encadres)
+    assert any(e.property("niveau") == "alerte" and "départ" in e.text() for e in encadres)
+
+
+def test_theme_choisi_dans_les_reglages(fenetre, application):
+    """Le thème est enregistré puis appliqué tout de suite (H5)."""
+    from PySide6.QtWidgets import QToolButton
+    from bureau.hub_gui_reglages import FenetreReglages
+    boite = FenetreReglages(fenetre)
+    boite.choix_theme.setCurrentIndex(boite.choix_theme.findData("sombre"))
+    bouton = next(b for b in fenetre.findChildren(QToolButton)
+                  if b.property("role") == "icone")
+    avant = bouton.icon().pixmap(18, 18).toImage()
+    try:
+        boite.enregistrer()
+        assert lire_preferences(fenetre.config.chemin_ini).get("theme") == "sombre"
+        assert hub_theme.courant() is hub_theme.SOMBRE
+        assert bouton.icon().pixmap(18, 18).toImage() != avant
+    finally:
+        hub_theme.appliquer(application, "clair")
+
+
+def test_branche_principale_dans_les_reglages(fenetre):
+    from bureau.hub_gui_reglages import FenetreReglages
+    boite = FenetreReglages(fenetre)
+    boite.choix_branche.setCurrentIndex(boite.choix_branche.findData("calculix"))
+    boite.enregistrer()
+    assert lire_preferences(fenetre.config.chemin_ini).get("branche_principale") == "calculix"
+
+
+def test_traitement_visible_dans_le_bandeau_et_le_rail(fenetre, application):
+    """Un traitement en cours apparaît dans le bandeau de la page Études et
+    dans le compteur du rail, sans changer de page (G16 réécrit) ; il libère
+    l'étude à la fin (G8)."""
+    import time
+    import threading
+    _ouvrir_etude(fenetre)
+    etude = fenetre.etude_courante
+    feu = threading.Event()
+
+    def operation(sur_avancement):
+        feu.wait(5)
+        sur_avancement(1, 1)
+        return None
+
+    fenetre._demarrer_operation(etude, "Essai", operation, lambda travail, resultat: None,
+                                annulable=False)
+    try:
+        application.processEvents()
+        assert fenetre.pages.currentIndex() == fenetre.PAGE_ETUDES
+        assert fenetre.boutons_pages[fenetre.PAGE_CALCULS].text() == "Calculs · 1"
+        assert not fenetre.bandeau.isHidden()
+        assert fenetre.travail_de(etude.chemin) is not None
+        # G8 : l'étude occupée ne peut pas lancer un second traitement.
+        assert not fenetre._disponible()
+    finally:
+        feu.set()
+    limite = time.monotonic() + 10
+    while fenetre.travail_de(etude.chemin) is not None and time.monotonic() < limite:
+        application.processEvents()
+        time.sleep(0.01)
+    assert fenetre.travail_de(etude.chemin) is None
+    assert fenetre.boutons_pages[fenetre.PAGE_CALCULS].text() == "Calculs"
+    assert fenetre.bandeau.isHidden()
+
+
+def test_accueil_sans_selection(fenetre):
+    """Sans sélection : message d'accueil, et « Étude » inactif (pas de projet)."""
+    assert fenetre.etude_courante is None
+    assert not fenetre.bouton_etude.isEnabled()
+    fenetre.arbre.setCurrentItem(_element(fenetre, "SIR-X"))
+    assert fenetre.bouton_etude.isEnabled()
+
+
+
+# =============================================================================
+# VERSION 1.2 — page Courbes (G24 réécrit, W5, I19)
+# =============================================================================
+
+@pytest.fixture
+def avec_courbes():
+    pytest.importorskip("numpy")
+    pytest.importorskip("matplotlib")
+
+
+def test_page_courbes_vide_au_depart(fenetre):
+    """Rien n'est importé ni ouvert tant qu'on ne demande pas de tracé."""
+    fenetre.montrer_page(fenetre.PAGE_COURBES)
+    assert fenetre.onglets_courbes.count() == 0
+    assert not fenetre.aucun_trace.isHidden()
+    assert fenetre.onglets_courbes.isHidden()
+
+
+def test_nouveau_trace_dans_un_sous_onglet(fenetre, avec_courbes):
+    assistant = fenetre.ouvrir_assistant_courbes()
+    assert fenetre.pages.currentIndex() == fenetre.PAGE_COURBES
+    assert fenetre.onglets_courbes.count() == 1
+    assert fenetre.onglets_courbes.widget(0) is assistant
+    assert assistant.integre and not assistant.isWindow()
+    assert fenetre.onglets_courbes.tabText(0) == "Nouveau tracé"
+    assert fenetre.aucun_trace.isHidden()
+
+
+def test_raccourcis_limites_a_l_onglet(fenetre, avec_courbes):
+    """W5 : Ctrl+S de deux tracés ne se disputent pas la même touche."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QAction
+    assistant = fenetre.ouvrir_assistant_courbes()
+    avec_touche = [a for a in assistant.findChildren(QAction) if not a.shortcut().isEmpty()]
+    assert avec_touche
+    assert all(a.shortcutContext() == Qt.WidgetWithChildrenShortcut for a in avec_touche)
+
+
+def test_meme_modele_jamais_deux_fois(fenetre, avec_courbes, tmp_path):
+    premier = fenetre.ouvrir_assistant_courbes()
+    chemin = tmp_path / "essai.courbes.json"
+    assert premier._ecrire_modele(chemin, False)   # chemin interne de « Enregistrer »
+    deuxieme = fenetre.ouvrir_assistant_courbes(modele=chemin)
+    assert deuxieme is premier
+    assert fenetre.onglets_courbes.count() == 1
+    assert fenetre.onglets_courbes.tabText(0) == "essai"
+
+
+def test_fermer_un_sous_onglet(fenetre, avec_courbes):
+    fenetre.ouvrir_assistant_courbes()
+    fenetre._fermer_onglet_courbes(0)
+    assert fenetre.onglets_courbes.count() == 0
+    assert fenetre.assistants_courbes == []
+    assert not fenetre.aucun_trace.isHidden()
+
+
+def test_double_clic_sur_un_modele_ouvre_la_page(fenetre, avec_courbes, installation):
+    """I19 : l'outil par défaut des modèles est interne, aucun processus lancé."""
+    _, etude = installation
+    source = fenetre.ouvrir_assistant_courbes()
+    chemin = etude / "exploitation" / "SIR-XT01.courbes.json"
+    chemin.parent.mkdir(exist_ok=True)
+    assert source._ecrire_modele(chemin, False)
+    fenetre._fermer_onglet_courbes(0)
+    fenetre.rafraichir()
+    _ouvrir_etude(fenetre)
+    detail = _choisir(fenetre, "exploitation_rad")
+    modele = detail.zone_sorties.fichiers[0]
+    assert modele.nom.endswith(".courbes.json")
+    fenetre.montrer_page(fenetre.PAGE_ETUDES)
+    fenetre.ouvrir(modele, None)
+    assert fenetre.pages.currentIndex() == fenetre.PAGE_COURBES
+    assert fenetre.onglets_courbes.count() == 1
+    assert fenetre.assistants_courbes[0].chemin_modele.name == "SIR-XT01.courbes.json"

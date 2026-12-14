@@ -1,0 +1,104 @@
+# -*- coding: utf-8 -*-
+"""
+================================================================================
+SimulHub — test_hub_config_livre.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
+================================================================================
+
+CE QUE CE FICHIER VERIFIE
+-------------------------
+Le hub_config.ini LIVRE, celui qui est à côté de ce fichier. Jusqu'ici aucun
+test ne le couvrait (limite connue du contexte du projet) : casser l'ordre de
+ses règles de classement ne faisait échouer personne, alors que c'est le piège
+n° 1 du projet (une règle large placée avant une règle fine la masque sans
+message, I5).
+
+Les tests lisent le vrai fichier mais ne dépendent PAS de la machine : une
+racine absente n'est pas une erreur au chargement (I10), et aucun chemin
+d'outil n'est vérifié ici.
+
+Chaque nouvelle règle de classement mérite sa ligne dans
+`test_classement_des_noms_typiques`.
+VERSION 1.3 : ce fichier est le .ini de BUREAU, écrit pour Windows
+(« {disque}\\Documents\\Simulations »). Sous Linux, le cœur 4.4 le refuse
+(I20), à juste titre. Pour que la suite reste exécutable sur le serveur, la
+fixture force le comportement Windows du cœur le temps de ces tests : ils
+vérifient le classement, pas la résolution des chemins.
+================================================================================
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from coeur import hub_core
+from coeur.hub_core import charger_configuration, classer
+
+__version__ = "1.4"
+
+INI = Path(__file__).resolve().parents[1] / "hub_config.ini"
+
+
+@pytest.fixture(scope="module")
+def config():
+    if not INI.is_file():
+        pytest.skip("hub_config.ini absent")
+    # .ini de bureau (Windows) : I20 neutralisé, voir l'en-tête (VERSION 1.3).
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(hub_core, "_ANTISLASH_REFUSE", False)
+        return charger_configuration(INI)
+
+
+def _etapes(config):
+    return sorted(config.etapes, key=lambda e: e.ordre)
+
+
+@pytest.mark.parametrize("nom, etape", [
+    ("chute_1m_0000.rad", "starter"),
+    ("chute_1m_0001.rad", "moteur"),
+    ("chute_1mA001", "animation"),
+    ("chute_1mT01", "courbes"),
+    ("chute_1m.vtkhdf", "vtkhdf_animation"),
+    ("chute_1mT01.csv", "csv_courbes"),
+    # VERSION 4.2 du .ini : les modèles de l'assistant de courbes.
+    ("effort_mur.courbes.json", "modele_courbes"),
+    ("effort_mur_20261119_101500.courbes.json", "modele_courbes"),
+])
+def test_classement_des_noms_typiques(config, nom, etape):
+    assert classer(nom, _etapes(config))[0] == etape
+
+
+def test_un_csv_reste_une_courbe_convertie(config):
+    """La règle des modèles ne doit pas avaler les CSV, ni l'inverse."""
+    assert classer("mur.courbes.csv", _etapes(config))[0] == "csv_courbes"
+
+
+def test_modeles_sortie_de_l_exploitation(config):
+    etape = next(e for e in config.etapes if e.identifiant == "modele_courbes")
+    assert "exploitation_rad" in etape.sorties
+    assert etape.outil_defaut == "assistant_courbes"
+    assert "assistant_courbes" in config.outils
+
+
+def test_commande_de_l_assistant(config):
+    """Lancée par {pythonw}, par le lanceur de la racine ({simulhub}).
+
+    VERSION 1.4 : depuis le rangement en paquets, bureau/hub_gui_courbes.py ne
+    se lance plus directement ; lancer_courbes.py, à la racine, le fait.
+    """
+    commande = config.outils["assistant_courbes"].commande
+    assert "{pythonw}" in commande
+    assert "{simulhub}" in commande and "lancer_courbes.py" in commande
+    assert (INI.parent / "lancer_courbes.py").is_file()
+
+
+def test_openradioss_est_la_branche_principale(config):
+    """VERSION 4.3 du .ini : la carte dessine OpenRADIOSS à la suite du tronc."""
+    assert config.branche_principale().identifiant == "radioss"
+
+
+def test_assistant_de_courbes_interne(config):
+    """VERSION 4.4 du .ini : l'assistant s'ouvre dans la page Courbes (I19)."""
+    assert config.outils["assistant_courbes"].interne == "courbes"
