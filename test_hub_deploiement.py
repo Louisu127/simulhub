@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 ================================================================================
-SimulHub — test_deploiement.py — CONTEXTE POUR REPRISE DU CODE
+SimulHub — test_hub_deploiement.py — CONTEXTE POUR REPRISE DU CODE
 VERSION : 1.0 (2026-12-14)
 ================================================================================
 Garde-fous de la mise à jour automatique du serveur (workflow

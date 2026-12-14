@@ -16,7 +16,7 @@ Choix de Louis : dépôt GitHub privé `simulhub`, images construites par GitHub
 - **Nouveau `.github/workflows/images.yml` 1.0 (G1–G3)** : une étiquette `v…` construit les trois images ; la branche `deploiement` (compose généré depuis `serveur/docker-compose.yml`) n'est écrite qu'après la réussite des trois. Un envoi sur `main` ne déploie rien.
 - **Nouveau `.gitignore` 1.0** : données personnelles, interpréteurs embarqués, sauvegardes `_radedit`.
 - **Nouveau `serveur/MISE_A_JOUR.md` 1.0** : mise en place côté Portainer (jetons, registre, stack depuis git) et usage.
-- **Nouveau `test_deploiement.py` 1.0** (5 tests) : le compose et le workflow restent d'accord.
+- **Nouveau `test_hub_deploiement.py` 1.0** (5 tests) : le compose et le workflow restent d'accord.
 - `hub_web.py` 1.2 (bouton « Envoyer », voir 7.3).
 - Une version n'est publiée (étiquette posée) que sur le « publie » de Louis : un redéploiement coupe un calcul en cours.
 
@@ -254,7 +254,7 @@ Tests passés dans l'environnement de Claude avec le VRAI `hub_core` du zip :
 | `hub_echange.py` | **1.0** (nouveau, serveur) |
 | `hub_service.py` | **1.0** (nouveau, serveur) |
 | `hub_vue3d.py` | **1.0** (nouveau, serveur) |
-| `.github/workflows/images.yml`, `.gitignore`, `serveur/MISE_A_JOUR.md`, `test_deploiement.py` | **1.0** (nouveaux, 7.3.1) |
+| `.github/workflows/images.yml`, `.gitignore`, `serveur/MISE_A_JOUR.md`, `test_hub_deploiement.py` | **1.0** (nouveaux, 7.3.1) |
 | `hub_web.py` | **1.2** (1.1 : page Courbes ; 1.2 : bouton « Envoyer » réparé, il ne soumettait rien) |
 | `hub_courbes_rendu.py` | **1.0** (nouveau, dessin sans Qt) |
 | `hub_service_courbes.py` | **1.0** (nouveau, serveur) |
