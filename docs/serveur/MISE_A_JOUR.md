@@ -1,12 +1,12 @@
 # SimulHub serveur — mise à jour automatique
 
-**Version de ce guide : 2.1 (2026-12-14) ; 2.1 : dépôt et images publics, plus de jeton ; 1.1 : fichiers Docker dans `serveur/docker/` ; 2.0 : quatre images (proxy), mise en place déplacée dans INSTALLATION_SERVEUR.md.** Remplace la construction des images sur le serveur (`serveur/docker/construire_images.sh`, qui reste utilisable en secours).
+**Version de ce guide : 2.2 (2026-12-14) ; 2.2 : étiquette avec ou sans « v », images publiques d'office ; 2.1 : dépôt et images publics, plus de jeton ; 1.1 : fichiers Docker dans `serveur/docker/` ; 2.0 : quatre images (proxy), mise en place déplacée dans INSTALLATION_SERVEUR.md.** Remplace la construction des images sur le serveur (`serveur/docker/construire_images.sh`, qui reste utilisable en secours).
 
 ## Le principe
 
 ```
 dépôt GitHub public (code de SimulHub, licence MIT)
-   │  étiquette « v7.3.1 » poussée = une version publiée
+   │  étiquette « v7.4 » ou « 7.4 » (release GitHub) = une version publiée
    ▼
 GitHub Actions : construit les 4 images, les range sur ghcr.io (publiques)
    │  seulement si les 4 sont construites :
@@ -17,14 +17,14 @@ branche « deploiement » : docker-compose.yml qui désigne ces images
 serveur : Portainer télécharge les nouvelles images et relance la stack
 ```
 
-- Un envoi de code ordinaire (sur `main`) **ne change rien** au serveur. Seule une étiquette `v…` publie une version.
+- Un envoi de code ordinaire (sur `main`) **ne change rien** au serveur. Seule une étiquette `v7.5` ou `7.5` (par exemple) publie une version.
 - Si une image ne se construit pas, la branche `deploiement` ne bouge pas : le serveur garde la version d'avant.
 - Les études, réglages et le préfixe Wine sont dans `/srv/simulhub` : ils ne bougent pas.
 - **Une mise à jour relance les conteneurs : un calcul en cours est perdu** (marqué « interrompu »). Je ne publie donc une version que quand tu me le dis.
 
 ## Mise en place
 
-Images rendues publiques et stack Portainer : voir [INSTALLATION_SERVEUR.md](INSTALLATION_SERVEUR.md), étapes 1 et 4.
+Vérification des images et stack Portainer : voir [INSTALLATION_SERVEUR.md](INSTALLATION_SERVEUR.md), étapes 1 et 4.
 
 ### Vérifier après une publication
 

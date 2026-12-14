@@ -325,9 +325,9 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `test_hub_deploiement.py` | **1.1** |
 | `serveur/docker/simulhub/demarrer.sh` | **1.1** |
 | `serveur/docker/construire_images.sh` | **1.3** (quatre images) |
-| `.github/workflows/images.yml` | **1.2** (quatre images) |
-| `docs/serveur/INSTALLATION_SERVEUR.md` | **2.1** (dépôt public, plus de jeton) |
-| `docs/serveur/MISE_A_JOUR.md` | **2.1** (dépôt public) |
+| `.github/workflows/images.yml` | **1.3** (étiquette avec ou sans « v ») |
+| `docs/serveur/INSTALLATION_SERVEUR.md` | **2.2** (images publiques d'office) |
+| `docs/serveur/MISE_A_JOUR.md` | **2.2** (étiquette avec ou sans « v ») |
 | `serveur/docker/simulhub/requirements.txt` | **1.1** (matplotlib, openpyxl) |
 | `installer_dossiers.sh`, `mot_de_passe.sh` | supprimés en 7.4 (remplacés par la stack) |
 
