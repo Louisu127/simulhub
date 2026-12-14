@@ -291,7 +291,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `Lancer_tests.bat` | **1.1** (rangement en paquets, 2026-12-14) |
 | `Lancer_SimulHub.bat` | **1.1** (`-m bureau.hub_gui`) |
 | `lancer_courbes.py` | **1.0** (nouveau) |
-| `README.md` (racine du dépôt) | **1.1** (1.1 : licence MIT, dépôt public) |
+| `README.md` (racine du dépôt) | **1.2** (1.2 : section « Ce que SimulHub vous apporte » ; 1.1 : licence MIT, dépôt public) |
 | `LICENSE` | MIT (choix de Louis, 2026-12-14, avant passage du dépôt en public) |
 | `coeur/__init__.py`, `bureau/__init__.py`, `serveur/__init__.py`, `serveur/appli/__init__.py` | **1.0** (nouveaux) |
 | `test_hub_paquets.py` | **1.0** (nouveau) |
