@@ -1,13 +1,22 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v2.9 (mis à jour le 2026-12-14 : SimulHub 7.4, une seule stack et assistant PrePoMax)**
+**Version de ce fichier : v3.0 (mis à jour le 2026-12-14 : SimulHub 7.4.1, PrePoMax en écriture sur son dossier)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
 ## État courant
 
-Version globale : **v7.4** (7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
+Version globale : **v7.4.1** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
 SimulHub reste sur son WinPython (`SimulHub\WPy64-313130\python\`). RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+
+### v7.4.1 — correctifs du premier démarrage réel du serveur (2026-12-14)
+
+Premier essai réel de la stack 7.4 sous Portainer : les images se construisent et la stack démarre, mais PrePoMax refuse de s'ouvrir (« PrePoMax has no write access for the folder Z:\opt\prepomax\courant »).
+
+- **`docker-compose.yml` 2.1** : dossier de PrePoMax monté en écriture pour prepomax. **C8 révisé** (il imposait la lecture seule). Conséquence : les réglages de PrePoMax vivent dans `versions/<nom>/`, une nouvelle version repart des réglages par défaut.
+- **Workflow `images.yml` 1.3** : une étiquette `7.4` (sans `v`) publie aussi. La release 7.4 portait `7.4` et n'avait rien lancé.
+- **Guides** : `INSTALLATION_SERVEUR.md` 2.2 (images publiques d'office, vérifié), `MISE_A_JOUR.md` 2.2. **`README.md` 1.2** : section « Ce que SimulHub vous apporte ».
+- Aucun code Python modifié ; les tests ne sont pas concernés.
 
 ### v7.4 — une seule stack, assistant d'installation de PrePoMax (2026-12-14)
 
@@ -291,7 +300,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `Lancer_tests.bat` | **1.1** (rangement en paquets, 2026-12-14) |
 | `Lancer_SimulHub.bat` | **1.1** (`-m bureau.hub_gui`) |
 | `lancer_courbes.py` | **1.0** (nouveau) |
-| `README.md` (racine du dépôt) | **1.1** (1.1 : licence MIT, dépôt public) |
+| `README.md` (racine du dépôt) | **1.2** (1.2 : section « Ce que SimulHub vous apporte » ; 1.1 : licence MIT, dépôt public) |
 | `LICENSE` | MIT (choix de Louis, 2026-12-14, avant passage du dépôt en public) |
 | `coeur/__init__.py`, `bureau/__init__.py`, `serveur/__init__.py`, `serveur/appli/__init__.py` | **1.0** (nouveaux) |
 | `test_hub_paquets.py` | **1.0** (nouveau) |
@@ -315,7 +324,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `test_hub_service.py` | **1.2** |
 | `test_hub_config_serveur.py` | **1.1** |
 | `jeux_essai/vue3d/Impact.vtkhdf` | jeu d'essai (Kitware, ImpactA048 converti) |
-| `serveur/docker/docker-compose.yml` | **2.0** (une seule stack, 7.4) |
+| `serveur/docker/docker-compose.yml` | **2.1** (PrePoMax en écriture sur son dossier, C8) |
 | `serveur/docker/proxy/Caddyfile` | **1.1** (dans l'image simulhub-proxy) |
 | `serveur/docker/simulhub/Dockerfile`, `serveur/docker/prepomax/Dockerfile` | **1.2** (7.4) |
 | `serveur/docker/radedit/Dockerfile` | **1.1** (rangement en paquets) |
@@ -325,9 +334,9 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `test_hub_deploiement.py` | **1.1** |
 | `serveur/docker/simulhub/demarrer.sh` | **1.1** |
 | `serveur/docker/construire_images.sh` | **1.3** (quatre images) |
-| `.github/workflows/images.yml` | **1.2** (quatre images) |
-| `docs/serveur/INSTALLATION_SERVEUR.md` | **2.1** (dépôt public, plus de jeton) |
-| `docs/serveur/MISE_A_JOUR.md` | **2.1** (dépôt public) |
+| `.github/workflows/images.yml` | **1.3** (étiquette avec ou sans « v ») |
+| `docs/serveur/INSTALLATION_SERVEUR.md` | **2.2** (images publiques d'office) |
+| `docs/serveur/MISE_A_JOUR.md` | **2.2** (étiquette avec ou sans « v ») |
 | `serveur/docker/simulhub/requirements.txt` | **1.1** (matplotlib, openpyxl) |
 | `installer_dossiers.sh`, `mot_de_passe.sh` | supprimés en 7.4 (remplacés par la stack) |
 

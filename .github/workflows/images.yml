@@ -1,11 +1,13 @@
 # =============================================================================
-# SimulHub — .github/workflows/images.yml — version 1.2 (2026-12-14) — 1.1 : chemins de serveur/docker/ ; 1.2 : quatrième image simulhub-proxy (7.4)
+# SimulHub — .github/workflows/images.yml — version 1.3 (2026-12-14) — 1.1 : chemins de serveur/docker/ ; 1.2 : quatrième image simulhub-proxy (7.4) ; 1.3 : étiquette « 7.4 » acceptée sans « v »
 # =============================================================================
 # CONTEXTE POUR REPRISE DU CODE
 #
 # Mise à jour automatique du serveur (choix de Louis, 2026-12-14) :
 #   1. une version est publiée en poussant une ÉTIQUETTE « vX.Y » (ou
-#      « vX.Y.Z ») sur le dépôt ;
+#      « vX.Y.Z ») sur le dépôt. Depuis 1.3, « X.Y » sans « v » est accepté
+#      aussi : la release v7.4 a été nommée « 7.4 » et n'avait rien lancé.
+#      Le « v » éventuel est retiré pour obtenir le numéro des images ;
 #   2. ce workflow construit les quatre images (simulhub-serveur,
 #      simulhub-prepomax, simulhub-radedit) et les pousse sur ghcr.io,
 #      étiquetées avec la version ;
@@ -19,8 +21,8 @@
 #   G1. La branche « deploiement » ne change qu'APRÈS la construction réussie
 #       des quatre images : Portainer ne voit jamais une version dont une
 #       image manque. Un échec de construction laisse le serveur tel quel.
-#   G2. Un simple « push » sur main ne déploie RIEN : seule une étiquette v*
-#       (ou un lancement manuel avec une version) publie. On peut donc
+#   G2. Un simple « push » sur main ne déploie RIEN : seule une étiquette
+#       v* ou chiffre* (ou un lancement manuel avec une version) publie. On peut donc
 #       travailler sur main sans toucher au serveur.
 #   G3. Le compose déployé est GÉNÉRÉ depuis serveur/docker/docker-compose.yml (un
 #       seul fichier à maintenir) ; le remplacement de TOUTES les lignes
@@ -30,7 +32,7 @@ name: Images du serveur
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*", "[0-9]*"]   # G2 : « v7.4 » ou « 7.4 »
   workflow_dispatch:
     inputs:
       version:

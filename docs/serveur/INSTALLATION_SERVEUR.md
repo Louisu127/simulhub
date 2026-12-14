@@ -1,8 +1,8 @@
 # SimulHub serveur — installation
 
-**Version de ce guide : 2.1 (2026-12-14), pour SimulHub 7.4.** La 2.0 passe à une seule stack Portainer, sans aucune étape en SSH. La 2.1 suit le passage du dépôt en public (licence MIT) : plus de jeton GitHub. Les images sont prises sur ghcr.io : `simulhub-serveur`, `simulhub-prepomax`, `simulhub-radedit` et `simulhub-proxy`.
+**Version de ce guide : 2.2 (2026-12-14), pour SimulHub 7.4.** La 2.2 constate que les images sont publiques dès leur publication (vérifié sur la 7.4) : l'étape 1 devient une simple vérification. La 2.0 passe à une seule stack Portainer, sans aucune étape en SSH. La 2.1 suit le passage du dépôt en public (licence MIT) : plus de jeton GitHub. Les images sont prises sur ghcr.io : `simulhub-serveur`, `simulhub-prepomax`, `simulhub-radedit` et `simulhub-proxy`.
 
-Tout se fait dans Portainer et dans le navigateur. Les images sont construites par GitHub Actions (voir [MISE_A_JOUR.md](MISE_A_JOUR.md)). **Il faut donc qu'une version ait été publiée au moins une fois** (étiquette `v7.4` ou plus), et ses images rendues publiques (étape 1), avant de créer la stack.
+Tout se fait dans Portainer et dans le navigateur. Les images sont construites par GitHub Actions (voir [MISE_A_JOUR.md](MISE_A_JOUR.md)). **Il faut donc qu'une version ait été publiée au moins une fois** (étiquette `v7.4` ou `7.4`, ou plus), et ses images lisibles sans compte (étape 1), avant de créer la stack.
 
 ## Ce que vous obtenez
 
@@ -16,13 +16,11 @@ Un seul mot de passe protège les trois ports. Le proxy Caddy est le seul conten
 
 La stack compte cinq services. Au démarrage, `preparation` crée les dossiers manquants sous `/srv/simulhub` puis s'arrête (état « exited 0 », c'est normal). Ensuite démarrent `simulhub`, `prepomax`, `radedit` et `proxy`.
 
-## 1. Rendre les images publiques (une fois, après la première publication)
+## 1. Vérifier que les images sont publiques (une fois, après la première publication)
 
-Le dépôt est public : Portainer le lit sans jeton. Les images, elles, naissent **privées** sur ghcr.io, même pour un dépôt public. Après la première publication (onglet **Actions** du dépôt au vert), rendez-les publiques une fois pour toutes :
+Le dépôt est public : Portainer le lit sans jeton. Les images publiées par le workflow sont rattachées au dépôt et en prennent la visibilité : pour la 7.4, les quatre images étaient lisibles sans compte dès leur publication, sans rien régler.
 
-page du dépôt > **Packages** (colonne de droite) > pour chacune des quatre images `simulhub-serveur`, `simulhub-prepomax`, `simulhub-radedit` et `simulhub-proxy` : **Package settings** > **Danger Zone** > **Change visibility** > **Public**.
-
-Un paquet rendu public ne peut plus redevenir privé. Les publications suivantes gardent ce réglage.
+Pour vérifier : page du dépôt > **Packages** (colonne de droite). Chacune des quatre images `simulhub-serveur`, `simulhub-prepomax`, `simulhub-radedit` et `simulhub-proxy` doit être marquée **Public**. Si l'une est privée : **Package settings** > **Danger Zone** > **Change visibility** > **Public**. Un paquet rendu public ne peut plus redevenir privé.
 
 ## 2. Si le dépôt redevenait privé
 
@@ -140,7 +138,6 @@ Si GitHub Actions n'est plus utilisable, `serveur/docker/construire_images.sh` c
 - **RadEdit web n'a que l'éditeur.** Il n'a pas encore l'insertion de cartes ni les bibliothèques de matériaux et de contacts.
 - **Pas d'image de la vue 3D** : utilisez la capture d'écran du système.
 - **Jamais vérifié** :
-  - la construction réelle des images (pas de Docker utilisable chez Claude, registres inaccessibles) ;
   - le démarrage de la stack ;
   - la condition `service_completed_successfully` sous votre version de Portainer.
 

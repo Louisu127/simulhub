@@ -1,5 +1,8 @@
 # =============================================================================
-# SimulHub serveur — docker-compose.yml — version 2.0 (2026-12-14)
+# SimulHub serveur — docker-compose.yml — version 2.1 (2026-12-14)
+# 2.1 : dossier de PrePoMax en ÉCRITURE pour prepomax (C8 révisé) : PrePoMax
+#       refuse de démarrer s'il ne peut pas écrire dans son propre dossier
+#       (« PrePoMax has no write access for the folder », premier essai 7.4).
 # 1.1 : image simulhub-serveur 7.3 (page Courbes)
 # 2.0 : SimulHub 7.4, UNE SEULE STACK, plus aucune étape en SSH : service
 #       « preparation » (dossiers), image simulhub-proxy (Caddyfile intégré,
@@ -41,8 +44,13 @@
 #       fichier écrit par l'un reste modifiable par les autres et par Louis.
 #   C6. « preparation » crée les dossiers manquants avant tout autre service
 #       (preparer_dossiers.sh) ; s'il échoue, rien d'autre ne démarre.
-#   C8. Le dossier de PrePoMax est en écriture pour simulhub (assistant) et
-#       en LECTURE SEULE pour prepomax.
+#   C8. Le dossier de PrePoMax est en écriture pour simulhub (assistant) ET
+#       pour prepomax (2.1). PrePoMax écrit dans son propre dossier (réglages,
+#       fichiers temporaires) et refuse de démarrer sinon : la lecture seule
+#       de la 2.0 l'empêchait de s'ouvrir. Conséquence : ses réglages vivent
+#       dans versions/<nom>/, donc une nouvelle version repart des réglages
+#       par défaut, comme un nouveau zip sous Windows. Les deux conteneurs
+#       tournent sous PUID:PGID (C3), propriétaire des fichiers extraits.
 # =============================================================================
 
 name: simulhub
@@ -114,7 +122,7 @@ services:
       - TITLE=PrePoMax
     volumes:
       - ${DOSSIER:-/srv/simulhub}/prepomax_config:/config
-      - ${DOSSIER:-/srv/simulhub}/prepomax_appli:/opt/prepomax:ro
+      - ${DOSSIER:-/srv/simulhub}/prepomax_appli:/opt/prepomax   # C8 : écriture, PrePoMax l'exige
       - ${DOSSIER:-/srv/simulhub}/etudes:/etudes
       - ${DOSSIER:-/srv/simulhub}/echange:/echange
     shm_size: 1gb

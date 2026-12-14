@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 1.1 (2026-12-14), pour SimulHub 7.4 ; 1.1 : licence MIT, dépôt public -->
+<!-- Version de ce fichier : 1.2 (2026-12-14), pour SimulHub 7.4 ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
 
 SimulHub est le point d'entrée unique d'un pipeline de simulation mécanique par éléments finis :
@@ -12,6 +12,28 @@ CAO (STEP…) ─► PrePoMax ─┬─► CalculiX (dans PrePoMax)
 ```
 
 Il range les fichiers de chaque étude par phase, suit leur état (à faire, fait, à refaire), lance les outils et les calculs, et trace les courbes de résultats. Il n'oblige jamais à ouvrir l'explorateur de fichiers.
+
+## Ce que SimulHub vous apporte
+
+Une simulation dynamique, ce n'est pas qu'un calcul. C'est une foule de fichiers aux noms presque identiques, cinq ou six logiciels qui ne se parlent pas, des lignes de commande à retaper, et des dizaines d'animations à convertir après chaque calcul. SimulHub prend en charge tout ce qui entoure le calcul, pour que vous gardiez votre temps pour la mécanique.
+
+**Vos études, rangées et lisibles d'un coup d'œil.** Chaque étude s'affiche comme une carte du pipeline : géométrie, modèle, `.rad`, starter, moteur, conversions, exploitation. Les fichiers sont classés automatiquement dans la bonne phase. Chaque phase porte son état (à faire, fait, à refaire) et ses commentaires datés. Quand vous revenez sur une étude trois semaines plus tard, vous savez où vous en étiez et pourquoi.
+
+**Un clic au lieu d'une ligne de commande.** Starter, moteur, conversion des animations en `.vtkhdf` et des courbes en `.csv` : SimulHub connaît les exécutables, les options et les variables d'environnement. Il lance, suit la sortie en direct, et peut enchaîner les conversions tout seul en fin de calcul, sur plusieurs études à la suite.
+
+**Le bon outil sur le bon fichier.** Un `.stp` ou un `.pmx` s'ouvre dans PrePoMax, un `.rad` dans RadEdit, un résultat dans ParaView ou la vue 3D, un `.csv` dans l'assistant de courbes. Vous n'ouvrez plus l'explorateur de fichiers.
+
+**RadEdit, l'éditeur qui comprend le `.rad`.** Coloration, analyse et navigation dans le deck. Insertion de cartes paramétrées, de matériaux et de recettes de contact depuis des bibliothèques personnelles, convertis dans les unités du deck.
+
+**Des courbes prêtes pour un rapport.** Filtres CFC, opérations entre courbes, facteurs d'échelle, spectre, plusieurs graphes et plusieurs axes. Le tracé est enregistré comme un modèle réutilisable, à côté des résultats. Les exports se font en PNG, JPEG, CSV ou en export autonome.
+
+**Vos résultats sont protégés.** SimulHub est en lecture seule sur les fichiers de simulation. Il ne modifie, ne déplace et ne supprime jamais un résultat. Les rares écritures permises (import, modèles et exports de courbes, sauvegarde de RadEdit) n'écrasent jamais rien et sont vérifiées par des tests.
+
+**Le pipeline est décrit dans un fichier texte, pas dans le code.** Phases, règles de classement, outils et chemins sont dans un `.ini`. Pour ajouter une étape ou changer de version de solveur, vous modifiez une ligne, sans programmer.
+
+**Sur votre PC ou sur un serveur de calcul.** Sur le bureau, SimulHub tient sur un SSD portable et s'utilise sans droits administrateur. En version serveur, les calculs tournent sur une machine dédiée, et vous travaillez dans le navigateur, PrePoMax compris. L'installation se fait en une stack Portainer, et les mises à jour arrivent toutes seules.
+
+**Libre.** Licence MIT. Tout est en français, du code à l'interface.
 
 Le dépôt contient **deux applications qui partagent le même cœur** :
 
@@ -182,7 +204,7 @@ Les données vivent sous `/srv/simulhub` (variable `DOSSIER`) :
 La mise à jour suit ce chemin :
 
 ```
-étiquette v7.4 poussée ─► GitHub Actions construit les 4 images (ghcr.io, publiques)
+étiquette v7.4 (ou 7.4) ─► GitHub Actions construit les 4 images (ghcr.io, publiques)
                         ─► branche « deploiement » : compose qui désigne ces images
                         ─► Portainer (GitOps, toutes les 5 min) relance la stack
 ```
@@ -289,7 +311,7 @@ Aucun logiciel tiers sous licence n'est inclus : PrePoMax, OpenRADIOSS/OpenCoura
 - Serveur :
   - **un seul utilisateur à la fois**, car l'état de la page est partagé entre les onglets ;
   - RadEdit web n'a que l'éditeur, sans insertion de cartes ni bibliothèques ;
-  - les images n'ont **jamais été construites** et la stack n'a **jamais démarré** pour de vrai. Le code de l'appli, l'assistant PrePoMax et les scripts ont été essayés hors Docker.
+  - les images 7.4 sont construites par GitHub Actions, et la stack a démarré sous Portainer le 2026-12-14. L'assistant PrePoMax et un vrai calcul n'ont pas encore été essayés sur le serveur.
 - Les tests passent sous Linux (822 passés, 4 ignorés en 7.4). Ils n'ont pas été relancés sous Windows depuis la 7.2.
 
 ## Licence
