@@ -1,13 +1,31 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v2.8 (mis à jour le 2026-12-14 : dépôt rangé en paquets)**
+**Version de ce fichier : v2.9 (mis à jour le 2026-12-14 : SimulHub 7.4, une seule stack et assistant PrePoMax)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
 ## État courant
 
-Version globale : **v7.3.1** (version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
+Version globale : **v7.4** (7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
 SimulHub reste sur son WinPython (`SimulHub\WPy64-313130\python\`). RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+
+### v7.4 — une seule stack, assistant d'installation de PrePoMax (2026-12-14)
+
+Demande de Louis : n'avoir qu'une stack Portainer à gérer, et un bouton dans les préférences de SimulHub qui envoie le zip de PrePoMax et le met en place dézippé. Choix de Louis : mot de passe du proxy en clair dans les variables de la stack (haché au démarrage).
+
+- **Nouveau `serveur/appli/hub_service_prepomax.py` 1.0 (PX1–PX7)** : contrôle complet du zip avant toute écriture, extraction dans `versions/.partiel_…` puis renommage, plafond vérifié sur les octets réels, bascule d'un seul coup du lien relatif `courant`, deux versions gardées (jamais la courante), une installation à la fois, réception du zip dans le dossier de PrePoMax. Retour en arrière par `utiliser()`.
+- **`hub_web.py` 1.4 (Z10)** : route `POST /prepomax`, section PrePoMax des Réglages (version en service, versions gardées, bouton « Utiliser »), assistant en trois étapes. Essayé dans Chromium : zip refusé (sans PrePoMax.exe), installation, deuxième installation, retour à la précédente.
+- **`hub_service.py` 1.2** et **`hub_config_serveur.ini` 1.2** : `[serveur] dossier_prepomax = /prepomax_appli`, `taille_max_prepomax = 2000` (Mo).
+- **Stack** : `docker-compose.yml` **2.0**.
+  - Le service `preparation` (image simulhub, `preparer_dossiers.sh` 1.0, C6–C7) crée les dossiers manquants. Les autres services l'attendent (`service_completed_successfully`).
+  - Nouvelle image **`simulhub-proxy` 1.0** : `proxy/Dockerfile`, `demarrer_proxy.sh` 1.0 (C4–C5), `Caddyfile` 1.1 intégré. Le mot de passe se règle par `SIMULHUB_MOTDEPASSE` et `SIMULHUB_UTILISATEUR`.
+  - Le dossier de PrePoMax est en écriture pour simulhub et en lecture seule pour prepomax (C8).
+  - La variable `PREPOMAX_DOSSIER` est supprimée.
+- **Images** : Dockerfile simulhub 1.2 (image 7.4), Dockerfile prepomax 1.2 (image 1.1) avec `lancer_prepomax.sh` 0.3 (B10 : version sous `courant`, recherchée à chaque relance, message « installez PrePoMax » au lieu d'un arrêt).
+- **Workflow `images.yml` 1.2** : quatre images ; le contrôle compte toutes les lignes `image:` (simulhub-serveur sert deux services) et vérifie qu'il n'en reste aucune locale.
+- `construire_images.sh` 1.3 (secours, quatre images). `.env.exemple` 2.0. **Supprimés** : `installer_dossiers.sh`, `outils/mot_de_passe.sh`.
+- Guides : `INSTALLATION_SERVEUR.md` **2.0** (tout dans Portainer et le navigateur ; seule la reprise facultative du préfixe Wine du kit demande SSH), `MISE_A_JOUR.md` **2.0**.
+- Tests : nouveau `test_hub_service_prepomax.py` 1.0 (26), `test_hub_service.py` 1.2, `test_hub_deploiement.py` 1.1 (8 : préparation attendue, mot de passe obligatoire, droits sur le dossier de PrePoMax). **819 passés, 4 ignorés.** `docker compose config` valide le compose ; `caddy validate` valide le Caddyfile ; `demarrer_proxy.sh` et `preparer_dossiers.sh` essayés hors conteneur. **Images jamais construites** : Docker Hub a refusé (trop de requêtes) et ghcr.io est hors du réseau permis chez Claude.
 
 ### v7.3.1 — dépôt rangé en paquets Python (2026-12-14)
 
@@ -281,36 +299,44 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `outils/inp2rad/lancer_inp2rad.py` | 1.0 |
 | `hub_travaux.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `hub_echange.py` | **1.0** (nouveau, serveur) |
-| `hub_service.py` | **1.1** (rangement en paquets, 2026-12-14) |
+| `hub_service.py` | **1.2** (réglages PrePoMax) |
 | `hub_vue3d.py` | **1.0** (nouveau, serveur) |
 | `.gitignore`, `test_hub_deploiement.py` | **1.0** (nouveaux, 7.3.1) |
-| `hub_web.py` | **1.3** (rangement en paquets, 2026-12-14) |
+| `hub_web.py` | **1.4** (Z10, assistant PrePoMax) |
 | `hub_courbes_rendu.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `hub_service_courbes.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `hub_web_courbes.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `test_hub_service_courbes.py` | **1.0** (nouveau) |
-| `hub_config_serveur.ini` | **1.1** (page Courbes) |
+| `hub_config_serveur.ini` | **1.2** (dossier_prepomax, taille_max_prepomax) |
 | `outils/veilleur/veilleur_outil.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `test_hub_travaux.py`, `test_hub_echange.py`, `test_hub_vue3d.py` | **1.0** (nouveaux) |
-| `test_hub_service.py`, `test_hub_config_serveur.py` | **1.1** |
+| `test_hub_service.py` | **1.2** |
+| `test_hub_config_serveur.py` | **1.1** |
 | `jeux_essai/vue3d/Impact.vtkhdf` | jeu d'essai (Kitware, ImpactA048 converti) |
-| `serveur/docker/docker-compose.yml` | **1.1** (image 7.3 ; déplacé en v2.8) |
-| `serveur/docker/proxy/Caddyfile` | **1.0** |
-| `serveur/docker/simulhub/Dockerfile`, `serveur/docker/prepomax/Dockerfile`, `serveur/docker/radedit/Dockerfile` | **1.1** (rangement en paquets) |
+| `serveur/docker/docker-compose.yml` | **2.0** (une seule stack, 7.4) |
+| `serveur/docker/proxy/Caddyfile` | **1.1** (dans l'image simulhub-proxy) |
+| `serveur/docker/simulhub/Dockerfile`, `serveur/docker/prepomax/Dockerfile` | **1.2** (7.4) |
+| `serveur/docker/radedit/Dockerfile` | **1.1** (rangement en paquets) |
+| `serveur/docker/proxy/Dockerfile`, `serveur/docker/proxy/demarrer_proxy.sh`, `serveur/docker/simulhub/preparer_dossiers.sh` | **1.0** (nouveaux, 7.4) |
+| `serveur/docker/prepomax/root/usr/local/bin/lancer_prepomax.sh` | **0.3** (B10) |
+| `serveur/appli/hub_service_prepomax.py`, `test_hub_service_prepomax.py` | **1.0** (nouveaux, 7.4) |
+| `test_hub_deploiement.py` | **1.1** |
 | `serveur/docker/simulhub/demarrer.sh` | **1.1** |
-| `serveur/docker/construire_images.sh` | **1.2** |
-| `.github/workflows/images.yml` | **1.1** |
-| `docs/serveur/INSTALLATION_SERVEUR.md` | **1.2** |
-| `docs/serveur/MISE_A_JOUR.md` | **1.1** |
+| `serveur/docker/construire_images.sh` | **1.3** (quatre images) |
+| `.github/workflows/images.yml` | **1.2** (quatre images) |
+| `docs/serveur/INSTALLATION_SERVEUR.md` | **2.0** |
+| `docs/serveur/MISE_A_JOUR.md` | **2.0** |
 | `serveur/docker/simulhub/requirements.txt` | **1.1** (matplotlib, openpyxl) |
-| `serveur/docker/installer_dossiers.sh`, `serveur/docker/outils/mot_de_passe.sh` | **1.0** (déplacés en v2.8) |
+| `installer_dossiers.sh`, `mot_de_passe.sh` | supprimés en 7.4 (remplacés par la stack) |
 
-791 tests SimulHub passés et 4 ignorés sous Linux dans l'environnement de Claude (7.3.1 rangé ; 766 en 7.3, 729 en 7.2). Le décompte 7.1 était de 626 :
+819 tests SimulHub passés et 4 ignorés sous Linux dans l'environnement de Claude (7.4 ; 791 en 7.3.1 rangé ; 766 en 7.3, 729 en 7.2). Le décompte 7.1 était de 626 :
 626 tests SimulHub au total, tous passés dans l'environnement de Claude, code de retour 0 (le test d'extrait réel ne saute plus : le fichier est dans `jeux_essai\courbes\`).
 
 ## Invariants en vigueur
 
 I1–I20 (`hub_core`), A1–A9 (`hub_actions`), E1–E9 (`hub_etat`), O1–O7 (`hub_outils`), R1–R9 (`hub_reglages`), G1–G27 (`hub_gui`, G16 réécrit en 6.0), M1–M7 (`hub_moniteur`), N1–N6 (`hub_notes`), T1–T16 (`hub_courbes`), W1–W17 (`hub_gui_courbes`), H1–H7 (`hub_theme`), J1–J4 (`hub_icones`), L1–L6 (`hub_carte`), V1–V6 (`hub_gui_etude`).
+
+Nouveaux en v7.4 (une seule stack) : PX1–PX7 (`hub_service_prepomax`), Z10 (`hub_web`), C4–C5 (image proxy), C6–C7 (`preparer_dossiers.sh`), C8 (compose : dossier de PrePoMax), B10 (`lancer_prepomax.sh`). En v7.3.1 : G1–G3 (workflow `images.yml`).
 
 Nouveaux en v7.3 (page Courbes) : D1–D2 (`hub_courbes_rendu`), F1–F6 (`hub_service_courbes`), Z6–Z9 (`hub_web_courbes`, suite de Z1–Z5). D et F existent aussi dans RadEdit (espaces séparés, comme H).
 

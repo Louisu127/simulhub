@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_web.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-14 : rangé dans serveur/appli/, imports « from coeur import … ») ; avant : 1.2 (2026-12-14) — version serveur, lots 3 à 6, et 8 (page Courbes) ;
+VERSION : 1.4 (2026-12-14 : assistant d'installation de PrePoMax dans Réglages, Z10) ;
+          1.3 (rangé dans serveur/appli/, imports « from coeur import … ») ; avant : 1.2 (2026-12-14) — version serveur, lots 3 à 6, et 8 (page Courbes) ;
           1.2 : bouton « Envoyer » réparé (il ne soumettait rien)
 ================================================================================
 
@@ -21,10 +22,11 @@ Pages (rail à gauche, comme la piste D du bureau) :
               du bureau : page dans hub_web_courbes (lot 8, version 1.1) ;
     Vue 3D    un .vtkhdf (hub_vue3d), rendu dans le navigateur (vtk.js) ;
     Texte     lecture d'un listing ou d'un .rad, sans modification ;
-    Réglages  préférences du serveur et informations.
+    Réglages  préférences du serveur, informations, et (1.4) installation
+              de PrePoMax depuis son zip (hub_service_prepomax).
 
-Lancement (dans le conteneur, voir docker/simulhub/Dockerfile) :
-    python hub_web.py --server --host 0.0.0.0 --port 8080
+Lancement (dans le conteneur, voir serveur/docker/simulhub/demarrer.sh) :
+    cd /opt/simulhub && python -m serveur.appli.hub_web --server --host 0.0.0.0 --port 8080
 Le .ini lu est $SIMULHUB_INI (défaut /donnees/hub_config_serveur.ini).
 L'appli n'a PAS de mot de passe : elle n'est jamais publiée directement,
 seul le proxy Caddy (port 7070, mot de passe) l'est (D8).
@@ -54,6 +56,11 @@ Z4  Un lien « lien:/... » (adresse qui commence par « / ») ouvre une page de
 Z5  LIMITE CONNUE, voulue pour un seul utilisateur : l'état trame est commun
     à tous les onglets ouverts sur l'appli. Deux onglets affichent la même
     chose et se suivent.
+Z10 (1.4) Le zip de PrePoMax est reçu par la route POST /prepomax et
+    confié à hub_service_prepomax (réception plafonnée, contrôle, extraction,
+    bascule) : hub_web n'écrit toujours rien lui-même (Z1). L'installation
+    tourne hors de la boucle (asyncio.to_thread) ; son résultat arrive par
+    l'état, comme celui de l'envoi de fichiers.
 ================================================================================
 """
 
@@ -74,13 +81,14 @@ from trame.widgets import vuetify3 as v3
 
 from coeur import hub_echange
 from serveur.appli import hub_service as service
+from serveur.appli import hub_service_prepomax as prepomax
 from serveur.appli import hub_web_courbes as web_courbes
 from coeur.hub_core import ErreurSimulHub, charger_configuration
 from coeur.hub_etat import LIBELLES_STATUTS
 from coeur.hub_reglages import lire_preferences
 from coeur.hub_travaux import EN_COURS
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 INI = Path(os.environ.get("SIMULHUB_INI", "/donnees/hub_config_serveur.ini"))
 INI_LIVRE = Path(__file__).resolve().parents[2] / "hub_config_serveur.ini"  # racine, au-dessus de serveur/appli/
@@ -187,6 +195,12 @@ for _cle in service.PREFERENCES_SERVEUR:
     setattr(state, f"pref_{_cle}", None)
 state.phases_a_choix = []
 state.infos = {}
+# Assistant PrePoMax (Z10)
+state.prepomax = {}
+state.dlg_prepomax = False
+state.prepomax_en_cours = False
+state.prepomax_resultat = ""
+state.prepomax_resultat_couleur = "info"
 
 
 # =============================================================================
@@ -205,7 +219,8 @@ def _protege(fonction):
     def enveloppe(*args, **kwargs):
         try:
             return fonction(*args, **kwargs)
-        except (service.ErreurService, ErreurSimulHub, hub_echange.ErreurEchange) as erreur:
+        except (service.ErreurService, ErreurSimulHub, hub_echange.ErreurEchange,
+                prepomax.ErreurPrepomax) as erreur:
             _dire(str(erreur), "error")
         except Exception as erreur:   # noqa: BLE001 — Z2
             traceback.print_exc()
@@ -582,6 +597,38 @@ def _remplir_reglages() -> None:
         "Taille maximale d'envoi": service.taille_lisible(r.taille_max_envoi),
         "Version de l'appli": __version__,
     }
+    _remplir_prepomax()
+
+
+def _remplir_prepomax() -> None:
+    """État de PrePoMax pour la page Réglages (lecture seule)."""
+    dossier = ctx.reglages.dossier_prepomax
+    e = prepomax.etat(dossier)
+    if e.courante:
+        resume = f"Version en service : {e.courante}" + ("" if e.exe else " (PrePoMax.exe introuvable !)")
+    elif e.copie_manuelle:
+        resume = f"Copie faite à la main : {e.exe} (utilisée tant qu'aucune version n'est installée ici)"
+    elif dossier.is_dir():
+        resume = "Aucun PrePoMax installé."
+    else:
+        resume = f"Dossier {dossier} absent : volume prepomax_appli manquant dans la stack ?"
+    state.prepomax = {"resume": resume, "courante": e.courante or "",
+                      "versions": e.versions, "dossier": str(dossier),
+                      "plafond": service.taille_lisible(ctx.reglages.taille_max_prepomax),
+                      "ok": bool(e.exe)}
+
+
+@_protege
+def utiliser_prepomax(nom: str) -> None:
+    """Remet en service une version déjà installée (retour en arrière)."""
+    prepomax.utiliser(ctx.reglages.dossier_prepomax, nom)
+    _remplir_prepomax()
+    _dire(f"PrePoMax : version {nom} en service (prochaine ouverture).", "success")
+
+
+def ouvrir_assistant_prepomax() -> None:
+    state.prepomax_resultat = ""
+    state.dlg_prepomax = True
 
 
 @_protege
@@ -642,6 +689,39 @@ async def _route_envoyer(requete: web.Request) -> web.Response:
     return _page_simple(texte or "Aucun fichier reçu.")
 
 
+async def _route_prepomax(requete: web.Request) -> web.Response:
+    """POST multipart (champ « zip ») -> installation de PrePoMax (Z10)."""
+    reglages = ctx.reglages
+    texte, couleur = "Aucun fichier reçu.", "error"
+    try:
+        lecteur = await requete.multipart()
+        while (partie := await lecteur.next()) is not None:
+            if partie.name != "zip" or not partie.filename:
+                continue
+            with prepomax.Reception(reglages.dossier_prepomax, reglages.taille_max_prepomax) as reception:
+                while morceau := await partie.read_chunk(1024 * 1024):
+                    reception.ecrire(morceau)
+                reception.fermer()
+                nom = await asyncio.to_thread(
+                    prepomax.installer, reception.chemin, reglages.dossier_prepomax,
+                    partie.filename)
+            texte = (f"PrePoMax installé : {nom}. Il servira à la prochaine ouverture de "
+                     f"PrePoMax (un PrePoMax déjà ouvert continue sur l'ancienne version).")
+            couleur = "success"
+            break
+    except prepomax.ErreurPrepomax as erreur:
+        texte = f"Installation refusée : {erreur}"
+    except Exception as erreur:   # noqa: BLE001 — Z2
+        traceback.print_exc()
+        texte = f"Installation interrompue ({erreur.__class__.__name__}) : {erreur}"
+    with state:
+        state.prepomax_en_cours = False
+        state.prepomax_resultat = texte
+        state.prepomax_resultat_couleur = couleur
+        _remplir_prepomax()
+    return _page_simple(texte)
+
+
 async def _route_telecharger(requete: web.Request) -> web.StreamResponse:
     try:
         chemin = service.verifier_chemin(requete.query.get("chemin", ""), ctx.config)
@@ -663,6 +743,7 @@ async def _route_export(requete: web.Request) -> web.StreamResponse:
 @ctrl.add("on_server_bind")
 def _routes(serveur_wslink):
     serveur_wslink.app.router.add_post("/envoyer", _route_envoyer)
+    serveur_wslink.app.router.add_post("/prepomax", _route_prepomax)
     serveur_wslink.app.router.add_get("/telecharger", _route_telecharger)
     serveur_wslink.app.router.add_get("/export", _route_export)
 
@@ -941,6 +1022,22 @@ def _page_reglages() -> None:
                        label=("'Outil pour « ' + ph.libelle + ' »'",), density="compact",
                        clearable=True)
         v3.VBtn("Enregistrer", color="primary", click=enregistrer_reglages)
+        # PrePoMax (Z10) : état et assistant d'installation.
+        html.H3("PrePoMax", classes="text-h6 mt-6 mb-1")
+        with v3.VAlert(type=("prepomax.ok ? 'success' : 'warning'",), variant="tonal",
+                       density="compact", classes="mb-2"):
+            html.Span("{{ prepomax.resume }}")
+        with html.Div(v_if="prepomax.versions && prepomax.versions.length > 1", classes="mb-2"):
+            html.Div("Versions installées (la précédente reste disponible pour revenir en arrière) :",
+                     classes="text-caption")
+            with html.Div(v_for="v in prepomax.versions", key="v", classes="d-flex align-center"):
+                html.Span("{{ v }}", classes="text-body-2 mr-2")
+                v3.VChip("en service", v_if="v === prepomax.courante", size="x-small",
+                         color="success")
+                v3.VBtn("Utiliser", v_if="v !== prepomax.courante", size="x-small",
+                        variant="tonal", click=(utiliser_prepomax, "[v]"))
+        v3.VBtn("Installer une version de PrePoMax…", prepend_icon="mdi-package-down",
+                variant="tonal", click=ouvrir_assistant_prepomax)
         html.H3("Informations", classes="text-h6 mt-6 mb-1")
         with v3.VTable(density="compact"):
             with html.Tbody():
@@ -955,7 +1052,44 @@ def _page_reglages() -> None:
                  classes="text-caption mt-4")
 
 
+def _dialogue_prepomax() -> None:
+    """Assistant d'installation de PrePoMax (Z10) : trois étapes sur une page."""
+    with v3.VDialog(v_model=("dlg_prepomax",), max_width=640, persistent=("prepomax_en_cours",)):
+        with v3.VCard():
+            v3.VCardTitle("Installer PrePoMax")
+            with v3.VCardText():
+                html.P("1. Téléchargez sur votre PC le zip Windows de PrePoMax, depuis le site "
+                       "officiel de PrePoMax. Ne le dézippez pas.", classes="mb-2")
+                html.P("2. Choisissez ce zip ci-dessous et cliquez sur « Envoyer et installer » "
+                       "(plafond : {{ prepomax.plafond }}).", classes="mb-2")
+                html.P("3. SimulHub vérifie le zip, le dézippe dans « {{ prepomax.dossier }} » "
+                       "et met cette version en service. Rien n'est changé si le zip est refusé.",
+                       classes="mb-3")
+                with html.Form(action="/prepomax", method="post", enctype="multipart/form-data",
+                               target="cible_prepomax", classes="d-flex align-center"):
+                    html.Input(type="file", name="zip", accept=".zip", classes="mr-4",
+                               disabled=("prepomax_en_cours",))
+                    # VBtn ne transmet pas « type » (voir l'envoi de fichiers).
+                    v3.VBtn("Envoyer et installer", prepend_icon="mdi-upload", color="primary",
+                            loading=("prepomax_en_cours",),
+                            click="if (!$event.currentTarget.closest('form').querySelector('input').files.length) return; "
+                                  "prepomax_en_cours = true; prepomax_resultat = ''; "
+                                  "$event.currentTarget.closest('form').requestSubmit()")
+                html.Iframe(name="cible_prepomax", style="display:none")
+                v3.VProgressLinear(v_if="prepomax_en_cours", indeterminate=True, classes="mt-3")
+                html.Div("Envoi puis installation en cours : quelques minutes pour un zip de "
+                         "plusieurs centaines de Mo. Gardez cette page ouverte.",
+                         v_if="prepomax_en_cours", classes="text-caption mt-1")
+                v3.VAlert("{{ prepomax_resultat }}", v_if="prepomax_resultat",
+                          type=("prepomax_resultat_couleur",), variant="tonal", classes="mt-3")
+            with v3.VCardActions():
+                v3.VSpacer()
+                v3.VBtn("Fermer", disabled=("prepomax_en_cours",),
+                        click="dlg_prepomax = false")
+
+
 def _dialogues() -> None:
+    _dialogue_prepomax()
     with v3.VDialog(v_model=("dlg_statut",), max_width=560):
         with v3.VCard():
             v3.VCardTitle("{{ dlg_phase_libelle }}")

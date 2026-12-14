@@ -1,5 +1,5 @@
 # =============================================================================
-# SimulHub serveur — proxy/Caddyfile — version 1.0 (2026-12-14)
+# SimulHub serveur — proxy/Caddyfile — version 1.1 (2026-12-14) — 1.1 : intégré à l'image simulhub-proxy
 # =============================================================================
 # CONTEXTE POUR REPRISE DU CODE
 #
@@ -8,14 +8,15 @@
 #   7071  PrePoMax diffusé (Selkies, port 3000 du conteneur, sans HTTPS
 #         interne : Caddy fait le HTTPS)
 #   7072  RadEdit web
-# Un seul mot de passe pour les trois (motdepasse.caddy, créé par
-# outils/mot_de_passe.sh ; jamais écrit dans ce fichier ni dans le compose).
+# Un seul mot de passe pour les trois : /etc/caddy/motdepasse.caddy, écrit
+# au démarrage du conteneur par demarrer_proxy.sh à partir des variables de
+# la stack (C4, C5) ; jamais écrit dans ce fichier ni dans l'image.
 #
 # HTTPS avec l'autorité interne de Caddy (« tls internal ») : nécessaire à
 # Selkies (le navigateur réserve certaines fonctions aux pages sécurisées) et
 # pour que le mot de passe ne circule pas en clair. Le navigateur avertit une
 # fois par port, sauf si l'on installe le certificat racine de Caddy
-# (proxy/data/caddy/pki/authorities/local/root.crt, voir INSTALLATION).
+# (<DOSSIER>/proxy/data/caddy/pki/authorities/local/root.crt, voir INSTALLATION).
 #
 # Invariants :
 #   C1. Aucune appli n'est jointe sans passer par ici : les conteneurs

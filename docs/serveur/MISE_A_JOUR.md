@@ -1,6 +1,6 @@
 # SimulHub serveur — mise à jour automatique
 
-**Version de ce guide : 1.1 (2026-12-14) ; 1.1 : fichiers Docker dans `serveur/docker/`.** Remplace la construction des images sur le serveur (`serveur/docker/construire_images.sh`, qui reste utilisable en secours).
+**Version de ce guide : 2.0 (2026-12-14) ; 1.1 : fichiers Docker dans `serveur/docker/` ; 2.0 : quatre images (proxy), mise en place déplacée dans INSTALLATION_SERVEUR.md.** Remplace la construction des images sur le serveur (`serveur/docker/construire_images.sh`, qui reste utilisable en secours).
 
 ## Le principe
 
@@ -8,8 +8,8 @@
 dépôt GitHub privé (code de SimulHub)
    │  étiquette « v7.3.1 » poussée = une version publiée
    ▼
-GitHub Actions : construit les 3 images, les range sur ghcr.io (privées)
-   │  seulement si les 3 sont construites :
+GitHub Actions : construit les 4 images, les range sur ghcr.io (privées)
+   │  seulement si les 4 sont construites :
    ▼
 branche « deploiement » : docker-compose.yml qui désigne ces images
    │  Portainer regarde cette branche toutes les 5 minutes
@@ -22,41 +22,13 @@ serveur : Portainer télécharge les nouvelles images et relance la stack
 - Les études, réglages et le préfixe Wine sont dans `/srv/simulhub` : ils ne bougent pas.
 - **Une mise à jour relance les conteneurs : un calcul en cours est perdu** (marqué « interrompu »). Je ne publie donc une version que quand tu me le dis.
 
-## Mise en place (une fois, environ 20 minutes)
+## Mise en place
 
-### 1. Deux jetons GitHub
+Jetons GitHub, registre ghcr.io et stack Portainer : voir [INSTALLATION_SERVEUR.md](INSTALLATION_SERVEUR.md), étapes 1 à 4.
 
-Sur github.com : avatar > **Settings** > **Developer settings** > **Personal access tokens**.
+### Vérifier après une publication
 
-1. **Jeton « lecture du dépôt »**, pour que Portainer lise la branche `deploiement` : *Fine-grained tokens* > *Generate new token*. Accès au seul dépôt `simulhub`, permission **Contents : Read-only**. Expiration : un an.
-2. **Jeton « images »**, pour que le serveur télécharge les images privées : *Tokens (classic)* > *Generate new token (classic)*, case **read:packages** seulement (les jetons fine-grained ne valent pas pour ghcr.io).
-
-Garde-les dans ton gestionnaire de mots de passe : GitHub ne les remontre plus.
-
-### 2. Le registre d'images dans Portainer
-
-**Registries** > **Add registry** > **Custom registry** :
-
-- Name : `ghcr`
-- Registry URL : `ghcr.io`
-- Authentication : activée. Username : ton identifiant GitHub. Password : le **jeton « images »**.
-
-### 3. Remplacer la stack
-
-1. **Stacks** > `simulhub` > **Delete this stack**. Cela supprime les conteneurs, pas les données de `/srv/simulhub`.
-2. **Stacks** > **Add stack**, nom `simulhub`, puis **Repository** :
-   - Repository URL : `https://github.com/<ton-identifiant>/simulhub`
-   - Repository reference : `refs/heads/deploiement`
-   - Compose path : `docker-compose.yml`
-   - Authentication : activée. Username : ton identifiant. Personal access token : le **jeton « lecture du dépôt »**.
-   - **GitOps updates** : activé. Mechanism : **Polling**, Fetch interval : `5m`.
-   - **Re-pull image** : activé.
-   - **Environment variables** : les mêmes qu'avant (`DOSSIER`, `SIMULHUB_HOTE`, `PREPOMAX_DOSSIER`, `PUID`, `PGID`).
-3. **Deploy the stack**. La première fois, le téléchargement des images prend quelques minutes.
-
-### 4. Vérifier
-
-- `https://<serveur>:7070` s'ouvre comme avant.
+- `https://<serveur>:7070` s'ouvre.
 - **Réglages** > Informations : la version de l'appli correspond.
 - Dans Portainer, la stack affiche la référence `deploiement` et le dernier commit « Déploiement de la version … ».
 

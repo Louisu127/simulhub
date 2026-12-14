@@ -1,55 +1,95 @@
 # =============================================================================
-# SimulHub serveur — docker-compose.yml — version 1.1 (2026-12-14) — 1.1 : image simulhub-serveur 7.3 (page Courbes)
+# SimulHub serveur — docker-compose.yml — version 2.0 (2026-12-14)
+# 1.1 : image simulhub-serveur 7.3 (page Courbes)
+# 2.0 : SimulHub 7.4, UNE SEULE STACK, plus aucune étape en SSH : service
+#       « preparation » (dossiers), image simulhub-proxy (Caddyfile intégré,
+#       mot de passe par variable), dossier de PrePoMax rempli par
+#       l'assistant de la page Réglages.
 # =============================================================================
 # CONTEXTE POUR REPRISE DU CODE
 #
-# La pile complète, à coller dans Portainer (Stacks > Add stack > Web editor)
-# ou à lancer en SSH (docker compose up -d). Les images sont construites
-# avant par construire_images.sh : Portainer en éditeur web ne construit pas.
+# La pile complète. En service, Portainer la lit dans la branche
+# « deploiement » du dépôt, où GitHub Actions a remplacé les noms d'images
+# locaux par ceux de ghcr.io (docs/serveur/MISE_A_JOUR.md). En secours, on
+# peut construire les images sur le serveur (construire_images.sh) et coller
+# ce fichier dans Portainer (Web editor).
 #
 # Variables (section « Environment variables » de la stack, ou fichier .env) :
-#   DOSSIER          dossier des données sur le serveur (défaut /srv/simulhub)
-#   SIMULHUB_HOTE    nom ou adresse IP du serveur tel que tapé dans le
-#                    navigateur (ex. 192.168.1.20) : sert au certificat
-#   PREPOMAX_DOSSIER dossier de PrePoMax (défaut $DOSSIER/prepomax_appli)
-#   PUID, PGID       utilisateur propriétaire des études (défaut 1000)
-#   TZ               fuseau (défaut Europe/Paris)
+#   SIMULHUB_HOTE        nom ou adresse IP du serveur tel que tapé dans le
+#                        navigateur (ex. 192.168.1.20) : sert au certificat
+#   SIMULHUB_MOTDEPASSE  mot de passe d'accès aux trois ports (choix de Louis :
+#                        en clair dans la stack ; le proxy n'en garde que le
+#                        hachage, C4). Un hachage bcrypt est accepté aussi.
+#   SIMULHUB_UTILISATEUR nom d'utilisateur demandé par le navigateur (défaut
+#                        simulhub)
+#   DOSSIER              dossier des données sur le serveur (défaut /srv/simulhub)
+#   PUID, PGID           utilisateur propriétaire des études (défaut 1000)
+#   TZ                   fuseau (défaut Europe/Paris)
 #
-# Arborescence sous $DOSSIER (créée par installer_dossiers.sh) :
+# Arborescence sous $DOSSIER (créée par le service « preparation », C6) :
 #   etudes/          les études (racine /etudes de tous les conteneurs)
 #   echange/         boîte aux lettres SimulHub -> PrePoMax (X1)
 #   donnees/         .ini en service, préférences, journal, exports
+#   prepomax_appli/  PrePoMax (versions/ + lien courant), rempli par
+#                    Réglages > Installer une version de PrePoMax
 #   prepomax_config/ session et préfixe Wine de PrePoMax
-#   proxy/           Caddyfile, motdepasse.caddy, data/ et config/ de Caddy
+#   proxy/           data/ et config/ de Caddy (certificats)
 #
 # Invariants :
 #   C1. Seul le proxy publie des ports (7070, 7071, 7072).
 #   C3. simulhub et radedit tournent sous PUID:PGID, comme PrePoMax : un
 #       fichier écrit par l'un reste modifiable par les autres et par Louis.
+#   C6. « preparation » crée les dossiers manquants avant tout autre service
+#       (preparer_dossiers.sh) ; s'il échoue, rien d'autre ne démarre.
+#   C8. Le dossier de PrePoMax est en écriture pour simulhub (assistant) et
+#       en LECTURE SEULE pour prepomax.
 # =============================================================================
 
 name: simulhub
 
+x-attendre-preparation: &attendre_preparation
+  preparation:
+    condition: service_completed_successfully
+
 services:
+  preparation:
+    image: simulhub-serveur:7.4
+    container_name: simulhub-preparation
+    user: "0:0"
+    command: ["/usr/local/bin/preparer_dossiers.sh"]
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+    volumes:
+      - ${DOSSIER:-/srv/simulhub}:/srv/simulhub
+    restart: "no"
+
   proxy:
-    image: caddy:2
+    image: simulhub-proxy:1.0
     container_name: simulhub-proxy
     environment:
       - SIMULHUB_HOTE=${SIMULHUB_HOTE:?nom ou IP du serveur à définir}
+      - SIMULHUB_MOTDEPASSE=${SIMULHUB_MOTDEPASSE:?mot de passe d'accès à définir}
+      - SIMULHUB_UTILISATEUR=${SIMULHUB_UTILISATEUR:-simulhub}
     volumes:
-      - ${DOSSIER:-/srv/simulhub}/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ${DOSSIER:-/srv/simulhub}/proxy/motdepasse.caddy:/etc/caddy/motdepasse.caddy:ro
       - ${DOSSIER:-/srv/simulhub}/proxy/data:/data
       - ${DOSSIER:-/srv/simulhub}/proxy/config:/config
     ports:
       - "7070:7070"
       - "7071:7071"
       - "7072:7072"
-    depends_on: [simulhub, prepomax, radedit]
+    depends_on:
+      <<: *attendre_preparation
+      simulhub:
+        condition: service_started
+      prepomax:
+        condition: service_started
+      radedit:
+        condition: service_started
     restart: unless-stopped
 
   simulhub:
-    image: simulhub-serveur:7.3
+    image: simulhub-serveur:7.4
     container_name: simulhub-appli
     user: "${PUID:-1000}:${PGID:-1000}"
     environment:
@@ -58,12 +98,14 @@ services:
       - ${DOSSIER:-/srv/simulhub}/etudes:/etudes
       - ${DOSSIER:-/srv/simulhub}/echange:/echange
       - ${DOSSIER:-/srv/simulhub}/donnees:/donnees
+      - ${DOSSIER:-/srv/simulhub}/prepomax_appli:/prepomax_appli
     # Le moteur OpenMP a besoin de mémoire partagée.
     shm_size: 2gb
+    depends_on: *attendre_preparation
     restart: unless-stopped
 
   prepomax:
-    image: simulhub-prepomax:1.0
+    image: simulhub-prepomax:1.1
     container_name: simulhub-prepomax
     environment:
       - PUID=${PUID:-1000}
@@ -72,10 +114,11 @@ services:
       - TITLE=PrePoMax
     volumes:
       - ${DOSSIER:-/srv/simulhub}/prepomax_config:/config
-      - ${PREPOMAX_DOSSIER:-/srv/simulhub/prepomax_appli}:/opt/prepomax:ro
+      - ${DOSSIER:-/srv/simulhub}/prepomax_appli:/opt/prepomax:ro
       - ${DOSSIER:-/srv/simulhub}/etudes:/etudes
       - ${DOSSIER:-/srv/simulhub}/echange:/echange
     shm_size: 1gb
+    depends_on: *attendre_preparation
     restart: unless-stopped
 
   radedit:
@@ -86,4 +129,5 @@ services:
       - TZ=${TZ:-Europe/Paris}
     volumes:
       - ${DOSSIER:-/srv/simulhub}/etudes:/etudes
+    depends_on: *attendre_preparation
     restart: unless-stopped

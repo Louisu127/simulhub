@@ -1,15 +1,15 @@
 # =============================================================================
-# SimulHub — .github/workflows/images.yml — version 1.1 (2026-12-14) — 1.1 : chemins de serveur/docker/
+# SimulHub — .github/workflows/images.yml — version 1.2 (2026-12-14) — 1.1 : chemins de serveur/docker/ ; 1.2 : quatrième image simulhub-proxy (7.4)
 # =============================================================================
 # CONTEXTE POUR REPRISE DU CODE
 #
 # Mise à jour automatique du serveur (choix de Louis, 2026-12-14) :
 #   1. une version est publiée en poussant une ÉTIQUETTE « vX.Y » (ou
 #      « vX.Y.Z ») sur le dépôt ;
-#   2. ce workflow construit les trois images (simulhub-serveur,
+#   2. ce workflow construit les quatre images (simulhub-serveur,
 #      simulhub-prepomax, simulhub-radedit) et les pousse sur ghcr.io,
 #      étiquetées avec la version ;
-#   3. SEULEMENT si les trois images sont construites, il écrit sur la branche
+#   3. SEULEMENT si les quatre images sont construites, il écrit sur la branche
 #      « deploiement » le docker-compose.yml du serveur, dont les lignes
 #      « image: » désignent ces images ;
 #   4. Portainer surveille la branche « deploiement » (mise à jour GitOps par
@@ -17,13 +17,13 @@
 #
 # Invariants :
 #   G1. La branche « deploiement » ne change qu'APRÈS la construction réussie
-#       des trois images : Portainer ne voit jamais une version dont une
+#       des quatre images : Portainer ne voit jamais une version dont une
 #       image manque. Un échec de construction laisse le serveur tel quel.
 #   G2. Un simple « push » sur main ne déploie RIEN : seule une étiquette v*
 #       (ou un lancement manuel avec une version) publie. On peut donc
 #       travailler sur main sans toucher au serveur.
 #   G3. Le compose déployé est GÉNÉRÉ depuis serveur/docker/docker-compose.yml (un
-#       seul fichier à maintenir) ; le remplacement des trois lignes
+#       seul fichier à maintenir) ; le remplacement de TOUTES les lignes
 #       « image: » est vérifié, un remplacement manqué arrête le workflow.
 # =============================================================================
 name: Images du serveur
@@ -57,6 +57,8 @@ jobs:
             dockerfile: serveur/docker/prepomax/Dockerfile
           - nom: simulhub-radedit
             dockerfile: serveur/docker/radedit/Dockerfile
+          - nom: simulhub-proxy
+            dockerfile: serveur/docker/proxy/Dockerfile
     steps:
       - uses: actions/checkout@v4
       - name: Version et propriétaire
@@ -99,10 +101,17 @@ jobs:
               -e "s#image: simulhub-serveur:[^ ]+#image: ghcr.io/$P/simulhub-serveur:$V#" \
               -e "s#image: simulhub-prepomax:[^ ]+#image: ghcr.io/$P/simulhub-prepomax:$V#" \
               -e "s#image: simulhub-radedit:[^ ]+#image: ghcr.io/$P/simulhub-radedit:$V#" \
+              -e "s#image: simulhub-proxy:[^ ]+#image: ghcr.io/$P/simulhub-proxy:$V#" \
               serveur/docker/docker-compose.yml
           } > /tmp/deploiement/docker-compose.yml
+          # Autant de lignes remplacées que de lignes « image: simulhub-… » dans
+          # la source (simulhub-serveur sert deux services), et plus aucune locale.
+          ATTENDU=$(grep -cE "^\s+image: simulhub-" serveur/docker/docker-compose.yml)
           N=$(grep -c "image: ghcr.io/$P/simulhub-" /tmp/deploiement/docker-compose.yml)
-          if [ "$N" != "3" ]; then echo "Remplacement des images incomplet ($N/3)"; exit 1; fi
+          RESTE=$(grep -cE "^\s+image: simulhub-" /tmp/deploiement/docker-compose.yml || true)
+          if [ "$N" != "$ATTENDU" ] || [ "$RESTE" != "0" ] || [ "$ATTENDU" -lt 4 ]; then
+            echo "Remplacement des images incomplet ($N/$ATTENDU, $RESTE locale(s) restante(s))"; exit 1
+          fi
           echo "$V" > /tmp/deploiement/VERSION
       - name: Pousser la branche deploiement
         run: |

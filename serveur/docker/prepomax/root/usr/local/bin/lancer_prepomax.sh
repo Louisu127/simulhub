@@ -1,7 +1,7 @@
 #!/bin/bash
 # =============================================================================
 # SimulHub serveur — kit de test — lancer_prepomax.sh
-# Version : 0.2 (2026-12-14)
+# Version : 0.3 (2026-12-14) — 0.3 : version installée par l'assistant (lien « courant »)
 # =============================================================================
 # CONTEXTE POUR REPRISE DU CODE
 #
@@ -16,6 +16,12 @@
 #   B8. Pas de relance en boucle sur un plantage : trois sorties en moins de
 #       15 secondes d'affilée arrêtent la relance et affichent un message
 #       (une défaillance doit être visible, jamais silencieuse).
+#   B10. (0.3) PrePoMax.exe est cherché sous /opt/prepomax/courant, le lien
+#       posé par l'assistant de SimulHub (Réglages > Installer une version
+#       de PrePoMax, hub_service_prepomax). Sans ce lien (copie faite à la
+#       main), recherche dans tout /opt/prepomax SAUF versions/. L'exécutable
+#       est recherché à CHAQUE relance : une version installée pendant que
+#       PrePoMax est ouvert sert dès sa prochaine ouverture.
 # =============================================================================
 set -u
 
@@ -51,16 +57,25 @@ wineserver -k 2>/dev/null
 wineserver -w 2>/dev/null
 ln -sfn /etudes "$WINEPREFIX/dosdevices/e:"
 
-# --- 3. Recherche de PrePoMax.exe --------------------------------------------
-EXE=$(find "$DOSSIER_APPLI" -maxdepth 3 -iname 'PrePoMax.exe' 2>/dev/null | head -n 1)
-if [ -z "$EXE" ]; then
-    message "PrePoMax.exe introuvable dans $DOSSIER_APPLI (voir PREPOMAX_DOSSIER dans .env)."
-    exit 1
-fi
+# --- 3. Recherche de PrePoMax.exe (B10) -------------------------------------
+trouver_exe() {
+    if [ -L "$DOSSIER_APPLI/courant" ]; then
+        find -L "$DOSSIER_APPLI/courant" -maxdepth 3 -iname 'PrePoMax.exe' 2>/dev/null | sort | head -n 1
+    else
+        find "$DOSSIER_APPLI" -maxdepth 3 -path "$DOSSIER_APPLI/versions" -prune -o \
+             -iname 'PrePoMax.exe' -print 2>/dev/null | sort | head -n 1
+    fi
+}
 
 # --- 4. Lancement avec relance (B8) ------------------------------------------
 echecs_rapides=0
 while true; do
+    EXE=$(trouver_exe)
+    if [ -z "$EXE" ]; then
+        message "PrePoMax n'est pas installé. Dans SimulHub : Réglages > Installer une version de PrePoMax (zip Windows officiel). Puis appuyez sur Entrée."
+        sleep 2
+        continue
+    fi
     debut=$(date +%s)
     # PrePoMax cherche ses sous-programmes (gmsh, netgen, ccx) à côté de lui.
     ( cd "$(dirname "$EXE")" && wine "$(basename "$EXE")" ) >>"$JOURNAL" 2>&1

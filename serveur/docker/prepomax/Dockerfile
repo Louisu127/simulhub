@@ -1,7 +1,8 @@
 # =============================================================================
 # SimulHub serveur — image « prepomax » — serveur/docker/prepomax/Dockerfile
 # Version : 1.1 (2026-12-14) — reprise du kit de test 0.1, plus le veilleur ;
-# 1.1 : hub_echange copié comme paquet coeur/ (veilleur 1.1)
+# 1.1 : hub_echange copié comme paquet coeur/ (veilleur 1.1) ;
+# 1.2 : image 1.1, lancer_prepomax.sh 0.3 (version installée par l'assistant, B10)
 # =============================================================================
 # CONTEXTE POUR REPRISE DU CODE
 #
@@ -36,7 +37,7 @@
 FROM ghcr.io/linuxserver/baseimage-selkies:debiantrixie
 
 LABEL org.opencontainers.image.title="simulhub-prepomax" \
-      org.opencontainers.image.version="1.0"
+      org.opencontainers.image.version="1.1"
 
 # Titre affiché dans l'onglet du navigateur
 ENV TITLE="PrePoMax"

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_service.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-14 : rangé dans serveur/appli/, imports « from coeur import … ») ; avant : 1.0 (2026-12-14) — version serveur, lots 3 à 5
+VERSION : 1.2 (2026-12-14 : [serveur] dossier_prepomax et taille_max_prepomax) ; 1.1 (rangé dans serveur/appli/, imports « from coeur import … ») ; avant : 1.0 (2026-12-14) — version serveur, lots 3 à 5
 ================================================================================
 
 ROLE DU MODULE
@@ -73,7 +73,7 @@ from coeur.hub_etat import (
     lire_etat, marquer_aval_a_refaire, phases_aval_faites,
 )
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 SECTION_SERVEUR = "serveur"
 MO = 1024 * 1024
@@ -98,6 +98,9 @@ class ReglagesServeur:
     journal_travaux: Path
     dossier_exports: Path
     adresses: dict[str, str] = field(default_factory=dict)
+    # (VERSION 1.2) Assistant d'installation de PrePoMax (hub_service_prepomax).
+    dossier_prepomax: Path = Path("/prepomax_appli")
+    taille_max_prepomax: int = 2000 * 1024 * 1024                 # octets
 
 
 def _entier_positif(lecteur, cle: str, defaut: int) -> int:
@@ -167,6 +170,8 @@ def lire_reglages_serveur(chemin_ini: str | Path) -> ReglagesServeur:
         journal_travaux=_chemin_absolu(lecteur, "journal_travaux", "/donnees/travaux.json"),
         dossier_exports=_chemin_absolu(lecteur, "dossier_exports", "/donnees/exports"),
         adresses=adresses,
+        dossier_prepomax=_chemin_absolu(lecteur, "dossier_prepomax", "/prepomax_appli"),
+        taille_max_prepomax=_entier_positif(lecteur, "taille_max_prepomax", 2000) * MO,
     )
 
 

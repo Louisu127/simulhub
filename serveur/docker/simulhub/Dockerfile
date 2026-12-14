@@ -1,6 +1,7 @@
 # =============================================================================
 # SimulHub serveur — image « simulhub » — serveur/docker/simulhub/Dockerfile
-# Version : 1.1 (2026-12-14) — 1.1 : dépôt rangé en paquets (coeur/, serveur/appli/)
+# Version : 1.2 (2026-12-14) — 1.1 : dépôt rangé en paquets (coeur/, serveur/appli/) ;
+# 1.2 : preparer_dossiers.sh (service « preparation » de la stack, SimulHub 7.4)
 # =============================================================================
 # CONTEXTE POUR REPRISE DU CODE
 #
@@ -30,7 +31,7 @@ ARG OPENCOURANT_IMAGE=ghcr.io/opencourant/opencourant:latest
 FROM ${OPENCOURANT_IMAGE}
 
 LABEL org.opencontainers.image.title="simulhub-serveur" \
-      org.opencontainers.image.version="7.2"
+      org.opencontainers.image.version="7.4"
 
 # Python 3.12 (dépôt AppStream de Rocky 9) avec tkinter, qu'inp2rad.py
 # importe au chargement ; bibliothèques graphiques minimales pour VTK (vues
@@ -71,8 +72,8 @@ RUN set -e; cd /opt/OpenCourant/exec; \
       cp /opt/OpenCourant/openradioss_gui/inp2rad.py /opt/simulhub/outils/inp2rad/inp2rad.py; \
       echo "inp2rad.py repris d'OpenCourant"; fi
 
-COPY serveur/docker/simulhub/demarrer.sh /usr/local/bin/demarrer.sh
-RUN chmod 755 /usr/local/bin/demarrer.sh && chmod -R a+rX /opt/simulhub /opt/venv
+COPY serveur/docker/simulhub/demarrer.sh serveur/docker/simulhub/preparer_dossiers.sh /usr/local/bin/
+RUN chmod 755 /usr/local/bin/demarrer.sh /usr/local/bin/preparer_dossiers.sh && chmod -R a+rX /opt/simulhub /opt/venv
 
 ENV PATH=/opt/venv/bin:${PATH} \
     SIMULHUB_INI=/donnees/hub_config_serveur.ini \
