@@ -1,0 +1,50 @@
+# =============================================================================
+# SimulHub serveur — proxy/Caddyfile — version 1.0 (2026-12-14)
+# =============================================================================
+# CONTEXTE POUR REPRISE DU CODE
+#
+# Seul point d'entrée publié sur le réseau local (décision D8) :
+#   7070  SimulHub (appli web trame)
+#   7071  PrePoMax diffusé (Selkies, port 3000 du conteneur, sans HTTPS
+#         interne : Caddy fait le HTTPS)
+#   7072  RadEdit web
+# Un seul mot de passe pour les trois (motdepasse.caddy, créé par
+# outils/mot_de_passe.sh ; jamais écrit dans ce fichier ni dans le compose).
+#
+# HTTPS avec l'autorité interne de Caddy (« tls internal ») : nécessaire à
+# Selkies (le navigateur réserve certaines fonctions aux pages sécurisées) et
+# pour que le mot de passe ne circule pas en clair. Le navigateur avertit une
+# fois par port, sauf si l'on installe le certificat racine de Caddy
+# (proxy/data/caddy/pki/authorities/local/root.crt, voir INSTALLATION).
+#
+# Invariants :
+#   C1. Aucune appli n'est jointe sans passer par ici : les conteneurs
+#       simulhub, prepomax et radedit ne publient aucun port.
+#   C2. Le même mot de passe protège les trois ports.
+# =============================================================================
+
+{
+	admin off
+}
+
+(motdepasse) {
+	import /etc/caddy/motdepasse.caddy
+}
+
+{$SIMULHUB_HOTE}:7070 {
+	tls internal
+	import motdepasse
+	reverse_proxy simulhub:8080
+}
+
+{$SIMULHUB_HOTE}:7071 {
+	tls internal
+	import motdepasse
+	reverse_proxy prepomax:3000
+}
+
+{$SIMULHUB_HOTE}:7072 {
+	tls internal
+	import motdepasse
+	reverse_proxy radedit:8080
+}

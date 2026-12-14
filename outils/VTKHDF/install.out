@@ -1,0 +1,80 @@
+============================================================
+LOG D'INSTALLATION
+============================================================
+
+Date  : 04/09/2026
+Heure :  7:36:38,34
+
+ROOT_DIR    : D:\PortableApps\SimulHub\outils\VTKHDF\
+INSTALL_DIR : D:\PortableApps\SimulHub\outils\VTKHDF\openradioss-to-vtkhdf
+PYTHON      : 
+
+[INFO] PYTHON=D:\PortableApps\SimulHub\WPy64-313130\python\python.exe
+[INFO] INSTALL_DIR=D:\PortableApps\SimulHub\outils\VTKHDF\openradioss-to-vtkhdf
+Python 3.13.13
+[INFO] Python 3.13.13
+pip 26.2.1 from D:\PortableApps\SimulHub\WPy64-313130\python\Lib\site-packages\pip (python 3.13)
+
+============================================================
+TELECHARGEMENT
+============================================================
+URL : https://gitlab.kitware.com/api/v4/projects/keu-public%2Fopenradioss-to-vtkhdf/repository/archive.zip
+URL = https://gitlab.kitware.com/api/v4/projects/keu-public%2Fopenradioss-to-vtkhdf/repository/archive.zip
+Taille = 1019484 octets
+[INFO] SOURCE_DIR=C:\Users\LGarnier.99M\AppData\Local\Temp\openradioss-to-vtkhdf-install\extract\openradioss-to-vtkhdf-main-7f7f6cede99ea1b89b6f315dbbf6614e96409e08
+
+============================================================
+COPIE DU DEPOT
+============================================================
+SOURCE      : C:\Users\LGarnier.99M\AppData\Local\Temp\openradioss-to-vtkhdf-install\extract\openradioss-to-vtkhdf-main-7f7f6cede99ea1b89b6f315dbbf6614e96409e08
+DESTINATION : D:\PortableApps\SimulHub\outils\VTKHDF\openradioss-to-vtkhdf
+
+[OK] Depot installe dans D:\PortableApps\SimulHub\outils\VTKHDF\openradioss-to-vtkhdf
+
+============================================================
+PIP INSTALL
+============================================================
+Processing .\openradioss-to-vtkhdf
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Requirement already satisfied: h5py>=3.14.0 in D:\PortableApps\SimulHub\WPy64-313130\python\Lib\site-packages (from animtovtkhdf==0.2) (3.16.0)
+Requirement already satisfied: numpy>=2.2.6 in D:\PortableApps\SimulHub\WPy64-313130\python\Lib\site-packages (from animtovtkhdf==0.2) (2.5.2)
+Building wheels for collected packages: animtovtkhdf
+  Building wheel for animtovtkhdf (pyproject.toml): started
+  Building wheel for animtovtkhdf (pyproject.toml): finished with status 'done'
+  Created wheel for animtovtkhdf: filename=animtovtkhdf-0.2-py3-none-any.whl size=22190 sha256=1afc788f6f5161d11ad7b2cb4669f70f54d75dce1c42ebff9fa73a2fef6122b7
+  Stored in directory: C:\Users\LGarnier.99M\AppData\Local\Temp\pip-ephem-wheel-cache-zs4vy5u5\wheels\fa\60\25\7cf35a839e5effe34603c364fe766e902d85f9bbfe9ab9b9d3
+Successfully built animtovtkhdf
+Installing collected packages: animtovtkhdf
+  Attempting uninstall: animtovtkhdf
+    Found existing installation: animtovtkhdf 0.2
+    Uninstalling animtovtkhdf-0.2:
+      Successfully uninstalled animtovtkhdf-0.2
+Successfully installed animtovtkhdf-0.2
+[OK] pip install reussi.
+IMPORT_OK
+usage: AnimToVTKHDF [-h] [-q] [-n] [infiles ...] outfile
+
+Convert Radioss Anim files to the VTKHDF format
+
+positional arguments:
+  infiles         input files to convert. All files must be part of a same
+                  time series, and have the same fields
+  outfile         output file
+
+options:
+  -h, --help      show this help message and exit
+  -q, --quiet     do not show the conversion operation details
+  -n, --nostatic  do not write cells as static. Use when the connectivity does
+                  not change between time steps. If not set, only points and
+                  field values will be changed at each timestep.
+
+============================================================
+INSTALLATION TERMINEE AVEC SUCCES
+============================================================
+INSTALL_DIR=D:\PortableApps\SimulHub\outils\VTKHDF\openradioss-to-vtkhdf
+Code retour : 0

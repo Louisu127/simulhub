@@ -1,0 +1,89 @@
+# =============================================================================
+# SimulHub serveur — docker-compose.yml — version 1.1 (2026-12-14) — 1.1 : image simulhub-serveur 7.3 (page Courbes)
+# =============================================================================
+# CONTEXTE POUR REPRISE DU CODE
+#
+# La pile complète, à coller dans Portainer (Stacks > Add stack > Web editor)
+# ou à lancer en SSH (docker compose up -d). Les images sont construites
+# avant par construire_images.sh : Portainer en éditeur web ne construit pas.
+#
+# Variables (section « Environment variables » de la stack, ou fichier .env) :
+#   DOSSIER          dossier des données sur le serveur (défaut /srv/simulhub)
+#   SIMULHUB_HOTE    nom ou adresse IP du serveur tel que tapé dans le
+#                    navigateur (ex. 192.168.1.20) : sert au certificat
+#   PREPOMAX_DOSSIER dossier de PrePoMax (défaut $DOSSIER/prepomax_appli)
+#   PUID, PGID       utilisateur propriétaire des études (défaut 1000)
+#   TZ               fuseau (défaut Europe/Paris)
+#
+# Arborescence sous $DOSSIER (créée par installer_dossiers.sh) :
+#   etudes/          les études (racine /etudes de tous les conteneurs)
+#   echange/         boîte aux lettres SimulHub -> PrePoMax (X1)
+#   donnees/         .ini en service, préférences, journal, exports
+#   prepomax_config/ session et préfixe Wine de PrePoMax
+#   proxy/           Caddyfile, motdepasse.caddy, data/ et config/ de Caddy
+#
+# Invariants :
+#   C1. Seul le proxy publie des ports (7070, 7071, 7072).
+#   C3. simulhub et radedit tournent sous PUID:PGID, comme PrePoMax : un
+#       fichier écrit par l'un reste modifiable par les autres et par Louis.
+# =============================================================================
+
+name: simulhub
+
+services:
+  proxy:
+    image: caddy:2
+    container_name: simulhub-proxy
+    environment:
+      - SIMULHUB_HOTE=${SIMULHUB_HOTE:?nom ou IP du serveur à définir}
+    volumes:
+      - ${DOSSIER:-/srv/simulhub}/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${DOSSIER:-/srv/simulhub}/proxy/motdepasse.caddy:/etc/caddy/motdepasse.caddy:ro
+      - ${DOSSIER:-/srv/simulhub}/proxy/data:/data
+      - ${DOSSIER:-/srv/simulhub}/proxy/config:/config
+    ports:
+      - "7070:7070"
+      - "7071:7071"
+      - "7072:7072"
+    depends_on: [simulhub, prepomax, radedit]
+    restart: unless-stopped
+
+  simulhub:
+    image: simulhub-serveur:7.3
+    container_name: simulhub-appli
+    user: "${PUID:-1000}:${PGID:-1000}"
+    environment:
+      - TZ=${TZ:-Europe/Paris}
+    volumes:
+      - ${DOSSIER:-/srv/simulhub}/etudes:/etudes
+      - ${DOSSIER:-/srv/simulhub}/echange:/echange
+      - ${DOSSIER:-/srv/simulhub}/donnees:/donnees
+    # Le moteur OpenMP a besoin de mémoire partagée.
+    shm_size: 2gb
+    restart: unless-stopped
+
+  prepomax:
+    image: simulhub-prepomax:1.0
+    container_name: simulhub-prepomax
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-Europe/Paris}
+      - TITLE=PrePoMax
+    volumes:
+      - ${DOSSIER:-/srv/simulhub}/prepomax_config:/config
+      - ${PREPOMAX_DOSSIER:-/srv/simulhub/prepomax_appli}:/opt/prepomax:ro
+      - ${DOSSIER:-/srv/simulhub}/etudes:/etudes
+      - ${DOSSIER:-/srv/simulhub}/echange:/echange
+    shm_size: 1gb
+    restart: unless-stopped
+
+  radedit:
+    image: simulhub-radedit:0.1
+    container_name: simulhub-radedit
+    user: "${PUID:-1000}:${PGID:-1000}"
+    environment:
+      - TZ=${TZ:-Europe/Paris}
+    volumes:
+      - ${DOSSIER:-/srv/simulhub}/etudes:/etudes
+    restart: unless-stopped

@@ -1,0 +1,121 @@
+# =============================================================================
+# SimulHub — .github/workflows/images.yml — version 1.0 (2026-12-14)
+# =============================================================================
+# CONTEXTE POUR REPRISE DU CODE
+#
+# Mise à jour automatique du serveur (choix de Louis, 2026-12-14) :
+#   1. une version est publiée en poussant une ÉTIQUETTE « vX.Y » (ou
+#      « vX.Y.Z ») sur le dépôt ;
+#   2. ce workflow construit les trois images (simulhub-serveur,
+#      simulhub-prepomax, simulhub-radedit) et les pousse sur ghcr.io,
+#      étiquetées avec la version ;
+#   3. SEULEMENT si les trois images sont construites, il écrit sur la branche
+#      « deploiement » le docker-compose.yml du serveur, dont les lignes
+#      « image: » désignent ces images ;
+#   4. Portainer surveille la branche « deploiement » (mise à jour GitOps par
+#      interrogation régulière) et redéploie la stack.
+#
+# Invariants :
+#   G1. La branche « deploiement » ne change qu'APRÈS la construction réussie
+#       des trois images : Portainer ne voit jamais une version dont une
+#       image manque. Un échec de construction laisse le serveur tel quel.
+#   G2. Un simple « push » sur main ne déploie RIEN : seule une étiquette v*
+#       (ou un lancement manuel avec une version) publie. On peut donc
+#       travailler sur main sans toucher au serveur.
+#   G3. Le compose déployé est GÉNÉRÉ depuis serveur/docker-compose.yml (un
+#       seul fichier à maintenir) ; le remplacement des trois lignes
+#       « image: » est vérifié, un remplacement manqué arrête le workflow.
+# =============================================================================
+name: Images du serveur
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à publier (ex. 7.4)"
+        required: true
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  REGISTRE: ghcr.io
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - nom: simulhub-serveur
+            dockerfile: serveur/simulhub/Dockerfile
+          - nom: simulhub-prepomax
+            dockerfile: serveur/prepomax/Dockerfile
+          - nom: simulhub-radedit
+            dockerfile: serveur/radedit/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version et propriétaire
+        id: v
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"; else V="${GITHUB_REF_NAME#v}"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "proprietaire=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRE }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ${{ env.REGISTRE }}/${{ steps.v.outputs.proprietaire }}/${{ matrix.nom }}:${{ steps.v.outputs.version }}
+            ${{ env.REGISTRE }}/${{ steps.v.outputs.proprietaire }}/${{ matrix.nom }}:latest
+          cache-from: type=gha,scope=${{ matrix.nom }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.nom }}
+
+  deploiement:
+    needs: images          # G1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Générer le compose déployé (G3)
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"; else V="${GITHUB_REF_NAME#v}"; fi
+          P="${GITHUB_REPOSITORY_OWNER,,}"
+          mkdir -p /tmp/deploiement
+          {
+            echo "# GÉNÉRÉ par .github/workflows/images.yml pour la version $V — ne pas modifier ici."
+            echo "# Source : serveur/docker-compose.yml de l'étiquette v$V."
+            sed -E \
+              -e "s#image: simulhub-serveur:[^ ]+#image: ghcr.io/$P/simulhub-serveur:$V#" \
+              -e "s#image: simulhub-prepomax:[^ ]+#image: ghcr.io/$P/simulhub-prepomax:$V#" \
+              -e "s#image: simulhub-radedit:[^ ]+#image: ghcr.io/$P/simulhub-radedit:$V#" \
+              serveur/docker-compose.yml
+          } > /tmp/deploiement/docker-compose.yml
+          N=$(grep -c "image: ghcr.io/$P/simulhub-" /tmp/deploiement/docker-compose.yml)
+          if [ "$N" != "3" ]; then echo "Remplacement des images incomplet ($N/3)"; exit 1; fi
+          echo "$V" > /tmp/deploiement/VERSION
+      - name: Pousser la branche deploiement
+        run: |
+          git config user.name "simulhub-deploiement"
+          git config user.email "simulhub-deploiement@users.noreply.github.com"
+          git fetch origin deploiement || true
+          if git rev-parse --verify origin/deploiement >/dev/null 2>&1; then
+            git switch -c deploiement origin/deploiement
+          else
+            git switch --orphan deploiement
+          fi
+          git rm -rf --quiet . || true
+          cp /tmp/deploiement/docker-compose.yml /tmp/deploiement/VERSION .
+          git add docker-compose.yml VERSION
+          git commit -m "Déploiement de la version $(cat VERSION)"
+          git push origin deploiement

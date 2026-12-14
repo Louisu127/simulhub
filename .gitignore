@@ -1,0 +1,18 @@
+# SimulHub — .gitignore — version 1.0 (2026-12-14)
+# Fichiers produits par Python et pytest
+__pycache__/
+.pytest_cache/
+# Données personnelles : recréées par défaut au premier lancement, jamais
+# dans le dépôt (même règle que le bundle).
+hub_preferences.json
+hub_config_ini.sauvegarde
+hub_config.ini.sauvegarde
+SimulHub_diagnostic.log
+outils/RadEdit/rad_favoris.json
+outils/RadEdit/rad_materiaux.json
+outils/RadEdit/rad_contacts.json
+# Interpréteurs Python embarqués (installés sur le poste, pas dans le dépôt)
+WPy64-*/
+outils/RadEdit/python/
+# Sauvegardes de RadEdit à côté des decks
+_radedit/

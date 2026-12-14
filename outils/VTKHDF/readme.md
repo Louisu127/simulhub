@@ -1,0 +1,303 @@
+# OpenRadioss ANIM → VTKHDF
+
+Outil Windows permettant de convertir automatiquement une série de fichiers ANIM OpenRadioss en un fichier VTKHDF unique.
+
+La conversion est réalisée par le convertisseur Python `animtovtkhdf` développé par Kitware.
+
+## 1. Prérequis
+
+- Windows
+- Python 3.10 ou supérieur
+- WinPython peut être utilisé comme distribution Python portable
+- Le convertisseur `openradioss-to-vtkhdf`
+
+La documentation OpenRadioss recommande Python 3.10 ou supérieur.
+
+## 2. Installation
+
+### 2.1 Télécharger le convertisseur
+
+Télécharger le dépôt :
+
+`openradioss-to-vtkhdf`
+
+Placer le dossier du dépôt à côté des scripts :
+
+```text
+OpenRadioss-VTKHDF/
+│
+├── openradioss-to-vtkhdf/
+│   ├── pyproject.toml
+│   └── ...
+│
+├── config.bat
+├── AnimToVTKHDF.bat
+├── AnimToVTKHDF.py
+└── README.md
+```
+
+### 2.2 Configurer Python
+
+Modifier `config.bat` :
+
+```bat
+set "PYTHON=C:\CHEMIN\VERS\WinPython\python.exe"
+```
+
+Le chemin doit pointer directement vers `python.exe`.
+
+Exemple :
+
+```bat
+set "PYTHON=D:\WinPython\WPy64-31301\python-3.13.1.amd64\python.exe"
+```
+
+### 2.3 Installer le convertisseur
+
+Depuis une console ouverte dans le dossier du dépôt :
+
+```bat
+python -m pip install .
+```
+
+Si l'installation échoue à cause de `numpy==1.26.4`, consulter la procédure officielle OpenRadioss.
+
+## 3. Utilisation
+
+La syntaxe générale est :
+
+```text
+AnimToVTKHDF.bat <Dossier_ANIM> <Dossier_sortie> <Fichier_sortie> [options]
+```
+
+Exemple :
+
+```bat
+AnimToVTKHDF.bat "D:\Calculs\Run001" "D:\Resultats" "Run001.vtkhdf"
+```
+
+Le programme recherche automatiquement les fichiers ANIM dans le premier dossier.
+
+Exemple :
+
+```text
+D:\Calculs\Run001\
+    Run001A001
+    Run001A002
+    Run001A003
+    Run001A004
+    ...
+```
+
+Tous les fichiers détectés sont triés numériquement et transmis au convertisseur.
+
+## 4. Option -n
+
+L'option `-n` est transmise directement au convertisseur Kitware.
+
+```bat
+AnimToVTKHDF.bat "D:\Calculs\Run001" "D:\Resultats" "Run001.vtkhdf" -n
+```
+
+Elle correspond à :
+
+```text
+-n
+--nostatic
+```
+
+et signifie :
+
+```text
+Do not write cells as static.
+```
+
+Cette option est particulièrement importante lorsque le fichier VTKHDF est destiné à une utilisation avec une série temporelle.
+
+## 5. Option -q
+
+L'option `-q` permet de demander au convertisseur de ne pas afficher les détails de conversion :
+
+```bat
+AnimToVTKHDF.bat "D:\Calculs\Run001" "D:\Resultats" "Run001.vtkhdf" -q
+```
+
+Les deux options peuvent être combinées :
+
+```bat
+AnimToVTKHDF.bat "D:\Calculs\Run001" "D:\Resultats" "Run001.vtkhdf" -n -q
+```
+
+## 6. Utilisation depuis un autre programme
+
+Le programme peut être appelé depuis n'importe quel logiciel capable d'exécuter une commande Windows.
+
+Exemple :
+
+```text
+AnimToVTKHDF.bat "C:\Simulation\Run001" "C:\Results" "Run001.vtkhdf" -n
+```
+
+Le code retour peut ensuite être récupéré par le programme appelant.
+
+## 7. Codes retour
+
+### 0 — SUCCESS
+
+Conversion réussie.
+
+Le fichier VTKHDF demandé existe.
+
+### 1 — ERR_ARGUMENTS
+
+Nombre ou format des arguments incorrect.
+
+Syntaxe attendue :
+
+```text
+AnimToVTKHDF.bat <Dossier_ANIM> <Dossier_sortie> <Fichier_sortie> [options]
+```
+
+### 2 — ERR_ANIM_DIR
+
+Le dossier contenant les fichiers ANIM n'existe pas ou n'est pas un dossier.
+
+### 3 — ERR_OUTPUT_DIR
+
+Le dossier de destination n'existe pas ou n'est pas un dossier.
+
+### 4 — ERR_NO_ANIM
+
+Aucun fichier ANIM n'a été trouvé.
+
+Les fichiers recherchés doivent se terminer par :
+
+```text
+Axxx
+```
+
+où `xxx` est un nombre à trois chiffres.
+
+Exemples :
+
+```text
+A001
+A002
+A010
+```
+
+ou :
+
+```text
+CrashA001
+CrashA002
+CrashA003
+```
+
+### 5 — ERR_INVALID_OUTPUT
+
+Le fichier de sortie ne possède pas l'extension `.vtkhdf`.
+
+Exemple invalide :
+
+```text
+Run001.vtk
+```
+
+Exemple valide :
+
+```text
+Run001.vtkhdf
+```
+
+### 6 — ERR_INVALID_ANIM_SEQUENCE
+
+Plusieurs séries ANIM différentes ont été détectées ou une incohérence a été trouvée dans les numéros ANIM.
+
+### 10 — CONFIG_NOT_FOUND
+
+Le fichier `config.bat` est introuvable.
+
+### 11 — PYTHON_NOT_FOUND
+
+Le `python.exe` indiqué dans `config.bat` n'existe pas.
+
+### 20 — ERR_CONVERTER_NOT_INSTALLED
+
+Le module Python `animtovtkhdf` n'est pas installé dans le Python utilisé.
+
+Installer le convertisseur avec :
+
+```bat
+python -m pip install .
+```
+
+### 30 — ERR_CONVERSION
+
+Le convertisseur `animtovtkhdf` a échoué.
+
+Le code retour original du convertisseur est affiché dans la console.
+
+## 8. Exemple d'intégration
+
+Un logiciel externe peut utiliser :
+
+```text
+AnimToVTKHDF.bat
+    "D:\Simulation\Run001"
+    "D:\Results"
+    "Run001.vtkhdf"
+    -n
+```
+
+Puis tester le code retour :
+
+```text
+0  → conversion réussie
+2  → dossier ANIM invalide
+4  → aucun ANIM
+20 → convertisseur non installé
+30 → erreur de conversion
+```
+
+## 9. Convertisseur utilisé
+
+La commande réellement exécutée est équivalente à :
+
+```text
+python -m animtovtkhdf [options] [ANIM files ...] output.vtkhdf
+```
+
+Options actuellement prises en charge par ce wrapper :
+
+```text
+-n / --nostatic
+-q / --quiet
+```
+
+## 10. Principe
+
+Le `.bat` ne contient aucune logique de conversion.
+
+Il sert uniquement de lanceur :
+
+```text
+Programme externe
+       │
+       ▼
+AnimToVTKHDF.bat
+       │
+       ▼
+AnimToVTKHDF.py
+       │
+       ├── recherche des ANIM
+       ├── tri des ANIM
+       ├── vérification
+       ├── construction de la commande
+       │
+       ▼
+python -m animtovtkhdf
+       │
+       ▼
+fichier .vtkhdf
+```

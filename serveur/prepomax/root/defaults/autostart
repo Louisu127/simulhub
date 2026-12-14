@@ -1,0 +1,7 @@
+# SimulHub serveur — autostart openbox — version 1.0 (2026-12-14)
+# Copié dans /config/.config/openbox/autostart au PREMIER démarrage seulement :
+# pour le modifier ensuite, éditer la copie dans /config ou vider ce volume.
+# ATTENTION si le volume /config vient du kit de test (0.1) : l'ancienne copie
+# ne lance pas le veilleur. Ajouter la seconde ligne à la main (LISEZMOI).
+/usr/local/bin/lancer_prepomax.sh &
+/usr/local/bin/lancer_veilleur.sh &

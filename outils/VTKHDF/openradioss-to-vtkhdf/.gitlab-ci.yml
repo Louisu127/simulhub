@@ -1,0 +1,60 @@
+workflow:
+   rules:
+     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_REF_NAME == "main"
+       when: always
+     - if: $CI_MERGE_REQUEST_ID
+       when: always
+     - when: never
+
+stages:
+  - build
+  - test
+
+image: python:3.11
+
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  GIT_CLEAN_FLAGS: -ffdx -e .venv/ .cache/
+
+cache:
+  key: pip-and-npm-cache
+  paths:
+    - $CI_PROJECT_DIR/.cache/pip
+
+build_openradioss_to_vtkhdf:
+  stage: build
+  before_script:
+    - python3 -m venv .venv
+    - source .venv/bin/activate
+  script:
+    - pip install -e .
+  interruptible: true
+  tags:
+    - docker
+    - linux-x86_64
+    - vtkhdf
+    - build
+  artifacts:
+    paths:
+      - .venv
+    expire_in: 1 day
+
+
+test_openradioss_to_vtkhdf:
+  stage: test
+  before_script:
+    - source .venv/bin/activate
+    - pip install -e '.[dev]'
+  script:
+    - python3 -m pytest testing
+  interruptible: true
+  dependencies:
+    - build_openradioss_to_vtkhdf
+  needs:
+    - build_openradioss_to_vtkhdf
+  tags:
+    - docker
+    - linux-x86_64
+    - build
+    - vtkhdf

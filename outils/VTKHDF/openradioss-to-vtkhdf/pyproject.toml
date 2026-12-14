@@ -1,0 +1,22 @@
+[build-system]
+requires = [
+  "setuptools",
+]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "animtovtkhdf"
+version = "0.2"
+requires-python=">=3.10"
+license = {file = "LICENSE"}
+readme = "README.md"
+dependencies = [
+  "h5py>=3.14.0",
+  "numpy>=2.2.6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.4.1",
+    "vtk>=9.5.0"
+]

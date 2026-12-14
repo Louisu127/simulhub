@@ -1,0 +1,2073 @@
+# ==============================================================================
+# RadEdit — schéma de la bibliothèque de matériaux
+# version = 0.6
+# ==============================================================================
+#
+# CONTEXTE POUR REPRISE
+# ---------------------
+# Ce fichier décrit COMMENT une valeur de la bibliothèque (rad_materiaux.json)
+# devient un champ d'une carte RADIOSS. Il ne contient AUCUNE valeur de
+# matériau : seulement des règles. Il est écrit et commenté à la main, et
+# RadEdit ne le réécrit jamais (invariant M1 de rad_materiaux.py).
+#
+# Pourquoi du TOML et pas rad_config.ini : la structure est imbriquée (un
+# modèle a des lignes, une ligne a des champs). Le format .ini la rendrait
+# illisible. `tomllib` fait partie de Python depuis la 3.11 : aucune dépendance
+# à installer. Le chemin de ce fichier est déclaré dans rad_config.ini.
+#
+# CE QUI VIENT D'AILLEURS, ET N'EST DONC PAS ICI
+# ----------------------------------------------
+#   - la mise en colonnes (largeurs, positions) : lue dans les .cfg
+#     d'OpenRADIOSS par rad_cartes, pour la version déclarée dans
+#     rad_config.ini. Ce fichier ne donne que des NOMS de champs ;
+#   - les unités du deck : lues dans sa carte /BEGIN par rad_unites.
+#
+# ORGANISATION
+# ------------
+#   [general]      version du fichier
+#   [types.*]      types de matériau (0.3) : un matériau en choisit un à la
+#                  création, et n'affiche alors que les paramètres et les lois
+#                  de ce type
+#   [dimensions]   exposants (masse, longueur, temps) de chaque grandeur
+#   [unites]       unités utilisables dans la bibliothèque, et leur valeur SI
+#   [parametres.*] une grandeur physique : libellé, description, unité
+#   [courbes.*]    une courbe (fonction tabulée) : libellé, unités des axes
+#   [faisceaux.*]  une famille de courbes repérées par un indice (0.2) :
+#                  pour LAW36, LAW70 et LAW88, une courbe par vitesse
+#   [series.*]     un tableau de termes de longueur variable (0.6) : couples
+#                  mu/alpha de LAW62, termes de Prony des viscosités
+#   [[groupes]]    onglets de l'éditeur de bibliothèque, avec les types qui les
+#                  affichent
+#   [fonction]     comment écrire une courbe en carte /FUNCT
+#   [modeles.*]    une loi matériau, un critère de rupture ou une viscosité
+#
+# AJOUTER UNE LOI : ajouter ses paramètres, un groupe, et un [modeles.x].
+# Aucun code à modifier. RadEdit vérifie la cohérence de ce fichier au
+# démarrage et dit précisément ce qui ne va pas.
+#
+# HISTORIQUE
+# ----------
+#   0.6 (2026-11-16) : LAW70 (FOAM_TAB), LAW62 (VISC_HYP), /VISC/PRONY et
+#       /VISC/LPRONY ; séries ; `types` (liste) pour les lois ; premier_id des
+#       /FUNCT de la bibliothèque. Noms de champs relevés dans les .cfg
+#       matl70_foam_tab.cfg (FORMAT radioss2019), matl62_visc_hyp.cfg
+#       (radioss2022), mat_VISC_PRONY.cfg (radioss2021) et
+#       mat_VISC_LPRONY.cfg (radioss2023).
+# ==============================================================================
+
+[general]
+version = "0.6"
+
+
+# ==============================================================================
+# TYPES DE MATÉRIAU
+# ==============================================================================
+# Le type est choisi à la CRÉATION d'un matériau. Il décide de deux choses :
+#   - quels onglets l'éditeur affiche (voir `types` de chaque groupe) ;
+#   - quelles lois l'insertion propose (voir `types` de chaque modèle).
+#
+# Un groupe SANS clé `types` est commun à tous : la masse volumique et le
+# coefficient de Poisson servent aussi bien à un acier qu'à un caoutchouc, et
+# les saisir deux fois n'aurait pas de sens.
+#
+# Ajouter un type ne demande aucune modification du code : le déclarer ici,
+# puis l'inscrire dans les groupes et les lois concernés.
+
+[types.elasto_plastique]
+libelle = "Élasto-plastique (métal)"
+description = "Matériau à seuil d'élasticité : aciers, alliages d'aluminium, titane. Lois élastique, Johnson-Cook, Cowper-Symonds, tabulée."
+
+[types.elastomere]
+libelle = "Élastomère"
+description = "Caoutchouc et élastomères pleins : lois hyperélastiques Mooney-Rivlin, Néo-Hooke, Ogden, Arruda-Boyce, ajustement sur une courbe d'essai, ou visco-hyperélastique LAW62."
+
+[types.mousse]
+libelle = "Mousse"
+description = "Mousses cellulaires : LAW33 (élasto-plastique, cellules fermées), LAW35 (visco-élastique, Kelvin-Voigt généralisé), LAW70 et LAW88 (tabulées, courbes de charge par vitesse de déformation), LAW62 (visco-hyperélastique)."
+
+
+# ==============================================================================
+# DIMENSIONS — exposants [masse, longueur, temps]
+# ==============================================================================
+# Seules ces trois grandeurs de base existent pour RADIOSS : ce sont celles de
+# la carte /BEGIN. La température n'a pas d'unité dans RADIOSS : elle n'est
+# jamais convertie (exposants nuls), et la bibliothèque la donne en kelvins.
+# La capacité thermique volumique (J/(m3.K)) garde donc les exposants d'une
+# pression : le kelvin au dénominateur n'est pas converti.
+[dimensions]
+sans_dimension               = [0, 0, 0]
+masse_volumique              = [1, -3, 0]
+pression                     = [1, -1, -2]
+longueur                     = [0, 1, 0]
+vitesse_deformation          = [0, 0, -1]
+frequence                    = [0, 0, -1]
+temperature                  = [0, 0, 0]
+capacite_thermique_volumique = [1, -1, -2]
+inverse_pression             = [-1, 1, 2]
+viscosite_dynamique          = [1, -1, -1]
+# Ajoutées en 0.5 pour la bibliothèque de contacts (rad_contacts), qui lit la
+# table des unités de CE fichier plutôt que d'en tenir une seconde : il n'y a
+# qu'un endroit où déclarer qu'un « ms » vaut 1e-3 s.
+temps                        = [0, 0, 1]
+vitesse                      = [0, 1, -1]
+force                        = [1, 1, -2]
+raideur                      = [1, 0, -2]
+
+
+# ==============================================================================
+# UNITÉS DE LA BIBLIOTHÈQUE
+# ==============================================================================
+# `facteur` = valeur SI d'une unité (1 GPa = 1e9 Pa). Chaque valeur enregistrée
+# dans rad_materiaux.json porte son unité : changer ici l'unité d'un paramètre
+# ne fausse donc pas les valeurs déjà saisies, elles sont reconverties.
+[unites]
+"-"         = { dimension = "sans_dimension",               facteur = 1.0 }
+"kg/m3"     = { dimension = "masse_volumique",              facteur = 1.0 }
+"g/cm3"     = { dimension = "masse_volumique",              facteur = 1000.0 }
+"GPa"       = { dimension = "pression",                     facteur = 1.0e9 }
+"MPa"       = { dimension = "pression",                     facteur = 1.0e6 }
+"Pa"        = { dimension = "pression",                     facteur = 1.0 }
+"mm"        = { dimension = "longueur",                     facteur = 1.0e-3 }
+"m"         = { dimension = "longueur",                     facteur = 1.0 }
+"1/s"       = { dimension = "vitesse_deformation",          facteur = 1.0 }
+"Hz"        = { dimension = "frequence",                    facteur = 1.0 }
+"K"         = { dimension = "temperature",                  facteur = 1.0 }
+"MJ/(m3.K)" = { dimension = "capacite_thermique_volumique", facteur = 1.0e6 }
+"1/MPa"     = { dimension = "inverse_pression",              facteur = 1.0e-6 }
+"1/Pa"      = { dimension = "inverse_pression",              facteur = 1.0 }
+"MPa.s"     = { dimension = "viscosite_dynamique",           facteur = 1.0e6 }
+"Pa.s"      = { dimension = "viscosite_dynamique",           facteur = 1.0 }
+# Ajoutées en 0.5 (bibliothèque de contacts : délais, gap, raideurs).
+"s"         = { dimension = "temps",                         facteur = 1.0 }
+"ms"        = { dimension = "temps",                         facteur = 1.0e-3 }
+"us"        = { dimension = "temps",                         facteur = 1.0e-6 }
+"m/s"       = { dimension = "vitesse",                       facteur = 1.0 }
+"N"         = { dimension = "force",                         facteur = 1.0 }
+"kN"        = { dimension = "force",                         facteur = 1.0e3 }
+"N/mm"      = { dimension = "raideur",                       facteur = 1.0e3 }
+"N/m"       = { dimension = "raideur",                       facteur = 1.0 }
+
+
+# ==============================================================================
+# PARAMÈTRES
+# ==============================================================================
+# Un paramètre est une grandeur physique nommée clairement. Le même paramètre
+# peut servir à plusieurs lois (masse volumique, module d'Young) : il est alors
+# saisi une seule fois.
+#
+#   libelle         texte affiché dans l'éditeur
+#   description     bulle d'aide : ce que c'est, et quand le renseigner
+#   unite           unité de saisie, prise dans [unites]
+#   type            « reel » (défaut) ou « entier »
+#   valeurs_admises liste fermée, pour les indicateurs (facultatif)
+
+# --- Général ------------------------------------------------------------------
+
+[parametres.masse_volumique]
+libelle = "Masse volumique"
+description = "Masse volumique initiale (RHO_I)."
+unite = "kg/m3"
+
+[parametres.module_young]
+libelle = "Module d'Young"
+description = "Module d'élasticité en traction (E)."
+unite = "GPa"
+
+[parametres.coefficient_poisson]
+libelle = "Coefficient de Poisson"
+description = "Coefficient de Poisson (nu), compris entre 0 et 0,5. Pour un élastomère, il fixe la compressibilité : plus il approche 0,5, plus le module de compressibilité est grand, et plus le pas de temps explicite est petit. Les valeurs usuelles vont de 0,49 à 0,499 ; vide, RADIOSS prend 0,495 pour LAW42 et LAW69. Pour une mousse en LAW62, proche de 0 (elle s'écrase sans s'étaler)."
+unite = "-"
+
+# --- Thermique ----------------------------------------------------------------
+
+[parametres.temperature_fusion]
+libelle = "Température de fusion"
+description = "Température de fusion (T_melt), en kelvins. Sert au terme d'adoucissement thermique de Johnson-Cook."
+unite = "K"
+
+[parametres.capacite_thermique_volumique]
+libelle = "Capacité thermique volumique"
+description = "Produit masse volumique × chaleur massique (rhoC_p). Pour un acier, de l'ordre de 3,5 MJ/(m3.K)."
+unite = "MJ/(m3.K)"
+
+[parametres.temperature_reference]
+libelle = "Température de référence"
+description = "Température ambiante de référence (T_r), en kelvins. Vide : valeur par défaut de RADIOSS."
+unite = "K"
+
+# --- Filtrage de la vitesse de déformation (LAW2 et LAW44) -------------------
+
+[parametres.lissage_vitesse]
+libelle = "Lissage de la vitesse de déformation"
+description = "Indicateur Fsmooth : 0 sans lissage, 1 avec lissage de la vitesse de déformation."
+unite = "-"
+type = "entier"
+valeurs_admises = [0, 1]
+
+[parametres.frequence_coupure]
+libelle = "Fréquence de coupure du lissage"
+description = "Fréquence de coupure du filtre de vitesse de déformation (F_cut). Utile seulement si le lissage est actif."
+unite = "Hz"
+
+# --- Johnson-Cook, paramètres a, b, n ----------------------------------------
+
+[parametres.jc_a]
+libelle = "Limite d'élasticité a"
+description = "Johnson-Cook : sigma = (a + b.ep^n)(1 + c.ln(vitesse/vitesse_0))(1 - T*^m). a est la limite d'élasticité initiale."
+unite = "MPa"
+
+[parametres.jc_b]
+libelle = "Module d'écrouissage b"
+description = "Coefficient du terme d'écrouissage b.ep^n."
+unite = "MPa"
+
+[parametres.jc_n]
+libelle = "Exposant d'écrouissage n"
+description = "Exposant du terme d'écrouissage (n <= 1)."
+unite = "-"
+
+[parametres.jc_eps_max]
+libelle = "Déformation plastique maximale"
+description = "EPS_p_max : déformation plastique à laquelle l'élément est supprimé. Laisser vide quand un critère /FAIL gère la rupture."
+unite = "-"
+
+[parametres.jc_sig_max]
+libelle = "Contrainte maximale"
+description = "SIG_max0 : plafond de la contrainte d'écoulement. Vide : pas de plafond."
+unite = "MPa"
+
+[parametres.jc_c]
+libelle = "Coefficient de vitesse c"
+description = "Sensibilité à la vitesse de déformation, terme (1 + c.ln(vitesse/vitesse_0)). Commun aux deux formes de Johnson-Cook."
+unite = "-"
+
+[parametres.jc_vitesse_reference]
+libelle = "Vitesse de déformation de référence"
+description = "EPS_DOT_0 : vitesse de déformation de référence du terme de vitesse. Obligatoire si c est non nul."
+unite = "1/s"
+
+[parametres.jc_icc]
+libelle = "Indicateur ICC"
+description = "ICC : effet de la vitesse de déformation sur la contrainte maximale (voir la documentation de LAW2)."
+unite = "-"
+type = "entier"
+
+[parametres.jc_m]
+libelle = "Exposant thermique m"
+description = "Exposant du terme d'adoucissement thermique (1 - T*^m)."
+unite = "-"
+
+# --- Johnson-Cook, forme issue d'un essai de traction (Iflag = 1) -----------
+
+[parametres.jct_limite_elastique]
+libelle = "Limite d'élasticité"
+description = "SIG_Y : limite d'élasticité de l'essai de traction. RADIOSS en déduit a, b et n (Iflag = 1)."
+unite = "MPa"
+
+[parametres.jct_resistance]
+libelle = "Résistance à la traction"
+description = "UTS : contrainte maximale de l'essai de traction (conventionnelle)."
+unite = "MPa"
+
+[parametres.jct_allongement_rm]
+libelle = "Déformation à la résistance maximale"
+description = "EUTS : déformation conventionnelle atteinte à UTS."
+unite = "-"
+
+# --- Cowper-Symonds (LAW44) --------------------------------------------------
+
+[parametres.cs_a]
+libelle = "Limite d'élasticité A"
+description = "Cowper-Symonds : sigma = (A + B.ep^n)(1 + (vitesse/C)^(1/P)). A est la limite d'élasticité initiale."
+unite = "MPa"
+
+[parametres.cs_b]
+libelle = "Module d'écrouissage B"
+description = "Coefficient du terme d'écrouissage B.ep^n."
+unite = "MPa"
+
+[parametres.cs_n]
+libelle = "Exposant d'écrouissage n"
+description = "Exposant du terme d'écrouissage."
+unite = "-"
+
+[parametres.cs_c]
+libelle = "Vitesse de déformation C"
+description = "Paramètre C du terme de Cowper-Symonds, homogène à une vitesse de déformation."
+unite = "1/s"
+
+[parametres.cs_p]
+libelle = "Exposant P"
+description = "Exposant P du terme de Cowper-Symonds (vitesse/C)^(1/P)."
+unite = "-"
+
+[parametres.cs_c_hard]
+libelle = "Écrouissage mixte C_HARD"
+description = "Part d'écrouissage cinématique : 0 isotrope (défaut), 1 cinématique."
+unite = "-"
+
+[parametres.cs_sig_max]
+libelle = "Contrainte maximale"
+description = "sigmax : plafond de la contrainte d'écoulement. Vide : pas de plafond."
+unite = "MPa"
+
+[parametres.cs_icc]
+libelle = "Indicateur ICC"
+description = "ICC : effet de la vitesse de déformation sur la contrainte maximale (voir la documentation de LAW44)."
+unite = "-"
+type = "entier"
+
+[parametres.cs_eps_max]
+libelle = "Déformation plastique maximale"
+description = "EPS_MAX : déformation plastique de suppression de l'élément. Laisser vide quand un critère /FAIL gère la rupture."
+unite = "-"
+
+# --- LAW36, loi tabulée ------------------------------------------------------
+
+[parametres.l36_eps_p_max]
+libelle = "Déformation plastique maximale"
+description = "EPS_p_max : déformation plastique de suppression de l'élément. Laisser vide quand un critère /FAIL gère la rupture."
+unite = "-"
+
+[parametres.l36_eps_t]
+libelle = "Début d'adoucissement en traction"
+description = "EPS_t : déformation à partir de laquelle la contrainte est réduite (adoucissement). Vide : pas d'adoucissement."
+unite = "-"
+
+[parametres.l36_eps_m]
+libelle = "Fin d'adoucissement en traction"
+description = "EPS_m : déformation à laquelle la contrainte s'annule. Doit être supérieure au début d'adoucissement."
+unite = "-"
+
+[parametres.l36_eps_f]
+libelle = "Déformation de rupture"
+description = "EPS_f : déformation à laquelle l'élément est supprimé, après adoucissement."
+unite = "-"
+
+[parametres.l36_c_hard]
+libelle = "Écrouissage mixte C_hard"
+description = "Part d'écrouissage cinématique : 0 isotrope (défaut), 1 cinématique."
+unite = "-"
+
+[parametres.l36_vp]
+libelle = "Vitesse de déformation utilisée (VP)"
+description = "Quelle vitesse de déformation sert d'entrée aux courbes : 0 totale (défaut), 1 plastique, 2 déviatorique."
+unite = "-"
+type = "entier"
+valeurs_admises = [0, 1, 2]
+
+# --- Élastomères : Mooney-Rivlin, Néo-Hooke, Ogden (LAW42) -------------------
+
+[parametres.mr_c10]
+libelle = "Mooney-Rivlin C10"
+description = "Coefficient C10 de l'énergie W = C10.(I1-3) + C01.(I2-3). RadEdit l'écrit en Ogden : mu_1 = 2.C10 avec alpha_1 = 2. Néo-Hooke est le cas C01 = 0."
+unite = "MPa"
+
+[parametres.mr_c01]
+libelle = "Mooney-Rivlin C01"
+description = "Coefficient C01 de la même énergie. Écrit en Ogden : mu_2 = -2.C01 avec alpha_2 = -2. RADIOSS exige que la somme des mu_i.alpha_i soit positive, c'est-à-dire C10 + C01 > 0."
+unite = "MPa"
+
+[parametres.og_mu1]
+libelle = "Ogden mu_1"
+description = "Énergie d'Ogden : W = somme des mu_i/alpha_i.(lambda_1^alpha_i + lambda_2^alpha_i + lambda_3^alpha_i - 3). Le module de cisaillement initial vaut la moitié de la somme des mu_i.alpha_i, qui doit être positive."
+unite = "MPa"
+
+[parametres.og_alpha1]
+libelle = "Ogden alpha_1"
+description = "Exposant associé à mu_1. Peut être négatif."
+unite = "-"
+
+[parametres.og_mu2]
+libelle = "Ogden mu_2"
+description = "Deuxième terme d'Ogden. Laisser vide si le modèle n'a qu'un terme."
+unite = "MPa"
+
+[parametres.og_alpha2]
+libelle = "Ogden alpha_2"
+description = "Exposant associé à mu_2."
+unite = "-"
+
+[parametres.og_mu3]
+libelle = "Ogden mu_3"
+description = "Troisième terme d'Ogden. Laisser vide s'il n'est pas utilisé."
+unite = "MPa"
+
+[parametres.og_alpha3]
+libelle = "Ogden alpha_3"
+description = "Exposant associé à mu_3."
+unite = "-"
+
+[parametres.hy_sigma_cut]
+libelle = "Contrainte de coupure en traction"
+description = "sigma_cut : contrainte maximale admise en traction ; au-delà, la contrainte est plafonnée. Vide : pas de plafond."
+unite = "MPa"
+
+[parametres.hy_iform]
+libelle = "Formulation I_form"
+description = "1 : formulation par défaut. 2 : formulation dite « Ogden modifiée ». Absent des versions antérieures à radioss2025."
+unite = "-"
+type = "entier"
+valeurs_admises = [1, 2]
+
+# --- Élastomères : Arruda-Boyce (LAW92) -------------------------------------
+
+[parametres.ab_mu]
+libelle = "Arruda-Boyce mu"
+description = "Module de cisaillement initial du modèle à huit chaînes."
+unite = "MPa"
+
+[parametres.ab_d]
+libelle = "Arruda-Boyce D"
+description = "Paramètre de compressibilité, inverse d'une pression : D vaut 2 divisé par le module de compressibilité."
+unite = "1/MPa"
+
+[parametres.ab_lambda_m]
+libelle = "Arruda-Boyce lambda_m"
+description = "Élongation limite des chaînes. Plus elle est faible, plus le raidissement à grande déformation est marqué."
+unite = "-"
+
+# --- Élastomères : ajustement sur une courbe d'essai (LAW69) ----------------
+
+[parametres.l69_forme]
+libelle = "Modèle ajusté par RADIOSS"
+description = "1 : Ogden. 2 : Mooney-Rivlin. RADIOSS identifie lui-même les coefficients à partir de la courbe d'essai."
+unite = "-"
+type = "entier"
+valeurs_admises = [1, 2]
+
+[parametres.l69_ordre]
+libelle = "Nombre de paires (Ogden)"
+description = "Nombre de paires mu/alpha identifiées, de 1 à 5. Sans effet si le modèle ajusté est Mooney-Rivlin."
+unite = "-"
+type = "entier"
+valeurs_admises = [1, 2, 3, 4, 5]
+
+[parametres.l69_controle]
+libelle = "Contrôle de stabilité"
+description = "Vérification de la stabilité des coefficients identifiés (voir la documentation de LAW69). Vide : valeur par défaut de RADIOSS."
+unite = "-"
+type = "entier"
+
+# --- Mousses : LAW33, élasto-plastique à cellules fermées --------------------
+
+[parametres.l33_module_young]
+libelle = "Module d'Young du squelette"
+description = "Module d'élasticité du squelette de la mousse (E). C'est celui de la mousse, pas celui du polymère massif."
+unite = "MPa"
+
+[parametres.l33_a]
+libelle = "Paramètre de plasticité A"
+description = "Critère de plasticité sigma_y^2 = A + B.(1 + C.gamma), gamma étant la déformation volumique. A est homogène au carré d'une contrainte dans la documentation ; RadEdit l'écrit tel que saisi, dans l'unité de contrainte du deck, comme le fait le .cfg."
+unite = "MPa"
+
+[parametres.l33_b]
+libelle = "Paramètre de plasticité B"
+description = "Deuxième terme du même critère. Vide avec A vide : c'est alors la courbe de contrainte d'écoulement qui définit la plasticité."
+unite = "MPa"
+
+[parametres.l33_c]
+libelle = "Paramètre de plasticité C"
+description = "Coefficient de la déformation volumique dans le critère de plasticité."
+unite = "-"
+
+[parametres.l33_sigma_coupure]
+libelle = "Contrainte de coupure en traction"
+description = "SIG_COFF : contrainte maximale admise en traction. Laissée vide, RADIOSS ne plafonne pas la traction."
+unite = "MPa"
+
+[parametres.l33_pression_initiale]
+libelle = "Pression d'air initiale"
+description = "P0 : pression du gaz enfermé dans les cellules, à l'état initial. Pour une mousse à cellules fermées à l'air ambiant, de l'ordre de 0,1 MPa."
+unite = "MPa"
+
+[parametres.l33_phi]
+libelle = "Rapport de masses volumiques"
+description = "Phi : masse volumique de la mousse divisée par celle du polymère massif dont elle est faite."
+unite = "-"
+
+[parametres.l33_gamma0]
+libelle = "Déformation volumique initiale"
+description = "Gamma_0 : déformation volumique à l'état initial, en général nulle."
+unite = "-"
+
+[parametres.l33_e1]
+libelle = "Coefficient visqueux E1"
+description = "Variante visqueuse (Ka = 1) : coefficient visqueux de la mise à jour du module d'Young. Homogène à une viscosité."
+unite = "MPa.s"
+
+[parametres.l33_e2]
+libelle = "Coefficient élastique E2"
+description = "Variante visqueuse (Ka = 1) : second coefficient de la mise à jour du module d'Young."
+unite = "MPa"
+
+[parametres.l33_module_tangent]
+libelle = "Module tangent"
+description = "Et : pente de la courbe contrainte-déformation après le seuil de plasticité."
+unite = "MPa"
+
+[parametres.l33_eta_compression]
+libelle = "Viscosité en compression"
+description = "eta_comp : coefficient de viscosité en compression pure."
+unite = "MPa.s"
+
+[parametres.l33_eta_cisaillement]
+libelle = "Viscosité en cisaillement"
+description = "eta_shear : coefficient de viscosité en cisaillement pur."
+unite = "MPa.s"
+
+# --- Mousses : LAW35, visco-élastique ----------------------------------------
+
+[parametres.l35_module_young]
+libelle = "Module d'Young"
+description = "Module d'élasticité initial de la mousse (E)."
+unite = "MPa"
+
+[parametres.l35_nu]
+libelle = "Coefficient de Poisson"
+description = "Coefficient de Poisson initial de la mousse. Pour une mousse, il est souvent proche de 0 : les cellules s'écrasent sans gonflement latéral."
+unite = "-"
+
+[parametres.l35_e1]
+libelle = "Coefficient visqueux E1"
+description = "Coefficient visqueux de la mise à jour du module d'Young, homogène à une viscosité."
+unite = "MPa.s"
+
+[parametres.l35_e2]
+libelle = "Coefficient élastique E2"
+description = "Second coefficient de la mise à jour du module d'Young."
+unite = "MPa"
+
+[parametres.l35_n]
+libelle = "Exposant n"
+description = "Exposant appliqué au volume relatif dans la mise à jour du module d'Young."
+unite = "-"
+
+[parametres.l35_c1]
+libelle = "Coefficient de pression C1"
+description = "Pression = C1 + C2.gamma + C3.gamma^2, gamma étant la déformation volumique. Sans dimension : ces coefficients multiplient la pression d'air, voir la documentation de LAW35."
+unite = "-"
+
+[parametres.l35_c2]
+libelle = "Coefficient de pression C2"
+description = "Deuxième coefficient du même polynôme."
+unite = "-"
+
+[parametres.l35_c3]
+libelle = "Coefficient de pression C3"
+description = "Troisième coefficient du même polynôme. Laisser C1 à C3 vides quand la pression est donnée par une courbe."
+unite = "-"
+
+[parametres.l35_cellules_ouvertes]
+libelle = "Mousse à cellules ouvertes"
+description = "Iflag : 1 pour une mousse à cellules ouvertes, vide ou 0 pour des cellules fermées."
+unite = "-"
+type = "entier"
+valeurs_admises = [0, 1]
+
+[parametres.l35_pression_min]
+libelle = "Pression minimale"
+description = "Pmin : pression la plus basse admise ; elle limite la traction hydrostatique."
+unite = "MPa"
+
+[parametres.l35_module_tangent]
+libelle = "Module tangent"
+description = "Et : module tangent après le seuil."
+unite = "MPa"
+
+[parametres.l35_nu_tangent]
+libelle = "Coefficient de Poisson tangent"
+description = "Nu_t : coefficient de Poisson associé au module tangent."
+unite = "-"
+
+[parametres.l35_eta_cisaillement]
+libelle = "Viscosité en cisaillement"
+description = "eta_0 : coefficient de viscosité en cisaillement pur."
+unite = "MPa.s"
+
+[parametres.l35_lambda]
+libelle = "Constante de Navier lambda"
+description = "Lamda : seconde constante visqueuse de Navier."
+unite = "MPa.s"
+
+[parametres.l35_pression_initiale]
+libelle = "Pression d'air initiale"
+description = "P0 : pression du gaz dans les cellules à l'état initial."
+unite = "MPa"
+
+[parametres.l35_phi]
+libelle = "Rapport de masses volumiques"
+description = "Phi : masse volumique de la mousse divisée par celle du polymère massif."
+unite = "-"
+
+[parametres.l35_gamma0]
+libelle = "Déformation volumique initiale"
+description = "gamma_0 : déformation volumique à l'état initial."
+unite = "-"
+
+# --- Mousses : LAW88, hyperélastique tabulée ---------------------------------
+
+[parametres.l88_nu]
+libelle = "Coefficient de Poisson"
+description = "NU : sert à calculer le module de compressibilité quand celui-ci n'est pas donné. Ignoré si le module de compressibilité est renseigné."
+unite = "-"
+
+[parametres.l88_module_compressibilite]
+libelle = "Module de compressibilité"
+description = "K : module de compressibilité. Renseigné, il l'emporte sur le coefficient de Poisson."
+unite = "MPa"
+
+[parametres.l88_hysteresis]
+libelle = "Facteur d'hystérésis"
+description = "HYS : part d'énergie restituée à la décharge, entre 0 et 1. Ignoré si une courbe de décharge est fournie."
+unite = "-"
+
+[parametres.l88_forme]
+libelle = "Facteur de forme de décharge"
+description = "SHAPE : forme de la courbe de décharge. Ignoré si une courbe de décharge est fournie."
+unite = "-"
+
+[parametres.l88_traction]
+libelle = "Effet de vitesse en traction"
+description = "TENSION : indicateur de prise en compte de la vitesse de déformation en traction (voir la documentation de LAW88)."
+unite = "-"
+type = "entier"
+
+[parametres.l88_type_vitesse]
+libelle = "Type de vitesse de déformation"
+description = "RTYPE : quelle mesure de vitesse de déformation sert d'entrée aux courbes."
+unite = "-"
+type = "entier"
+
+[parametres.l88_frequence_coupure]
+libelle = "Fréquence de coupure"
+description = "F_CUT : fréquence de coupure du filtre de vitesse de déformation."
+unite = "Hz"
+
+# --- Mousses : LAW70 (FOAM_TAB), tabulée par vitesse de déformation (0.6) -----
+# Champs relevés dans matl70_foam_tab.cfg, FORMAT(radioss2019) : le plus récent
+# du fichier, donc celui que lit radioss2026. La ligne de traction (Itens = 1,
+# courbe fct_IDTens) n'est PAS prise en charge : Itens reste blanc, soit 0,
+# même comportement en traction et en compression.
+
+[parametres.l70_e0]
+libelle = "Module initial"
+description = "E0 : pente initiale des courbes de charge. À saisir : il n'est pas déduit des courbes (constaté en 2024.1). Il pilote le pas de temps au début de l'écrasement."
+unite = "MPa"
+
+[parametres.l70_nu]
+libelle = "Coefficient de Poisson"
+description = "NU : proche de 0 pour une mousse, qui s'écrase sans s'étaler. Usuellement entre 0 et 0,5 (non contrôlé par RadEdit)."
+unite = "-"
+
+[parametres.l70_emax]
+libelle = "Module maximal"
+description = "E_max : pente maximale atteinte en densification. Usuellement supérieur ou égal au module initial. Pilote le pas de temps en fin d'écrasement."
+unite = "MPa"
+
+[parametres.l70_eps_max]
+libelle = "Déformation de référence du module maximal"
+description = "EPS_max : déformation à laquelle E_max est atteint. Vide : 1, valeur par défaut du .cfg."
+unite = "-"
+
+[parametres.l70_frequence_coupure]
+libelle = "Fréquence de coupure de la vitesse"
+description = "F_cut : filtrage de la vitesse de déformation, qui évite des sauts d'une courbe à l'autre dus au bruit. Vide : 1e30, c'est-à-dire sans filtrage."
+unite = "Hz"
+
+[parametres.l70_lissage]
+libelle = "Lissage de la vitesse"
+description = "Ismooth : 0 sans lissage (défaut), 1 avec lissage de la vitesse de déformation."
+unite = "-"
+type = "entier"
+valeurs_admises = [0, 1]
+
+[parametres.l70_iflag]
+libelle = "Mode de décharge"
+description = "Iflag : 0 la décharge suit les courbes de décharge fournies ; 1 fonction des courbes de charge, de la pression et de la courbe de décharge quasi statique ; 2 fonction des courbes de charge et de la courbe de décharge quasi statique ; 3 fonction des courbes de charge, de Shape, de Hys et de la pression ; 4 fonction des courbes de charge, de Shape et de Hys."
+unite = "-"
+type = "entier"
+valeurs_admises = [0, 1, 2, 3, 4]
+
+[parametres.l70_forme]
+libelle = "Facteur de forme de la décharge"
+description = "Shape : utilisé selon le mode de décharge (Iflag 3 ou 4). Vide : 1."
+unite = "-"
+
+[parametres.l70_hysteresis]
+libelle = "Facteur d'hystérésis"
+description = "Hys : utilisé selon le mode de décharge (Iflag 3 ou 4), usuellement entre 0 et 1. Vide : 1."
+unite = "-"
+
+# --- LAW62 (VISC_HYP), visco-hyperélastique (0.6) ----------------------------
+# Champs relevés dans matl62_visc_hyp.cfg, FORMAT(radioss2022). Le coefficient
+# de Poisson global est le paramètre commun « coefficient_poisson ».
+
+[parametres.l62_mu_max]
+libelle = "Viscosité maximale"
+description = "mu_max : plafond de viscosité. Vide : 1e30 (pas de plafond). Le .cfg déclare ce champ en dimension « eddyviscosity » ; RadEdit le traite comme une viscosité dynamique (contrainte × temps), comme la documentation. À vérifier avant de le renseigner."
+unite = "MPa.s"
+
+[parametres.l62_vflag]
+libelle = "Formulation visqueuse"
+description = "Flag_Visc : 0 (défaut) la contrainte visqueuse ne porte que sur la partie déviatorique ; 1 sur les parties déviatorique et volumique. Sans effet si aucun terme de Maxwell n'est saisi."
+unite = "-"
+type = "entier"
+valeurs_admises = [0, 1]
+
+[parametres.l62_rflag]
+libelle = "Rigidité de référence"
+description = "Flag_Rigi : indicateur de rigidité à long terme (voir la documentation de LAW62). Vide : 0. Champ apparu au FORMAT radioss2022."
+unite = "-"
+type = "entier"
+
+# --- Viscosités additionnelles /VISC/PRONY et /VISC/LPRONY (0.6) -------------
+
+[parametres.vp_kv]
+libelle = "Viscosité volumique (PRONY)"
+description = "K_v de /VISC/PRONY : viscosité volumique, utilisée seulement si tous les modules volumiques K_i des termes sont nuls. Vide : 0."
+unite = "MPa.s"
+
+[parametres.vl_flag_visc]
+libelle = "Formulation visqueuse (LPRONY)"
+description = "flag_visc de /VISC/LPRONY : 0 ou 1 (défaut) la viscosité porte sur les contraintes déviatorique et volumique ; 2 sur la contrainte déviatorique seulement."
+unite = "-"
+type = "entier"
+valeurs_admises = [0, 1, 2]
+
+# --- /FAIL/BIQUAD ------------------------------------------------------------
+
+[parametres.bq_c1]
+libelle = "c1 — compression uniaxiale"
+description = "Déformation plastique à rupture en compression uniaxiale (triaxialité -1/3)."
+unite = "-"
+
+[parametres.bq_c2]
+libelle = "c2 — cisaillement"
+description = "Déformation plastique à rupture en cisaillement pur (triaxialité 0)."
+unite = "-"
+
+[parametres.bq_c3]
+libelle = "c3 — traction uniaxiale"
+description = "Déformation plastique à rupture en traction uniaxiale (triaxialité 1/3). Seule valeur exigée si un rapport prédéfini est choisi (M_FLAG de 1 à 7)."
+unite = "-"
+
+[parametres.bq_c4]
+libelle = "c4 — traction en déformation plane"
+description = "Déformation plastique à rupture en traction plane (triaxialité 1/racine(3))."
+unite = "-"
+
+[parametres.bq_c5]
+libelle = "c5 — traction biaxiale"
+description = "Déformation plastique à rupture en traction équibiaxiale (triaxialité 2/3)."
+unite = "-"
+
+[parametres.bq_p_thickfail]
+libelle = "Part de l'épaisseur rompue"
+description = "P_THICKFAIL (coques) : proportion des points d'intégration dans l'épaisseur qui doivent rompre avant suppression."
+unite = "-"
+
+[parametres.bq_m_flag]
+libelle = "Rapports prédéfinis M_FLAG"
+description = "0 : c1 à c5 saisis. 1 acier doux, 2 HSS, 3 UHSS, 4 AA5182, 5 AA6082-T6, 6 PA6GF30, 7 PP T40 : seul c3 compte. La valeur 99 (rapports utilisateur) n'est pas prise en charge par la bibliothèque."
+unite = "-"
+type = "entier"
+valeurs_admises = [0, 1, 2, 3, 4, 5, 6, 7]
+
+[parametres.bq_s_flag]
+libelle = "Forme de la courbe S_FLAG"
+description = "1 : deux paraboles. 2 : la déformation plane est le minimum global (défaut). 3 : comme 2, plus striction localisée (exige INST_START)."
+unite = "-"
+type = "entier"
+valeurs_admises = [0, 1, 2, 3]
+
+[parametres.bq_inst_start]
+libelle = "Début d'instabilité"
+description = "INST_START : déformation de début de striction, utilisée avec S_FLAG = 3."
+unite = "-"
+
+[parametres.bq_icoup]
+libelle = "Couplage de l'endommagement ICOUP"
+description = "Couplage endommagement-contrainte (adoucissement). Absent des formats antérieurs à radioss2025."
+unite = "-"
+type = "entier"
+
+[parametres.bq_dcrit]
+libelle = "Endommagement critique"
+description = "DCRIT : endommagement à partir duquel la contrainte s'adoucit."
+unite = "-"
+
+[parametres.bq_exp]
+libelle = "Exposant d'adoucissement"
+description = "EXP : exposant de l'adoucissement de la contrainte."
+unite = "-"
+
+[parametres.bq_failip]
+libelle = "Points d'intégration rompus"
+description = "FAILIP : nombre de points d'intégration rompus avant suppression de l'élément. Absent avant radioss2026."
+unite = "-"
+type = "entier"
+
+# --- /FAIL/BIQUAD : mise à l'échelle selon la taille d'élément --------------
+
+[parametres.bq_ireg]
+libelle = "Mode de régularisation IREG"
+description = "1 : facteur de taille seul (défaut). 2 : facteur corrigé selon la triaxialité. 3 : comme 2, avec sortie de contrôle. Absent avant radioss2026."
+unite = "-"
+type = "entier"
+valeurs_admises = [1, 2, 3]
+
+[parametres.bq_taille_ref]
+libelle = "Taille d'élément de référence"
+description = "EI_REF : taille d'élément pour laquelle c1 à c5 ont été calibrés. L'abscisse de la courbe est la taille de l'élément divisée par cette valeur."
+unite = "mm"
+
+
+# ==============================================================================
+# COURBES
+# ==============================================================================
+# Une courbe devient une carte /FUNCT à l'insertion. Ses deux axes ont chacun
+# une unité, convertie comme celle d'un paramètre. Les abscisses doivent être
+# strictement croissantes (exigence de RADIOSS, vérifiée à l'insertion).
+
+[courbes.l69_essai]
+libelle = "Courbe d'essai uniaxial"
+description = "Contrainte conventionnelle (force divisée par la section initiale) en fonction de la déformation conventionnelle, en traction uniaxiale. RADIOSS en déduit les coefficients du modèle choisi."
+unite_x = "-"
+unite_y = "MPa"
+
+[courbes.l33_ecoulement]
+libelle = "Contrainte d'écoulement selon la déformation volumique"
+description = "Abscisse : déformation volumique (sans dimension). Ordonnée : contrainte d'écoulement. Utilisée à la place des paramètres A, B et C."
+unite_x = "-"
+unite_y = "MPa"
+
+[courbes.l35_pression]
+libelle = "Pression selon la déformation volumique"
+description = "Abscisse : déformation volumique. Ordonnée : pression. Utilisée à la place des coefficients C1, C2 et C3."
+unite_x = "-"
+unite_y = "MPa"
+
+[courbes.l88_decharge]
+libelle = "Courbe de décharge"
+description = "Contrainte conventionnelle selon la déformation conventionnelle, à la décharge. Fournie, elle remplace le facteur d'hystérésis et le facteur de forme."
+unite_x = "-"
+unite_y = "MPa"
+
+[courbes.bq_echelle]
+libelle = "Facteur d'échelle selon la taille d'élément"
+description = "Abscisse : taille de l'élément divisée par EI_REF. Ordonnée : facteur appliqué aux déformations à rupture c1 à c5."
+unite_x = "-"
+unite_y = "-"
+
+
+# ==============================================================================
+# FAISCEAUX — familles de courbes repérées par un indice
+# ==============================================================================
+# Chaque courbe d'un faisceau devient une /FUNCT ; l'indice est écrit dans une
+# liste de cellules de la carte. `nombre_max` reprend la limite du starter.
+
+[faisceaux.l88_charge]
+libelle = "Courbes de charge par vitesse de déformation"
+description = "Contrainte CONVENTIONNELLE selon la déformation CONVENTIONNELLE (et non les grandeurs vraies, contrairement à LAW36), une courbe par vitesse de déformation. En compression, les valeurs sont négatives."
+unite_x = "-"
+unite_y = "MPa"
+libelle_indice = "Vitesse de déformation"
+unite_indice = "1/s"
+nombre_max = 100
+
+[faisceaux.l36_courbes]
+libelle = "Courbes d'écrouissage par vitesse de déformation"
+description = "Contrainte VRAIE en fonction de la déformation PLASTIQUE, une courbe par vitesse de déformation. RadEdit ne transforme rien : passer d'un essai conventionnel aux grandeurs vraies est un choix de modélisation, et la conversion usuelle est fausse au-delà de la striction. Si la première vitesse n'est pas nulle et qu'il y a plusieurs courbes, RADIOSS duplique la première comme courbe statique."
+unite_x = "-"
+unite_y = "MPa"
+libelle_indice = "Vitesse de déformation"
+unite_indice = "1/s"
+nombre_max = 100
+
+# LAW70 (0.6) : les facteurs d'échelle (Fscale) des lignes de courbes sont
+# laissés VIDES, comme pour LAW88 : les ordonnées sont déjà converties dans
+# l'unité de contrainte du deck, et un facteur saisi en plus convertirait deux
+# fois. Limite du .cfg : 100 courbes de charge, 100 de décharge.
+
+[faisceaux.l70_charge]
+libelle = "Courbes de charge LAW70 par vitesse de déformation"
+description = "Contrainte nominale selon la déformation nominale, en compression, une courbe par vitesse de déformation. RadEdit écrit les points tels que saisis : vérifier la convention de signe attendue par LAW70 (documentation de la loi) avant le premier calcul."
+unite_x = "-"
+unite_y = "MPa"
+libelle_indice = "Vitesse de déformation"
+unite_indice = "1/s"
+nombre_max = 100
+
+[faisceaux.l70_decharge]
+libelle = "Courbes de décharge LAW70 par vitesse de déformation"
+description = "Contrainte nominale selon la déformation nominale à la décharge. Utilisées avec le mode de décharge 0 (au moins une courbe, d'après la documentation). Facultatives sinon."
+unite_x = "-"
+unite_y = "MPa"
+libelle_indice = "Vitesse de déformation"
+unite_indice = "1/s"
+nombre_max = 100
+
+
+# ==============================================================================
+# SÉRIES — tableaux de termes de longueur variable (0.6)
+# ==============================================================================
+# Une série est saisie comme un tableau : une ligne par terme, une colonne par
+# grandeur. Elle ne produit aucune /FUNCT : ses valeurs sont écrites dans la
+# carte, en liste de cellules (LAW62) ou une ligne par terme (/VISC). Le nombre
+# de termes est calculé (« @nombre:serie »), jamais saisi.
+#
+#   colonnes     liste de { nom, libelle, unite, facultative }. Les colonnes
+#                obligatoires viennent EN PREMIER (vérifié au chargement) ;
+#                une colonne facultative vide laisse son champ blanc.
+#   nombre_max   limite du starter, relevée dans le CHECK du .cfg.
+
+[series.l62_ogden]
+libelle = "Termes hyperélastiques LAW62 (mu_i, alpha_i, nu_i)"
+description = "Un terme par ligne : paramètre de cisaillement mu_i, exposant alpha_i (non nul), et coefficient de Poisson nu_i du terme (facultatif). L'ordre N de la loi est le nombre de lignes. Si nu_i est vide, la cellule est écrite blanche : le comportement du starter dans ce cas est à vérifier dans la documentation de LAW62."
+colonnes = [
+  { nom = "mu",    libelle = "mu_i",    unite = "MPa" },
+  { nom = "alpha", libelle = "alpha_i", unite = "-" },
+  { nom = "nu",    libelle = "nu_i",    unite = "-", facultative = true },
+]
+nombre_max = 50
+
+[series.l62_prony]
+libelle = "Termes de Maxwell LAW62 (gamma_i, tau_i)"
+description = "Un terme de Prony par ligne : rapport de raideur gamma_i et temps de relaxation tau_i. L'ordre de Maxwell M est le nombre de lignes ; aucune ligne = loi hyperélastique pure."
+colonnes = [
+  { nom = "gamma", libelle = "gamma_i", unite = "-" },
+  { nom = "tau",   libelle = "tau_i",   unite = "s" },
+]
+nombre_max = 50
+
+[series.vp_termes]
+libelle = "Termes de /VISC/PRONY (G_i, tau_i, K_i, tau_ki)"
+description = "Un terme par ligne : module de relaxation en cisaillement G_i et son temps de relaxation tau_i ; module volumique K_i et son temps tau_ki (facultatifs). RadEdit écrit beta_i = 1/tau_i, que demande la carte. Saisie par termes seulement (Itab = 0) : les courbes de relaxation ou DMA (Itab = 1 ou 2) ne sont pas prises en charge."
+colonnes = [
+  { nom = "g",     libelle = "G_i",    unite = "MPa" },
+  { nom = "tau",   libelle = "tau_i",  unite = "s" },
+  { nom = "k",     libelle = "K_i",    unite = "MPa", facultative = true },
+  { nom = "tau_k", libelle = "tau_ki", unite = "s",   facultative = true },
+]
+nombre_max = 100
+
+[series.vl_termes]
+libelle = "Termes de /VISC/LPRONY (gamma_i, tau_i)"
+description = "Un terme par ligne : part gamma_i de la raideur de la loi attribuée au terme, et temps de relaxation tau_i. N'est utilisable qu'avec une formulation en déformation totale (Ismstr = 10 ou 12 dans /PROP/SOLID) : RadEdit ne peut pas le vérifier depuis la bibliothèque."
+colonnes = [
+  { nom = "gamma", libelle = "gamma_i", unite = "-" },
+  { nom = "tau",   libelle = "tau_i",   unite = "s" },
+]
+nombre_max = 100
+
+
+# ==============================================================================
+# GROUPES — onglets de l'éditeur de bibliothèque
+# ==============================================================================
+# Chaque paramètre, courbe, faisceau et série appartient à exactement un
+# groupe. L'ordre des groupes est celui des onglets.
+#
+# `types` limite l'affichage d'un groupe aux matériaux de ces types. Clé
+# ABSENTE = groupe commun, affiché pour tous.
+
+[[groupes]]
+nom = "general"
+libelle = "Général"
+parametres = ["masse_volumique", "coefficient_poisson"]
+
+# Le module d'Young n'a pas de sens pour un élastomère : aucune des lois
+# hyperélastiques ne le lit. Il est donc dans un groupe propre aux
+# élasto-plastiques, et non dans le groupe commun.
+[[groupes]]
+nom = "elasticite"
+libelle = "Élasticité"
+types = ["elasto_plastique"]
+parametres = ["module_young"]
+
+[[groupes]]
+nom = "thermique"
+types = ["elasto_plastique"]
+libelle = "Thermique"
+parametres = ["temperature_fusion", "capacite_thermique_volumique", "temperature_reference"]
+
+[[groupes]]
+nom = "filtrage"
+types = ["elasto_plastique"]
+libelle = "Filtrage vitesse"
+parametres = ["lissage_vitesse", "frequence_coupure"]
+
+[[groupes]]
+nom = "johnson_cook"
+types = ["elasto_plastique"]
+libelle = "Johnson-Cook"
+parametres = ["jc_a", "jc_b", "jc_n", "jc_c", "jc_vitesse_reference", "jc_m",
+              "jc_eps_max", "jc_sig_max", "jc_icc"]
+
+[[groupes]]
+nom = "johnson_cook_traction"
+types = ["elasto_plastique"]
+libelle = "J-C (essai de traction)"
+parametres = ["jct_limite_elastique", "jct_resistance", "jct_allongement_rm"]
+
+[[groupes]]
+nom = "cowper_symonds"
+types = ["elasto_plastique"]
+libelle = "Cowper-Symonds"
+parametres = ["cs_a", "cs_b", "cs_n", "cs_c", "cs_p", "cs_c_hard", "cs_sig_max",
+              "cs_icc", "cs_eps_max"]
+
+[[groupes]]
+nom = "law36"
+types = ["elasto_plastique"]
+libelle = "LAW36 (tabulée)"
+parametres = ["l36_eps_p_max", "l36_eps_t", "l36_eps_m", "l36_eps_f", "l36_c_hard", "l36_vp"]
+faisceaux = ["l36_courbes"]
+
+[[groupes]]
+nom = "mousse_law33"
+libelle = "LAW33 (mousse)"
+types = ["mousse"]
+parametres = ["l33_module_young", "l33_a", "l33_b", "l33_c", "l33_sigma_coupure",
+              "l33_pression_initiale", "l33_phi", "l33_gamma0",
+              "l33_e1", "l33_e2", "l33_module_tangent",
+              "l33_eta_compression", "l33_eta_cisaillement"]
+courbes = ["l33_ecoulement"]
+
+[[groupes]]
+nom = "mousse_law35"
+libelle = "LAW35 (mousse visco)"
+types = ["mousse"]
+parametres = ["l35_module_young", "l35_nu", "l35_e1", "l35_e2", "l35_n",
+              "l35_c1", "l35_c2", "l35_c3", "l35_cellules_ouvertes",
+              "l35_pression_min", "l35_module_tangent", "l35_nu_tangent",
+              "l35_eta_cisaillement", "l35_lambda",
+              "l35_pression_initiale", "l35_phi", "l35_gamma0"]
+courbes = ["l35_pression"]
+
+[[groupes]]
+nom = "mousse_law88"
+libelle = "LAW88 (mousse tabulée)"
+types = ["mousse"]
+parametres = ["l88_nu", "l88_module_compressibilite", "l88_hysteresis", "l88_forme",
+              "l88_traction", "l88_type_vitesse", "l88_frequence_coupure"]
+courbes = ["l88_decharge"]
+faisceaux = ["l88_charge"]
+
+[[groupes]]
+nom = "mousse_law70"
+libelle = "LAW70 (mousse tabulée)"
+types = ["mousse"]
+parametres = ["l70_e0", "l70_nu", "l70_emax", "l70_eps_max", "l70_frequence_coupure",
+              "l70_lissage", "l70_iflag", "l70_forme", "l70_hysteresis"]
+faisceaux = ["l70_charge", "l70_decharge"]
+
+# LAW62 sert aux mousses ET aux élastomères (0.6) : son onglet s'affiche pour
+# les deux types.
+[[groupes]]
+nom = "law62"
+libelle = "LAW62 (visco-hyperélastique)"
+types = ["mousse", "elastomere"]
+parametres = ["l62_mu_max", "l62_vflag", "l62_rflag"]
+series = ["l62_ogden", "l62_prony"]
+
+[[groupes]]
+nom = "elastomere"
+types = ["elastomere"]
+libelle = "Élastomère"
+parametres = ["mr_c10", "mr_c01", "og_mu1", "og_alpha1", "og_mu2", "og_alpha2",
+              "og_mu3", "og_alpha3", "hy_sigma_cut", "hy_iform",
+              "ab_mu", "ab_d", "ab_lambda_m",
+              "l69_forme", "l69_ordre", "l69_controle"]
+courbes = ["l69_essai"]
+
+# Viscosités additionnelles (0.6) : un jeu de termes par matériau, quelle que
+# soit la loi. Le choix entre aucune, PRONY et LPRONY se fait à l'insertion.
+[[groupes]]
+nom = "viscosite"
+libelle = "Viscosité (Prony)"
+types = ["mousse", "elastomere"]
+parametres = ["vp_kv", "vl_flag_visc"]
+series = ["vp_termes", "vl_termes"]
+
+[[groupes]]
+nom = "biquad"
+types = ["elasto_plastique"]
+libelle = "BIQUAD"
+parametres = ["bq_c1", "bq_c2", "bq_c3", "bq_c4", "bq_c5", "bq_m_flag", "bq_s_flag",
+              "bq_inst_start", "bq_p_thickfail", "bq_icoup", "bq_dcrit", "bq_exp",
+              "bq_failip"]
+
+[[groupes]]
+nom = "biquad_echelle"
+types = ["elasto_plastique"]
+libelle = "BIQUAD — échelle"
+parametres = ["bq_ireg", "bq_taille_ref"]
+courbes = ["bq_echelle"]
+
+
+# ==============================================================================
+# ÉCRITURE D'UNE COURBE EN /FUNCT
+# ==============================================================================
+# La famille est « CURVE » et non la recherche par simple alias : le catalogue
+# contient aussi un /DAMP/FUNCT dont l'alias est FUNCT.
+#
+# `format_point` : le .cfg décrit un point comme UN champ « %20lg » appliqué à
+# une paire (CELL_PAIR). Une ligne de point contient donc deux champs de cette
+# largeur ; RadEdit vérifie que la largeur annoncée ici est bien celle du .cfg.
+#
+# `mots_cles_ids` : cartes qui partagent la numérotation des fonctions. Un
+# identifiant proposé pour une nouvelle /FUNCT doit être libre parmi toutes.
+#
+# `premier_id` (0.6) : les /FUNCT de la bibliothèque sont proposées à partir de
+# ce numéro, ou au-dessus du plus grand identifiant de fonction du deck s'il est
+# déjà plus grand. Convention du projet, comme les bases des contacts
+# (surfaces 101, GRNOD 1001, INTER 201).
+[fonction]
+famille = "CURVE"
+alias = "FUNCT"
+entete = "/FUNCT/{id}"
+titre = "{materiau} - {courbe}"
+format_point = "%20lg%20lg"
+mots_cles_ids = ["FUNCT", "TABLE", "FUNCT_SMOOTH", "FUNC_2D", "FUNCT_PYTHON", "MOVE_FUNCT"]
+premier_id = 7001
+
+
+# ==============================================================================
+# MODÈLES — lois matériau, critères de rupture et viscosités additionnelles
+# ==============================================================================
+#
+#   genre         « loi », « rupture » ou « viscosite » (0.6)
+#   types         (lois seulement) types de matériau qui proposent cette loi ;
+#                 l'ancienne clé `type` (une chaîne) reste acceptée
+#   libelle       texte affiché à l'insertion
+#   famille       famille du catalogue (MAT, FAIL, VISC). Si la carte n'est pas
+#                 trouvée dans cette famille, RadEdit la cherche par alias seul
+#   alias         mot-clé du catalogue servant à trouver la description
+#   entete        ligne de mot-clé écrite ; {id} = identifiant du matériau
+#   obligatoires  éléments sans lesquels le modèle n'est pas proposé
+#   lois_compatibles  (rupture et viscosité) lois auxquelles il s'attache
+#
+# [[modeles.x.lignes]] : les lignes de la carte, DANS L'ORDRE où elles sont
+# écrites. Toutes sont écrites, même vides : RADIOSS lit ses lignes par
+# position, et omettre une ligne du milieu décalerait toutes les suivantes.
+#
+#   reperes     noms de champs du .cfg qui identifient la ligne, ou liste de
+#               variantes essayées dans l'ordre. Parmi les
+#               gabarits du catalogue qui les contiennent tous, RadEdit retient
+#               le plus complet, à condition que les autres en soient des
+#               préfixes exacts (mêmes colonnes). Sinon : refus, l'ambiguïté
+#               est signalée, et il faut ajouter un repère discriminant.
+#   valeurs     champ du .cfg -> source de sa valeur :
+#                 "nom_parametre"         valeur de la bibliothèque, convertie
+#                 "2*nom_parametre"       la même × une constante (0.2), pour
+#                                         écrire du Mooney-Rivlin en Ogden
+#                 "=0"                    constante écrite telle quelle
+#                 "@nom"                  nom du matériau
+#                 "@courbe:nom_courbe"    identifiant de la /FUNCT générée
+#                 "@nombre:nom"           nombre de courbes d'un faisceau ou
+#                                         de termes d'une série
+#                 "@courbe", "@indice"    (ligne répétée sur un faisceau)
+#                 "@colonne:c"            (ligne répétée sur une série, 0.6)
+#                                         colonne c du terme de la ligne
+#                 "@inverse:c"            idem, écrit 1/valeur (0.6)
+#               Un champ absent de `valeurs` reste blanc (défaut RADIOSS).
+#   facultative true : la ligne peut manquer dans les anciennes versions ;
+#               elle est alors omise si aucune de ses valeurs n'est remplie.
+#   repetee     faisceau ou série : la ligne est écrite une fois par courbe
+#               ou par terme (CARD_LIST du .cfg), et pas du tout s'il n'y en a
+#               aucun.
+#
+# [[modeles.x.listes]] : remplit une LISTE DE CELLULES du .cfg (CELL_LIST :
+# les valeurs y sont rangées cinq par ligne sur autant de lignes qu'il faut).
+# Les listes sont écrites APRÈS les lignes, dans l'ordre où elles figurent ici
+# — c'est l'ordre du .cfg. Une liste dont le faisceau ou la série est vide
+# n'est pas écrite (le .cfg la conditionne à un compteur non nul).
+#   champ     nom de la liste dans le .cfg (FUN_LOAD, Mu_arr…)
+#   faisceau  faisceau qui la remplit, avec `contenu` :
+#             "identifiants" (les /FUNCT générées), "indices" (la vitesse de
+#             déformation de chaque courbe, convertie), ou "vide" (cellules
+#             blanches, donc valeurs par défaut du starter)
+#   serie     (0.6, à la place de `faisceau`) série qui la remplit, avec
+#   colonne   la colonne écrite pour chaque terme (contenu « valeurs »)
+#
+# [modeles.x.options.y] : groupe de champs activable à l'insertion (case à
+# cocher). Désactivé, tous ses éléments restent blancs.
+#   elements      paramètres et courbes concernés
+#   obligatoires  sans eux, l'option n'est pas proposée
+
+# --- LAW1 — élastique linéaire ------------------------------------------------
+
+[modeles.elastique]
+genre = "loi"
+type = "elasto_plastique"
+libelle = "Élastique linéaire — LAW1 (ELAST)"
+famille = "MAT"
+alias = "ELAST"
+entete = "/MAT/ELAST/{id}"
+obligatoires = ["masse_volumique", "module_young", "coefficient_poisson"]
+
+[[modeles.elastique.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.elastique.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.elastique.lignes]]
+reperes = ["MAT_E", "MAT_NU"]
+valeurs.MAT_E = "module_young"
+valeurs.MAT_NU = "coefficient_poisson"
+
+# --- LAW2 — Johnson-Cook, paramètres a, b, n (Iflag = 0) ---------------------
+
+[modeles.johnson_cook]
+genre = "loi"
+type = "elasto_plastique"
+libelle = "Johnson-Cook — LAW2 (PLAS_JOHNS), a b n"
+famille = "MAT"
+alias = "PLAS_JOHNS"
+entete = "/MAT/PLAS_JOHNS/{id}"
+obligatoires = ["masse_volumique", "module_young", "coefficient_poisson",
+                "jc_a", "jc_b", "jc_n"]
+
+[[modeles.johnson_cook.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.johnson_cook.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.johnson_cook.lignes]]
+reperes = ["MAT_E", "MAT_NU", "MAT_Iflag"]
+valeurs.MAT_E = "module_young"
+valeurs.MAT_NU = "coefficient_poisson"
+# MAT_Iflag laissé blanc : 0, la forme a, b, n (S3 de rad_insertion).
+
+[[modeles.johnson_cook.lignes]]
+# Le catalogue contient aussi la ligne de Zerilli-Armstrong, de mêmes champs et
+# de même format : elles sont confondues, sans conséquence sur les colonnes.
+reperes = ["MAT_SIGY", "MAT_BETA", "MAT_HARD"]
+valeurs.MAT_SIGY = "jc_a"
+valeurs.MAT_BETA = "jc_b"
+valeurs.MAT_HARD = "jc_n"
+valeurs.MAT_EPS = "jc_eps_max"
+valeurs.MAT_SIG = "jc_sig_max"
+
+[[modeles.johnson_cook.lignes]]
+reperes = ["MAT_SRC", "MAT_SRP"]
+valeurs.MAT_SRC = "jc_c"
+valeurs.MAT_SRP = "jc_vitesse_reference"
+valeurs.STRFLAG = "jc_icc"
+valeurs.Fsmooth = "lissage_vitesse"
+valeurs.Fcut = "frequence_coupure"
+
+[[modeles.johnson_cook.lignes]]
+# Deux variantes : T_r est le champ MAT_TREF depuis radioss2025, et n'existe
+# pas sous ce nom avant (la colonne s'appelait MAT_TMAX). La première variante
+# écarte la ligne de Zerilli, la seconde sert aux versions antérieures.
+reperes = [["MAT_M", "MAT_TMELT", "MAT_TREF"], ["MAT_M", "MAT_TMELT"]]
+valeurs.MAT_M = "jc_m"
+valeurs.MAT_TMELT = "temperature_fusion"
+valeurs.MAT_SPHEAT = "capacite_thermique_volumique"
+valeurs.MAT_TREF = "temperature_reference"
+
+# --- LAW2 — Johnson-Cook depuis un essai de traction (Iflag = 1) ------------
+
+[modeles.johnson_cook_traction]
+genre = "loi"
+type = "elasto_plastique"
+libelle = "Johnson-Cook — LAW2 (PLAS_JOHNS), depuis un essai de traction"
+famille = "MAT"
+alias = "PLAS_JOHNS"
+entete = "/MAT/PLAS_JOHNS/{id}"
+obligatoires = ["masse_volumique", "module_young", "coefficient_poisson",
+                "jct_limite_elastique", "jct_resistance", "jct_allongement_rm"]
+
+[[modeles.johnson_cook_traction.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.johnson_cook_traction.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.johnson_cook_traction.lignes]]
+reperes = ["MAT_E", "MAT_NU", "MAT_Iflag"]
+valeurs.MAT_E = "module_young"
+valeurs.MAT_NU = "coefficient_poisson"
+valeurs.MAT_Iflag = "=1"
+
+[[modeles.johnson_cook_traction.lignes]]
+reperes = ["MAT_SIG2_yc", "MAT_UTS", "MAT_EUTS"]
+valeurs.MAT_SIG2_yc = "jct_limite_elastique"
+valeurs.MAT_UTS = "jct_resistance"
+valeurs.MAT_EUTS = "jct_allongement_rm"
+valeurs.MAT_EPS = "jc_eps_max"
+valeurs.MAT_SIG = "jc_sig_max"
+
+[[modeles.johnson_cook_traction.lignes]]
+reperes = ["MAT_SRC", "MAT_SRP"]
+valeurs.MAT_SRC = "jc_c"
+valeurs.MAT_SRP = "jc_vitesse_reference"
+valeurs.STRFLAG = "jc_icc"
+valeurs.Fsmooth = "lissage_vitesse"
+valeurs.Fcut = "frequence_coupure"
+
+[[modeles.johnson_cook_traction.lignes]]
+# Deux variantes : T_r est le champ MAT_TREF depuis radioss2025, et n'existe
+# pas sous ce nom avant (la colonne s'appelait MAT_TMAX). La première variante
+# écarte la ligne de Zerilli, la seconde sert aux versions antérieures.
+reperes = [["MAT_M", "MAT_TMELT", "MAT_TREF"], ["MAT_M", "MAT_TMELT"]]
+valeurs.MAT_M = "jc_m"
+valeurs.MAT_TMELT = "temperature_fusion"
+valeurs.MAT_SPHEAT = "capacite_thermique_volumique"
+valeurs.MAT_TREF = "temperature_reference"
+
+# --- LAW44 — Cowper-Symonds (Iflag = 0) --------------------------------------
+
+[modeles.cowper_symonds]
+genre = "loi"
+type = "elasto_plastique"
+libelle = "Cowper-Symonds — LAW44 (COWPER)"
+famille = "MAT"
+alias = "COWPER"
+entete = "/MAT/COWPER/{id}"
+obligatoires = ["masse_volumique", "module_young", "coefficient_poisson",
+                "cs_a", "cs_b", "cs_n"]
+
+[[modeles.cowper_symonds.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.cowper_symonds.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.cowper_symonds.lignes]]
+# Pas de repère MAT_Iflag : ce champ n'existe qu'à partir de radioss2026. Il
+# reste blanc, c'est-à-dire 0, la forme A, B, n voulue ici.
+reperes = ["MAT_E", "MAT_NU"]
+valeurs.MAT_E = "module_young"
+valeurs.MAT_NU = "coefficient_poisson"
+
+[[modeles.cowper_symonds.lignes]]
+reperes = ["MAT_SIGY", "MAT_B", "MAT_N"]
+valeurs.MAT_SIGY = "cs_a"
+valeurs.MAT_B = "cs_b"
+valeurs.MAT_N = "cs_n"
+valeurs.MAT_HARD = "cs_c_hard"
+valeurs.MAT_SIG = "cs_sig_max"
+
+[[modeles.cowper_symonds.lignes]]
+reperes = ["MAT_SRC", "MAT_SRE"]
+valeurs.MAT_SRC = "cs_c"
+valeurs.MAT_SRE = "cs_p"
+valeurs.STRFLAG = "cs_icc"
+valeurs.Fsmooth = "lissage_vitesse"
+valeurs.Fcut = "frequence_coupure"
+
+[[modeles.cowper_symonds.lignes]]
+reperes = ["MAT_EPS", "MAT_ETA1"]
+valeurs.MAT_EPS = "cs_eps_max"
+
+# --- LAW36 — loi tabulée -----------------------------------------------------
+# Les trois listes de cellules sont écrites dans l'ordre du .cfg : identifiants
+# des fonctions, facteurs d'échelle, vitesses de déformation. Les facteurs sont
+# laissés VIDES à dessein : le starter remplace alors 0 par « une unité de
+# contrainte du deck », et les ordonnées ayant déjà été converties dans ces
+# mêmes unités, le facteur juste est exactement 1.
+
+[modeles.law36]
+genre = "loi"
+type = "elasto_plastique"
+libelle = "Tabulée par vitesse de déformation — LAW36 (PLAS_TAB)"
+famille = "MAT"
+alias = "PLAS_TAB"
+entete = "/MAT/PLAS_TAB/{id}"
+obligatoires = ["masse_volumique", "module_young", "coefficient_poisson", "l36_courbes"]
+
+[[modeles.law36.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.law36.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.law36.lignes]]
+reperes = ["MAT_E", "MAT_NU", "MAT_EPS"]
+valeurs.MAT_E = "module_young"
+valeurs.MAT_NU = "coefficient_poisson"
+valeurs.MAT_EPS = "l36_eps_p_max"
+valeurs.MAT_EPST1 = "l36_eps_t"
+valeurs.MAT_EPST2 = "l36_eps_m"
+
+[[modeles.law36.lignes]]
+reperes = ["NFUNC", "Fsmooth"]
+valeurs.NFUNC = "@nombre:l36_courbes"
+valeurs.Fsmooth = "lissage_vitesse"
+valeurs.MAT_HARD = "l36_c_hard"
+valeurs.Fcut = "frequence_coupure"
+valeurs.MAT_Epsilon_F = "l36_eps_f"
+valeurs.Vflag = "l36_vp"
+
+[[modeles.law36.lignes]]
+# Ligne des courbes facultatives (pression, évolution de E) : écrite vide.
+reperes = ["Xr_fun", "MAT_FScale"]
+
+[[modeles.law36.listes]]
+champ = "FUN_LOAD"
+faisceau = "l36_courbes"
+contenu = "identifiants"
+
+[[modeles.law36.listes]]
+champ = "SCALE_LOAD"
+faisceau = "l36_courbes"
+contenu = "vide"
+
+[[modeles.law36.listes]]
+champ = "STRAINRATE_LOAD"
+faisceau = "l36_courbes"
+contenu = "indices"
+
+# --- Élastomères, LAW42 ------------------------------------------------------
+# Trois modèles écrivent la même carte /MAT/OGDEN. Mooney-Rivlin et Néo-Hooke
+# sont des cas particuliers d'Ogden : la conversion (mu_1 = 2.C10, alpha_1 = 2 ;
+# mu_2 = -2.C01, alpha_2 = -2) est faite par les facteurs des sources, pas par
+# l'utilisateur.
+#
+# Les lignes mu_6 à mu_10 et alpha_6 à alpha_10 n'existent qu'à partir de
+# radioss2026. Elles sont déclarées facultatives ET placées dans l'ordre du
+# .cfg : quand elles existent, elles sont écrites VIDES, car sauter une ligne
+# du milieu décalerait la ligne des alpha, que le starter lit par position.
+
+[modeles.mooney_rivlin]
+genre = "loi"
+type = "elastomere"
+libelle = "Mooney-Rivlin — LAW42 (OGDEN)"
+famille = "MAT"
+alias = "OGDEN"
+entete = "/MAT/OGDEN/{id}"
+obligatoires = ["masse_volumique", "mr_c10"]
+
+[[modeles.mooney_rivlin.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.mooney_rivlin.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.mooney_rivlin.lignes]]
+reperes = ["MAT_NU", "MAT_SIGCUT"]
+valeurs.MAT_NU = "coefficient_poisson"
+valeurs.MAT_SIGCUT = "hy_sigma_cut"
+valeurs.IFORM = "hy_iform"
+
+[[modeles.mooney_rivlin.lignes]]
+reperes = ["MAT_MUE1"]
+valeurs.MAT_MUE1 = "2*mr_c10"
+valeurs.MAT_MUE2 = "-2*mr_c01"
+
+[[modeles.mooney_rivlin.lignes]]
+reperes = ["MAT_MUE6"]
+facultative = true
+
+[[modeles.mooney_rivlin.lignes]]
+reperes = ["MAT_ALPHA11"]
+valeurs.MAT_ALPHA11 = "=2."
+valeurs.MAT_ALPHA22 = "=-2."
+
+[[modeles.mooney_rivlin.lignes]]
+reperes = ["MAT_ALPHA6"]
+facultative = true
+
+[modeles.neo_hooke]
+genre = "loi"
+type = "elastomere"
+libelle = "Néo-Hooke — LAW42 (OGDEN)"
+famille = "MAT"
+alias = "OGDEN"
+entete = "/MAT/OGDEN/{id}"
+obligatoires = ["masse_volumique", "mr_c10"]
+
+[[modeles.neo_hooke.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.neo_hooke.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.neo_hooke.lignes]]
+reperes = ["MAT_NU", "MAT_SIGCUT"]
+valeurs.MAT_NU = "coefficient_poisson"
+valeurs.MAT_SIGCUT = "hy_sigma_cut"
+valeurs.IFORM = "hy_iform"
+
+[[modeles.neo_hooke.lignes]]
+reperes = ["MAT_MUE1"]
+valeurs.MAT_MUE1 = "2*mr_c10"
+
+[[modeles.neo_hooke.lignes]]
+reperes = ["MAT_MUE6"]
+facultative = true
+
+[[modeles.neo_hooke.lignes]]
+reperes = ["MAT_ALPHA11"]
+valeurs.MAT_ALPHA11 = "=2."
+
+[[modeles.neo_hooke.lignes]]
+reperes = ["MAT_ALPHA6"]
+facultative = true
+
+[modeles.ogden]
+genre = "loi"
+type = "elastomere"
+libelle = "Ogden (jusqu'à 3 paires) — LAW42 (OGDEN)"
+famille = "MAT"
+alias = "OGDEN"
+entete = "/MAT/OGDEN/{id}"
+obligatoires = ["masse_volumique", "og_mu1", "og_alpha1"]
+
+[[modeles.ogden.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.ogden.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.ogden.lignes]]
+reperes = ["MAT_NU", "MAT_SIGCUT"]
+valeurs.MAT_NU = "coefficient_poisson"
+valeurs.MAT_SIGCUT = "hy_sigma_cut"
+valeurs.IFORM = "hy_iform"
+
+[[modeles.ogden.lignes]]
+reperes = ["MAT_MUE1"]
+valeurs.MAT_MUE1 = "og_mu1"
+valeurs.MAT_MUE2 = "og_mu2"
+valeurs.MAT_MUE3 = "og_mu3"
+
+[[modeles.ogden.lignes]]
+reperes = ["MAT_MUE6"]
+facultative = true
+
+[[modeles.ogden.lignes]]
+reperes = ["MAT_ALPHA11"]
+valeurs.MAT_ALPHA11 = "og_alpha1"
+valeurs.MAT_ALPHA22 = "og_alpha2"
+valeurs.MAT_ALPHA33 = "og_alpha3"
+
+[[modeles.ogden.lignes]]
+reperes = ["MAT_ALPHA6"]
+facultative = true
+
+# --- Élastomères, Arruda-Boyce (LAW92) --------------------------------------
+
+[modeles.arruda_boyce]
+genre = "loi"
+type = "elastomere"
+libelle = "Arruda-Boyce — LAW92"
+famille = "MAT"
+alias = "LAW92"
+entete = "/MAT/LAW92/{id}"
+obligatoires = ["masse_volumique", "ab_mu", "ab_lambda_m"]
+
+[[modeles.arruda_boyce.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.arruda_boyce.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.arruda_boyce.lignes]]
+reperes = ["MAT_MUE1", "MAT_D", "MAT_Lamda"]
+valeurs.MAT_MUE1 = "ab_mu"
+valeurs.MAT_D = "ab_d"
+valeurs.MAT_Lamda = "ab_lambda_m"
+
+[[modeles.arruda_boyce.lignes]]
+reperes = ["Itype", "MAT_NU"]
+valeurs.MAT_NU = "coefficient_poisson"
+
+# --- Élastomères, ajustement sur courbe d'essai (LAW69) ---------------------
+
+[modeles.law69]
+genre = "loi"
+type = "elastomere"
+libelle = "Ajusté sur un essai uniaxial — LAW69"
+famille = "MAT"
+alias = "LAW69"
+entete = "/MAT/LAW69/{id}"
+obligatoires = ["masse_volumique", "l69_forme", "l69_essai"]
+
+[[modeles.law69.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.law69.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.law69.lignes]]
+reperes = ["MAT_Iflag", "FUN_A1", "MAT_NU"]
+valeurs.MAT_Iflag = "l69_forme"
+valeurs.MAT_NU = "coefficient_poisson"
+valeurs.NIP = "l69_ordre"
+valeurs.Gflag = "l69_controle"
+
+[[modeles.law69.lignes]]
+reperes = ["FUN_B1"]
+valeurs.FUN_B1 = "@courbe:l69_essai"
+
+# --- LAW62 — visco-hyperélastique (0.6) --------------------------------------
+# Format relevé dans matl62_visc_hyp.cfg, FORMAT(radioss2022) :
+#   Nu, N, M, mu_max, Flag_Visc, Flag_Rigi, puis cinq CELL_LIST de 5 valeurs
+#   par ligne, DANS CET ORDRE : mu_i, alpha_i (si N > 0), gamma_i, tau_i
+#   (si M > 0), nu_i (si N > 0). L'ordre des listes ci-dessous suit le .cfg.
+# Le même modèle sert aux mousses et aux élastomères (clé `types`).
+
+[modeles.law62]
+genre = "loi"
+types = ["mousse", "elastomere"]
+libelle = "Visco-hyperélastique — LAW62 (VISC_HYP)"
+famille = "MAT"
+alias = "LAW62"
+entete = "/MAT/LAW62/{id}"
+obligatoires = ["masse_volumique", "l62_ogden"]
+
+[[modeles.law62.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.law62.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.law62.lignes]]
+reperes = ["MAT_NU", "ORDER", "Order2"]
+valeurs.MAT_NU = "coefficient_poisson"
+valeurs.ORDER = "@nombre:l62_ogden"
+valeurs.Order2 = "@nombre:l62_prony"
+valeurs.MU = "l62_mu_max"
+valeurs.Vflag = "l62_vflag"
+valeurs.Rflag = "l62_rflag"
+
+[[modeles.law62.listes]]
+champ = "Mu_arr"
+serie = "l62_ogden"
+colonne = "mu"
+
+[[modeles.law62.listes]]
+champ = "Alpha_arr"
+serie = "l62_ogden"
+colonne = "alpha"
+
+[[modeles.law62.listes]]
+champ = "Gamma_arr"
+serie = "l62_prony"
+colonne = "gamma"
+
+[[modeles.law62.listes]]
+champ = "Tau_arr"
+serie = "l62_prony"
+colonne = "tau"
+
+[[modeles.law62.listes]]
+champ = "Nu_arr"
+serie = "l62_ogden"
+colonne = "nu"
+
+# --- Mousses -----------------------------------------------------------------
+# LAW33 est décrite en DEUX modèles, comme Mooney-Rivlin et Ogden le sont pour
+# LAW42 : la ligne des coefficients visqueux n'existe dans la carte que si
+# Ka = 1. Deux modèles évitent une ligne conditionnelle, que le starter lit par
+# position et qu'une valeur oubliée décalerait.
+
+[modeles.mousse_law33]
+genre = "loi"
+type = "mousse"
+libelle = "Mousse élasto-plastique — LAW33 (FOAM_PLAS)"
+famille = "MAT"
+alias = "FOAM_PLAS"
+entete = "/MAT/FOAM_PLAS/{id}"
+obligatoires = ["masse_volumique", "l33_module_young"]
+
+[[modeles.mousse_law33.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.mousse_law33.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.mousse_law33.lignes]]
+# Itype (Ka) laissé blanc : squelette sans viscosité.
+reperes = ["MAT_E", "Itype", "FUN_A1"]
+valeurs.MAT_E = "l33_module_young"
+valeurs.FUN_A1 = "@courbe:l33_ecoulement"
+
+[[modeles.mousse_law33.lignes]]
+reperes = ["MAT_P0", "MAT_PHI", "MAT_GAMA0"]
+valeurs.MAT_P0 = "l33_pression_initiale"
+valeurs.MAT_PHI = "l33_phi"
+valeurs.MAT_GAMA0 = "l33_gamma0"
+
+[[modeles.mousse_law33.lignes]]
+reperes = ["MAT_A0", "MAT_A1", "MAT_A2", "MAT_SIGT_CUTOFF"]
+valeurs.MAT_A0 = "l33_a"
+valeurs.MAT_A1 = "l33_b"
+valeurs.MAT_A2 = "l33_c"
+valeurs.MAT_SIGT_CUTOFF = "l33_sigma_coupure"
+
+[modeles.mousse_law33_visqueuse]
+genre = "loi"
+type = "mousse"
+libelle = "Mousse élasto-plastique, squelette visqueux — LAW33 (FOAM_PLAS, Ka = 1)"
+famille = "MAT"
+alias = "FOAM_PLAS"
+entete = "/MAT/FOAM_PLAS/{id}"
+obligatoires = ["masse_volumique", "l33_module_young", "l33_e1", "l33_e2"]
+
+[[modeles.mousse_law33_visqueuse.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.mousse_law33_visqueuse.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.mousse_law33_visqueuse.lignes]]
+reperes = ["MAT_E", "Itype", "FUN_A1"]
+valeurs.MAT_E = "l33_module_young"
+valeurs.Itype = "=1"
+valeurs.FUN_A1 = "@courbe:l33_ecoulement"
+
+[[modeles.mousse_law33_visqueuse.lignes]]
+reperes = ["MAT_P0", "MAT_PHI", "MAT_GAMA0"]
+valeurs.MAT_P0 = "l33_pression_initiale"
+valeurs.MAT_PHI = "l33_phi"
+valeurs.MAT_GAMA0 = "l33_gamma0"
+
+[[modeles.mousse_law33_visqueuse.lignes]]
+reperes = ["MAT_A0", "MAT_A1", "MAT_A2", "MAT_SIGT_CUTOFF"]
+valeurs.MAT_A0 = "l33_a"
+valeurs.MAT_A1 = "l33_b"
+valeurs.MAT_A2 = "l33_c"
+valeurs.MAT_SIGT_CUTOFF = "l33_sigma_coupure"
+
+[[modeles.mousse_law33_visqueuse.lignes]]
+# Cette ligne n'est lue par le starter QUE si Ka = 1 : c'est ce qui sépare ce
+# modèle du précédent.
+reperes = ["MAT_E1", "MAT_E2", "MAT_ETAN", "MAT_ETA1", "MAT_ETA2"]
+valeurs.MAT_E1 = "l33_e1"
+valeurs.MAT_E2 = "l33_e2"
+valeurs.MAT_ETAN = "l33_module_tangent"
+valeurs.MAT_ETA1 = "l33_eta_compression"
+valeurs.MAT_ETA2 = "l33_eta_cisaillement"
+
+[modeles.mousse_law35]
+genre = "loi"
+type = "mousse"
+libelle = "Mousse visco-élastique — LAW35 (FOAM_VISC)"
+famille = "MAT"
+alias = "FOAM_VISC"
+entete = "/MAT/FOAM_VISC/{id}"
+obligatoires = ["masse_volumique", "l35_module_young"]
+
+[[modeles.mousse_law35.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.mousse_law35.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.mousse_law35.lignes]]
+reperes = ["MAT_E", "MAT_NU", "MAT_E1", "MAT_E2", "MAT_N"]
+valeurs.MAT_E = "l35_module_young"
+valeurs.MAT_NU = "l35_nu"
+valeurs.MAT_E1 = "l35_e1"
+valeurs.MAT_E2 = "l35_e2"
+valeurs.MAT_N = "l35_n"
+
+[[modeles.mousse_law35.lignes]]
+reperes = ["MAT_CO1", "MAT_CO2", "MAT_CO3", "MAT_PC"]
+valeurs.MAT_CO1 = "l35_c1"
+valeurs.MAT_CO2 = "l35_c2"
+valeurs.MAT_CO3 = "l35_c3"
+valeurs.Itype = "l35_cellules_ouvertes"
+valeurs.MAT_PC = "l35_pression_min"
+
+[[modeles.mousse_law35.lignes]]
+reperes = ["FUN_A1", "IFscale", "Fsmooth", "Fcut"]
+valeurs.FUN_A1 = "@courbe:l35_pression"
+valeurs.Fsmooth = "lissage_vitesse"
+valeurs.Fcut = "frequence_coupure"
+
+[[modeles.mousse_law35.lignes]]
+reperes = ["MAT_ETAN", "MAT_NUt", "MAT_ETA2", "MAT_ETA1"]
+valeurs.MAT_ETAN = "l35_module_tangent"
+valeurs.MAT_NUt = "l35_nu_tangent"
+valeurs.MAT_ETA2 = "l35_eta_cisaillement"
+valeurs.MAT_ETA1 = "l35_lambda"
+
+[[modeles.mousse_law35.lignes]]
+reperes = ["MAT_P0", "MAT_PHI", "MAT_GAMA0"]
+valeurs.MAT_P0 = "l35_pression_initiale"
+valeurs.MAT_PHI = "l35_phi"
+valeurs.MAT_GAMA0 = "l35_gamma0"
+
+# LAW88 : une LIGNE par courbe de charge (CARD_LIST du .cfg), et non une liste
+# de cellules comme LAW36. Le facteur d'échelle de chaque ligne est laissé
+# vide : le starter y lit alors une unité de contrainte du deck, et les
+# ordonnées y ayant déjà été converties, le facteur juste vaut 1.
+
+[modeles.mousse_law88]
+genre = "loi"
+type = "mousse"
+libelle = "Mousse hyperélastique tabulée — LAW88"
+famille = "MAT"
+alias = "LAW88"
+entete = "/MAT/LAW88/{id}"
+obligatoires = ["masse_volumique", "l88_charge"]
+
+[[modeles.mousse_law88.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.mousse_law88.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.mousse_law88.lignes]]
+reperes = ["LAW88_Nu", "LAW88_K", "LAW88_NL"]
+valeurs.LAW88_Nu = "l88_nu"
+valeurs.LAW88_K = "l88_module_compressibilite"
+valeurs.LAW88_Fcut = "l88_frequence_coupure"
+valeurs.LAW88_NL = "@nombre:l88_charge"
+
+[[modeles.mousse_law88.lignes]]
+reperes = ["LAW88_fct_IDunL", "LAW88_Hys", "LAW88_Shape"]
+valeurs.LAW88_fct_IDunL = "@courbe:l88_decharge"
+valeurs.LAW88_Hys = "l88_hysteresis"
+valeurs.LAW88_Shape = "l88_forme"
+valeurs.LAW88_Tension = "l88_traction"
+valeurs.LAW88_RTYPE = "l88_type_vitesse"
+
+[[modeles.mousse_law88.lignes]]
+repetee = "l88_charge"
+reperes = ["LAW88_arr1", "LAW88_arr3", "LAW88_LAMFIT"]
+valeurs.LAW88_arr1 = "@courbe"
+valeurs.LAW88_arr3 = "@indice"
+
+[[modeles.mousse_law88.lignes]]
+# Dimensions de l'éprouvette et amortissement : écrites vides, mais la ligne
+# doit exister, le starter la lisant par position.
+reperes = ["LAW88_SGL", "LAW88_SW", "LAW88_ST"]
+
+[[modeles.mousse_law88.lignes]]
+reperes = ["LAW88_KFAIL", "LAW88_GAM1", "LAW88_GAM2"]
+
+# LAW70 (0.6) : format relevé dans matl70_foam_tab.cfg, FORMAT(radioss2019) :
+#   RHO_I
+#   E0, NU, E_max, EPS_max, Itens
+#   F_cut, Ismooth, Nload, Nunload, Iflag, Shape, Hys
+#   Nload lignes   : funcID, vitesse, Fscale   (CARD_LIST, si Nload > 0)
+#   Nunload lignes : funcID, vitesse, Fscale   (CARD_LIST, si Nunload > 0)
+#   si Itens = 1   : fctIDTens, FscaleTens     (non pris en charge)
+# Les faisceaux sont numérotés dans l'ordre où le modèle les cite : charge
+# d'abord, décharge ensuite (7001 à 7005 puis 7006 dans le cas du nez SIR-X).
+
+[modeles.law70]
+genre = "loi"
+type = "mousse"
+libelle = "Mousse tabulée — LAW70 (FOAM_TAB)"
+famille = "MAT"
+alias = "LAW70"
+entete = "/MAT/LAW70/{id}"
+obligatoires = ["masse_volumique", "l70_e0", "l70_charge"]
+
+[[modeles.law70.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.law70.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.law70.lignes]]
+# Itens laissé blanc : 0, même comportement en traction et en compression.
+reperes = ["MAT_E0", "MAT_NU", "E_Max"]
+valeurs.MAT_E0 = "l70_e0"
+valeurs.MAT_NU = "l70_nu"
+valeurs.E_Max = "l70_emax"
+valeurs.MAT_EPS = "l70_eps_max"
+
+[[modeles.law70.lignes]]
+reperes = ["MAT_asrate", "NRATEP", "NRATEN"]
+valeurs.MAT_asrate = "l70_frequence_coupure"
+valeurs.ISRATE = "l70_lissage"
+valeurs.NRATEP = "@nombre:l70_charge"
+valeurs.NRATEN = "@nombre:l70_decharge"
+valeurs.MAT_Iflag = "l70_iflag"
+valeurs.MAT_SHAPE = "l70_forme"
+valeurs.MAT_HYST = "l70_hysteresis"
+
+[[modeles.law70.lignes]]
+repetee = "l70_charge"
+reperes = ["FUN_LOAD", "STRAINRATE_LOAD", "SCALE_LOAD"]
+valeurs.FUN_LOAD = "@courbe"
+valeurs.STRAINRATE_LOAD = "@indice"
+
+[[modeles.law70.lignes]]
+repetee = "l70_decharge"
+reperes = ["FUN_UNLOAD", "STRAINRATE_UNLOAD", "SCALE_UNLOAD"]
+valeurs.FUN_UNLOAD = "@courbe"
+valeurs.STRAINRATE_UNLOAD = "@indice"
+
+# --- /FAIL/BIQUAD ------------------------------------------------------------
+
+[modeles.biquad]
+genre = "rupture"
+libelle = "BIQUAD — critère biquadratique"
+famille = "FAIL"
+alias = "BIQUAD"
+entete = "/FAIL/BIQUAD/{id}"
+obligatoires = ["bq_c3"]
+# Liste tirée des lois admises par le .cfg de /FAIL/BIQUAD. LAW1 n'y figure
+# pas : un matériau élastique ne plastifie pas, le critère n'aurait rien à lire.
+lois_compatibles = ["johnson_cook", "johnson_cook_traction", "cowper_symonds", "law36"]
+
+[[modeles.biquad.lignes]]
+reperes = ["c1_BIQUAD", "c3_BIQUAD"]
+valeurs.c1_BIQUAD = "bq_c1"
+valeurs.c2_BIQUAD = "bq_c2"
+valeurs.c3_BIQUAD = "bq_c3"
+valeurs.c4_BIQUAD = "bq_c4"
+valeurs.c5_BIQUAD = "bq_c5"
+
+[[modeles.biquad.lignes]]
+reperes = ["P_thickfail", "M_Flag"]
+valeurs.P_thickfail = "bq_p_thickfail"
+valeurs.M_Flag = "bq_m_flag"
+valeurs.S_Flag = "bq_s_flag"
+valeurs.Inst_start = "bq_inst_start"
+valeurs.Ireg = "bq_ireg"
+valeurs.fct_IDel = "@courbe:bq_echelle"
+valeurs.EI_ref = "bq_taille_ref"
+
+# Ligne R1..R5 (M_FLAG = 99) : volontairement absente, M_FLAG = 99 est exclu.
+
+[[modeles.biquad.lignes]]
+reperes = ["ICOUP"]
+facultative = true
+valeurs.ICOUP = "bq_icoup"
+valeurs.DCRIT = "bq_dcrit"
+valeurs.EXP = "bq_exp"
+valeurs.FAILIP = "bq_failip"
+
+[modeles.biquad.options.echelle]
+libelle = "Mise à l'échelle selon la taille d'élément (fonction /FUNCT générée)"
+elements = ["bq_ireg", "bq_taille_ref", "bq_echelle"]
+obligatoires = ["bq_taille_ref", "bq_echelle"]
+
+# --- Viscosités additionnelles (0.6) -----------------------------------------
+# Une /VISC porte l'identifiant du /MAT qu'elle complète et est écrite juste
+# après lui (M10 de rad_materiaux). Lois compatibles : celles de la
+# documentation 2021 de /VISC/PRONY présentes dans cette bibliothèque (LAW69,
+# LAW70, LAW88, LAW92). LAW42 et LAW62 en sont exclues À DESSEIN : elles ont
+# leurs propres termes de Prony, et une /VISC en plus doublerait la viscosité.
+#
+# Famille « VISC » non vérifiée sur data_hierarchy.cfg : si la carte n'y est
+# pas rangée, RadEdit la cherche par alias seul (voir `_carte`).
+
+# /VISC/PRONY : format relevé dans mat_VISC_PRONY.cfg, FORMAT(radioss2021) :
+#   M, (10 colonnes vides), K_v, Itab, Ishape
+#   si Itab = 0 : M lignes G_i, beta_i, K_i, beta_ki  (CARD_LIST)
+# Itab et Ishape restent blancs (0) : saisie par termes seulement.
+# beta_i et beta_ki sont écrits comme INVERSES des temps saisis (@inverse).
+
+[modeles.visc_prony]
+genre = "viscosite"
+libelle = "Prony — /VISC/PRONY (termes G_i, tau_i)"
+famille = "VISC"
+alias = "PRONY"
+entete = "/VISC/PRONY/{id}"
+obligatoires = ["vp_termes"]
+lois_compatibles = ["law70", "mousse_law88", "law69", "arruda_boyce"]
+
+[[modeles.visc_prony.lignes]]
+reperes = ["Model_Order", "MAT_K", "MAT_Itab"]
+valeurs.Model_Order = "@nombre:vp_termes"
+valeurs.MAT_K = "vp_kv"
+
+[[modeles.visc_prony.lignes]]
+repetee = "vp_termes"
+reperes = ["Fport1", "Fporp1", "Ki", "Beta_ki"]
+valeurs.Fport1 = "@colonne:g"
+valeurs.Fporp1 = "@inverse:tau"
+valeurs.Ki = "@colonne:k"
+valeurs.Beta_ki = "@inverse:tau_k"
+
+# /VISC/LPRONY : format relevé dans mat_VISC_LPRONY.cfg, FORMAT(radioss2023) :
+#   M, Form, flag_visc
+#   M lignes gamma_i, tau_i  (CARD_LIST)
+# DEUX modèles, un par valeur de Form, comme LAW33 en a deux selon Ka : le sens
+# de Form change complètement le résultat et doit se lire dans le libellé.
+#   Form = 1 : le module de la loi est la raideur À LONG TERME, la viscosité
+#              s'y ajoute (raideur instantanée plus grande) ;
+#   Form = 2 : le module de la loi est la raideur INSTANTANÉE, la viscosité est
+#              prise sur elle (raideur à long terme plus faible que la loi seule).
+# Le .cfg ne dit pas quelles lois acceptent Form = 1 ; les exemples Altair
+# laissent penser qu'elles ne le font pas toutes. Les deux modèles reçoivent
+# donc la même liste, et Form = 1 est à vérifier dans la documentation de la
+# loi choisie avant le premier calcul.
+
+[modeles.visc_lprony_long_terme]
+genre = "viscosite"
+libelle = "Prony en rapport de raideur — /VISC/LPRONY, Form = 1 (raideur de la loi = long terme)"
+famille = "VISC"
+alias = "LPRONY"
+entete = "/VISC/LPRONY/{id}"
+obligatoires = ["vl_termes"]
+lois_compatibles = ["law70", "mousse_law88", "law69", "arruda_boyce"]
+
+[[modeles.visc_lprony_long_terme.lignes]]
+reperes = ["Model_Order", "FORM", "FLAG_VISC"]
+valeurs.Model_Order = "@nombre:vl_termes"
+valeurs.FORM = "=1"
+valeurs.FLAG_VISC = "vl_flag_visc"
+
+[[modeles.visc_lprony_long_terme.lignes]]
+repetee = "vl_termes"
+reperes = ["GAMAI", "TAUI"]
+valeurs.GAMAI = "@colonne:gamma"
+valeurs.TAUI = "@colonne:tau"
+
+[modeles.visc_lprony_instantane]
+genre = "viscosite"
+libelle = "Prony en rapport de raideur — /VISC/LPRONY, Form = 2 (raideur de la loi = instantanée)"
+famille = "VISC"
+alias = "LPRONY"
+entete = "/VISC/LPRONY/{id}"
+obligatoires = ["vl_termes"]
+lois_compatibles = ["law70", "mousse_law88", "law69", "arruda_boyce"]
+
+[[modeles.visc_lprony_instantane.lignes]]
+reperes = ["Model_Order", "FORM", "FLAG_VISC"]
+valeurs.Model_Order = "@nombre:vl_termes"
+valeurs.FORM = "=2"
+valeurs.FLAG_VISC = "vl_flag_visc"
+
+[[modeles.visc_lprony_instantane.lignes]]
+repetee = "vl_termes"
+reperes = ["GAMAI", "TAUI"]
+valeurs.GAMAI = "@colonne:gamma"
+valeurs.TAUI = "@colonne:tau"

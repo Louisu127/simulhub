@@ -1,0 +1,11 @@
+# SimulHub serveur — dépendances Python de l'image simulhub — version 1.1 (1.1 : matplotlib et openpyxl pour la page Courbes)
+# Versions minimales éprouvées le 2026-12-14 (suite de tests et essai navigateur).
+trame>=4.0
+trame-vuetify>=3.3
+trame-vtk>=2.11
+vtk>=9.5
+h5py>=3.14
+numpy>=2.2
+aiohttp>=3.9
+matplotlib>=3.7
+openpyxl>=3.1
