@@ -1,6 +1,6 @@
 # SimulHub serveur — mise à jour automatique
 
-**Version de ce guide : 1.1 (2026-12-14) ; 1.1 : dépôt renommé `simulhub-serveur`, fichiers Docker dans `serveur/docker/`.** Remplace la construction des images sur le serveur (`serveur/docker/construire_images.sh`, qui reste utilisable en secours).
+**Version de ce guide : 1.1 (2026-12-14) ; 1.1 : fichiers Docker dans `serveur/docker/`.** Remplace la construction des images sur le serveur (`serveur/docker/construire_images.sh`, qui reste utilisable en secours).
 
 ## Le principe
 
@@ -28,7 +28,7 @@ serveur : Portainer télécharge les nouvelles images et relance la stack
 
 Sur github.com : avatar > **Settings** > **Developer settings** > **Personal access tokens**.
 
-1. **Jeton « lecture du dépôt »**, pour que Portainer lise la branche `deploiement` : *Fine-grained tokens* > *Generate new token*. Accès au seul dépôt `simulhub-serveur`, permission **Contents : Read-only**. Expiration : un an.
+1. **Jeton « lecture du dépôt »**, pour que Portainer lise la branche `deploiement` : *Fine-grained tokens* > *Generate new token*. Accès au seul dépôt `simulhub`, permission **Contents : Read-only**. Expiration : un an.
 2. **Jeton « images »**, pour que le serveur télécharge les images privées : *Tokens (classic)* > *Generate new token (classic)*, case **read:packages** seulement (les jetons fine-grained ne valent pas pour ghcr.io).
 
 Garde-les dans ton gestionnaire de mots de passe : GitHub ne les remontre plus.
@@ -45,7 +45,7 @@ Garde-les dans ton gestionnaire de mots de passe : GitHub ne les remontre plus.
 
 1. **Stacks** > `simulhub` > **Delete this stack**. Cela supprime les conteneurs, pas les données de `/srv/simulhub`.
 2. **Stacks** > **Add stack**, nom `simulhub`, puis **Repository** :
-   - Repository URL : `https://github.com/<ton-identifiant>/simulhub-serveur`
+   - Repository URL : `https://github.com/<ton-identifiant>/simulhub`
    - Repository reference : `refs/heads/deploiement`
    - Compose path : `docker-compose.yml`
    - Authentication : activée. Username : ton identifiant. Personal access token : le **jeton « lecture du dépôt »**.
@@ -74,7 +74,7 @@ Garde-les dans ton gestionnaire de mots de passe : GitHub ne les remontre plus.
 |---|---|
 | Rien ne change après une publication | Onglet **Actions** du dépôt : une construction en rouge laisse le serveur sur l'ancienne version (c'est voulu) |
 | Portainer : « unauthorized » sur ghcr.io | Jeton « images » expiré ou sans `read:packages` : le refaire, puis modifier le registre `ghcr` |
-| Portainer : échec de lecture du dépôt | Jeton « lecture du dépôt » expiré, ou sans accès au dépôt `simulhub-serveur` |
+| Portainer : échec de lecture du dépôt | Jeton « lecture du dépôt » expiré, ou sans accès au dépôt `simulhub` |
 | Une version ne démarre pas | Journaux du conteneur dans Portainer ; je republie la version d'avant |
 
 ## Limites et coûts
