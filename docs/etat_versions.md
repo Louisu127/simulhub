@@ -291,7 +291,8 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `Lancer_tests.bat` | **1.1** (rangement en paquets, 2026-12-14) |
 | `Lancer_SimulHub.bat` | **1.1** (`-m bureau.hub_gui`) |
 | `lancer_courbes.py` | **1.0** (nouveau) |
-| `README.md` (racine du dépôt) | **1.0** (nouveau, 7.4 : présentation complète du dépôt) |
+| `README.md` (racine du dépôt) | **1.1** (1.1 : licence MIT, dépôt public) |
+| `LICENSE` | MIT (choix de Louis, 2026-12-14, avant passage du dépôt en public) |
 | `coeur/__init__.py`, `bureau/__init__.py`, `serveur/__init__.py`, `serveur/appli/__init__.py` | **1.0** (nouveaux) |
 | `test_hub_paquets.py` | **1.0** (nouveau) |
 | `SimulHub.exe` | version exécutable de `Lancer_SimulHub.bat` (fournie par Louis, sans numéro) |
@@ -325,8 +326,8 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `serveur/docker/simulhub/demarrer.sh` | **1.1** |
 | `serveur/docker/construire_images.sh` | **1.3** (quatre images) |
 | `.github/workflows/images.yml` | **1.2** (quatre images) |
-| `docs/serveur/INSTALLATION_SERVEUR.md` | **2.0** |
-| `docs/serveur/MISE_A_JOUR.md` | **2.0** |
+| `docs/serveur/INSTALLATION_SERVEUR.md` | **2.1** (dépôt public, plus de jeton) |
+| `docs/serveur/MISE_A_JOUR.md` | **2.1** (dépôt public) |
 | `serveur/docker/simulhub/requirements.txt` | **1.1** (matplotlib, openpyxl) |
 | `installer_dossiers.sh`, `mot_de_passe.sh` | supprimés en 7.4 (remplacés par la stack) |
 

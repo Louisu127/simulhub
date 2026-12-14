@@ -1,8 +1,8 @@
 # SimulHub serveur — installation
 
-**Version de ce guide : 2.0 (2026-12-14), pour SimulHub 7.4.** La 2.0 passe à une seule stack Portainer, sans aucune étape en SSH. Les images sont prises sur ghcr.io : `simulhub-serveur`, `simulhub-prepomax`, `simulhub-radedit` et `simulhub-proxy`.
+**Version de ce guide : 2.1 (2026-12-14), pour SimulHub 7.4.** La 2.0 passe à une seule stack Portainer, sans aucune étape en SSH. La 2.1 suit le passage du dépôt en public (licence MIT) : plus de jeton GitHub. Les images sont prises sur ghcr.io : `simulhub-serveur`, `simulhub-prepomax`, `simulhub-radedit` et `simulhub-proxy`.
 
-Tout se fait dans Portainer et dans le navigateur. Les images sont construites par GitHub Actions (voir [MISE_A_JOUR.md](MISE_A_JOUR.md)). **Il faut donc qu'une version ait été publiée au moins une fois** (étiquette `v7.4` ou plus) avant de suivre ce guide.
+Tout se fait dans Portainer et dans le navigateur. Les images sont construites par GitHub Actions (voir [MISE_A_JOUR.md](MISE_A_JOUR.md)). **Il faut donc qu'une version ait été publiée au moins une fois** (étiquette `v7.4` ou plus), et ses images rendues publiques (étape 1), avant de créer la stack.
 
 ## Ce que vous obtenez
 
@@ -16,22 +16,19 @@ Un seul mot de passe protège les trois ports. Le proxy Caddy est le seul conten
 
 La stack compte cinq services. Au démarrage, `preparation` crée les dossiers manquants sous `/srv/simulhub` puis s'arrête (état « exited 0 », c'est normal). Ensuite démarrent `simulhub`, `prepomax`, `radedit` et `proxy`.
 
-## 1. Deux jetons GitHub (une fois)
+## 1. Rendre les images publiques (une fois, après la première publication)
 
-Sur github.com : avatar > **Settings** > **Developer settings** > **Personal access tokens**.
+Le dépôt est public : Portainer le lit sans jeton. Les images, elles, naissent **privées** sur ghcr.io, même pour un dépôt public. Après la première publication (onglet **Actions** du dépôt au vert), rendez-les publiques une fois pour toutes :
 
-1. **Jeton « lecture du dépôt »**, pour que Portainer lise la branche `deploiement` : *Fine-grained tokens* > *Generate new token*. Accès au seul dépôt `simulhub`, permission **Contents : Read-only**. Expiration : un an.
-2. **Jeton « images »**, pour que le serveur télécharge les images privées : *Tokens (classic)* > *Generate new token (classic)*, case **read:packages** seulement. Les jetons fine-grained ne valent pas pour ghcr.io.
+page du dépôt > **Packages** (colonne de droite) > pour chacune des quatre images `simulhub-serveur`, `simulhub-prepomax`, `simulhub-radedit` et `simulhub-proxy` : **Package settings** > **Danger Zone** > **Change visibility** > **Public**.
 
-Gardez-les dans votre gestionnaire de mots de passe : GitHub ne les remontre plus.
+Un paquet rendu public ne peut plus redevenir privé. Les publications suivantes gardent ce réglage.
 
-## 2. Le registre d'images dans Portainer (une fois)
+## 2. Si le dépôt redevenait privé
 
-**Registries** > **Add registry** > **Custom registry** :
-
-- Name : `ghcr`
-- Registry URL : `ghcr.io`
-- Authentication : activée. Username : votre identifiant GitHub. Password : le **jeton « images »**.
+Il faudrait alors deux jetons GitHub (avatar > **Settings** > **Developer settings** > **Personal access tokens**) :
+- un jeton fine-grained **Contents : Read-only** sur le dépôt, pour la stack (étape 4, « Authentication ») ;
+- un jeton classic **read:packages**, déclaré dans Portainer : **Registries** > **Add registry** > **Custom registry**, URL `ghcr.io`.
 
 ## 3. Retirer les anciennes stacks
 
@@ -54,7 +51,7 @@ Ne copiez pas tout le dossier `prepomax_config` du kit : son `autostart` ne lanc
 - Repository URL : `https://github.com/<votre-identifiant>/simulhub`
 - Repository reference : `refs/heads/deploiement`
 - Compose path : `docker-compose.yml`
-- Authentication : activée. Username : votre identifiant. Personal access token : le **jeton « lecture du dépôt »**.
+- Authentication : **désactivée** (dépôt public).
 - **GitOps updates** : activé. Mechanism : **Polling**, Fetch interval : `5m`.
 - **Re-pull image** : activé.
 - **Environment variables**, en mode avancé, collez puis adaptez :

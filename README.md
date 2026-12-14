@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 1.0 (2026-12-14), pour SimulHub 7.4 -->
+<!-- Version de ce fichier : 1.1 (2026-12-14), pour SimulHub 7.4 ; 1.1 : licence MIT, dépôt public -->
 # SimulHub
 
 SimulHub est le point d'entrée unique d'un pipeline de simulation mécanique par éléments finis :
@@ -182,7 +182,7 @@ Les données vivent sous `/srv/simulhub` (variable `DOSSIER`) :
 La mise à jour suit ce chemin :
 
 ```
-étiquette v7.4 poussée ─► GitHub Actions construit les 4 images (ghcr.io, privées)
+étiquette v7.4 poussée ─► GitHub Actions construit les 4 images (ghcr.io, publiques)
                         ─► branche « deploiement » : compose qui désigne ces images
                         ─► Portainer (GitOps, toutes les 5 min) relance la stack
 ```
@@ -292,10 +292,12 @@ Aucun logiciel tiers sous licence n'est inclus : PrePoMax, OpenRADIOSS/OpenCoura
   - les images n'ont **jamais été construites** et la stack n'a **jamais démarré** pour de vrai. Le code de l'appli, l'assistant PrePoMax et les scripts ont été essayés hors Docker.
 - Les tests passent sous Linux (822 passés, 4 ignorés en 7.4). Ils n'ont pas été relancés sous Windows depuis la 7.2.
 
-## Licences des composants tiers
+## Licence
+
+SimulHub et RadEdit sont distribués sous **licence MIT** (fichier [LICENSE](LICENSE)). Les fichiers d'autres auteurs gardent leur licence :
 
 - Icônes **Lucide** (ISC, en partie MIT via Feather) : texte de licence dans `bureau/hub_icones.py`.
 - **openradioss-to-vtkhdf** (Kitware) : `outils/VTKHDF/openradioss-to-vtkhdf/LICENSE`.
-- **inp2rad.py** : convertisseur publié avec OpenRADIOSS, utilisé tel quel à travers `outils/inp2rad/lancer_inp2rad.py`.
+- **inp2rad.py** est sous licence MIT (Altair Engineering), mention en tête du fichier.
 
-SimulHub lui-même est un dépôt privé, sans licence de diffusion.
+Les bibliothèques importées (PySide6 en LGPL 3, pyside6-scintilla, trame, VTK, matplotlib, numpy, openpyxl) ne sont pas dans le dépôt. OpenRADIOSS/OpenCourant (AGPL 3) est appelé comme programme séparé ; l'image `simulhub-serveur` le reprend de l'image officielle, dont le code source est public.

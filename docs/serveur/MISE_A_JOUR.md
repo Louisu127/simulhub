@@ -1,14 +1,14 @@
 # SimulHub serveur — mise à jour automatique
 
-**Version de ce guide : 2.0 (2026-12-14) ; 1.1 : fichiers Docker dans `serveur/docker/` ; 2.0 : quatre images (proxy), mise en place déplacée dans INSTALLATION_SERVEUR.md.** Remplace la construction des images sur le serveur (`serveur/docker/construire_images.sh`, qui reste utilisable en secours).
+**Version de ce guide : 2.1 (2026-12-14) ; 2.1 : dépôt et images publics, plus de jeton ; 1.1 : fichiers Docker dans `serveur/docker/` ; 2.0 : quatre images (proxy), mise en place déplacée dans INSTALLATION_SERVEUR.md.** Remplace la construction des images sur le serveur (`serveur/docker/construire_images.sh`, qui reste utilisable en secours).
 
 ## Le principe
 
 ```
-dépôt GitHub privé (code de SimulHub)
+dépôt GitHub public (code de SimulHub, licence MIT)
    │  étiquette « v7.3.1 » poussée = une version publiée
    ▼
-GitHub Actions : construit les 4 images, les range sur ghcr.io (privées)
+GitHub Actions : construit les 4 images, les range sur ghcr.io (publiques)
    │  seulement si les 4 sont construites :
    ▼
 branche « deploiement » : docker-compose.yml qui désigne ces images
@@ -24,7 +24,7 @@ serveur : Portainer télécharge les nouvelles images et relance la stack
 
 ## Mise en place
 
-Jetons GitHub, registre ghcr.io et stack Portainer : voir [INSTALLATION_SERVEUR.md](INSTALLATION_SERVEUR.md), étapes 1 à 4.
+Images rendues publiques et stack Portainer : voir [INSTALLATION_SERVEUR.md](INSTALLATION_SERVEUR.md), étapes 1 et 4.
 
 ### Vérifier après une publication
 
@@ -45,11 +45,11 @@ Jetons GitHub, registre ghcr.io et stack Portainer : voir [INSTALLATION_SERVEUR.
 | Symptôme | Où regarder |
 |---|---|
 | Rien ne change après une publication | Onglet **Actions** du dépôt : une construction en rouge laisse le serveur sur l'ancienne version (c'est voulu) |
-| Portainer : « unauthorized » sur ghcr.io | Jeton « images » expiré ou sans `read:packages` : le refaire, puis modifier le registre `ghcr` |
-| Portainer : échec de lecture du dépôt | Jeton « lecture du dépôt » expiré, ou sans accès au dépôt `simulhub` |
+| Portainer : « unauthorized » ou « denied » sur ghcr.io | Une image est restée privée (souvent une image NOUVELLE) : la rendre publique (INSTALLATION_SERVEUR.md, étape 1) |
+| Portainer : échec de lecture du dépôt | Dépôt repassé en privé : voir INSTALLATION_SERVEUR.md, étape 2 |
 | Une version ne démarre pas | Journaux du conteneur dans Portainer ; je republie la version d'avant |
 
 ## Limites et coûts
 
 - Le stockage d'images sur ghcr.io est **gratuit pour l'instant** : GitHub l'annonce et promet un préavis d'un mois avant tout changement ([documentation GitHub](https://docs.github.com/en/billing/concepts/product-billing/github-packages)). Si cela change, on pourra revenir à la construction sur le serveur (`construire_images.sh`).
-- Les minutes de GitHub Actions d'un compte gratuit sont limitées chaque mois pour un dépôt privé. Une publication en consomme quelques dizaines au plus. À surveiller si les publications deviennent très fréquentes.
+- Les minutes de GitHub Actions sont gratuites pour un dépôt public. Si le dépôt redevenait privé, elles seraient limitées chaque mois (une publication en consomme quelques dizaines au plus).
