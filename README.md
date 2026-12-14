@@ -1,0 +1,301 @@
+<!-- Version de ce fichier : 1.0 (2026-12-14), pour SimulHub 7.4 -->
+# SimulHub
+
+SimulHub est le point d'entrée unique d'un pipeline de simulation mécanique par éléments finis :
+
+```
+CAO (STEP…) ─► PrePoMax ─┬─► CalculiX (dans PrePoMax)
+                         └─► .inp ─► INP2RAD ─► .rad (RadEdit) ─► starter ─► moteur OpenRADIOSS
+                                                                                 │
+                              ParaView / vue 3D ◄─ .vtkhdf ◄─ conversion ◄───────┤
+                              Courbes / tableur ◄─ .csv    ◄─ conversion ◄───────┘
+```
+
+Il range les fichiers de chaque étude par phase, suit leur état (à faire, fait, à refaire), lance les outils et les calculs, et trace les courbes de résultats. Il n'oblige jamais à ouvrir l'explorateur de fichiers.
+
+Le dépôt contient **deux applications qui partagent le même cœur** :
+
+| | Bureau | Serveur |
+|---|---|---|
+| Pour | travailler sur son PC Windows, depuis un SSD portable | lancer les calculs sur une machine dédiée, depuis un navigateur |
+| Interface | PySide6 (Qt) | trame (page web), derrière un proxy Caddy avec mot de passe |
+| Outils | PrePoMax, OpenRADIOSS, ParaView… installés sur le PC | PrePoMax sous Wine (diffusé dans le navigateur), OpenCourant, vue 3D et RadEdit web |
+| Installation | dossier portable, sans droits administrateur | une stack Docker Compose sous Portainer |
+
+Les études du bureau et celles du serveur sont indépendantes : rien n'est synchronisé.
+
+**RadEdit**, l'éditeur spécialisé des fichiers `.rad`, vit dans `outils/RadEdit/`. Il est autonome et a son propre [README](outils/RadEdit/README.md).
+
+Tout le code, les commentaires et les interfaces sont en français.
+
+---
+
+## Organisation du dépôt
+
+```
+simulhub/
+├── hub_config.ini            pipeline du bureau (phases, règles de classement, outils)
+├── hub_config_serveur.ini    même format, pour le serveur (chemins Linux, section [serveur])
+├── Lancer_SimulHub.bat       lance le bureau (pythonw -m bureau.hub_gui)
+├── Lancer_tests.bat          lance les tests (pytest)
+├── Installer_dependances.bat installe les paquets Python du bureau
+├── lancer_courbes.py         ouvre l'assistant de courbes seul, hors de SimulHub
+├── SimulHub.exe, .ico        lanceur exécutable et logo du bureau
+├── pytest.ini
+│
+├── coeur/                    CŒUR COMMUN : aucun Qt, n'importe ni bureau/ ni serveur/
+│   ├── hub_core.py           lecture du .ini, classement des fichiers, modèle projet/étude
+│   ├── hub_actions.py        seules écritures permises dans les études
+│   ├── hub_etat.py           statuts des phases, commentaires, prochaine étape
+│   ├── hub_outils.py         construction des commandes et lancement des outils
+│   ├── hub_reglages.py       préférences et réécriture du .ini
+│   ├── hub_courbes.py        modèle des courbes (lecture, filtres CFC, opérations)
+│   ├── hub_courbes_rendu.py  dessin matplotlib des courbes (commun bureau/serveur)
+│   ├── hub_travaux.py        file des calculs en tâche de fond (serveur)
+│   └── hub_echange.py        boîte aux lettres SimulHub → outils interactifs (serveur)
+│
+├── bureau/                   APPLICATION DE BUREAU (PySide6)
+│   ├── hub_gui.py            fenêtre principale (rail, pages Études / Calculs / Courbes / Journal)
+│   ├── hub_gui_etude.py      page d'une étude
+│   ├── hub_carte.py          carte du pipeline
+│   ├── hub_gui_courbes.py    assistant de courbes
+│   ├── hub_gui_reglages.py   fenêtre des préférences
+│   ├── hub_notes.py          commentaires datés des phases
+│   ├── hub_moniteur.py       mode réduit pendant un calcul
+│   └── hub_theme.py, hub_icones.py   thème clair/sombre, icônes Lucide
+│
+├── serveur/
+│   ├── appli/                APPLI WEB (trame) : n'importe jamais bureau/
+│   │   ├── hub_web.py        pages Études, Calculs, Courbes, Vue 3D, Texte, Réglages
+│   │   ├── hub_web_courbes.py  page Courbes
+│   │   ├── hub_service.py    services sans interface (envoi, export, statuts, calculs)
+│   │   ├── hub_service_courbes.py  « atelier » de courbes sans interface
+│   │   ├── hub_service_prepomax.py installation de PrePoMax depuis son zip
+│   │   └── hub_vue3d.py      vue 3D d'un .vtkhdf (VTK, rendu dans le navigateur)
+│   └── docker/               images, compose et scripts
+│       ├── docker-compose.yml      la stack complète
+│       ├── simulhub/  prepomax/  radedit/  proxy/   une image par dossier
+│       └── construire_images.sh    construction sur le serveur (secours)
+│
+├── outils/
+│   ├── RadEdit/              éditeur .rad (autonome, ses propres tests)
+│   ├── inp2rad/              enveloppe de inp2rad.py (conversion .inp → .rad)
+│   ├── VTKHDF/               convertisseur des animations vers .vtkhdf (Kitware)
+│   └── veilleur/             veilleur de la boîte aux lettres, dans le conteneur PrePoMax
+│
+├── tests/                    tous les test_hub_*.py et conftest.py
+├── jeux_essai/               extraits réels pour les tests (courbes, vue 3D)
+├── docs/
+│   ├── etat_versions.md      version de chaque fichier, historique des livraisons
+│   ├── contexte_projet.md    besoin, décisions d'architecture, feuille de route
+│   ├── claude_journal_avancement.md
+│   └── serveur/              INSTALLATION_SERVEUR.md, MISE_A_JOUR.md
+└── .github/workflows/images.yml   construction des images du serveur
+```
+
+Les modules s'importent comme des paquets : `from coeur import hub_core`, `from bureau.hub_gui_courbes import …`. Il faut donc que la **racine du dépôt** soit dans le chemin de Python. C'est le cas avec `python -m bureau.hub_gui` lancé depuis la racine, avec un script de la racine (`lancer_courbes.py`), et sous pytest (`pythonpath = .`). Lancer `bureau\hub_gui.py` directement ne marche pas.
+
+---
+
+## Le bureau
+
+### Prérequis
+
+- Windows, Python 3.13 portable : WinPython attendu dans `WPy64-313130\` à la racine. C'est la seule ligne à changer dans les `.bat` si le dossier diffère.
+- Les logiciels du pipeline, installés à part : PrePoMax, OpenRADIOSS, ParaView, le convertisseur VTKHDF. Ils ne sont pas dans le dépôt.
+
+### Installation
+
+1. Copier le dossier du dépôt (ou le zip d'une livraison) sur le disque, par exemple le SSD externe.
+2. Placer WinPython dans `WPy64-313130\`.
+3. Lancer `Installer_dependances.bat` : il installe PySide6, numpy, matplotlib, openpyxl, pytest et pygments, puis vérifie chaque import.
+4. Adapter `hub_config.ini` :
+   - section `[racines]` : où sont les études ;
+   - sections `[outil:…]` : chemins des logiciels ;
+   - sections `[environnement:…]` : variables d'OpenRADIOSS, dont `OMP_NUM_THREADS`.
+
+Les chemins du `.ini` s'écrivent avec trois variables, pour que SimulHub reste déplaçable d'un PC à l'autre :
+
+| Variable | Valeur |
+|---|---|
+| `{simulhub}` | dossier qui contient `hub_config.ini` |
+| `{disque}` | lettre du disque de SimulHub (`E:`…) |
+| `{outils}` | `{simulhub}\outils` |
+
+### Lancement
+
+Double-clic sur `Lancer_SimulHub.bat` ou `SimulHub.exe`.
+
+`SimulHub.exe` est une version exécutable du `.bat`. Depuis le rangement en paquets (7.3.1), le bureau se lance par `-m bureau.hub_gui`. Un `SimulHub.exe` fabriqué avant cette date peut contenir l'ancienne commande et doit alors être refait à partir du `.bat`.
+
+### Le modèle des études
+
+Sous une racine déclarée dans le `.ini`, **tout dossier de niveau 1 est un projet, et tout dossier de niveau 2 une étude**. Il n'y a pas de fichier repère. Un dossier dont le nom commence par `_` est ignoré.
+
+Le pipeline est entièrement décrit dans `hub_config.ini` :
+
+- `[branche:…]` : tronc commun, CalculiX, OpenRADIOSS ;
+- `[phase:…]` : export INP, `.rad`, starter, moteur, conversions, exploitation ;
+- `[etape:…]` : règles de classement des fichiers par motif, dans un ordre significatif ;
+- `[outil:…]` : commandes.
+
+Ajouter une étape ou changer un chemin ne demande aucune modification de code.
+
+---
+
+## Le serveur
+
+### Ce qui tourne
+
+Une seule stack Docker Compose (`serveur/docker/docker-compose.yml`), administrée avec Portainer :
+
+| Service | Image | Rôle |
+|---|---|---|
+| `preparation` | `simulhub-serveur` | crée les dossiers manquants sous `/srv/simulhub`, puis s'arrête |
+| `simulhub` | `simulhub-serveur` | appli web + solveur OpenCourant (image officielle) |
+| `prepomax` | `simulhub-prepomax` | PrePoMax sous Wine, diffusé dans le navigateur (Selkies) |
+| `radedit` | `simulhub-radedit` | RadEdit web |
+| `proxy` | `simulhub-proxy` | Caddy : HTTPS, mot de passe, seul à publier des ports |
+
+| Port | Appli |
+|---|---|
+| 7070 | SimulHub |
+| 7071 | PrePoMax |
+| 7072 | RadEdit web |
+
+Les données vivent sous `/srv/simulhub` (variable `DOSSIER`) :
+
+| Dossier | Contenu |
+|---|---|
+| `etudes/` | les études |
+| `echange/` | boîte aux lettres vers PrePoMax |
+| `donnees/` | `.ini` en service, préférences, journal des calculs, exports |
+| `prepomax_appli/` | PrePoMax, rempli par l'assistant de la page Réglages |
+| `prepomax_config/` | session et préfixe Wine |
+| `proxy/` | certificats de Caddy |
+
+### Installation et mise à jour
+
+- **Installer** : [docs/serveur/INSTALLATION_SERVEUR.md](docs/serveur/INSTALLATION_SERVEUR.md). Tout se fait dans Portainer et dans le navigateur. PrePoMax s'installe depuis **Réglages > Installer une version de PrePoMax**, en envoyant son zip Windows.
+- **Mettre à jour** : [docs/serveur/MISE_A_JOUR.md](docs/serveur/MISE_A_JOUR.md).
+
+La mise à jour suit ce chemin :
+
+```
+étiquette v7.4 poussée ─► GitHub Actions construit les 4 images (ghcr.io, privées)
+                        ─► branche « deploiement » : compose qui désigne ces images
+                        ─► Portainer (GitOps, toutes les 5 min) relance la stack
+```
+
+Un envoi ordinaire sur `main` ne change rien au serveur. **Une publication relance les conteneurs et interrompt un calcul en cours** : on ne pose donc une étiquette que lorsqu'aucun calcul ne tourne.
+
+---
+
+## Architecture et règles
+
+### Couches
+
+```
+bureau/  (Qt)          serveur/appli/  (trame)
+      \                    /
+       └──── coeur/ ──────┘        aucun Qt, aucune dépendance vers le haut
+```
+
+- `coeur/hub_core.py` n'importe ni Qt ni rien qui lance un processus.
+- Les droits d'écriture sont séparés :
+  - `hub_actions` est seul à écrire des fichiers dans les études ;
+  - `hub_etat` n'écrit que ses métadonnées (`_simulhub/etat.json`) ;
+  - `hub_reglages` n'écrit que les préférences et le `.ini`.
+- `tests/test_hub_paquets.py` vérifie ces dépendances entre paquets.
+
+### Lecture seule sur les études
+
+SimulHub ne modifie, ne déplace ni ne supprime jamais un fichier de simulation. Les seules écritures permises sont listées et testées :
+
+- import d'un fichier, sans jamais écraser ;
+- modèles de courbes, réécrits seulement s'ils portent la signature d'un modèle ;
+- exports des courbes, sans jamais remplacer ;
+- sauvegarde de RadEdit, avec copie de l'ancienne version dans `_radedit/`.
+
+Toute nouvelle écriture se discute avant d'être codée.
+
+### Invariants
+
+Chaque module commence par un en-tête **« CONTEXTE POUR REPRISE DU CODE »** : rôle, place dans l'architecture et **invariants numérotés**. Cet en-tête est la seule référence. Toute modification qui en contredit un doit le dire.
+
+| Préfixe | Module | Préfixe | Module |
+|---|---|---|---|
+| I | hub_core | Q | hub_travaux |
+| A | hub_actions | X | hub_echange |
+| E | hub_etat | Y | veilleur_outil |
+| O | hub_outils | S | hub_service |
+| R | hub_reglages | F | hub_service_courbes |
+| T | hub_courbes | PX | hub_service_prepomax |
+| D | hub_courbes_rendu | P | hub_vue3d |
+| G | hub_gui | Z | hub_web, hub_web_courbes |
+| V | hub_gui_etude | K | image simulhub |
+| L | hub_carte | C | proxy et compose |
+| W | hub_gui_courbes | B | image prepomax |
+| N | hub_notes | G1–G3 | workflow images.yml |
+| M | hub_moniteur | | |
+| H | hub_theme | | |
+| J | hub_icones | | |
+
+RadEdit a ses propres préfixes, voir son README.
+
+### Versions
+
+Chaque fichier porte son numéro de version : en-tête et `__version__` pour le Python, commentaire pour les autres. [docs/etat_versions.md](docs/etat_versions.md) donne la version de chaque fichier et l'historique des livraisons.
+
+---
+
+## Développement
+
+### Tests
+
+```
+Lancer_tests.bat                 (Windows, avec le WinPython de SimulHub)
+python -m pytest                 (depuis la racine, ailleurs)
+python -m pytest -k courbes      (une partie seulement)
+```
+
+- pytest collecte `tests/test_hub_*.py`. **Un nouveau fichier de tests doit s'appeler `test_hub_<sujet>.py`**, sinon il est ignoré sans message.
+- Les tests d'interface tournent sans écran : `conftest.py` pose `QT_QPA_PLATFORM=offscreen`.
+- Une fonction ajoutée au cœur vient avec au moins un test dans `test_hub_core.py`, dont un cas limite.
+- Les analyseurs de fichiers d'OpenRADIOSS sont testés sur des extraits réels, dans `jeux_essai/`.
+- RadEdit a sa propre suite : `outils/RadEdit/Lancer_tests.bat`.
+
+### Conventions
+
+- Fichiers `.bat` en fins de ligne **CRLF** (en LF, un double-clic ne fait rien). Fichiers `.ps1` en UTF-8 avec BOM.
+- Toute règle de nommage ou de pipeline va dans le `.ini`, jamais en dur dans le code.
+- Les erreurs sont toujours montrées à l'utilisateur, jamais avalées.
+
+### Ce qui n'est jamais dans le dépôt
+
+Le `.gitignore` exclut :
+
+- les données personnelles : `hub_preferences.json`, sauvegardes du `.ini`, `SimulHub_diagnostic.log`, `rad_favoris.json`, `rad_materiaux.json`, `rad_contacts.json` ;
+- les interpréteurs Python embarqués ;
+- les sauvegardes `_radedit/`.
+
+Aucun logiciel tiers sous licence n'est inclus : PrePoMax, OpenRADIOSS/OpenCourant, ParaView et les `.cfg` de RADIOSS sont installés à part.
+
+---
+
+## État et limites connues
+
+- Le bureau a passé une étude réelle par tout le pipeline (version 6.2). Les versions suivantes, dont la refonte graphique 7.x, n'ont pas encore été essayées sur le poste réel.
+- Serveur :
+  - **un seul utilisateur à la fois**, car l'état de la page est partagé entre les onglets ;
+  - RadEdit web n'a que l'éditeur, sans insertion de cartes ni bibliothèques ;
+  - les images n'ont **jamais été construites** et la stack n'a **jamais démarré** pour de vrai. Le code de l'appli, l'assistant PrePoMax et les scripts ont été essayés hors Docker.
+- Les tests passent sous Linux (822 passés, 4 ignorés en 7.4). Ils n'ont pas été relancés sous Windows depuis la 7.2.
+
+## Licences des composants tiers
+
+- Icônes **Lucide** (ISC, en partie MIT via Feather) : texte de licence dans `bureau/hub_icones.py`.
+- **openradioss-to-vtkhdf** (Kitware) : `outils/VTKHDF/openradioss-to-vtkhdf/LICENSE`.
+- **inp2rad.py** : convertisseur publié avec OpenRADIOSS, utilisé tel quel à travers `outils/inp2rad/lancer_inp2rad.py`.
+
+SimulHub lui-même est un dépôt privé, sans licence de diffusion.

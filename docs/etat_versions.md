@@ -25,7 +25,7 @@ Demande de Louis : n'avoir qu'une stack Portainer à gérer, et un bouton dans l
 - **Workflow `images.yml` 1.2** : quatre images ; le contrôle compte toutes les lignes `image:` (simulhub-serveur sert deux services) et vérifie qu'il n'en reste aucune locale.
 - `construire_images.sh` 1.3 (secours, quatre images). `.env.exemple` 2.0. **Supprimés** : `installer_dossiers.sh`, `outils/mot_de_passe.sh`.
 - Guides : `INSTALLATION_SERVEUR.md` **2.0** (tout dans Portainer et le navigateur ; seule la reprise facultative du préfixe Wine du kit demande SSH), `MISE_A_JOUR.md` **2.0**.
-- Tests : nouveau `test_hub_service_prepomax.py` 1.0 (26), `test_hub_service.py` 1.2, `test_hub_deploiement.py` 1.1 (8 : préparation attendue, mot de passe obligatoire, droits sur le dossier de PrePoMax). **819 passés, 4 ignorés.** `docker compose config` valide le compose ; `caddy validate` valide le Caddyfile ; `demarrer_proxy.sh` et `preparer_dossiers.sh` essayés hors conteneur. **Images jamais construites** : Docker Hub a refusé (trop de requêtes) et ghcr.io est hors du réseau permis chez Claude.
+- Tests : nouveau `test_hub_service_prepomax.py` 1.0 (26), `test_hub_service.py` 1.2, `test_hub_deploiement.py` 1.1 (8 : préparation attendue, mot de passe obligatoire, droits sur le dossier de PrePoMax). **822 passés, 4 ignorés.** `docker compose config` valide le compose ; `caddy validate` valide le Caddyfile ; `demarrer_proxy.sh` et `preparer_dossiers.sh` essayés hors conteneur. **Images jamais construites** : Docker Hub a refusé (trop de requêtes) et ghcr.io est hors du réseau permis chez Claude.
 
 ### v7.3.1 — dépôt rangé en paquets Python (2026-12-14)
 
@@ -291,6 +291,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `Lancer_tests.bat` | **1.1** (rangement en paquets, 2026-12-14) |
 | `Lancer_SimulHub.bat` | **1.1** (`-m bureau.hub_gui`) |
 | `lancer_courbes.py` | **1.0** (nouveau) |
+| `README.md` (racine du dépôt) | **1.0** (nouveau, 7.4 : présentation complète du dépôt) |
 | `coeur/__init__.py`, `bureau/__init__.py`, `serveur/__init__.py`, `serveur/appli/__init__.py` | **1.0** (nouveaux) |
 | `test_hub_paquets.py` | **1.0** (nouveau) |
 | `SimulHub.exe` | version exécutable de `Lancer_SimulHub.bat` (fournie par Louis, sans numéro) |
@@ -329,7 +330,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `serveur/docker/simulhub/requirements.txt` | **1.1** (matplotlib, openpyxl) |
 | `installer_dossiers.sh`, `mot_de_passe.sh` | supprimés en 7.4 (remplacés par la stack) |
 
-819 tests SimulHub passés et 4 ignorés sous Linux dans l'environnement de Claude (7.4 ; 791 en 7.3.1 rangé ; 766 en 7.3, 729 en 7.2). Le décompte 7.1 était de 626 :
+822 tests SimulHub passés et 4 ignorés sous Linux dans l'environnement de Claude (7.4 ; 791 en 7.3.1 rangé ; 766 en 7.3, 729 en 7.2). Le décompte 7.1 était de 626 :
 626 tests SimulHub au total, tous passés dans l'environnement de Claude, code de retour 0 (le test d'extrait réel ne saute plus : le fichier est dans `jeux_essai\courbes\`).
 
 ## Invariants en vigueur
