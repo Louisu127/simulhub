@@ -1,4 +1,4 @@
-<!-- File version: 1.0 (2026-12-16). Translated from README.md version 1.4. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.0 (2026-12-16). Translated from README.md version 1.5. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -71,6 +71,7 @@ simulhub/
 ├── Lancer_tests.bat          runs the tests (pytest)
 ├── Installer_dependances.bat installs the desktop Python packages
 ├── lancer_courbes.py         opens the curve assistant alone, outside SimulHub
+├── lancer_vue3d.py           opens the 3D view alone, outside SimulHub
 ├── SimulHub.exe, .ico        desktop executable launcher and logo
 ├── pytest.ini
 │
@@ -89,10 +90,11 @@ simulhub/
 │   └── hub_vue3d.py          3D view of a .vtkhdf (time steps, field, eroded elements, clip, parts)
 │
 ├── bureau/                   DESKTOP APPLICATION (PySide6)
-│   ├── hub_gui.py            main window (rail, Studies / Runs / Curves / Log pages)
+│   ├── hub_gui.py            main window (rail, Studies / Runs / Curves / 3D view / Log pages)
 │   ├── hub_gui_etude.py      page of one study
 │   ├── hub_carte.py          pipeline map
 │   ├── hub_gui_courbes.py    curve assistant
+│   ├── hub_gui_vue3d.py      3D view page (VTK inside Qt, one sub-tab per .vtkhdf)
 │   ├── hub_gui_reglages.py   preferences window
 │   ├── hub_notes.py          dated comments on phases
 │   ├── hub_moniteur.py       compact mode during a run
@@ -141,7 +143,7 @@ Modules are imported as packages: `from coeur import hub_core`, `from bureau.hub
 
 1. Copy the repository folder (or the zip of a delivery) to the disk, for example the external SSD.
 2. Put WinPython in `WPy64-313130\`.
-3. Run `Installer_dependances.bat`: it installs PySide6, numpy, matplotlib, openpyxl, pytest and pygments, then checks each import.
+3. Run `Installer_dependances.bat`: it installs PySide6, numpy, matplotlib, openpyxl, vtk (3D view page, several hundred MB), pytest and pygments, then checks each import.
 4. Adapt `hub_config.ini`:
    - `[racines]` section: where the studies are;
    - `[outil:…]` sections: paths of the programs;

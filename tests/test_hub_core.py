@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.4
+VERSION : 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
 ================================================================================
 
 ROLE DU MODULE
@@ -1327,6 +1327,20 @@ def test_outil_interne_lu(tmp_path):
 def test_outil_externe_par_defaut(tmp_path):
     config = config_pour(tmp_path, tmp_path / "simu")
     assert all(outil.interne == "" for outil in config.outils.values())
+
+
+def test_outil_interne_vue3d_lu(tmp_path):
+    """VERSION 4.5 : la vue 3D est un outil interne connu."""
+    ini = INI_MINIMAL + "\n[outil:essai]\nlibelle = Essai\ncommande = essai.exe\ninterne = vue3d\n"
+    config = config_pour(tmp_path, tmp_path / "simu", ini)
+    assert config.outils["essai"].interne == "vue3d"
+
+
+def test_outil_interne_vue3d_casse_refusee(tmp_path):
+    """Cas limite : « Vue3D » n'est pas « vue3d » ; refusé, pas deviné."""
+    ini = INI_MINIMAL + "\n[outil:essai]\nlibelle = Essai\ncommande = essai.exe\ninterne = Vue3D\n"
+    with pytest.raises(ErreurConfiguration):
+        config_pour(tmp_path, tmp_path / "simu", ini)
 
 
 def test_outil_interne_inconnu_refuse(tmp_path):

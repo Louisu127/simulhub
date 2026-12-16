@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 1.4 (2026-12-16), pour SimulHub 7.5 en cours ; 1.4 : lien vers la traduction anglaise README.en.md ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
+<!-- Version de ce fichier : 1.5 (2026-12-16), pour SimulHub 7.5 en cours ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
 
 *[English version](README.en.md)*
@@ -64,6 +64,7 @@ simulhub/
 ├── Lancer_tests.bat          lance les tests (pytest)
 ├── Installer_dependances.bat installe les paquets Python du bureau
 ├── lancer_courbes.py         ouvre l'assistant de courbes seul, hors de SimulHub
+├── lancer_vue3d.py           ouvre la vue 3D seule, hors de SimulHub
 ├── SimulHub.exe, .ico        lanceur exécutable et logo du bureau
 ├── pytest.ini
 │
@@ -82,10 +83,11 @@ simulhub/
 │   └── hub_vue3d.py          vue 3D d'un .vtkhdf (pas, champ, érodés, coupe, pièces)
 │
 ├── bureau/                   APPLICATION DE BUREAU (PySide6)
-│   ├── hub_gui.py            fenêtre principale (rail, pages Études / Calculs / Courbes / Journal)
+│   ├── hub_gui.py            fenêtre principale (rail, pages Études / Calculs / Courbes / Vue 3D / Journal)
 │   ├── hub_gui_etude.py      page d'une étude
 │   ├── hub_carte.py          carte du pipeline
 │   ├── hub_gui_courbes.py    assistant de courbes
+│   ├── hub_gui_vue3d.py      page Vue 3D (VTK dans Qt, un sous-onglet par .vtkhdf)
 │   ├── hub_gui_reglages.py   fenêtre des préférences
 │   ├── hub_notes.py          commentaires datés des phases
 │   ├── hub_moniteur.py       mode réduit pendant un calcul
@@ -134,7 +136,7 @@ Les modules s'importent comme des paquets : `from coeur import hub_core`, `from 
 
 1. Copier le dossier du dépôt (ou le zip d'une livraison) sur le disque, par exemple le SSD externe.
 2. Placer WinPython dans `WPy64-313130\`.
-3. Lancer `Installer_dependances.bat` : il installe PySide6, numpy, matplotlib, openpyxl, pytest et pygments, puis vérifie chaque import.
+3. Lancer `Installer_dependances.bat` : il installe PySide6, numpy, matplotlib, openpyxl, vtk (page Vue 3D, plusieurs centaines de Mo), pytest et pygments, puis vérifie chaque import.
 4. Adapter `hub_config.ini` :
    - section `[racines]` : où sont les études ;
    - sections `[outil:…]` : chemins des logiciels ;

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-16 : module dans vue3d/ ; fenêtre fournie, P6–P7) ; 1.0 (2026-12-14)
+VERSION : 1.2 (2026-12-16 : lecture réduite, P8) ; 1.1 (2026-12-16 : module dans vue3d/ ; fenêtre fournie, P6–P7) ; 1.0 (2026-12-14)
 ================================================================================
 Tests du pipeline des vues 3D (P1–P5) sur un vrai fichier du convertisseur
 Kitware (jeux_essai/vue3d/Impact.vtkhdf, voir son LISEZMOI). Aucun rendu
@@ -21,7 +21,7 @@ vtk = pytest.importorskip("vtkmodules.vtkIOHDF")
 
 from vue3d import hub_vue3d as v  # noqa: E402
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 FICHIER = Path(__file__).resolve().parents[1] / "jeux_essai" / "vue3d" / "Impact.vtkhdf"
 
@@ -213,3 +213,57 @@ def test_fenetre_fournie_memes_filtres():
         vue.mettre_a_jour()
     assert a.plage == b.plage
     assert [_cellules(a, n) for n in a.noms_pieces()] == [_cellules(b, n) for n in b.noms_pieces()]
+
+
+# --- VERSION 1.2 : seul le champ affiché est lu (P8) --------------------------------
+
+def _noms(donnees):
+    return {donnees.GetArrayName(i) for i in range(donnees.GetNumberOfArrays())}
+
+
+@pytest.fixture
+def vue_neuve():
+    if not FICHIER.is_file():
+        pytest.skip("jeu d'essai absent")
+    vue = v.Vue3D()
+    vue.ouvrir(FICHIER)
+    return vue
+
+
+def test_seul_le_champ_affiche_est_lu(vue_neuve):
+    vue_neuve.choisir_champ("point:Velocity")
+    plaque = next(p for p in vue_neuve.pieces if p.nom == "Plate_1")
+    assert _noms(plaque.entree.GetPointData()) == {"Velocity"}
+    assert _noms(plaque.entree.GetCellData()) == {"Erosion_status"}
+
+
+def test_changer_de_champ_relit_le_pas(vue_neuve):
+    vue_neuve.choisir_pas(1)
+    vue_neuve.choisir_champ("point:Velocity")
+    vue_neuve.choisir_champ("point:Displacement")
+    plaque = next(p for p in vue_neuve.pieces if p.nom == "Plate_1")
+    assert _noms(plaque.entree.GetPointData()) == {"Displacement"}
+    assert vue_neuve.pas == 1                      # le pas courant est gardé
+
+
+def test_sans_champ_seul_erosion_est_lu(vue_neuve):
+    """Cas limite : couleur unie, mais P3 a toujours son tableau."""
+    vue_neuve.choisir_champ("")
+    plaque = next(p for p in vue_neuve.pieces if p.nom == "Plate_1")
+    assert _noms(plaque.entree.GetPointData()) == set()
+    assert _noms(plaque.entree.GetCellData()) == {"Erosion_status"}
+
+
+def test_liste_des_champs_complete_malgre_la_lecture_reduite(vue_neuve):
+    """P8 : la liste vient du fichier, pas de ce qui est chargé."""
+    vue_neuve.choisir_champ("point:Velocity")
+    cles = [c.cle for c in vue_neuve.champs()]
+    assert "point:SPH_Diameter" in cles and "cellule:Part_ID" in cles
+
+
+def test_champ_inconnu_ne_casse_rien(vue_neuve):
+    """Cas limite : un champ absent du fichier donne des pièces grises (P4)."""
+    vue_neuve.choisir_champ("point:Inexistant")
+    vue_neuve.mettre_a_jour()
+    for piece in vue_neuve.pieces:
+        assert not piece.mapper.GetScalarVisibility()

@@ -2,8 +2,14 @@
 """
 ================================================================================
 SimulHub — hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.4
+VERSION : 4.5
 ================================================================================
+
+CE QUI CHANGE EN VERSION 4.5 — OUTIL INTERNE « vue3d » (2026-12-16)
+-------------------------------------------------------------------
+OUTILS_INTERNES accepte « vue3d » : la vue 3D des .vtkhdf, ouverte dans la
+page Vue 3D de SimulHub bureau (I19). Rien d'autre ne change ; le cœur
+n'importe toujours ni Qt ni VTK, il ne fait que transporter le nom.
 
 CE QUI CHANGE EN VERSION 4.4 — LE MEME COEUR SOUS LINUX (VERSION SERVEUR)
 -------------------------------------------------------------------------
@@ -262,7 +268,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
-__version__ = "4.4"
+__version__ = "4.5"
 
 # Identifiant de l'étape fourre-tout (invariant I6). Le préfixe « _ » évite
 # toute collision avec un identifiant défini par l'utilisateur.
@@ -295,7 +301,8 @@ SORTIES_VALIDES = (SORTIE_FICHIER, SORTIE_FLUX, SORTIE_ARGUMENT)
 
 # Outils intégrés à SimulHub que l'interface sait ouvrir elle-même (I19).
 # « courbes » : l'assistant de courbes, ouvert dans la page Courbes.
-OUTILS_INTERNES = ("courbes",)
+# « vue3d »   : (4.5) la vue 3D des .vtkhdf, ouverte dans la page Vue 3D.
+OUTILS_INTERNES = ("courbes", "vue3d")
 
 # Sorties pour lesquelles SimulHub nomme lui-même le fichier produit, et pour
 # lesquelles `extension_sortie` est donc obligatoire.
