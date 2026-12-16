@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-16) — lot 3 : animation, échelle figée, temps affiché,
+VERSION : 1.2 (2026-12-16 : interface traduisible (G29 de hub_gui) ; retours à la ligne du message « Fichier existant » corrigés) ; 1.1 (2026-12-16) — lot 3 : animation, échelle figée, temps affiché,
           incrustations, capture PNG et vidéo MP4 (U10–U13)
           1.0 (2026-12-16) — vue 3D de bureau, lot 2
 ================================================================================
@@ -111,19 +111,25 @@ from PySide6.QtWidgets import (
 )
 
 from bureau import hub_theme
+from coeur import hub_langue
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
-__version__ = "1.1"
+from coeur.hub_langue import marquer, tr
 
-FILTRE_FICHIERS = "Résultats VTKHDF (*.vtkhdf *.hdf)"
-MESSAGE_SANS_VTK = (
+__version__ = "1.2"
+
+# Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
+# traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
+# l'installation de la langue (G29 de hub_gui).
+FILTRE_FICHIERS = marquer("Résultats VTKHDF (*.vtkhdf *.hdf)")
+MESSAGE_SANS_VTK = marquer(
     "La vue 3D a besoin de la bibliothèque VTK, qui n'est pas installée "
     "dans le Python de SimulHub ({erreur}).\n\n"
     "Lancez Installer_dependances.bat, puis relancez SimulHub."
 )
 # Libellés des coupes, dans l'ordre de la liste ; la clé est celle de hub_vue3d.
-COUPES = (("Aucune", ""), ("Plan normal à X", "x"), ("Plan normal à Y", "y"),
-          ("Plan normal à Z", "z"))
+COUPES = ((marquer("Aucune"), ""), (marquer("Plan normal à X"), "x"),
+          (marquer("Plan normal à Y"), "y"), (marquer("Plan normal à Z"), "z"))
 
 
 # =============================================================================
@@ -187,13 +193,13 @@ def codec_video():
     try:
         from PySide6.QtMultimedia import QMediaFormat
     except ImportError as erreur:
-        raise ErreurVideo(f"Qt Multimedia indisponible ({erreur}).") from erreur
+        raise ErreurVideo(tr("Qt Multimedia indisponible ({erreur}).").format(erreur=erreur)) from erreur
     conteneur = QMediaFormat(QMediaFormat.FileFormat.MPEG4)
     codecs = conteneur.supportedVideoCodecs(QMediaFormat.ConversionMode.Encode)
     for codec in (QMediaFormat.VideoCodec.H264, QMediaFormat.VideoCodec.MPEG4):
         if codec in codecs:
             return QMediaFormat.FileFormat.MPEG4, codec
-    raise ErreurVideo("Aucun encodeur vidéo MP4 disponible sur ce poste.")
+    raise ErreurVideo(tr("Aucun encodeur vidéo MP4 disponible sur ce poste."))
 
 
 class EnregistreurVideo:
@@ -216,9 +222,9 @@ class EnregistreurVideo:
             QVideoFrameInput,
         )
         if largeur <= 0 or hauteur <= 0 or largeur % 2 or hauteur % 2:
-            raise ErreurVideo(f"Taille d'image invalide pour une vidéo : {largeur} x {hauteur}.")
+            raise ErreurVideo(tr("Taille d'image invalide pour une vidéo : {largeur} x {hauteur}.").format(largeur=largeur, hauteur=hauteur))
         if ips < 1:
-            raise ErreurVideo("La cadence doit valoir au moins 1 image par seconde.")
+            raise ErreurVideo(tr("La cadence doit valoir au moins 1 image par seconde."))
         conteneur, codec = codec_video()
         self.taille = (largeur, hauteur)
         self.ips = int(ips)
@@ -243,7 +249,7 @@ class EnregistreurVideo:
         self._enregistreur.record()
 
     def _noter_erreur(self, _code, message: str) -> None:
-        self.erreur = message or "erreur de l'encodeur"
+        self.erreur = message or tr("erreur de l'encodeur")
 
     def _attendre(self, condition: Callable[[], bool]) -> None:
         """Fait tourner les événements Qt jusqu'à `condition`, ou délai dépassé.
@@ -258,9 +264,9 @@ class EnregistreurVideo:
             if not condition():
                 time.sleep(0.002)
         if self.erreur:
-            raise ErreurVideo(f"L'encodage vidéo a échoué : {self.erreur}")
+            raise ErreurVideo(tr("L'encodage vidéo a échoué : {erreur}").format(erreur=self.erreur))
         if not condition():
-            raise ErreurVideo("L'encodeur vidéo ne répond plus.")
+            raise ErreurVideo(tr("L'encodeur vidéo ne répond plus."))
 
     def ajouter(self, pixels) -> None:
         """Ajoute une image (numpy uint8, hauteur x largeur x 3, RGB)."""
@@ -287,7 +293,7 @@ class EnregistreurVideo:
             finally:
                 self._entree.readyToSendVideoFrame.disconnect(renvoyer)
         if self.erreur:
-            raise ErreurVideo(f"L'encodage vidéo a échoué : {self.erreur}")
+            raise ErreurVideo(tr("L'encodage vidéo a échoué : {erreur}").format(erreur=self.erreur))
         self.nombre += 1
 
     def terminer(self) -> None:
@@ -354,11 +360,11 @@ class OngletVue3D(QWidget):
         gauche = QWidget()
         colonne = QVBoxLayout(gauche)
         colonne.setContentsMargins(8, 8, 4, 8)
-        titre = QLabel("Pièces")
+        titre = QLabel(tr("Pièces"))
         titre.setProperty("role", "titre_liste")
         colonne.addWidget(titre)
         self.liste_pieces = QListWidget()
-        self.liste_pieces.setToolTip("Décochez une pièce pour la masquer.")
+        self.liste_pieces.setToolTip(tr("Décochez une pièce pour la masquer."))
         self.liste_pieces.itemChanged.connect(self._piece_cochee)
         colonne.addWidget(self.liste_pieces, 1)
         separateur.addWidget(gauche)
@@ -372,100 +378,100 @@ class OngletVue3D(QWidget):
         formulaire.setContentsMargins(4, 8, 8, 8)
 
         # --- AFFICHAGE
-        self._section(formulaire, "Affichage")
+        self._section(formulaire, tr("Affichage"))
         self.choix_champ = QComboBox()
-        self.choix_champ.setToolTip("Champ affiché en couleur. Seul ce champ est lu "
-                                    "dans le fichier (plus rapide sur un gros calcul).")
+        self.choix_champ.setToolTip(tr("Champ affiché en couleur. Seul ce champ est lu "
+                                       "dans le fichier (plus rapide sur un gros calcul)."))
         self.choix_champ.currentIndexChanged.connect(self._champ_choisi)
-        formulaire.addRow("Champ", self.choix_champ)
+        formulaire.addRow(tr("Champ"), self.choix_champ)
         self.etiquette_plage = QLabel()
         self.etiquette_plage.setProperty("role", "secondaire")
-        formulaire.addRow("Échelle", self.etiquette_plage)
-        self.case_plage = QCheckBox("Échelle figée")
-        self.case_plage.setToolTip("Garde la même échelle de couleur à tous les pas "
-                                   "(indispensable pour comparer des images ou une vidéo).")
+        formulaire.addRow(tr("Échelle"), self.etiquette_plage)
+        self.case_plage = QCheckBox(tr("Échelle figée"))
+        self.case_plage.setToolTip(tr("Garde la même échelle de couleur à tous les pas "
+                                      "(indispensable pour comparer des images ou une vidéo)."))
         self.case_plage.toggled.connect(self._plage_choisie)
         formulaire.addRow("", self.case_plage)
         self.saisie_min, self.saisie_max = QLineEdit(), QLineEdit()
-        for saisie, aide in ((self.saisie_min, "Valeur du bas de l'échelle figée."),
-                             (self.saisie_max, "Valeur du haut de l'échelle figée.")):
+        for saisie, aide in ((self.saisie_min, tr("Valeur du bas de l'échelle figée.")),
+                             (self.saisie_max, tr("Valeur du haut de l'échelle figée."))):
             saisie.setToolTip(aide)
             saisie.editingFinished.connect(self._plage_choisie)
         ligne_plage = QHBoxLayout()
         ligne_plage.addWidget(self.saisie_min)
         ligne_plage.addWidget(QLabel("à"))
         ligne_plage.addWidget(self.saisie_max)
-        formulaire.addRow("De", ligne_plage)
-        self.case_erodes = QCheckBox("Masquer les éléments érodés")
-        self.case_erodes.setToolTip("Masque les éléments dont Erosion_status vaut 0 "
-                                    "(pièces SPH jamais filtrées).")
+        formulaire.addRow(tr("De"), ligne_plage)
+        self.case_erodes = QCheckBox(tr("Masquer les éléments érodés"))
+        self.case_erodes.setToolTip(tr("Masque les éléments dont Erosion_status vaut 0 "
+                                       "(pièces SPH jamais filtrées)."))
         self.case_erodes.setChecked(self.vue.eroder)
         self.case_erodes.toggled.connect(self._erodes_choisis)
         formulaire.addRow("", self.case_erodes)
         self.choix_coupe = QComboBox()
         for libelle, cle in COUPES:
-            self.choix_coupe.addItem(libelle, cle)
-        self.choix_coupe.setToolTip("Coupe le modèle par un plan normal à un axe.")
+            self.choix_coupe.addItem(tr(libelle), cle)  # LG8-ok
+        self.choix_coupe.setToolTip(tr("Coupe le modèle par un plan normal à un axe."))
         self.choix_coupe.currentIndexChanged.connect(self._coupe_choisie)
-        formulaire.addRow("Coupe", self.choix_coupe)
+        formulaire.addRow(tr("Coupe"), self.choix_coupe)
         self.curseur_coupe = QSlider(Qt.Horizontal)
         self.curseur_coupe.setRange(0, 100)
         self.curseur_coupe.setValue(round(self.vue.position_coupe * 100))
         self.curseur_coupe.setTracking(False)
-        self.curseur_coupe.setToolTip("Position du plan, en % de l'étendue du modèle.")
+        self.curseur_coupe.setToolTip(tr("Position du plan, en % de l'étendue du modèle."))
         self.curseur_coupe.valueChanged.connect(self._coupe_choisie)
-        formulaire.addRow("Position", self.curseur_coupe)
-        self.case_inverser = QCheckBox("Garder l'autre côté")
-        self.case_inverser.setToolTip("Inverse le côté du modèle conservé par la coupe.")
+        formulaire.addRow(tr("Position"), self.curseur_coupe)
+        self.case_inverser = QCheckBox(tr("Garder l'autre côté"))
+        self.case_inverser.setToolTip(tr("Inverse le côté du modèle conservé par la coupe."))
         self.case_inverser.toggled.connect(self._coupe_choisie)
         formulaire.addRow("", self.case_inverser)
-        self.case_incrustations = QCheckBox("Titre, temps et barre d'échelle")
-        self.case_incrustations.setToolTip("Textes et barre d'échelle dans la vue ; ils "
-                                           "figurent aussi sur les captures et les vidéos.")
+        self.case_incrustations = QCheckBox(tr("Titre, temps et barre d'échelle"))
+        self.case_incrustations.setToolTip(tr("Textes et barre d'échelle dans la vue ; ils "
+                                              "figurent aussi sur les captures et les vidéos."))
         self.case_incrustations.setChecked(True)
         self.case_incrustations.toggled.connect(self._incrustations_choisies)
         formulaire.addRow("", self.case_incrustations)
         self.saisie_titre = QLineEdit(self.vue.titre)
-        self.saisie_titre.setToolTip("Titre écrit en haut à gauche de la vue.")
+        self.saisie_titre.setToolTip(tr("Titre écrit en haut à gauche de la vue."))
         self.saisie_titre.editingFinished.connect(self._titre_choisi)
-        formulaire.addRow("Titre", self.saisie_titre)
-        bouton_recadrer = QPushButton("Recadrer")
+        formulaire.addRow(tr("Titre"), self.saisie_titre)
+        bouton_recadrer = QPushButton(tr("Recadrer"))
         hub_theme.poser_icone(bouton_recadrer, "agrandir")
-        bouton_recadrer.setToolTip("Remettre tout le modèle dans la vue.")
+        bouton_recadrer.setToolTip(tr("Remettre tout le modèle dans la vue."))
         bouton_recadrer.clicked.connect(lambda: self.actualiser(recadrer=True))
         formulaire.addRow("", bouton_recadrer)
 
         # --- TEMPS
-        self._section(formulaire, "Temps")
+        self._section(formulaire, tr("Temps"))
         self.curseur_pas = QSlider(Qt.Horizontal)
         self.curseur_pas.setTracking(False)                         # U7
-        self.curseur_pas.setToolTip("Pas de temps. Le pas n'est lu qu'au relâchement.")
+        self.curseur_pas.setToolTip(tr("Pas de temps. Le pas n'est lu qu'au relâchement."))
         self.curseur_pas.valueChanged.connect(self._pas_choisi)
         self.saisie_pas = QSpinBox()
-        self.saisie_pas.setToolTip("Numéro du pas de temps (à partir de 0).")
+        self.saisie_pas.setToolTip(tr("Numéro du pas de temps (à partir de 0)."))
         self.saisie_pas.setKeyboardTracking(False)                  # U7, au clavier
         self.saisie_pas.valueChanged.connect(self._pas_choisi)
         ligne_pas = QHBoxLayout()
         ligne_pas.addWidget(self.curseur_pas, 1)
         ligne_pas.addWidget(self.saisie_pas)
-        formulaire.addRow("Pas", ligne_pas)
+        formulaire.addRow(tr("Pas"), ligne_pas)
         self.etiquette_temps = QLabel()
         self.etiquette_temps.setProperty("role", "secondaire")
-        formulaire.addRow("Temps", self.etiquette_temps)
+        formulaire.addRow(tr("Temps"), self.etiquette_temps)
         self.saisie_origine = QLineEdit("0")
-        self.saisie_origine.setToolTip("Origine du temps affiché, dans l'unité du modèle "
-                                       "(par exemple l'instant de l'impact).")
+        self.saisie_origine.setToolTip(tr("Origine du temps affiché, dans l'unité du modèle "
+                                          "(par exemple l'instant de l'impact)."))
         self.saisie_echelle = QLineEdit("1")
-        self.saisie_echelle.setToolTip("Facteur du temps affiché (1000 : secondes vers "
-                                       "millisecondes). Ne change que l'affichage.")
+        self.saisie_echelle.setToolTip(tr("Facteur du temps affiché (1000 : secondes vers "
+                                          "millisecondes). Ne change que l'affichage."))
         self.saisie_unite = QLineEdit()
-        self.saisie_unite.setPlaceholderText("ex. ms")
-        self.saisie_unite.setToolTip("Unité écrite après le temps affiché.")
+        self.saisie_unite.setPlaceholderText(tr("ex. ms"))
+        self.saisie_unite.setToolTip(tr("Unité écrite après le temps affiché."))
         for saisie in (self.saisie_origine, self.saisie_echelle, self.saisie_unite):
             saisie.editingFinished.connect(self._temps_regle)
-        formulaire.addRow("Origine", self.saisie_origine)
-        formulaire.addRow("Échelle", self.saisie_echelle)
-        formulaire.addRow("Unité", self.saisie_unite)
+        formulaire.addRow(tr("Origine"), self.saisie_origine)
+        formulaire.addRow(tr("Échelle"), self.saisie_echelle)
+        formulaire.addRow(tr("Unité"), self.saisie_unite)
         self.message_temps = QLabel()
         self.message_temps.setProperty("role", "erreur")
         self.message_temps.setWordWrap(True)
@@ -473,45 +479,45 @@ class OngletVue3D(QWidget):
         formulaire.addRow("", self.message_temps)
 
         # --- ANIMATION
-        self._section(formulaire, "Animation")
-        self.bouton_lire = QPushButton("Lire")
+        self._section(formulaire, tr("Animation"))
+        self.bouton_lire = QPushButton(tr("Lire"))
         hub_theme.poser_icone(self.bouton_lire, "lancer")
-        self.bouton_lire.setToolTip("Lire tous les pas à la suite ; recliquer pour arrêter.")
+        self.bouton_lire.setToolTip(tr("Lire tous les pas à la suite ; recliquer pour arrêter."))
         self.bouton_lire.setCheckable(True)
         self.bouton_lire.toggled.connect(self._lecture_choisie)
         formulaire.addRow("", self.bouton_lire)
         self.saisie_ips = QSpinBox()
         self.saisie_ips.setRange(1, 60)
         self.saisie_ips.setValue(self.IPS_DEFAUT)
-        self.saisie_ips.setSuffix(" images/s")
-        self.saisie_ips.setToolTip("Cadence de l'animation et de la vidéo. À l'écran, un "
-                                   "gros calcul peut aller moins vite ; la vidéo, non.")
+        self.saisie_ips.setSuffix(tr(" images/s"))
+        self.saisie_ips.setToolTip(tr("Cadence de l'animation et de la vidéo. À l'écran, un "
+                                      "gros calcul peut aller moins vite ; la vidéo, non."))
         self.saisie_ips.valueChanged.connect(self._cadence_choisie)
-        formulaire.addRow("Cadence", self.saisie_ips)
-        self.case_boucle = QCheckBox("En boucle")
-        self.case_boucle.setToolTip("Reprendre au premier pas après le dernier.")
+        formulaire.addRow(tr("Cadence"), self.saisie_ips)
+        self.case_boucle = QCheckBox(tr("En boucle"))
+        self.case_boucle.setToolTip(tr("Reprendre au premier pas après le dernier."))
         formulaire.addRow("", self.case_boucle)
 
         # --- EXPORT
-        self._section(formulaire, "Export")
-        bouton_png = QPushButton("Capture PNG…")
+        self._section(formulaire, tr("Export"))
+        bouton_png = QPushButton(tr("Capture PNG…"))
         hub_theme.poser_icone(bouton_png, "exporter")
-        bouton_png.setToolTip(f"Enregistrer la vue en PNG, {self.FACTEUR_PNG} fois plus fine "
-                              "que l'écran. N'écrase jamais un fichier existant.")
+        bouton_png.setToolTip(tr("Enregistrer la vue en PNG, {FACTEUR_PNG} fois plus fine "
+                                 "que l'écran. N'écrase jamais un fichier existant.").format(FACTEUR_PNG=self.FACTEUR_PNG))
         bouton_png.clicked.connect(self.exporter_png)
         formulaire.addRow("", bouton_png)
-        bouton_video = QPushButton("Vidéo MP4…")
+        bouton_video = QPushButton(tr("Vidéo MP4…"))
         hub_theme.poser_icone(bouton_video, "exporter")
-        bouton_video.setToolTip("Enregistrer tous les pas en vidéo MP4, à la cadence choisie, "
-                                "image par image. N'écrase jamais un fichier existant.")
+        bouton_video.setToolTip(tr("Enregistrer tous les pas en vidéo MP4, à la cadence choisie, "
+                                   "image par image. N'écrase jamais un fichier existant."))
         bouton_video.clicked.connect(self.exporter_video)
         formulaire.addRow("", bouton_video)
         self.etiquette_mesure = QLabel()
         self.etiquette_mesure.setProperty("role", "secondaire")
         self.etiquette_mesure.setWordWrap(True)
-        self.etiquette_mesure.setToolTip("Durées du dernier changement (U8) : utiles pour "
-                                         "juger la vitesse sur un gros calcul.")
-        formulaire.addRow("Mesure", self.etiquette_mesure)
+        self.etiquette_mesure.setToolTip(tr("Durées du dernier changement (U8) : utiles pour "
+                                            "juger la vitesse sur un gros calcul."))
+        formulaire.addRow(tr("Mesure"), self.etiquette_mesure)
 
         defilement = QScrollArea()
         defilement.setWidgetResizable(True)
@@ -540,7 +546,7 @@ class OngletVue3D(QWidget):
         resume = self.vue.resume()
         self.choix_champ.blockSignals(True)
         self.choix_champ.clear()
-        self.choix_champ.addItem("(couleur unie)", "")
+        self.choix_champ.addItem(tr("(couleur unie)"), "")
         for champ in resume["champs"]:
             self.choix_champ.addItem(champ["title"], champ["value"])
         self.choix_champ.blockSignals(False)
@@ -623,7 +629,7 @@ class OngletVue3D(QWidget):
             self.saisie_min.setText(f"{mini:.6g}")
             self.saisie_max.setText(f"{maxi:.6g}")
         if mini >= maxi:
-            self.message_temps.setText("Échelle figée : le bas doit être inférieur au haut.")
+            self.message_temps.setText(tr("Échelle figée : le bas doit être inférieur au haut."))
             self.message_temps.show()
             return
         self.message_temps.hide()
@@ -643,7 +649,7 @@ class OngletVue3D(QWidget):
         origine, echelle = _nombre(self.saisie_origine.text()), _nombre(self.saisie_echelle.text())
         try:
             if origine is None or echelle is None:
-                raise self._ErreurVue3D("Origine et échelle du temps doivent être des nombres.")
+                raise self._ErreurVue3D(tr("Origine et échelle du temps doivent être des nombres."))
             self.vue.regler_temps(origine, echelle, self.saisie_unite.text())
         except self._ErreurVue3D as erreur:
             self.message_temps.setText(str(erreur))
@@ -659,10 +665,10 @@ class OngletVue3D(QWidget):
             if self.vue.pas >= self.dernier_pas() and not self.case_boucle.isChecked():
                 self.aller_au_pas(0)
             self.minuterie.start(int(1000 / self.saisie_ips.value()))
-            self.bouton_lire.setText("Pause")
+            self.bouton_lire.setText(tr("Pause"))
         else:
             self.minuterie.stop()
-            self.bouton_lire.setText("Lire")
+            self.bouton_lire.setText(tr("Lire"))
 
     def _cadence_choisie(self, ips: int) -> None:
         if self.minuterie.isActive():
@@ -696,44 +702,45 @@ class OngletVue3D(QWidget):
         if chemin.suffix.lower() != suffixe:
             chemin = chemin.with_name(chemin.name + suffixe)
         if chemin.exists():
-            self._avertir("Fichier existant", f"{chemin}\\n\\nSimulHub n'écrase jamais un "
-                          "fichier : choisissez un autre nom.")
+            self._avertir(tr("Fichier existant"),
+                          tr("{chemin}\n\nSimulHub n'écrase jamais un fichier : "
+                             "choisissez un autre nom.").format(chemin=chemin))
             return None
         return chemin
 
     def exporter_png(self) -> Path | None:
         """Capture PNG de la vue (U11). Rend le chemin écrit, ou None."""
         self.arreter_animation()
-        destination = self._destination("Enregistrer la capture",
+        destination = self._destination(tr("Enregistrer la capture"),
                                         f"{self.chemin.stem}_pas{self.vue.pas:04d}.png",
-                                        "Images PNG (*.png)", ".png")
+                                        tr("Images PNG (*.png)"), ".png")
         if destination is None:
             return None
         try:
             return ecrire_fichier_neuf(destination, self.vue.png(self.FACTEUR_PNG))
         except (ErreurAction, self._ErreurVue3D) as erreur:
-            self._avertir("Capture impossible", str(erreur))
+            self._avertir(tr("Capture impossible"), str(erreur))
             return None
 
     def exporter_video(self) -> Path | None:
         """Vidéo MP4 de tous les pas (U11 à U13). Rend le chemin écrit, ou None."""
         self.arreter_animation()
-        destination = self._destination("Enregistrer la vidéo", f"{self.chemin.stem}.mp4",
-                                        "Vidéos MP4 (*.mp4)", ".mp4")
+        destination = self._destination(tr("Enregistrer la vidéo"), f"{self.chemin.stem}.mp4",
+                                        tr("Vidéos MP4 (*.mp4)"), ".mp4")
         if destination is None:
             return None
         pas_avant = self.vue.pas
         dossier = Path(tempfile.mkdtemp(prefix="simulhub_video_"))      # U12
-        progression = QProgressDialog("Enregistrement de la vidéo…", "Annuler", 0,
+        progression = QProgressDialog(tr("Enregistrement de la vidéo…"), tr("Annuler"), 0,
                                       self.dernier_pas() + 1, self)
-        progression.setWindowTitle("Vidéo MP4")
+        progression.setWindowTitle(tr("Vidéo MP4"))
         progression.setWindowModality(Qt.WindowModal)
         progression.setMinimumDuration(0)
         try:
             video = None
             for pas in range(self.dernier_pas() + 1):
                 progression.setValue(pas)
-                progression.setLabelText(f"Pas {pas} sur {self.dernier_pas()}…")
+                progression.setLabelText(tr("Pas {pas} sur {dernier_pas}…").format(pas=pas, dernier_pas=self.dernier_pas()))
                 if progression.wasCanceled():
                     return None
                 self.aller_au_pas(pas)
@@ -748,7 +755,7 @@ class OngletVue3D(QWidget):
             contenu = (dossier / "video.mp4").read_bytes()
             return ecrire_fichier_neuf(destination, contenu)
         except (ErreurAction, ErreurVideo, self._ErreurVue3D, OSError) as erreur:
-            self._avertir("Vidéo impossible", str(erreur))
+            self._avertir(tr("Vidéo impossible"), str(erreur))
             return None
         finally:
             progression.close()
@@ -774,15 +781,16 @@ class OngletVue3D(QWidget):
     def _etiquettes(self) -> None:
         resume = self.vue.resume()
         self.etiquette_temps.setText(
-            f"{resume['texte_temps']}  (pas {resume['pas']} sur {resume['nombre_de_pas'] - 1})")
+            tr("{temps}  (pas {pas} sur {dernier})").format(
+                temps=resume['texte_temps'], pas=resume['pas'], dernier=resume['nombre_de_pas'] - 1))
         if resume["champ"]:
             mini, maxi = resume["plage"]
-            figee = " (figée)" if self.vue.plage_figee is not None else ""
+            figee = tr(" (figée)") if self.vue.plage_figee is not None else ""
             self.etiquette_plage.setText(f"{mini:.4g} … {maxi:.4g}{figee}")
         else:
             self.etiquette_plage.setText("—")
         self.etiquette_mesure.setText(
-            f"Lecture {self.duree_lecture:.2f} s · affichage {self.duree_affichage:.2f} s")
+            tr("Lecture {duree_lecture:.2f} s · affichage {duree_affichage:.2f} s").format(duree_lecture=self.duree_lecture, duree_affichage=self.duree_affichage))
         avec_coupe = bool(self.vue.axe_coupe)
         self.curseur_coupe.setEnabled(avec_coupe)
         self.case_inverser.setEnabled(avec_coupe)
@@ -816,18 +824,18 @@ class PageVue3D(QWidget):
         colonne = QVBoxLayout(self)
         colonne.setContentsMargins(16, 14, 16, 12)
         haut = QHBoxLayout()
-        titre = QLabel("Vue 3D")
+        titre = QLabel(tr("Vue 3D"))
         titre.setProperty("role", "titre_liste")
         haut.addWidget(titre, 1)
-        bouton_ouvrir = QPushButton("Ouvrir un fichier…")
+        bouton_ouvrir = QPushButton(tr("Ouvrir un fichier…"))
         hub_theme.poser_icone(bouton_ouvrir, "dossier_ouvert")
-        bouton_ouvrir.setToolTip("Ouvrir un résultat .vtkhdf dans un nouveau sous-onglet.")
+        bouton_ouvrir.setToolTip(tr("Ouvrir un résultat .vtkhdf dans un nouveau sous-onglet."))
         bouton_ouvrir.clicked.connect(self.choisir_fichier)
         haut.addWidget(bouton_ouvrir)
         colonne.addLayout(haut)
         self.aucun_fichier = QLabel(
-            "Aucun fichier ouvert. Depuis une étude : double-clic sur une animation "
-            "convertie (.vtkhdf), ou « Ouvrir un fichier… ».")
+            tr("Aucun fichier ouvert. Depuis une étude : double-clic sur une animation "
+               "convertie (.vtkhdf), ou « Ouvrir un fichier… »."))
         self.aucun_fichier.setProperty("role", "vide")
         self.aucun_fichier.setWordWrap(True)
         colonne.addWidget(self.aucun_fichier)
@@ -864,10 +872,11 @@ class PageVue3D(QWidget):
             from vue3d import hub_vue3d                                   # U2
             onglet = OngletVue3D(Path(chemin), fabrique_zone=self.fabrique_zone)
         except ImportError as erreur:     # VTK absent : vue3d ou le widget Qt de VTK
-            self._avertir("Vue 3D indisponible", MESSAGE_SANS_VTK.format(erreur=erreur))
+            self._avertir(tr("Vue 3D indisponible"),
+                          tr(MESSAGE_SANS_VTK).format(erreur=erreur))  # LG8-ok
             return None
         except hub_vue3d.ErreurVue3D as erreur:
-            self._avertir("Ouverture impossible", str(erreur))
+            self._avertir(tr("Ouverture impossible"), str(erreur))
             return None
         index = self.onglets.addTab(onglet, hub_theme.icone("vue3d"), onglet.titre_court())
         self.onglets.setTabToolTip(index, str(onglet.chemin))
@@ -879,7 +888,8 @@ class PageVue3D(QWidget):
         """Bouton « Ouvrir un fichier… »."""
         depart = self._dossier_depart()
         chemin, _ = QFileDialog.getOpenFileName(
-            self, "Ouvrir un résultat 3D", str(depart) if depart else "", FILTRE_FICHIERS)
+            self, tr("Ouvrir un résultat 3D"), str(depart) if depart else "",
+            tr(FILTRE_FICHIERS))  # LG8-ok
         if chemin:
             self.ouvrir(Path(chemin))
 
@@ -925,12 +935,16 @@ def principal(arguments: list[str]) -> int:
     try:
         from coeur.hub_reglages import lire_preferences
         chemin_ini = Path(__file__).resolve().parents[1] / "hub_config.ini"
-        theme = lire_preferences(chemin_ini).get("theme")
+        preferences = lire_preferences(chemin_ini)
+        theme, langue = preferences.get("theme"), preferences.get("langue")
     except Exception:  # noqa: BLE001 — un thème illisible ne bloque pas la vue
-        theme = "systeme"
+        theme, langue = "systeme", "fr"
     hub_theme.appliquer(application, theme)
+    # G29 de hub_gui : la langue avant toute fenêtre (charger ne lève jamais).
+    from bureau.hub_gui_reglages import DOMAINE_LANGUES, DOSSIER_LANGUES
+    hub_langue.installer(hub_langue.charger(DOSSIER_LANGUES, DOMAINE_LANGUES, langue))
     page = PageVue3D()
-    page.setWindowTitle("SimulHub — Vue 3D")
+    page.setWindowTitle(tr("SimulHub — Vue 3D"))
     page.resize(1360, 860)
     for argument in arguments:
         page.ouvrir(Path(argument))

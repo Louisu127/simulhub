@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-16 : page Vue 3D, G28 ; G16 à cinq pages) ; 1.2
+VERSION : 1.4 (2026-12-16 : langue de l'interface, G29) ; 1.3 (2026-12-16 : page Vue 3D, G28 ; G16 à cinq pages) ; 1.2
 ================================================================================
 
 POURQUOI CE FICHIER
@@ -70,7 +70,7 @@ from coeur.hub_core import charger_configuration  # noqa: E402
 from coeur.hub_etat import STATUT_A_REFAIRE, STATUT_FAIT, lire_etat  # noqa: E402
 from coeur.hub_reglages import lire_preferences  # noqa: E402
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 ICI = Path(__file__).resolve().parents[1]
 
@@ -435,6 +435,42 @@ def test_theme_choisi_dans_les_reglages(fenetre, application):
         assert bouton.icon().pixmap(18, 18).toImage() != avant
     finally:
         hub_theme.appliquer(application, "clair")
+
+
+def test_langue_choisie_dans_les_reglages(fenetre, sans_dialogue):
+    """G29 : la langue est une préférence, appliquée au REDÉMARRAGE ; la
+    boîte le dit, et l'interface en service ne change pas."""
+    from bureau.hub_gui_reglages import FenetreReglages
+    from coeur import hub_langue
+    boite = FenetreReglages(fenetre)
+    codes = [boite.choix_langue.itemData(i) for i in range(boite.choix_langue.count())]
+    assert codes[0] == "fr" and "en" in codes
+    assert boite.choix_langue.itemText(codes.index("en")) == "English"
+    boite.choix_langue.setCurrentIndex(codes.index("en"))
+    boite.enregistrer()
+    assert lire_preferences(fenetre.config.chemin_ini).get("langue") == "en"
+    assert ("information", "Langue de l'interface") in sans_dialogue
+    assert hub_langue.langue_courante() == "fr"
+
+
+def test_fenetre_en_anglais(application, installation):
+    """Catalogue anglais installé avant la construction (comme principal) :
+    rail, boutons et liste parlent anglais ; les noms d'études, non (LG4)."""
+    from bureau.hub_gui_reglages import DOMAINE_LANGUES, DOSSIER_LANGUES
+    from coeur import hub_langue
+    ini, _ = installation
+    hub_langue.installer(hub_langue.charger(DOSSIER_LANGUES, DOMAINE_LANGUES, "en"))
+    try:
+        f = hub_gui.FenetreSimulHub(charger_configuration(ini))
+        textes = {b.text().split(" · ")[0] for b in f.boutons_pages.values()}
+        assert {"Studies", "Runs", "Curves", "Log", "3D view"} <= textes
+        assert f.bouton_etude.text() == "Study"
+        assert _element(f, "SIR-XT01") is not None
+        f.hide()
+        f.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    finally:
+        hub_langue.installer(hub_langue.Catalogue())
 
 
 def test_branche_principale_dans_les_reglages(fenetre):

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_carte.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
+VERSION : 1.2 (2026-12-16 : interface traduisible, textes par tr()) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
 ================================================================================
 
 ROLE DU MODULE
@@ -35,7 +35,8 @@ PLACE DANS L'ARCHITECTURE
 
 INVARIANTS
 ----------
-  L1  Module FEUILLE : il n'importe de SimulHub que hub_theme. Il ne connaît
+  L1  Module FEUILLE : il n'importe de SimulHub que hub_theme (et, depuis la
+      1.2, coeur.hub_langue pour tr(), bibliothèque standard seulement). Il ne connaît
       ni Configuration, ni EtatEtude, ni fichier. Il reçoit des données
       (DescriptionCarte) et renvoie une intention (signal phase_choisie).
       C'est ce qui le rend testable seul, sans disque ni configuration.
@@ -64,7 +65,9 @@ from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
 from bureau import hub_theme
 
-__version__ = "1.1"
+from coeur.hub_langue import tr
+
+__version__ = "1.2"
 
 
 # =============================================================================
@@ -273,7 +276,7 @@ class CartePipeline(QWidget):
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.setAccessibleName("Carte du pipeline")
+        self.setAccessibleName(tr("Carte du pipeline"))
         # L6 : repeindre au changement de thème.
         hub_theme.notificateur.theme_change.connect(self._theme_change)
 
@@ -483,7 +486,7 @@ class CartePipeline(QWidget):
         peintre.drawEllipse(QPointF(interieur.left() + rayon, y_statut + metriques.height() / 2),
                             rayon, rayon)
         peintre.setPen(QColor(couleur_texte))
-        texte = "Suivante" if noeud.suivante else noeud.libelle_statut
+        texte = tr("Suivante") if noeud.suivante else noeud.libelle_statut
         zone = QRectF(interieur.left() + 2 * rayon + 5, y_statut,
                       interieur.width() - 2 * rayon - 5, metriques.height())
         peintre.drawText(zone, Qt.AlignLeft | Qt.AlignVCenter,

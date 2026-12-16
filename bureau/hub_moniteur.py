@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_moniteur.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1
+VERSION : 1.2 (2026-12-16 : interface traduisible, textes par tr()) ; 1.1
 ================================================================================
 
 ROLE DU MODULE
@@ -39,6 +39,9 @@ Le module est volontairement une FEUILLE de l'architecture : il n'importe rien
 de SimulHub, pas même hub_core. Il reçoit des EtatTravail — de simples données
 — et renvoie deux intentions par signaux. C'est ce qui le rend testable seul,
 en plateforme « offscreen », sans configuration ni disque.
+Seule exception (1.2) : coeur.hub_langue, pour tr(). C'est un module de la
+bibliothèque standard seulement, sans état de SimulHub : la feuille reste
+testable seule (en français, aucun catalogue n'étant installé).
 
 INVARIANTS
 ----------
@@ -86,9 +89,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-__version__ = "1.1"
+from coeur.hub_langue import marquer, tr
 
-TITRE_FENETRE = "SimulHub — suivi"
+__version__ = "1.2"
+
+TITRE_FENETRE = marquer("SimulHub — suivi")
 
 # Largeur fixe : le moniteur est fait pour rester au-dessus d'une autre
 # application. Une fenêtre redimensionnable finirait par occuper autant de
@@ -116,7 +121,7 @@ def duree_lisible(secondes: float) -> str:
         return f"{secondes} s"
     minutes = secondes // 60
     if minutes < 60:
-        return f"{minutes} min"
+        return tr("{minutes} min").format(minutes=minutes)
     return f"{minutes // 60} h {minutes % 60:02d}"
 
 
@@ -205,7 +210,7 @@ class LigneMoniteur(QWidget):
         bas = QHBoxLayout()
         self.etiquette_etat = QLabel()
         bas.addWidget(self.etiquette_etat, 1)
-        self.bouton_arreter = QPushButton("Arrêter")
+        self.bouton_arreter = QPushButton(tr("Arrêter"))
         self.bouton_arreter.clicked.connect(
             lambda _=False: self.arret_demande.emit(self.identifiant)
         )
@@ -260,7 +265,7 @@ class MoniteurReduit(QWidget):
 
     def __init__(self, au_dessus: bool = True) -> None:
         super().__init__(None)  # M3 : jamais de parent
-        self.setWindowTitle(TITRE_FENETRE)
+        self.setWindowTitle(tr(TITRE_FENETRE))  # LG8-ok
         self.setFixedWidth(LARGEUR)
         if au_dessus:
             self.setWindowFlag(Qt.WindowStaysOnTopHint, True)
@@ -277,7 +282,7 @@ class MoniteurReduit(QWidget):
         self._zone.setSpacing(0)
         colonne.addLayout(self._zone)
 
-        self.etiquette_vide = QLabel("Aucun traitement en cours.")
+        self.etiquette_vide = QLabel(tr("Aucun traitement en cours."))
         self.etiquette_vide.setProperty("role", "vide")
         self.etiquette_vide.setAlignment(Qt.AlignCenter)
         colonne.addWidget(self.etiquette_vide)
@@ -286,7 +291,7 @@ class MoniteurReduit(QWidget):
 
         bandeau = QHBoxLayout()
         bandeau.addStretch(1)
-        self.bouton_restaurer = QPushButton("Revenir à SimulHub")
+        self.bouton_restaurer = QPushButton(tr("Revenir à SimulHub"))
         self.bouton_restaurer.clicked.connect(
             lambda _=False: self.restauration_demandee.emit()
         )

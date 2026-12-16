@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 1.7 (2026-12-16), pour SimulHub 7.5 en cours ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
+<!-- Version de ce fichier : 1.8 (2026-12-16), pour SimulHub 7.5 en cours ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
 
 *[English version](README.en.md)*
@@ -35,7 +35,7 @@ Une simulation dynamique, ce n'est pas qu'un calcul. C'est une foule de fichiers
 
 **Sur votre PC ou sur un serveur de calcul.** Sur le bureau, SimulHub tient sur un SSD portable et s'utilise sans droits administrateur. En version serveur, les calculs tournent sur une machine dédiée, et vous travaillez dans le navigateur, PrePoMax compris. L'installation se fait en une stack Portainer, et les mises à jour arrivent toutes seules.
 
-**Libre.** Licence MIT. Le code et l'interface sont en français ; la documentation utilisateur existe aussi en anglais (fichiers `*.en.md`).
+**Libre.** Licence MIT. Le code est en français ; l'interface du bureau et du serveur existe en français et en anglais (Réglages, « Langue de l'interface », appliquée au redémarrage), et la documentation utilisateur aussi (fichiers `*.en.md`).
 
 Le dépôt contient **deux applications qui partagent le même cœur** :
 
@@ -302,7 +302,7 @@ python -m pytest -k courbes      (une partie seulement)
 - Fichiers `.bat` en fins de ligne **CRLF** (en LF, un double-clic ne fait rien). Fichiers `.ps1` en UTF-8 avec BOM.
 - Toute règle de nommage ou de pipeline va dans le `.ini`, jamais en dur dans le code.
 - Les erreurs sont toujours montrées à l'utilisateur, jamais avalées.
-- **Textes affichés** : toujours `tr("…")` (ou `trn`, `trc`) de `coeur/hub_langue.py`, avec le texte français **en littéral**, et `.format()` plutôt qu'une f-string (`tr("{n} fichiers").format(n=n)`). Jamais `tr()` sur une valeur enregistrée (statut, clé, nom de dossier, mot-clé RADIOSS). Après avoir ajouté des textes : `python outils/langues/maj_catalogues.py simulhub`, puis traduire le `.po` avec Poedit ou un éditeur. `tests/test_hub_langue.py` échoue si un catalogue n'est pas à jour.
+- **Textes affichés** : toujours `tr("…")` (ou `trn`, `trc`) de `coeur/hub_langue.py`, avec le texte français **en littéral**, et `.format()` plutôt qu'une f-string (`tr("{n} fichiers").format(n=n)`). Jamais `tr()` exécuté à l'import (constante de module, valeur par défaut d'un argument) : la langue n'est pas encore installée ; marquer la constante par `marquer("…")` et écrire `tr(CONSTANTE)  # LG8-ok` à l'affichage. Jamais `tr()` sur une valeur enregistrée (statut, clé, nom de dossier, mot-clé RADIOSS). Après avoir ajouté des textes : `python outils/langues/maj_catalogues.py simulhub`, puis traduire le `.po` avec Poedit ou un éditeur. `tests/test_hub_langue.py` échoue si un catalogue n'est pas à jour.
 - **RadEdit** (outil « Legacy ») n'a pas de catalogue : son interface est écrite directement en anglais. Les textes de ses modules de cœur restent en français jusqu'à leur partage avec SimulHub.
 - Chaque fichier `*.en.md` indique la version du fichier français qu'il traduit. `tests/test_hub_traductions.py` échoue quand le fichier français a avancé sans sa traduction : mettre à jour l'anglais (ou au moins sa ligne de version) dans le même envoi.
 
