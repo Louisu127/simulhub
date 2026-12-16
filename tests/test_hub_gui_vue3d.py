@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-16)
+VERSION : 1.1 (2026-12-16 : lot 3, animation, échelle figée, temps, exports, U10–U13) ; 1.0
 ================================================================================
 Tests de la page Vue 3D de bureau (hub_gui_vue3d, U1–U9) et de son
 raccordement dans la fenêtre principale (G28, I19).
@@ -36,7 +36,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QWidget  # noqa: E402
 
 from bureau import hub_gui_vue3d as g  # noqa: E402
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 RACINE = Path(__file__).resolve().parents[1]
 FICHIER = RACINE / "jeux_essai" / "vue3d" / "Impact.vtkhdf"
@@ -310,3 +310,212 @@ def test_vtkhdf_ouvert_dans_la_page_par_defaut(application, tmp_path, zones):
         fenetre.hide()
         fenetre.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+# =============================================================================
+# VERSION 1.1 — lot 3 : animation, échelle figée, temps, exports
+# =============================================================================
+
+import numpy as np  # noqa: E402
+
+from PySide6.QtWidgets import QFileDialog, QProgressDialog  # noqa: E402
+
+
+def _images(n=3, largeur=64, hauteur=48):
+    return [np.full((hauteur, largeur, 3), 40 * i, dtype=np.uint8) for i in range(n)]
+
+
+def _encodeur_ou_saut():
+    try:
+        g.codec_video()
+    except g.ErreurVideo as erreur:
+        pytest.skip(f"pas d'encodeur vidéo ici : {erreur}")
+
+
+# --- vidéo seule -------------------------------------------------------------------
+
+def test_enregistreur_video_ecrit_un_mp4(application, tmp_path):
+    _encodeur_ou_saut()
+    chemin = tmp_path / "essai.mp4"
+    video = g.EnregistreurVideo(chemin, 64, 48, 10)
+    for image in _images(5):
+        video.ajouter(image)
+    video.terminer()
+    assert video.nombre == 5
+    assert chemin.is_file() and chemin.stat().st_size > 0
+    assert chemin.read_bytes()[4:8] == b"ftyp"                # conteneur MP4
+
+
+@pytest.mark.parametrize("largeur, hauteur, ips", [(63, 48, 10), (64, 0, 10), (64, 48, 0)])
+def test_enregistreur_video_refuse_les_reglages_impossibles(application, tmp_path,
+                                                            largeur, hauteur, ips):
+    """Cas limite : taille impaire ou nulle, cadence nulle."""
+    _encodeur_ou_saut()
+    with pytest.raises(g.ErreurVideo):
+        g.EnregistreurVideo(tmp_path / "x.mp4", largeur, hauteur, ips)
+
+
+# --- animation (U10) -----------------------------------------------------------------
+
+def test_animation_avance_puis_s_arrete(onglet):
+    onglet.aller_au_pas(0)
+    onglet.bouton_lire.setChecked(True)
+    assert onglet.minuterie.isActive() and onglet.bouton_lire.text() == "Pause"
+    onglet._tic()
+    assert onglet.vue.pas == 1
+    onglet._tic()                                            # dernier pas dépassé
+    assert not onglet.minuterie.isActive() and not onglet.bouton_lire.isChecked()
+    assert onglet.vue.pas == 1
+
+
+def test_animation_en_boucle(onglet):
+    onglet.case_boucle.setChecked(True)
+    onglet.aller_au_pas(1)
+    onglet.bouton_lire.setChecked(True)
+    onglet._tic()
+    assert onglet.vue.pas == 0 and onglet.minuterie.isActive()
+    onglet.arreter_animation()
+
+
+def test_lire_depuis_le_dernier_pas_repart_du_debut(onglet):
+    onglet.aller_au_pas(1)
+    onglet.bouton_lire.setChecked(True)
+    assert onglet.vue.pas == 0
+    onglet.arreter_animation()
+
+
+def test_cadence(onglet):
+    onglet.bouton_lire.setChecked(True)
+    onglet.saisie_ips.setValue(10)
+    assert onglet.minuterie.interval() == 100
+    onglet.arreter_animation()
+
+
+def test_fermer_arrete_l_animation(page, onglet):
+    onglet.bouton_lire.setChecked(True)
+    page.fermer_onglet(0)
+    assert not onglet.minuterie.isActive()
+
+
+# --- échelle figée, temps, incrustations -------------------------------------------
+
+def test_echelle_figee_part_de_l_echelle_affichee(onglet):
+    onglet.choix_champ.setCurrentIndex(onglet.choix_champ.findData("point:Velocity"))
+    plage = onglet.vue.plage
+    onglet.case_plage.setChecked(True)
+    assert onglet.vue.plage_figee == pytest.approx(plage, rel=1e-5)
+    assert "(figée)" in onglet.etiquette_plage.text()
+    onglet.saisie_min.setText("0")
+    onglet.saisie_max.setText("5e4")
+    onglet._plage_choisie()
+    assert onglet.vue.plage_figee == (0.0, 5e4) and onglet.vue.plage == (0.0, 5e4)
+    onglet.case_plage.setChecked(False)
+    assert onglet.vue.plage_figee is None
+
+
+def test_echelle_figee_inversee_refusee(onglet):
+    """Cas limite : bas >= haut, rien n'est appliqué, un message le dit."""
+    onglet.case_plage.setChecked(True)
+    avant = onglet.vue.plage_figee
+    onglet.saisie_min.setText("10")
+    onglet.saisie_max.setText("1")
+    onglet._plage_choisie()
+    assert onglet.vue.plage_figee == avant
+    assert not onglet.message_temps.isHidden()
+
+
+def test_temps_affiche_regle(onglet):
+    onglet.saisie_echelle.setText("1000")
+    onglet.saisie_unite.setText("ms")
+    onglet._temps_regle()
+    assert onglet.vue.echelle_temps == 1000 and onglet.vue.unite_temps == "ms"
+    assert "ms" in onglet.etiquette_temps.text()
+    assert onglet.message_temps.isHidden()
+
+
+@pytest.mark.parametrize("echelle", ["0", "abc", ""])
+def test_temps_echelle_invalide(onglet, echelle):
+    """Cas limite P9 : message, réglage précédent gardé."""
+    onglet.saisie_echelle.setText(echelle)
+    onglet._temps_regle()
+    assert onglet.vue.echelle_temps == 1.0
+    assert not onglet.message_temps.isHidden()
+
+
+def test_virgule_decimale_acceptee(onglet):
+    onglet.saisie_origine.setText("0,5")
+    onglet._temps_regle()
+    assert onglet.vue.origine_temps == 0.5
+
+
+def test_titre_et_incrustations(onglet):
+    assert onglet.vue.barre is not None                     # le bureau les demande (P10)
+    onglet.saisie_titre.setText("Essai 3")
+    onglet._titre_choisi()
+    assert onglet.vue.titre == "Essai 3" and "Essai 3" in onglet.vue.texte.GetInput()
+    onglet.case_incrustations.setChecked(False)
+    assert not onglet.vue.texte.GetVisibility()
+
+
+# --- exports (U11 à U13) -------------------------------------------------------------
+
+@pytest.fixture
+def destination(monkeypatch, tmp_path):
+    """Remplace la boîte « Enregistrer sous » : rend le chemin choisi."""
+    choix = {"chemin": ""}
+    monkeypatch.setattr(QFileDialog, "getSaveFileName",
+                        lambda *a, **k: (choix["chemin"], ""))
+    return choix
+
+
+def test_capture_png_ecrite_sans_ecraser(onglet, destination, monkeypatch, tmp_path,
+                                         sans_dialogue):
+    monkeypatch.setattr(onglet.vue, "png", lambda facteur=1: b"\x89PNG-essai")
+    destination["chemin"] = str(tmp_path / "vue")              # suffixe ajouté
+    ecrit = onglet.exporter_png()
+    assert ecrit == (tmp_path / "vue.png").resolve()
+    assert ecrit.read_bytes() == b"\x89PNG-essai"
+    monkeypatch.setattr(onglet.vue, "png", lambda facteur=1: b"autre")
+    assert onglet.exporter_png() is None                     # U11 : jamais d'écrasement
+    assert ecrit.read_bytes() == b"\x89PNG-essai"
+    assert "écrase" in sans_dialogue[-1][1]
+
+
+def test_capture_png_annulee(onglet, destination, tmp_path):
+    destination["chemin"] = ""
+    assert onglet.exporter_png() is None
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_video_mp4_ecrite_et_pas_retabli(onglet, destination, monkeypatch, tmp_path):
+    """U11 à U13 : vidéo écrite, dossier temporaire supprimé, pas rétabli."""
+    _encodeur_ou_saut()
+    temporaire = tmp_path / "temporaire"
+    monkeypatch.setattr(g.tempfile, "mkdtemp", lambda **k: (temporaire.mkdir() or str(temporaire)))
+    images = iter(_images(onglet.dernier_pas() + 1))
+    monkeypatch.setattr(onglet.vue, "capture", lambda facteur=1: next(images))
+    onglet.aller_au_pas(1)
+    destination["chemin"] = str(tmp_path / "film.mp4")
+    ecrit = onglet.exporter_video()
+    assert ecrit is not None and ecrit.stat().st_size > 0
+    assert not temporaire.exists()
+    assert onglet.vue.pas == 1
+
+
+def test_video_annulee_n_ecrit_rien(onglet, destination, monkeypatch, tmp_path):
+    temporaire = tmp_path / "temporaire"
+    monkeypatch.setattr(g.tempfile, "mkdtemp", lambda **k: (temporaire.mkdir() or str(temporaire)))
+    monkeypatch.setattr(QProgressDialog, "wasCanceled", lambda self: True)
+    destination["chemin"] = str(tmp_path / "film.mp4")
+    assert onglet.exporter_video() is None
+    assert not (tmp_path / "film.mp4").exists() and not temporaire.exists()
+    assert onglet.vue.pas == 0
+
+
+def test_video_vers_un_fichier_existant_refusee(onglet, destination, tmp_path, sans_dialogue):
+    """U11 : refusé AVANT d'encoder quoi que ce soit."""
+    existant = tmp_path / "film.mp4"
+    existant.write_bytes(b"ancien")
+    destination["chemin"] = str(existant)
+    assert onglet.exporter_video() is None
+    assert existant.read_bytes() == b"ancien"

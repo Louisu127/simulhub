@@ -1,6 +1,6 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.5 (mis à jour le 2026-12-16 : traduction, lot 1 — appli web du serveur ; v3.4 : socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
+**Version de ce fichier : v3.6 (mis à jour le 2026-12-16 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
@@ -39,6 +39,14 @@ Demande de Louis : lancer un chantier de traduction, le dépôt étant public. �
 - **Nouveaux fichiers anglais**, à côté de leur original : `README.en.md` 1.0 (tiré de `README.md` 1.5), `docs/serveur/INSTALLATION_SERVEUR.en.md` 1.0 (de 2.2), `docs/serveur/MISE_A_JOUR.en.md` 1.0 (de 2.2), `outils/RadEdit/README.en.md` 1.0 (de 0.22), `outils/RadEdit/rad_materiaux_format.en.md` 1.0 (de 1.0), `outils/RadEdit/rad_contacts_format.en.md` 1.0 (de 1.0). Chacun déclare en tête « Translated from <fichier> version <X.Y> ».
 - **`README.md` 1.5** : lien vers la version anglaise, règle de mise à jour des traductions dans « Conventions ».
 - **Nouveau `tests/test_hub_traductions.py` 1.0 (TD1–TD4 depuis la 1.1)** : échoue quand un fichier français a changé de version sans sa traduction. 15 tests, passés sous Linux. Aucun code Python de l'application modifié.
+
+### v7.5 en cours — vue 3D dans SimulHub bureau, lot 3 (2026-12-16)
+
+Louis ne peut pas encore essayer sous Windows et demande de continuer : les optimisations qui dépendent de ses mesures attendent.
+
+- **`vue3d/hub_vue3d.py` 1.3 (P9–P11)** : temps affiché = (t − origine) × échelle + unité, comme Temporal Shift Scale (n'agit que sur l'affichage) ; incrustations dans la scène (titre, champ, temps, barre d'échelle), demandées par le bureau seulement (le serveur n'en a pas : prise en charge par vtk.js non vérifiée) ; `capture()` (RGB, dimensions paires, agrandissement) et `png()` en mémoire. P7 : `capture()` est la seule exception à « jamais Render() ».
+- **`bureau/hub_gui_vue3d.py` 1.1 (U10–U13)** : panneau en quatre sections (Affichage, Temps, Animation, Export). Échelle figée (min, max), titre, incrustations masquables, origine / échelle / unité du temps (virgule acceptée), lecture animée (cadence, boucle), capture PNG ×2, vidéo MP4 de tous les pas, image par image (fluide même si l'écran ne l'est pas). Écritures par `ecrire_fichier_neuf` (A2, A9 : jamais d'écrasement) ; la vidéo est encodée dans le dossier temporaire du système puis copiée. Codec H.264 si le poste l'encode, sinon MPEG-4 (Qt Multimedia livré avec PySide6 : aucune dépendance de plus ; sous Linux seul MPEG-4 est disponible, sous Windows à vérifier).
+- Tests : `test_hub_vue3d.py` 1.3 (12 de plus), `test_hub_gui_vue3d.py` 1.1 (22 de plus, dont une vraie vidéo encodée). **905 passés, 4 ignorés** sous Linux. Vidéo réelle vérifiée sous Xvfb (image extraite par ffmpeg : modèle, barre, titre, temps). **Pas essayé sous Windows.**
 
 ### v7.5 en cours — vue 3D dans SimulHub bureau, lot 2 (2026-12-16)
 
@@ -366,8 +374,8 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `hub_travaux.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `hub_echange.py` | **1.0** (nouveau, serveur) |
 | `hub_service.py` | **1.2** (réglages PrePoMax) |
-| `vue3d/hub_vue3d.py` | **1.2** (P8 : lecture du seul champ affiché) |
-| `bureau/hub_gui_vue3d.py` | **1.0** (nouveau, page Vue 3D, U1–U9) |
+| `vue3d/hub_vue3d.py` | **1.3** (P9–P11 : temps affiché, incrustations, capture) |
+| `bureau/hub_gui_vue3d.py` | **1.1** (animation, exports PNG et MP4, U1–U13) |
 | `lancer_vue3d.py` | **1.0** (nouveau) |
 | `.gitignore` | **1.0** (nouveau, 7.3.1) |
 | `test_hub_deploiement.py` | **1.2** (aligné sur workflow 1.3 et compose 2.1) |
@@ -379,8 +387,8 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `hub_config_serveur.ini` | **1.2** (dossier_prepomax, taille_max_prepomax) |
 | `outils/veilleur/veilleur_outil.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `test_hub_travaux.py`, `test_hub_echange.py` | **1.0** (nouveaux) |
-| `test_hub_vue3d.py` | **1.2** (P8) |
-| `test_hub_gui_vue3d.py` | **1.0** (nouveau) |
+| `test_hub_vue3d.py` | **1.3** (P9–P11) |
+| `test_hub_gui_vue3d.py` | **1.1** (lot 3) |
 | `test_hub_service.py` | **1.2** |
 | `test_hub_config_serveur.py` | **1.1** |
 | `jeux_essai/vue3d/Impact.vtkhdf` | jeu d'essai (Kitware, ImpactA048 converti) |
@@ -406,9 +414,9 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 
 ## Invariants en vigueur
 
-I1–I20 (`hub_core`), A1–A9 (`hub_actions`), E1–E9 (`hub_etat`), O1–O7 (`hub_outils`), R1–R9 (`hub_reglages`), G1–G28 (`hub_gui`, G16 réécrit en 6.0 puis 6.3), M1–M7 (`hub_moniteur`), N1–N6 (`hub_notes`), T1–T16 (`hub_courbes`), W1–W17 (`hub_gui_courbes`), H1–H7 (`hub_theme`), J1–J4 (`hub_icones`), L1–L6 (`hub_carte`), V1–V6 (`hub_gui_etude`), P1–P8 (`vue3d/hub_vue3d`), U1–U9 (`hub_gui_vue3d`).
+I1–I20 (`hub_core`), A1–A9 (`hub_actions`), E1–E9 (`hub_etat`), O1–O7 (`hub_outils`), R1–R9 (`hub_reglages`), G1–G28 (`hub_gui`, G16 réécrit en 6.0 puis 6.3), M1–M7 (`hub_moniteur`), N1–N6 (`hub_notes`), T1–T16 (`hub_courbes`), W1–W17 (`hub_gui_courbes`), H1–H7 (`hub_theme`), J1–J4 (`hub_icones`), L1–L6 (`hub_carte`), V1–V6 (`hub_gui_etude`), P1–P11 (`vue3d/hub_vue3d`), U1–U13 (`hub_gui_vue3d`).
 
-Nouveaux en v7.5 (vue 3D de bureau) : P6–P8 (`vue3d/hub_vue3d`), U1–U9 (`hub_gui_vue3d`), G28 (`hub_gui`) ; G16 réécrit (cinq pages) ; I19 accepte « vue3d ».
+Nouveaux en v7.5 (vue 3D de bureau) : P6–P11 (`vue3d/hub_vue3d`), U1–U13 (`hub_gui_vue3d`), G28 (`hub_gui`) ; G16 réécrit (cinq pages) ; I19 accepte « vue3d ».
 
 Nouveaux en v7.4 (une seule stack) : PX1–PX7 (`hub_service_prepomax`), Z10 (`hub_web`), C4–C5 (image proxy), C6–C7 (`preparer_dossiers.sh`), C8 (compose : dossier de PrePoMax), B10 (`lancer_prepomax.sh`). En v7.3.1 : G1–G3 (workflow `images.yml`).
 
