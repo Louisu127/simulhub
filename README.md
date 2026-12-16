@@ -1,5 +1,7 @@
-<!-- Version de ce fichier : 1.3 (2026-12-16), pour SimulHub 7.5 en cours ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
+<!-- Version de ce fichier : 1.4 (2026-12-16), pour SimulHub 7.5 en cours ; 1.4 : lien vers la traduction anglaise README.en.md ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
+
+*[English version](README.en.md)*
 
 SimulHub est le point d'entrée unique d'un pipeline de simulation mécanique par éléments finis :
 
@@ -33,7 +35,7 @@ Une simulation dynamique, ce n'est pas qu'un calcul. C'est une foule de fichiers
 
 **Sur votre PC ou sur un serveur de calcul.** Sur le bureau, SimulHub tient sur un SSD portable et s'utilise sans droits administrateur. En version serveur, les calculs tournent sur une machine dédiée, et vous travaillez dans le navigateur, PrePoMax compris. L'installation se fait en une stack Portainer, et les mises à jour arrivent toutes seules.
 
-**Libre.** Licence MIT. Tout est en français, du code à l'interface.
+**Libre.** Licence MIT. Le code et l'interface sont en français ; la documentation utilisateur existe aussi en anglais (fichiers `*.en.md`).
 
 Le dépôt contient **deux applications qui partagent le même cœur** :
 
@@ -295,6 +297,7 @@ python -m pytest -k courbes      (une partie seulement)
 - Fichiers `.bat` en fins de ligne **CRLF** (en LF, un double-clic ne fait rien). Fichiers `.ps1` en UTF-8 avec BOM.
 - Toute règle de nommage ou de pipeline va dans le `.ini`, jamais en dur dans le code.
 - Les erreurs sont toujours montrées à l'utilisateur, jamais avalées.
+- Chaque fichier `*.en.md` indique la version du fichier français qu'il traduit. `tests/test_hub_traductions.py` échoue quand le fichier français a avancé sans sa traduction : mettre à jour l'anglais (ou au moins sa ligne de version) dans le même envoi.
 
 ### Ce qui n'est jamais dans le dépôt
 

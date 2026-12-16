@@ -1,6 +1,6 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.1 (mis à jour le 2026-12-16 : vue 3D de bureau, lot 1 — cœur 3D partagé)**
+**Version de ce fichier : v3.2 (mis à jour le 2026-12-16 : traduction, étape 1 — documentation en anglais)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
@@ -8,6 +8,14 @@ Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `
 
 Version globale : **v7.4.1** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
 SimulHub reste sur son WinPython (`SimulHub\WPy64-313130\python\`). RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+
+### v7.5 en cours — traduction, étape 1 : documentation en anglais (2026-12-16)
+
+Demande de Louis : lancer un chantier de traduction, le dépôt étant public. Étude : `traduction/etude_traduction.md` dans les fichiers du projet. Choix de Louis : la documentation d'abord, l'interface ensuite. Le français reste la langue source ; le code et ses commentaires ne sont pas traduits.
+
+- **Nouveaux fichiers anglais**, à côté de leur original : `README.en.md` 1.0 (tiré de `README.md` 1.4), `docs/serveur/INSTALLATION_SERVEUR.en.md` 1.0 (de 2.2), `docs/serveur/MISE_A_JOUR.en.md` 1.0 (de 2.2), `outils/RadEdit/README.en.md` 1.0 (de 0.22), `outils/RadEdit/rad_materiaux_format.en.md` 1.0 (de 1.0), `outils/RadEdit/rad_contacts_format.en.md` 1.0 (de 1.0). Chacun déclare en tête « Translated from <fichier> version <X.Y> ».
+- **`README.md` 1.4** : lien vers la version anglaise, règle de mise à jour des traductions dans « Conventions ».
+- **Nouveau `tests/test_hub_traductions.py` 1.0 (T1–T4)** : échoue quand un fichier français a changé de version sans sa traduction. 15 tests, passés sous Linux. Aucun code Python de l'application modifié.
 
 ### v7.5 en cours — vue 3D dans SimulHub bureau, lot 1 (2026-12-16)
 
