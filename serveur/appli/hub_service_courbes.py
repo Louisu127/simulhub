@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_service_courbes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-16 : messages et listes de choix traduisibles, tr() de coeur/hub_langue) ;
+VERSION : 1.3 (2026-12-16 : « N° de ligne » traduit à l'affichage) ; 1.2 (2026-12-16 : messages et listes de choix traduisibles, tr() de coeur/hub_langue) ;
           1.1 (2026-12-14 : rangé dans serveur/appli/, imports « from coeur import … ») ; avant : 1.0 (2026-12-14) — version serveur, lot 8 (page Courbes)
 ================================================================================
 
@@ -106,7 +106,7 @@ from coeur.hub_courbes import (
     Table,
 )
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 # Valeur d'un choix de colonne qui veut dire « garder la référence
 # enregistrée » : la table n'est pas lue, ou la colonne n'y est plus (T4).
@@ -477,7 +477,7 @@ class Atelier:
 
     def colonnes(self, identifiant: str) -> list[dict]:
         """Choix de colonnes d'une source : N° de ligne, puis chaque colonne."""
-        elements = [{"value": INDICE_LIGNE, "title": NOM_LIGNE}]
+        elements = [{"value": INDICE_LIGNE, "title": tr(NOM_LIGNE)}]  # LG8-ok : nom stocké en français
         table = self.tables.get(identifiant)
         if table is not None:
             elements += [{"value": i, "title": f"{i + 1} · {hub_courbes.nom_affiche(n)}"}

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_travaux.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.0
+VERSION : 1.2 (2026-12-16 : messages affichés traduisibles par tr() (coeur.hub_langue)) ; 1.1 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.0
 ================================================================================
 
 ROLE DU MODULE
@@ -117,7 +117,9 @@ from coeur.hub_outils import (
     variables_pour_unite,
 )
 
-__version__ = "1.1"
+from coeur.hub_langue import tr
+
+__version__ = "1.2"
 
 # Statuts d'un travail. Chaînes et non énumération : ils sont écrits tels
 # quels dans le journal JSON et lus par l'interface web.
@@ -467,14 +469,14 @@ class GestionnaireTravaux:
         try:
             return fichiers_menaces(self.config, chemin_etude, outil, contenu)
         except (ErreurSimulHub, ValueError) as erreur:
-            raise ErreurTravaux(f"Préparation impossible : {erreur}") from erreur
+            raise ErreurTravaux(tr("Préparation impossible : {erreur}").format(erreur=erreur)) from erreur
 
     def _outil_ou_erreur(self, phase: Phase) -> Outil:
         if not getattr(phase, "outil", ""):
-            raise ErreurTravaux(f"La phase « {phase.libelle} » ne lance aucun outil.")
+            raise ErreurTravaux(tr("La phase « {libelle} » ne lance aucun outil.").format(libelle=phase.libelle))
         outil = outil_de(self.config, phase, self.choix_outils)
         if outil is None:
-            raise ErreurTravaux(f"L'outil « {phase.outil} » n'est pas déclaré.")
+            raise ErreurTravaux(tr("L'outil « {outil} » n'est pas déclaré.").format(outil=phase.outil))
         return outil
 
     # --- lancement ------------------------------------------------------------
@@ -491,20 +493,20 @@ class GestionnaireTravaux:
         chemin_etude = Path(chemin_etude)
         if not contenu.entrees:
             raise ErreurTravaux(
-                f"« {phase.libelle} » : aucun fichier d'entrée dans cette étude."
+                tr("« {libelle} » : aucun fichier d'entrée dans cette étude.").format(libelle=phase.libelle)
             )
         outil = self._outil_ou_erreur(phase)
         try:
             existantes = fichiers_menaces(self.config, chemin_etude, outil, contenu)
         except (ErreurSimulHub, ValueError) as erreur:
-            raise ErreurTravaux(f"Préparation impossible : {erreur}") from erreur
+            raise ErreurTravaux(tr("Préparation impossible : {erreur}").format(erreur=erreur)) from erreur
         if existantes and not ecrasement_confirme:
             apercu = ", ".join(existantes[:5])
             if len(existantes) > 5:
                 apercu += f"… (+{len(existantes) - 5})"
             raise ErreurTravaux(
-                f"Relancer « {phase.libelle} » remplacerait {len(existantes)} "
-                f"fichier(s) : {apercu}. Confirmez l'écrasement pour continuer."
+                tr("Relancer « {libelle} » remplacerait {n} "
+                   "fichier(s) : {apercu}. Confirmez l'écrasement pour continuer.").format(libelle=phase.libelle, n=len(existantes), apercu=apercu)
             )
         supplement = (decouper(outil.option_ecrasement)
                       if existantes and outil.option_ecrasement else [])
@@ -538,9 +540,9 @@ class GestionnaireTravaux:
                 self.config.environnement_de(outil)
             )
         except (ErreurSimulHub, ValueError) as erreur:
-            raise ErreurTravaux(f"Préparation impossible : {erreur}") from erreur
+            raise ErreurTravaux(tr("Préparation impossible : {erreur}").format(erreur=erreur)) from erreur
         if not lancements:
-            raise ErreurTravaux("Aucune exécution à faire pour cette phase.")
+            raise ErreurTravaux(tr("Aucune exécution à faire pour cette phase."))
         return lancements, environnement
 
     def _verifier_place(self, cle: str) -> None:
@@ -548,10 +550,10 @@ class GestionnaireTravaux:
         existant = self._travaux.get(cle)
         if existant is not None and existant.actif:
             raise ErreurTravaux(
-                f"{existant.nom_etude} : un traitement est déjà en cours sur "
-                f"cette étude (« {existant.libelle} »). Attendez sa fin ou "
-                f"arrêtez-le : deux traitements simultanés sur la même étude "
-                f"s'écraseraient mutuellement leurs fichiers."
+                tr("{nom_etude} : un traitement est déjà en cours sur "
+                   "cette étude (« {libelle} »). Attendez sa fin ou "
+                   "arrêtez-le : deux traitements simultanés sur la même étude "
+                   "s'écraseraient mutuellement leurs fichiers.").format(nom_etude=existant.nom_etude, libelle=existant.libelle)
             )
         self._verifier_plafond()
 
@@ -561,9 +563,9 @@ class GestionnaireTravaux:
         if len(actifs) >= self.etudes_simultanees:
             noms = ", ".join(tr.nom_etude for tr in actifs)
             raise ErreurTravaux(
-                f"{len(actifs)} étude(s) travaillent déjà ({noms}). La limite "
-                f"est de {self.etudes_simultanees}, modifiable dans les "
-                f"réglages : au-delà, le disque devient le facteur limitant."
+                tr("{n} étude(s) travaillent déjà ({noms}). La limite "
+                   "est de {etudes_simultanees}, modifiable dans les "
+                   "réglages : au-delà, le disque devient le facteur limitant.").format(n=len(actifs), noms=noms, etudes_simultanees=self.etudes_simultanees)
             )
 
     def _demarrer_lot(self, travail: _Travail, outil: Outil,
@@ -595,8 +597,8 @@ class GestionnaireTravaux:
         travail.executions = [Execution() for _ in paquets]
         travail.fils_restants = len(paquets)
         if len(paquets) > 1:
-            travail.lignes.append(f"--- {travail.libelle} : {total} exécution(s), "
-                                  f"{len(paquets)} en parallèle ---")
+            travail.lignes.append(tr("--- {libelle} : {total} exécution(s), "
+                                     "{n} en parallèle ---").format(libelle=travail.libelle, total=total, n=len(paquets)))
 
         for paquet, execution in zip(paquets, travail.executions):
             fil = threading.Thread(
@@ -648,7 +650,7 @@ class GestionnaireTravaux:
                 if code != 0:
                     break   # Q3 / G10 : premier échec, on s'arrête
         except Exception as erreur:  # noqa: BLE001 — un fil ne meurt jamais muet
-            code, message = CODE_LANCEMENT_IMPOSSIBLE, f"Erreur inattendue : {erreur}"
+            code, message = CODE_LANCEMENT_IMPOSSIBLE, tr("Erreur inattendue : {erreur}").format(erreur=erreur)
         self._fil_termine(travail, outil, code, message)
 
     def _ligne(self, travail: _Travail, ligne: str) -> None:
@@ -689,7 +691,7 @@ class GestionnaireTravaux:
             if code != 0:
                 if code == CODE_ARRETE:
                     travail.statut = ARRETE
-                    travail.lignes.append("--- Arrêté à votre demande ---")
+                    travail.lignes.append(tr("--- Arrêté à votre demande ---"))
                 else:
                     travail.statut = ECHEC
                     if not message:
@@ -697,8 +699,8 @@ class GestionnaireTravaux:
                         detail = (f" {travail.explication}."
                                   if travail.explication else "")
                         travail.lignes.append(
-                            f"--- Le processus s'est terminé avec le code "
-                            f"{code}.{detail} ---"
+                            tr("--- Le processus s'est terminé avec le code "
+                               "{code}.{detail} ---").format(code=code, detail=detail)
                         )
                 travail.file_enchainement = []      # Q3
                 travail.propositions = []
@@ -720,13 +722,13 @@ class GestionnaireTravaux:
             ecrire_etat(etat)
         except ErreurSimulHub as erreur:
             with self._verrou:
-                travail.message = f"Avancement non enregistré : {erreur}"
+                travail.message = tr("Avancement non enregistré : {erreur}").format(erreur=erreur)
 
         try:
             self._apres_succes(travail, phase)
         except Exception as erreur:  # noqa: BLE001 — la clôture doit aboutir
             with self._verrou:
-                travail.message = f"Enchaînement impossible : {erreur}"
+                travail.message = tr("Enchaînement impossible : {erreur}").format(erreur=erreur)
         self._cloturer_si_inactif(travail)
         self._notifier()
 
@@ -745,7 +747,7 @@ class GestionnaireTravaux:
             if travail.statut == EN_COURS and travail.fils_restants == 0:
                 travail.statut = TERMINE
                 if travail.arret_demande:
-                    travail.lignes.append("--- Enchaînement annulé à votre demande ---")
+                    travail.lignes.append(tr("--- Enchaînement annulé à votre demande ---"))
                 self._figer_duree(travail)
                 self._ecrire_journal()
 
@@ -794,7 +796,7 @@ class GestionnaireTravaux:
                 )
             except ErreurTravaux as erreur:
                 with self._verrou:
-                    travail.message = f"Enchaînement impossible : {erreur}"
+                    travail.message = tr("Enchaînement impossible : {erreur}").format(erreur=erreur)
                     travail.lignes.append(f"--- {travail.message} ---")
                 self._notifier()
                 return
@@ -806,7 +808,7 @@ class GestionnaireTravaux:
                 travail.file_enchainement = file
                 travail.debut_monotone = time.monotonic()
                 travail.debut = time.time()
-                travail.lignes.append(f"--- Enchaînement : {phase.libelle} ---")
+                travail.lignes.append(tr("--- Enchaînement : {libelle} ---").format(libelle=phase.libelle))
                 self._demarrer_lot(travail, outil, lancements, environnement)
                 self._ecrire_journal()
             self._notifier()
@@ -824,9 +826,9 @@ class GestionnaireTravaux:
         with self._verrou:
             travail = self._travaux.get(cle)
             if travail is None or not travail.propositions:
-                raise ErreurTravaux("Aucun enchaînement en attente pour cette étude.")
+                raise ErreurTravaux(tr("Aucun enchaînement en attente pour cette étude."))
             if travail.actif:
-                raise ErreurTravaux("Cette étude travaille déjà.")
+                raise ErreurTravaux(tr("Cette étude travaille déjà."))
             self._verifier_plafond()
             file = list(travail.propositions)
             travail.propositions = []
@@ -861,7 +863,7 @@ class GestionnaireTravaux:
             travail.arret_demande = True
             travail.file_enchainement = []
             travail.propositions = []
-            travail.lignes.append("--- Arrêt demandé… ---")
+            travail.lignes.append(tr("--- Arrêt demandé… ---"))
             executions = list(travail.executions)
         for execution in executions:
             execution.arreter()
@@ -934,14 +936,14 @@ class GestionnaireTravaux:
         try:
             donnees = json.loads(self.journal.read_text(encoding="utf-8"))
             if donnees.get("format") != FORMAT_JOURNAL:
-                raise ValueError(f"format {donnees.get('format')!r} inconnu")
+                raise ValueError(tr("format {valeur!r} inconnu").format(valeur=donnees.get('format')))
             entrees = list(donnees.get("travaux", []))
         except (OSError, ValueError, AttributeError) as erreur:
             # Un journal illisible n'est jamais écrasé (règle du projet).
             self._journal_utilisable = False
-            self.alerte = (f"Journal des travaux illisible ({self.journal}) : "
-                           f"{erreur}. Il n'est pas modifié ; la journalisation "
-                           f"est suspendue jusqu'à ce qu'il soit réparé ou retiré.")
+            self.alerte = (tr("Journal des travaux illisible ({journal}) : "
+                              "{erreur}. Il n'est pas modifié ; la journalisation "
+                              "est suspendue jusqu'à ce qu'il soit réparé ou retiré.").format(journal=self.journal, erreur=erreur))
             return
 
         interrompus = False
@@ -967,9 +969,9 @@ class GestionnaireTravaux:
                 message=str(entree.get("message", "")),
             )
             if statut == INTERROMPU:
-                travail.message = ("Interrompu : SimulHub a été arrêté pendant ce "
-                                   "travail. Les fichiers produits peuvent être "
-                                   "incomplets.")
+                travail.message = (tr("Interrompu : SimulHub a été arrêté pendant ce "
+                                      "travail. Les fichiers produits peuvent être "
+                                      "incomplets."))
                 travail.lignes.append(f"--- {travail.message} ---")
             self._travaux[self._cle(chemin)] = travail
         if interrompus:
@@ -1009,4 +1011,4 @@ class GestionnaireTravaux:
                 json.dump(donnees, flux, ensure_ascii=False, indent=2)
             os.replace(temporaire, self.journal)
         except OSError as erreur:
-            self.alerte = f"Journal des travaux non écrit : {erreur}"
+            self.alerte = tr("Journal des travaux non écrit : {erreur}").format(erreur=erreur)

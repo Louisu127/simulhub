@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_reglages.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.11 (2026-12-16 : préférence « langue ») ; 1.10 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.9
+VERSION : 1.12 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 1.11 (2026-12-16 : préférence « langue ») ; 1.10 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.9
 ================================================================================
 
 ROLE DU MODULE
@@ -128,7 +128,9 @@ from pathlib import Path
 from coeur import hub_langue
 from coeur.hub_core import ErreurSimulHub
 
-__version__ = "1.11"
+from coeur.hub_langue import tr
+
+__version__ = "1.12"
 
 NOM_PREFERENCES = "hub_preferences.json"
 
@@ -270,7 +272,7 @@ def _ecrire_atomique(chemin: Path, contenu: str) -> None:
                 pass
             raise
     except OSError as erreur:
-        raise ErreurReglages(f"Écriture impossible de {chemin} ({erreur})") from erreur
+        raise ErreurReglages(tr("Écriture impossible de {chemin} ({erreur})").format(chemin=chemin, erreur=erreur)) from erreur
 
 
 # =============================================================================
@@ -303,7 +305,7 @@ class Preferences:
         empêcher SimulHub de fonctionner.
         """
         if cle not in DEFAUTS:
-            raise ErreurReglages(f"Préférence inconnue : « {cle} ».")
+            raise ErreurReglages(tr("Préférence inconnue : « {cle} ».").format(cle=cle))
         valeur = self._valeurs.get(cle, DEFAUTS[cle])
         if cle in ("conversions_paralleles", "etudes_simultanees"):
             return max(1, min(int(valeur), MAXIMUM_PARALLELE))
@@ -333,28 +335,28 @@ class Preferences:
     def definir(self, cle: str, valeur) -> None:
         """Change une préférence EN MEMOIRE. Appeler enregistrer() ensuite."""
         if cle not in DEFAUTS:
-            raise ErreurReglages(f"Préférence inconnue : « {cle} ».")
+            raise ErreurReglages(tr("Préférence inconnue : « {cle} ».").format(cle=cle))
         attendu = type(DEFAUTS[cle])
         # bool est une sous-classe de int : sans ce contrôle, True passerait
         # pour un nombre de conversions parallèles valide.
         if attendu is int and isinstance(valeur, bool):
-            raise ErreurReglages(f"Préférence « {cle} » : nombre attendu.")
+            raise ErreurReglages(tr("Préférence « {cle} » : nombre attendu.").format(cle=cle))
         if not isinstance(valeur, attendu):
             raise ErreurReglages(
-                f"Préférence « {cle} » : {attendu.__name__} attendu, "
-                f"{type(valeur).__name__} reçu."
+                tr("Préférence « {cle} » : {attendu} attendu, "
+                   "{recu} reçu.").format(cle=cle, attendu=attendu.__name__, recu=type(valeur).__name__)
             )
         if cle == "courbes_methode_derivee" and valeur not in METHODES_DERIVEE:
             raise ErreurReglages(
-                f"Préférence « {cle} » : une valeur parmi {', '.join(METHODES_DERIVEE)}."
+                tr("Préférence « {cle} » : une valeur parmi {liste}.").format(cle=cle, liste=', '.join(METHODES_DERIVEE))
             )
         if cle == "theme" and valeur not in CHOIX_THEMES:
             raise ErreurReglages(
-                f"Préférence « {cle} » : une valeur parmi {', '.join(CHOIX_THEMES)}."
+                tr("Préférence « {cle} » : une valeur parmi {liste}.").format(cle=cle, liste=', '.join(CHOIX_THEMES))
             )
         if cle == "langue" and not hub_langue.code_valide(valeur):
             raise ErreurReglages(
-                f"Préférence « {cle} » : code de langue attendu (« fr », « en », « pt_BR »)."
+                tr("Préférence « {cle} » : code de langue attendu (« fr », « en », « pt_BR »).").format(cle=cle)
             )
         self._valeurs[cle] = valeur
         self._modifiees.add(cle)
@@ -417,19 +419,19 @@ def lire_preferences(chemin_ini: Path) -> Preferences:
     except (OSError, ValueError) as erreur:
         return Preferences(
             chemin, dict(DEFAUTS),
-            message=f"Préférences illisibles ({erreur}) : valeurs par défaut utilisées.",
+            message=tr("Préférences illisibles ({erreur}) : valeurs par défaut utilisées.").format(erreur=erreur),
         )
     if not isinstance(donnees, dict):
         return Preferences(chemin, dict(DEFAUTS),
-                           message="Préférences inattendues : valeurs par défaut utilisées.")
+                           message=tr("Préférences inattendues : valeurs par défaut utilisées."))
 
     format_lu = donnees.get("format", FORMAT_PREFERENCES)
     message = ""
     if isinstance(format_lu, int) and format_lu > FORMAT_PREFERENCES:
         message = (
-            f"Préférences au format {format_lu}, alors que cette version connaît "
-            f"le format {FORMAT_PREFERENCES}. Les valeurs inconnues seront "
-            f"conservées."
+            tr("Préférences au format {format_lu}, alors que cette version connaît "
+               "le format {FORMAT_PREFERENCES}. Les valeurs inconnues seront "
+               "conservées.").format(format_lu=format_lu, FORMAT_PREFERENCES=FORMAT_PREFERENCES)
         )
     # On ne garde que les clés connues, mais on n'efface rien du fichier : les
     # clés inconnues sont recopiées à l'enregistrement puisqu'on repart de
@@ -513,7 +515,7 @@ def lire_valeurs_ini(chemin_ini: Path) -> dict[str, list[tuple[str, str]]]:
     try:
         texte = chemin_ini.read_text(encoding="utf-8")
     except OSError as erreur:
-        raise ErreurReglages(f"Lecture impossible de {chemin_ini} ({erreur})") from erreur
+        raise ErreurReglages(tr("Lecture impossible de {chemin_ini} ({erreur})").format(chemin_ini=chemin_ini, erreur=erreur)) from erreur
 
     lignes = texte.splitlines(keepends=True)
     valeurs: dict[str, list[tuple[str, str]]] = {}
@@ -555,15 +557,15 @@ def definir_valeur_ini(chemin_ini: Path, section: str, cle: str, valeur: str) ->
     try:
         texte = chemin_ini.read_text(encoding="utf-8")
     except OSError as erreur:
-        raise ErreurReglages(f"Lecture impossible de {chemin_ini} ({erreur})") from erreur
+        raise ErreurReglages(tr("Lecture impossible de {chemin_ini} ({erreur})").format(chemin_ini=chemin_ini, erreur=erreur)) from erreur
 
     lignes = texte.splitlines(keepends=True)
     bornes = _decouper_sections(lignes)
     if section not in bornes:
         raise ErreurReglages(
-            f"Section [{section}] absente de {chemin_ini.name}. "
-            f"Ajoutez-la à la main : une section nouvelle demande aussi des "
-            f"commentaires qui expliquent à quoi elle sert."
+            tr("Section [{section}] absente de {fichier}. "
+               "Ajoutez-la à la main : une section nouvelle demande aussi des "
+               "commentaires qui expliquent à quoi elle sert.").format(section=section, fichier=chemin_ini.name)
         )
 
     debut, fin = bornes[section]
@@ -599,13 +601,13 @@ def definir_valeurs_ini(chemin_ini: Path, modifications: list[tuple[str, str, st
     try:
         texte = chemin_ini.read_text(encoding="utf-8")
     except OSError as erreur:
-        raise ErreurReglages(f"Lecture impossible de {chemin_ini} ({erreur})") from erreur
+        raise ErreurReglages(tr("Lecture impossible de {chemin_ini} ({erreur})").format(chemin_ini=chemin_ini, erreur=erreur)) from erreur
 
     lignes = texte.splitlines(keepends=True)
     for section, cle, valeur in modifications:
         bornes = _decouper_sections(lignes)  # recalculé : une insertion décale
         if section not in bornes:
-            raise ErreurReglages(f"Section [{section}] absente de {chemin_ini.name}.")
+            raise ErreurReglages(tr("Section [{section}] absente de {fichier}.").format(section=section, fichier=chemin_ini.name))
         debut, fin = bornes[section]
         index = _ligne_de_cle(lignes, debut, fin, cle)
         nouvelle = f"{cle} = {valeur}\n"
@@ -638,8 +640,8 @@ def _verifier_puis_ecrire(chemin_ini: Path, contenu: str) -> None:
             charger_configuration(essai)
         except ErreurSimulHub as erreur:
             raise ErreurReglages(
-                f"La modification rendrait la configuration invalide :\n\n{erreur}\n\n"
-                f"Le fichier n'a pas été modifié."
+                tr("La modification rendrait la configuration invalide :\n\n{erreur}\n\n"
+                   "Le fichier n'a pas été modifié.").format(erreur=erreur)
             ) from erreur
 
     _ecrire_atomique(chemin_ini, contenu)
@@ -657,5 +659,5 @@ def sauvegarder_ini(chemin_ini: Path) -> Path:
     try:
         shutil.copy2(chemin_ini, copie)
     except OSError as erreur:
-        raise ErreurReglages(f"Sauvegarde impossible ({erreur})") from erreur
+        raise ErreurReglages(tr("Sauvegarde impossible ({erreur})").format(erreur=erreur)) from erreur
     return copie

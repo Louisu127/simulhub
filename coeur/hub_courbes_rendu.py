@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_courbes_rendu.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.0 (2026-12-14)
+VERSION : 1.2 (2026-12-16 : messages affichés traduisibles par tr() (coeur.hub_langue)) ; 1.1 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.0 (2026-12-14)
 ================================================================================
 
 ROLE DU MODULE
@@ -56,7 +56,9 @@ from matplotlib.figure import Figure
 from coeur import hub_courbes
 from coeur.hub_courbes import Graphe, Modele, SerieCalculee
 
-__version__ = "1.1"
+from coeur.hub_langue import tr
+
+__version__ = "1.2"
 
 
 
@@ -132,8 +134,8 @@ def dessiner(figure: Figure, modele: Graphe | Modele,
     for rang, serie in enumerate(series):
         couleur = serie.couleur.strip() or None
         if couleur is not None and not is_color_like(couleur):
-            messages.append(f"« {serie.libelle} » : couleur « {couleur} » inconnue, "
-                            f"couleur automatique utilisée.")
+            messages.append(tr("« {libelle} » : couleur « {couleur} » inconnue, "
+                               "couleur automatique utilisée.").format(libelle=serie.libelle, couleur=couleur))
             couleur = None
         couleur = couleur or cycle[rang % len(cycle)]
         mpl = axes_mpl.get(serie.axe, principal)
@@ -164,8 +166,8 @@ def dessiner(figure: Figure, modele: Graphe | Modele,
         if axe.log:
             valeurs = [s.x if nom == "X" else s.y for s in concernees]
             if any((v <= 0).any() for v in valeurs):
-                messages.append(f"Échelle logarithmique en {nom} : les valeurs "
-                                f"négatives ou nulles ne sont pas affichées.")
+                messages.append(tr("Échelle logarithmique en {nom} : les valeurs "
+                                   "négatives ou nulles ne sont pas affichées.").format(nom=nom))
             regler_echelle("log")
         if axe.minimum is not None or axe.maximum is not None:
             regler_limites(axe.minimum, axe.maximum)
@@ -186,8 +188,8 @@ def dessiner(figure: Figure, modele: Graphe | Modele,
             figure.legend(handles=traits, loc=emplacement, ncols=colonnes)
         else:
             if position not in hub_courbes.POSITIONS_INTERIEURES:
-                messages.append(f"Position de légende « {position} » inconnue : "
-                                f"position automatique utilisée.")
+                messages.append(tr("Position de légende « {position} » inconnue : "
+                                   "position automatique utilisée.").format(position=position))
                 position = "best"
             principal.legend(handles=traits, loc=position)
 
@@ -225,9 +227,9 @@ def _grilles_des_axes_secondaires(modele: Graphe | Modele, principal, axes_mpl: 
         mpl = axes_mpl[axe.identifiant]
         mode = axe.grille
         if mode == hub_courbes.GRILLE_ALIGNEE:
-            raison = ("y1 est en échelle logarithmique" if y1.log else
-                      "son échelle est logarithmique" if axe.log else
-                      "ses bornes sont fixées" if (axe.minimum is not None
+            raison = (tr("y1 est en échelle logarithmique") if y1.log else
+                      tr("son échelle est logarithmique") if axe.log else
+                      tr("ses bornes sont fixées") if (axe.minimum is not None
                                                    or axe.maximum is not None) else "")
             alignement = None
             if not raison:
@@ -238,18 +240,18 @@ def _grilles_des_axes_secondaires(modele: Graphe | Modele, principal, axes_mpl: 
                         bas, haut, graduations_y1, float(valeurs.min()),
                         float(valeurs.max()), modele.aligner_zeros)
                 if alignement is None:
-                    raison = "graduations de y1 inexploitables"
+                    raison = tr("graduations de y1 inexploitables")
             if alignement is not None:
                 mpl.set_ylim(alignement.bas, alignement.haut)
                 mpl.yaxis.set_major_locator(FixedLocator(alignement.graduations))
                 zero_attendu = (modele.aligner_zeros and bas <= 0.0 <= haut
                                 and float(valeurs.min()) <= 0.0 <= float(valeurs.max()))
                 if zero_attendu and not alignement.zero_aligne:
-                    messages.append(f"Axe {axe.identifiant} : zéro non aligné sur celui de y1 "
-                                    f"(aucun pas rond ne le permet).")
+                    messages.append(tr("Axe {identifiant} : zéro non aligné sur celui de y1 "
+                                       "(aucun pas rond ne le permet).").format(identifiant=axe.identifiant))
                 continue
-            messages.append(f"Axe {axe.identifiant} : graduations non alignées sur y1 "
-                            f"({raison}) ; grille propre en pointillés.")
+            messages.append(tr("Axe {identifiant} : graduations non alignées sur y1 "
+                               "({raison}) ; grille propre en pointillés.").format(identifiant=axe.identifiant, raison=raison))
             mode = hub_courbes.GRILLE_POINTILLES
         if mode == hub_courbes.GRILLE_POINTILLES and modele.grille:
             # Couleur de l'axe (celle de sa courbe s'il n'en porte qu'une, W11) :
@@ -268,10 +270,10 @@ def rendre_image(modele: Graphe | Modele, series: list[SerieCalculee],
         format_image : « png » ou « jpeg ».
     """
     if format_image not in ("png", "jpeg"):
-        raise hub_courbes.ErreurCourbes(f"Format d'image non pris en charge : {format_image}")
+        raise hub_courbes.ErreurCourbes(tr("Format d'image non pris en charge : {format_image}").format(format_image=format_image))
     reglages = modele.export
     if not (reglages.largeur_cm > 0 and reglages.hauteur_cm > 0 and reglages.dpi > 0):
-        raise hub_courbes.ErreurCourbes("Taille ou résolution d'export invalide.")
+        raise hub_courbes.ErreurCourbes(tr("Taille ou résolution d'export invalide."))
     figure = Figure(figsize=(reglages.largeur_cm / 2.54, reglages.hauteur_cm / 2.54),
                     dpi=reglages.dpi)
     FigureCanvasAgg(figure)
@@ -287,8 +289,8 @@ def rendre_image(modele: Graphe | Modele, series: list[SerieCalculee],
                        facecolor="white", **options)
     if any("constrained_layout not applied" in str(a.message) for a in avertis):
         raise hub_courbes.ErreurCourbes(
-            "Image trop petite pour ses axes Y et sa légende : agrandissez la taille "
-            "d'export (onglet Mise en forme) ou placez la légende dans le cadre."
+            tr("Image trop petite pour ses axes Y et sa légende : agrandissez la taille "
+               "d'export (onglet Mise en forme) ou placez la légende dans le cadre.")
         )
     return tampon.getvalue()
 

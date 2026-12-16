@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_web.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-16 : fonctions d'expressions JS sorties dans hub_web_js) ;
+VERSION : 1.8 (2026-12-16 : configuration chargée APRÈS l'installation de la langue, car
+          les libellés du .ini en dépendent, I21 de hub_core) ; 1.7 (2026-12-16 : fonctions d'expressions JS sorties dans hub_web_js) ;
           1.6 (2026-12-16 : interface traduisible, Z11 ; choix de la langue dans Réglages ;
           erreurs d'envoi de nouveau affichées quand un autre fichier passe) ;
           1.5 (2026-12-16 : hub_vue3d importé du paquet commun vue3d/, sans autre changement) ;
@@ -101,7 +102,7 @@ from coeur.hub_etat import LIBELLES_STATUTS, libelle_statut
 from coeur.hub_reglages import lire_preferences
 from coeur.hub_travaux import EN_COURS
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 INI = Path(os.environ.get("SIMULHUB_INI", "/donnees/hub_config_serveur.ini"))
 INI_LIVRE = Path(__file__).resolve().parents[2] / "hub_config_serveur.ini"  # racine, au-dessus de serveur/appli/
@@ -138,8 +139,6 @@ ctx = Contexte()
 def _demarrer() -> str:
     """Charge .ini, réglages, préférences et gestionnaire. Rend une erreur ou ""."""
     try:
-        ctx.config = charger_configuration(INI)
-        ctx.reglages = service.lire_reglages_serveur(INI)
         ctx.preferences = lire_preferences(INI)
         # Z11 : la langue est installée AVANT la mise en page (construite
         # plus bas, à l'import du module) : sinon les titres resteraient en
@@ -148,6 +147,9 @@ def _demarrer() -> str:
                                            ctx.preferences.get("langue"))
         hub_langue.installer(ctx.catalogue)
         ctx.langue_demarrage = ctx.preferences.get("langue")
+        # I21 du cœur : libellés du .ini dans la langue installée juste avant.
+        ctx.config = charger_configuration(INI)
+        ctx.reglages = service.lire_reglages_serveur(INI)
         ctx.gestionnaire = service.creer_gestionnaire(ctx.config, ctx.reglages, ctx.preferences)
     except ErreurSimulHub as erreur:
         return tr("Configuration inutilisable ({ini}) : {erreur}").format(ini=INI, erreur=erreur)

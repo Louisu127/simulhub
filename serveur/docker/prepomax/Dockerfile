@@ -3,6 +3,7 @@
 # Version : 1.1 (2026-12-14) — reprise du kit de test 0.1, plus le veilleur ;
 # 1.1 : hub_echange copié comme paquet coeur/ (veilleur 1.1) ;
 # 1.2 : image 1.1, lancer_prepomax.sh 0.3 (version installée par l'assistant, B10)
+# 1.3 (2026-12-16) : hub_langue copié avec hub_echange (messages traduisibles)
 # =============================================================================
 # CONTEXTE POUR REPRISE DU CODE
 #
@@ -59,8 +60,10 @@ RUN dpkg --add-architecture i386 \
 # autostart (openbox) + scripts de lancement
 COPY serveur/docker/prepomax/root/ /
 COPY outils/veilleur/veilleur_outil.py /opt/veilleur/
-# Paquet coeur/ réduit à hub_echange : le veilleur importe « from coeur import hub_echange ».
-COPY coeur/__init__.py coeur/hub_echange.py /opt/veilleur/coeur/
+# Paquet coeur/ réduit à hub_echange et à hub_langue, dont il a besoin pour ses
+# messages (aucune langue installée ici : ils restent en français) ;
+# le veilleur importe « from coeur import hub_echange ».
+COPY coeur/__init__.py coeur/hub_echange.py coeur/hub_langue.py /opt/veilleur/coeur/
 RUN chmod +x /usr/local/bin/*.sh && chmod -R a+rX /opt/veilleur
 
 EXPOSE 3000 3001

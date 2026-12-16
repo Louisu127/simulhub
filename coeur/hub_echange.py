@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_echange.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-14) — version serveur, lot 4
+VERSION : 1.1 (2026-12-16 : messages affichés traduisibles par tr() (coeur.hub_langue)) ; 1.0 (2026-12-14) — version serveur, lot 4
 ================================================================================
 
 ROLE DU MODULE
@@ -39,8 +39,9 @@ aucun processus (le lancement, quand il y en a un, est fait par l'appelant) :
 
 PLACE DANS L'ARCHITECTURE
 -------------------------
-Feuille : n'importe que la bibliothèque standard. Utilisé par hub_web (côté
-SimulHub) et par outils/veilleur/veilleur_outil.py (côté outil, dans un
+Feuille : n'importe que la bibliothèque standard (et, depuis 1.1,
+coeur.hub_langue, feuille elle aussi, copiée avec lui dans l'image
+prepomax). Utilisé par hub_web (côté SimulHub) et par outils/veilleur/veilleur_outil.py (côté outil, dans un
 autre conteneur, où le reste de SimulHub n'est pas installé : d'où l'absence
 de toute dépendance vers hub_core).
 
@@ -81,7 +82,9 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Callable
 from urllib.parse import quote
 
-__version__ = "1.0"
+from coeur.hub_langue import tr
+
+__version__ = "1.1"
 
 FORMAT_ECHANGE = 1
 
@@ -152,14 +155,14 @@ def action_de_commande(commande: str) -> Action:
         outil = texte[len(ACTION_ECHANGE) + 1:].strip()
         if not _NOM_OUTIL.fullmatch(outil):
             raise ErreurEchange(
-                f"« {texte} » : après « echange: » il faut un nom d'outil en "
-                f"minuscules, chiffres ou « _ » (par exemple echange:prepomax)."
+                tr("« {texte} » : après « echange: » il faut un nom d'outil en "
+                   "minuscules, chiffres ou « _ » (par exemple echange:prepomax).").format(texte=texte)
             )
         return Action(ACTION_ECHANGE, outil)
     if texte.startswith(ACTION_LIEN + ":"):
         adresse = texte[len(ACTION_LIEN) + 1:].strip()
         if not adresse:
-            raise ErreurEchange(f"« {texte} » : adresse vide après « lien: ».")
+            raise ErreurEchange(tr("« {texte} » : adresse vide après « lien: ».").format(texte=texte))
         return Action(ACTION_LIEN, adresse)
     return Action(ACTION_COMMANDE, texte)
 
@@ -185,7 +188,7 @@ def adresse_du_lien(gabarit: str, fichier: str, adresses: dict[str, str] | None 
         nom, _, reste = adresse[1:].partition("/")
         if not adresses or nom not in adresses:
             raise ErreurEchange(
-                f"Adresse « @{nom} » inconnue : déclarez adresse_{nom} dans [serveur]."
+                tr("Adresse « @{nom} » inconnue : déclarez adresse_{nom} dans [serveur].").format(nom=nom)
             )
         adresse = adresses[nom].rstrip("/") + "/" + reste
     adresse = adresse.replace("{fichier}", quote(fichier, safe="/"))
@@ -210,15 +213,15 @@ def verifier_sous_racine(chemin: str | Path, racine: str | Path) -> Path:
     """
     brut = Path(chemin)
     if not brut.is_absolute():
-        raise ErreurEchange(f"Chemin relatif refusé : {chemin}")
+        raise ErreurEchange(tr("Chemin relatif refusé : {chemin}").format(chemin=chemin))
     racine_resolue = Path(racine).resolve()
     resolu = brut.resolve()
     try:
         resolu.relative_to(racine_resolue)
     except ValueError:
-        raise ErreurEchange(f"{chemin} n'est pas sous {racine}.") from None
+        raise ErreurEchange(tr("{chemin} n'est pas sous {racine}.").format(chemin=chemin, racine=racine)) from None
     if not resolu.is_file():
-        raise ErreurEchange(f"Fichier introuvable : {chemin}")
+        raise ErreurEchange(tr("Fichier introuvable : {chemin}").format(chemin=chemin))
     return resolu
 
 
@@ -235,7 +238,7 @@ def chemin_wine(chemin: str | Path, racine: str | Path = "/etudes",
     try:
         relatif = PurePosixPath(chemin).relative_to(PurePosixPath(racine))
     except ValueError:
-        raise ErreurEchange(f"{chemin} n'est pas sous {racine}.") from None
+        raise ErreurEchange(tr("{chemin} n'est pas sous {racine}.").format(chemin=chemin, racine=racine)) from None
     return str(PureWindowsPath(lecteur + "\\", *relatif.parts))
 
 
@@ -245,7 +248,7 @@ def chemin_wine(chemin: str | Path, racine: str | Path = "/etudes",
 
 def _dossier_outil(dossier_echange: str | Path, outil: str) -> Path:
     if not _NOM_OUTIL.fullmatch(outil or ""):
-        raise ErreurEchange(f"Nom d'outil invalide : « {outil} ».")
+        raise ErreurEchange(tr("Nom d'outil invalide : « {outil} ».").format(outil=outil))
     return Path(dossier_echange) / outil
 
 
@@ -290,8 +293,10 @@ def deposer_demande(dossier_echange: str | Path, outil: str, fichier: str | Path
     resolu = verifier_sous_racine(fichier, racine_etudes)
     if extensions and resolu.suffix.lower() not in {e.lower() for e in extensions}:
         raise ErreurEchange(
-            f"{outil} n'ouvre pas les fichiers {resolu.suffix or 'sans extension'} "
-            f"(acceptés : {', '.join(extensions)})."
+            tr("{outil} n'ouvre pas les fichiers {extension} "
+               "(acceptés : {liste}).").format(
+                outil=outil, extension=resolu.suffix or tr("sans extension"),
+                liste=", ".join(extensions))
         )
     identifiant = secrets.token_hex(8)
     _ecrire_json_atomique(
@@ -318,7 +323,7 @@ def lire_reponse(dossier_echange: str | Path, outil: str, identifiant: str) -> R
         rendue comme un refus qui le dit (jamais de silence, X4).
     """
     if not _IDENTIFIANT.fullmatch(identifiant or ""):
-        raise ErreurEchange(f"Identifiant de demande invalide : « {identifiant} ».")
+        raise ErreurEchange(tr("Identifiant de demande invalide : « {identifiant} ».").format(identifiant=identifiant))
     chemin = _dossier_outil(dossier_echange, outil) / DOSSIER_REPONSES / f"{identifiant}.json"
     if not chemin.is_file():
         return None
@@ -329,7 +334,7 @@ def lire_reponse(dossier_echange: str | Path, outil: str, identifiant: str) -> R
             raise ValueError(statut)
         reponse = Reponse(identifiant, statut, str(donnees.get("message", "")))
     except (OSError, ValueError, KeyError, TypeError) as erreur:
-        reponse = Reponse(identifiant, STATUT_REFUSE, f"Réponse illisible de {outil} ({erreur}).")
+        reponse = Reponse(identifiant, STATUT_REFUSE, tr("Réponse illisible de {outil} ({erreur}).").format(outil=outil, erreur=erreur))
     try:
         chemin.unlink()
     except OSError:
@@ -419,17 +424,17 @@ def traiter_demande(demande: Path, dossier_echange: str | Path, outil: str,
     try:
         donnees = json.loads(demande.read_text(encoding="utf-8"))
         if not isinstance(donnees, dict) or donnees.get("version") != FORMAT_ECHANGE:
-            raise ValueError("format inconnu")
+            raise ValueError(tr("format inconnu"))
         identifiant = str(donnees["id"])
         fichier = str(donnees["fichier"])
         if not _IDENTIFIANT.fullmatch(identifiant) or (
                 identifiant_du_nom and identifiant != identifiant_du_nom):
-            raise ValueError("identifiant incohérent")
+            raise ValueError(tr("identifiant incohérent"))
     except (OSError, ValueError, KeyError, TypeError) as erreur:
         _rejeter(demande, dossier)
         if identifiant_du_nom is None:
             return None
-        reponse = Reponse(identifiant_du_nom, STATUT_REFUSE, f"Demande illisible ({erreur}).")
+        reponse = Reponse(identifiant_du_nom, STATUT_REFUSE, tr("Demande illisible ({erreur}).").format(erreur=erreur))
         _repondre(dossier, reponse.identifiant, reponse.statut, reponse.message)
         return reponse
 
@@ -443,9 +448,9 @@ def traiter_demande(demande: Path, dossier_echange: str | Path, outil: str,
     try:
         resolu = verifier_sous_racine(fichier, racine_etudes)          # X2, 2e contrôle
         if extensions and resolu.suffix.lower() not in {e.lower() for e in extensions}:
-            raise ErreurEchange(f"Extension {resolu.suffix} non acceptée par {outil}.")
+            raise ErreurEchange(tr("Extension {extension} non acceptée par {outil}.").format(extension=resolu.suffix, outil=outil))
         lancer(resolu)                                                  # X3 : seul le chemin passe
-        reponse = Reponse(identifiant, STATUT_OUVERT, f"{resolu.name} ouvert dans {outil}.")
+        reponse = Reponse(identifiant, STATUT_OUVERT, tr("{fichier} ouvert dans {outil}.").format(fichier=resolu.name, outil=outil))
     except Exception as erreur:                                         # X4 : toujours répondre
         reponse = Reponse(identifiant, STATUT_REFUSE, str(erreur) or erreur.__class__.__name__)
     _repondre(dossier, reponse.identifiant, reponse.statut, reponse.message)

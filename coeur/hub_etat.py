@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_etat.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-16 : libellés des statuts traduisibles, libelle_statut()) ; 1.4 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.3
+VERSION : 1.6 (2026-12-16 : messages traduisibles (tr), chantier de traduction ; incohérences avec les libellés traduits) ; 1.5 (2026-12-16 : libellés des statuts traduisibles, libelle_statut()) ; 1.4 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.3
 ================================================================================
 
 ROLE DU MODULE
@@ -169,7 +169,7 @@ from pathlib import Path
 from coeur.hub_core import Configuration, ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 # Version du format de fichier. A incrémenter uniquement si la STRUCTURE change
 # de façon incompatible (pas pour l'ajout d'un champ optionnel).
@@ -297,9 +297,9 @@ def _ajouter_a(conteneur: dict, cle: str, entree: dict, ou: str) -> None:
         conteneur[cle] = liste
     elif not isinstance(liste, list):
         raise ErreurEtat(
-            f"Les commentaires {ou} ne sont pas une liste dans le fichier "
-            f"d'état. Ils n'ont pas été modifiés ; corrigez le fichier à la "
-            f"main avant d'en ajouter."
+            tr("Les commentaires {ou} ne sont pas une liste dans le fichier "
+               "d'état. Ils n'ont pas été modifiés ; corrigez le fichier à la "
+               "main avant d'en ajouter.").format(ou=ou)
         )
     liste.append(entree)
 
@@ -442,8 +442,8 @@ class EtatEtude:
         """
         if statut not in STATUTS:
             raise ErreurEtat(
-                f"Statut inconnu : « {statut} ». "
-                f"Attendu : {', '.join(STATUTS)}."
+                tr("Statut inconnu : « {statut} ». "
+                   "Attendu : {liste}.").format(statut=statut, liste=', '.join(STATUTS))
             )
         phases = self._phases()
         bloc = phases.get(identifiant_phase)
@@ -482,7 +482,7 @@ class EtatEtude:
         """
         propre = _normaliser_texte(texte)
         if not propre:
-            raise ErreurEtat("Commentaire vide : rien n'a été ajouté.")
+            raise ErreurEtat(tr("Commentaire vide : rien n'a été ajouté."))
 
         phases = self._phases()
         bloc = phases.get(identifiant_phase)
@@ -492,8 +492,8 @@ class EtatEtude:
         elif not isinstance(bloc, dict):
             # Même logique que E7 : on ne remplace pas ce qu'on ne comprend pas.
             raise ErreurEtat(
-                f"La phase « {identifiant_phase} » est mal formée dans le "
-                f"fichier d'état ; aucun commentaire n'a été ajouté."
+                tr("La phase « {identifiant_phase} » est mal formée dans le "
+                   "fichier d'état ; aucun commentaire n'a été ajouté.").format(identifiant_phase=identifiant_phase)
             )
 
         # Statut recopié depuis le bloc BRUT, et non via statut() : une phase
@@ -508,7 +508,7 @@ class EtatEtude:
         if aval:
             entree["aval"] = list(aval)
         _ajouter_a(bloc, CLE_COMMENTAIRES, entree,
-                   f"de la phase « {identifiant_phase} »")
+                   tr("de la phase « {identifiant_phase} »").format(identifiant_phase=identifiant_phase))
         return Commentaire(date=entree["date"], texte=propre,
                            statut=entree["statut"], aval=list(aval or []))
 
@@ -520,9 +520,9 @@ class EtatEtude:
         """
         propre = _normaliser_texte(texte)
         if not propre:
-            raise ErreurEtat("Commentaire vide : rien n'a été ajouté.")
+            raise ErreurEtat(tr("Commentaire vide : rien n'a été ajouté."))
         entree = {"date": _maintenant(), "texte": propre}
-        _ajouter_a(self.donnees, CLE_COMMENTAIRES_ETUDE, entree, "de l'étude")
+        _ajouter_a(self.donnees, CLE_COMMENTAIRES_ETUDE, entree, tr("de l'étude"))
         return Commentaire(date=entree["date"], texte=propre)
 
 
@@ -569,15 +569,15 @@ def lire_etat(dossier_etude: Path, config: Configuration) -> EtatEtude:
     except (OSError, ValueError) as erreur:
         etat.lisible = False
         etat.message = (
-            f"Fichier d'état illisible : {chemin} ({erreur}). "
-            f"Il n'a pas été modifié ; corrigez-le ou renommez-le à la main."
+            tr("Fichier d'état illisible : {chemin} ({erreur}). "
+               "Il n'a pas été modifié ; corrigez-le ou renommez-le à la main.").format(chemin=chemin, erreur=erreur)
         )
         etat.donnees = {"format": FORMAT_ETAT, "etude": dossier_etude.name, "phases": {}}
         return etat
 
     if not isinstance(donnees, dict):
         etat.lisible = False
-        etat.message = f"Fichier d'état inattendu (ce n'est pas un objet JSON) : {chemin}"
+        etat.message = tr("Fichier d'état inattendu (ce n'est pas un objet JSON) : {chemin}").format(chemin=chemin)
         etat.donnees = {"format": FORMAT_ETAT, "etude": dossier_etude.name, "phases": {}}
         return etat
 
@@ -587,9 +587,9 @@ def lire_etat(dossier_etude: Path, config: Configuration) -> EtatEtude:
     if isinstance(format_lu, int) and format_lu > FORMAT_ETAT:
         etat.lisible = False
         etat.message = (
-            f"Fichier d'état au format {format_lu}, alors que cette version de "
-            f"SimulHub connaît le format {FORMAT_ETAT}. Il est affiché en "
-            f"lecture seule et ne sera pas modifié."
+            tr("Fichier d'état au format {format_lu}, alors que cette version de "
+               "SimulHub connaît le format {FORMAT_ETAT}. Il est affiché en "
+               "lecture seule et ne sera pas modifié.").format(format_lu=format_lu, FORMAT_ETAT=FORMAT_ETAT)
         )
 
     etat.donnees = donnees
@@ -613,7 +613,8 @@ def ecrire_etat(etat: EtatEtude) -> Path:
     """
     if not etat.lisible:
         raise ErreurEtat(
-            f"Écriture refusée : {etat.message or 'état existant non exploitable'}"
+            tr("Écriture refusée : {raison}").format(
+                raison=etat.message or tr("état existant non exploitable"))
         )
 
     etat.donnees.setdefault("format", FORMAT_ETAT)
@@ -623,7 +624,7 @@ def ecrire_etat(etat: EtatEtude) -> Path:
     try:
         dossier.mkdir(parents=True, exist_ok=True)
     except OSError as erreur:
-        raise ErreurEtat(f"Création impossible du dossier d'état {dossier} ({erreur})") from erreur
+        raise ErreurEtat(tr("Création impossible du dossier d'état {dossier} ({erreur})").format(dossier=dossier, erreur=erreur)) from erreur
 
     # E2 : on écrit à côté puis on remplace. os.replace est atomique sur les
     # systèmes de fichiers usuels (NTFS compris) et écrase la cible sans étape
@@ -642,7 +643,7 @@ def ecrire_etat(etat: EtatEtude) -> Path:
             temporaire.unlink(missing_ok=True)
         except OSError:
             pass
-        raise ErreurEtat(f"Écriture impossible de {etat.chemin} ({erreur})") from erreur
+        raise ErreurEtat(tr("Écriture impossible de {chemin} ({erreur})").format(chemin=etat.chemin, erreur=erreur)) from erreur
 
     return etat.chemin
 
@@ -705,13 +706,13 @@ def incoherences(etat: EtatEtude, contenu_par_phase: dict,
         statut = etat.statut(phase.identifiant)
         if statut == STATUT_FAIT and not presents:
             messages.append(
-                f"« {phase.libelle} » est déclarée faite, mais aucun fichier "
-                f"correspondant n'a été trouvé."
+                tr("« {libelle} » est déclarée faite, mais aucun fichier "
+                   "correspondant n'a été trouvé.").format(libelle=phase.libelle)
             )
         elif statut == STATUT_A_FAIRE and presents:
             messages.append(
-                f"« {phase.libelle} » est déclarée à faire, mais "
-                f"{len(presents)} fichier(s) correspondant(s) existent déjà."
+                tr("« {libelle} » est déclarée à faire, mais "
+                   "{n} fichier(s) correspondant(s) existent déjà.").format(libelle=phase.libelle, n=len(presents))
             )
     return messages
 

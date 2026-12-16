@@ -5,6 +5,430 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: coeur/hub_actions.py
+msgid "Le nom ne peut pas être vide."
+msgstr "The name cannot be empty."
+
+#: coeur/hub_actions.py
+msgid "Un nom ne peut pas se terminer par un point ou un espace."
+msgstr "A name cannot end with a dot or a space."
+
+#: coeur/hub_actions.py
+msgid "Nom de sous-dossier vide."
+msgstr "Empty subfolder name."
+
+#: coeur/hub_actions.py
+msgid "L'archive ne peut pas être créée à l'intérieur de l'étude qu'elle contient."
+msgstr "The archive cannot be created inside the study it contains."
+
+#: coeur/hub_actions.py
+msgid "Aucun fichier à archiver."
+msgstr "No file to archive."
+
+#: coeur/hub_actions.py
+msgid "L'archive ne peut pas faire partie des fichiers à archiver."
+msgstr "The archive cannot be one of the files to archive."
+
+#: coeur/hub_actions.py
+msgid "Signature de format vide : réécriture refusée."
+msgstr "Empty format signature: overwrite refused."
+
+#: coeur/hub_actions.py
+msgid "Le contenu à écrire n'est pas un modèle de courbes : réécriture refusée."
+msgstr "The content to write is not a chart template: overwrite refused."
+
+#: coeur/hub_actions.py
+msgid "Chemin hors des racines déclarées dans la configuration : {chemin}"
+msgstr "Path outside the roots declared in the configuration: {chemin}"
+
+#: coeur/hub_actions.py
+msgid "Ces fichiers n'existent plus :\n"
+msgstr "These files no longer exist:\n"
+
+#: coeur/hub_actions.py
+msgid "Aucune racine utilisable dans la configuration : vérifiez la section [racines] et que le disque est branché."
+msgstr "No usable root in the configuration: check the [racines] section and that the drive is connected."
+
+#: coeur/hub_actions.py
+msgid "Le nouveau contenu n'est pas du texte UTF-8."
+msgstr "The new content is not UTF-8 text."
+
+#: coeur/hub_actions.py
+msgid "Nom interdit : « {nom} »."
+msgstr "Forbidden name: \"{nom}\"."
+
+#: coeur/hub_actions.py
+msgid "Caractères interdits dans « {nom} » : {liste}"
+msgstr "Forbidden characters in \"{nom}\": {liste}"
+
+#: coeur/hub_actions.py
+msgid "« {nom} » est un nom réservé par Windows."
+msgstr "\"{nom}\" is a name reserved by Windows."
+
+#: coeur/hub_actions.py
+msgid "Étude introuvable : {dossier_etude}"
+msgstr "Study not found: {dossier_etude}"
+
+#: coeur/hub_actions.py
+msgid "L'archive existe déjà : {destination}\nChoisissez un autre nom ou confirmez le remplacement."
+msgstr "The archive already exists: {destination}\nChoose another name or confirm the replacement."
+
+#: coeur/hub_actions.py
+msgid "L'archive existe déjà : {destination}"
+msgstr "The archive already exists: {destination}"
+
+#: coeur/hub_actions.py
+msgid "L'archive est corrompue : aucun fichier n'a été supprimé."
+msgstr "The archive is corrupted: no file was deleted."
+
+#: coeur/hub_actions.py
+msgid "Archive introuvable : {archive}"
+msgstr "Archive not found: {archive}"
+
+#: coeur/hub_actions.py
+msgid "Dossier de destination introuvable : {dossier_etude}"
+msgstr "Destination folder not found: {dossier_etude}"
+
+#: coeur/hub_actions.py
+msgid "Racine introuvable : {racine}"
+msgstr "Root not found: {racine}"
+
+#: coeur/hub_actions.py
+msgid "Projet introuvable : {dossier_projet}"
+msgstr "Project not found: {dossier_projet}"
+
+#: coeur/hub_actions.py
+msgid "Fichier à importer introuvable : {source}"
+msgstr "File to import not found: {source}"
+
+#: coeur/hub_actions.py
+msgid "Dossier de destination introuvable : {dossier_cible}"
+msgstr "Destination folder not found: {dossier_cible}"
+
+#: coeur/hub_actions.py
+msgid "Un fichier du même nom existe déjà : {destination}. Renommez la source ou choisissez un autre dossier ; SimulHub n'écrase jamais un fichier."
+msgstr "A file with the same name already exists: {destination}. Rename the source or choose another folder; SimulHub never overwrites a file."
+
+#: coeur/hub_actions.py
+msgid "Ce fichier est déjà dans {dossier_cible}."
+msgstr "This file is already in {dossier_cible}."
+
+#: coeur/hub_actions.py
+msgid "Un fichier du même nom existe déjà : {destination}\nSimulHub n'écrase jamais un fichier : choisissez un autre nom."
+msgstr "A file with the same name already exists: {destination}\nSimulHub never overwrites a file: choose another name."
+
+#: coeur/hub_actions.py
+msgid "Dossier de destination introuvable : {parent}"
+msgstr "Destination folder not found: {parent}"
+
+#: coeur/hub_actions.py
+msgid "Un dossier porte ce nom : {destination}"
+msgstr "A folder has this name: {destination}"
+
+#: coeur/hub_actions.py
+msgid "{fichier} existe et n'est pas un modèle de courbes.\nSimulHub ne remplace que ses propres modèles : choisissez un autre nom."
+msgstr "{fichier} exists and is not a chart template.\nSimulHub only replaces its own templates: choose another name."
+
+#: coeur/hub_actions.py
+msgid "Existe déjà : {chemin}"
+msgstr "Already exists: {chemin}"
+
+#: coeur/hub_actions.py
+msgid "Création impossible : {chemin} ({erreur})"
+msgstr "Cannot create: {chemin} ({erreur})"
+
+#: coeur/hub_actions.py
+msgid "Un fichier porte déjà ce nom, impossible d'en faire un dossier : {courant}"
+msgstr "A file already has this name, it cannot become a folder: {courant}"
+
+#: coeur/hub_actions.py
+msgid "Export impossible ({erreur})"
+msgstr "Export failed ({erreur})"
+
+#: coeur/hub_actions.py
+msgid "Archivage impossible ({erreur})"
+msgstr "Archiving failed ({erreur})"
+
+#: coeur/hub_actions.py
+msgid "\n\nTout le contenu reste disponible dans {fichier}."
+msgstr "\n\nAll the content is still available in {fichier}."
+
+#: coeur/hub_actions.py
+msgid "Archive illisible : {archive} ({erreur})"
+msgstr "Unreadable archive: {archive} ({erreur})"
+
+#: coeur/hub_actions.py
+msgid "\n\nRien n'a été restauré. Déplacez-les d'abord."
+msgstr "\n\nNothing was restored. Move them first."
+
+#: coeur/hub_actions.py
+msgid "Restauration impossible ({erreur})"
+msgstr "Restore failed ({erreur})"
+
+#: coeur/hub_actions.py
+msgid "Sous-dossier de destination inexistant : {dossier_cible}"
+msgstr "Destination subfolder does not exist: {dossier_cible}"
+
+#: coeur/hub_actions.py
+msgid "Copie impossible vers {destination} ({erreur})"
+msgstr "Cannot copy to {destination} ({erreur})"
+
+#: coeur/hub_actions.py
+msgid "Écriture incomplète : {destination}"
+msgstr "Incomplete write: {destination}"
+
+#: coeur/hub_actions.py
+msgid "Écriture impossible : {destination} ({erreur})"
+msgstr "Cannot write: {destination} ({erreur})"
+
+#: coeur/hub_actions.py
+msgid "Lecture impossible : {destination} ({erreur})"
+msgstr "Cannot read: {destination} ({erreur})"
+
+#: coeur/hub_actions.py
+msgid "Ces fichiers ne sont pas dans {base} :\n"
+msgstr "These files are not in {base}:\n"
+
+#: coeur/hub_actions.py
+msgid "Les fichiers ne partagent pas de dossier commun ({erreur})."
+msgstr "The files do not share a common folder ({erreur})."
+
+#: coeur/hub_actions.py
+msgid "« {nom} » manque dans l'archive ou n'a pas la bonne taille. Aucun fichier n'a été supprimé."
+msgstr "\"{nom}\" is missing from the archive or has the wrong size. No file was deleted."
+
+#: coeur/hub_actions.py
+msgid "{supprimes} fichier(s) supprimés, mais ceux-ci ont résisté :\n"
+msgstr "{supprimes} file(s) deleted, but these could not be:\n"
+
+#: coeur/hub_actions.py
+msgid "Archive corrompue : {archive}"
+msgstr "Corrupted archive: {archive}"
+
+#: coeur/hub_actions.py
+msgid "Fichiers restaurés, mais l'archive n'a pas pu être supprimée ({erreur})."
+msgstr "Files restored, but the archive could not be deleted ({erreur})."
+
+#: coeur/hub_actions.py
+msgid "[nouvelle_etude] sous_dossiers : {erreur} (l'étude {chemin} a été créée, son squelette est incomplet)."
+msgstr "[nouvelle_etude] sous_dossiers: {erreur} (the study {chemin} was created, its skeleton is incomplete)."
+
+#: coeur/hub_actions.py
+msgid "L'archive contient un chemin qui sort de l'étude : {fichier}"
+msgstr "The archive contains a path that leaves the study: {fichier}"
+
+#: coeur/hub_actions.py
+msgid "« {fichier} » n'a pas été restauré correctement. L'archive n'a pas été supprimée."
+msgstr "\"{fichier}\" was not restored correctly. The archive was not deleted."
+
+#: coeur/hub_actions.py
+msgid "{n} fichier(s) existent déjà et ne seront pas remplacés :\n"
+msgstr "{n} file(s) already exist and will not be replaced:\n"
+
+#: coeur/hub_core.py
+msgid "Fichiers non classés"
+msgstr "Unclassified files"
+
+#: coeur/hub_core.py serveur/appli/hub_web.py
+msgid "Autres fichiers"
+msgstr "Other files"
+
+#: coeur/hub_core.py
+msgid "Aucune section [etape:...] dans la configuration."
+msgstr "No [etape:...] section in the configuration."
+
+#: coeur/hub_core.py
+msgid "{base} ({n} fichiers)"
+msgstr "{base} ({n} files)"
+
+#: coeur/hub_core.py
+msgid "Mode d'entrée inconnu : « {mode} »."
+msgstr "Unknown input mode: \"{mode}\"."
+
+#: coeur/hub_core.py
+msgid "Plusieurs branches marquées « tronc = oui » : {liste}. Une seule branche peut être le tronc commun."
+msgstr "Several branches marked \"tronc = oui\": {liste}. Only one branch can be the common trunk."
+
+#: coeur/hub_core.py
+msgid "Plusieurs branches marquées « principale = oui » : {liste}. Une seule est possible."
+msgstr "Several branches marked \"principale = oui\": {liste}. Only one is allowed."
+
+#: coeur/hub_core.py
+msgid "[{origine}] : la variable « {{{variable}}} » n'est pas définie. Ici, les variables disponibles sont : {disponibles}. Dans une section [environnement:...], une variable peut en outre réutiliser une variable déclarée PLUS HAUT dans la même section."
+msgstr "[{origine}]: the variable \"{{{variable}}}\" is not defined. The variables available here are: {disponibles}. In an [environnement:...] section, a variable can also reuse a variable declared HIGHER UP in the same section."
+
+#: coeur/hub_core.py
+msgid "[{origine}] : chemin vide après substitution."
+msgstr "[{origine}]: empty path after substitution."
+
+#: coeur/hub_core.py
+msgid "[{origine}] : « {valeur} » porte une lettre de lecteur mais pas de racine. Sous Windows, cela désigne le dossier courant de ce lecteur et non sa racine. Écrivez « {lecteur}\\{reste} » — avec {{disque}}, l'antislash reste à écrire : {{disque}}\\Documents\\Simulations."
+msgstr "[{origine}]: \"{valeur}\" has a drive letter but no root. On Windows, this means the current folder of that drive, not its root. Write \"{lecteur}\\{reste}\" (with {{disque}}, the backslash must still be written: {{disque}}\\Documents\\Simulations)."
+
+#: coeur/hub_core.py
+msgid "[{origine}] : « {valeur} » contient un antislash. Sur ce système (Linux), l'antislash n'est pas un séparateur de dossiers : ce chemin serait introuvable et l'arbre des études resterait vide sans autre message. Écrivez le chemin avec « / », par exemple « /etudes ». {{disque}} est vide hors Windows."
+msgstr "[{origine}]: \"{valeur}\" contains a backslash. On this system (Linux), the backslash is not a folder separator: this path would not be found and the study tree would stay empty without any other message. Write the path with \"/\", for example \"/etudes\". {{disque}} is empty outside Windows."
+
+#: coeur/hub_core.py
+msgid "Fichier de configuration introuvable : {chemin_ini}"
+msgstr "Configuration file not found: {chemin_ini}"
+
+#: coeur/hub_core.py
+msgid "Configuration illisible : {chemin_ini}"
+msgstr "Unreadable configuration: {chemin_ini}"
+
+#: coeur/hub_core.py
+msgid "[etat] dossier = « {dossier_etat} » ne commence pas par le préfixe d'exclusion « {prefixe_ignore} » : les fichiers d'état apparaîtraient comme des fichiers d'étude."
+msgstr "[etat] dossier = \"{dossier_etat}\" does not start with the exclusion prefix \"{prefixe_ignore}\": the state files would show up as study files."
+
+#: coeur/hub_core.py
+msgid "Branche déclarée deux fois : « {identifiant} »."
+msgstr "Branch declared twice: \"{identifiant}\"."
+
+#: coeur/hub_core.py
+msgid "La branche « {identifiant} » est à la fois le tronc et la branche principale : retirez « principale = oui », le tronc est toujours dessiné en tête de la ligne principale."
+msgstr "The branch \"{identifiant}\" is both the trunk and the main branch: remove \"principale = oui\", the trunk is always drawn at the head of the main line."
+
+#: coeur/hub_core.py
+msgid "Phase déclarée deux fois : « {identifiant} »."
+msgstr "Phase declared twice: \"{identifiant}\"."
+
+#: coeur/hub_core.py
+msgid "[{section}] : le préfixe « _ » est réservé aux pseudo-phases internes de SimulHub."
+msgstr "[{section}]: the \"_\" prefix is reserved for SimulHub internal pseudo-phases."
+
+#: coeur/hub_core.py
+msgid "[{section}] référence la branche « {identifiant_branche} », qui n'est déclarée nulle part."
+msgstr "[{section}] refers to the branch \"{identifiant_branche}\", which is not declared anywhere."
+
+#: coeur/hub_core.py
+msgid "[{section}] : « outils » est déclaré sans « outil ». La clé « outil » désigne le choix par défaut et reste obligatoire : sans elle, une préférence absente ou périmée ne saurait sur quoi retomber."
+msgstr "[{section}]: \"outils\" is declared without \"outil\". The \"outil\" key names the default choice and is still required: without it, a missing or outdated preference would have nothing to fall back on."
+
+#: coeur/hub_core.py
+msgid "[{origine}] : codes_retour, ligne « {ligne} » : format attendu « code = explication »."
+msgstr "[{origine}]: codes_retour, line \"{ligne}\": expected format \"code = explanation\"."
+
+#: coeur/hub_core.py
+msgid "[{origine}] : codes_retour ne doit pas déclarer le code 0, qui est le succès."
+msgstr "[{origine}]: codes_retour must not declare code 0, which means success."
+
+#: coeur/hub_core.py
+msgid "Environnement déclaré deux fois : « {identifiant} »."
+msgstr "Environment declared twice: \"{identifiant}\"."
+
+#: coeur/hub_core.py
+msgid "Configuration illisible : {erreur}"
+msgstr "Unreadable configuration: {erreur}"
+
+#: coeur/hub_core.py
+msgid "[{section}] : champ « motif » manquant."
+msgstr "[{section}]: missing \"motif\" field."
+
+#: coeur/hub_core.py
+msgid "[{section}] : masquer_en_sortie n'a de sens qu'avec sortie_de."
+msgstr "[{section}]: masquer_en_sortie only makes sense with sortie_de."
+
+#: coeur/hub_core.py
+msgid "[{section}] : champ « commande » manquant."
+msgstr "[{section}]: missing \"commande\" field."
+
+#: coeur/hub_core.py
+msgid "[{section}] référence l'environnement « {nom_environnement} », qui n'est déclaré nulle part."
+msgstr "[{section}] refers to the environment \"{nom_environnement}\", which is not declared anywhere."
+
+#: coeur/hub_core.py
+msgid "[{section}] : entree = « {mode_entree} » inconnu. Valeurs acceptées : {liste}."
+msgstr "[{section}]: entree = \"{mode_entree}\" unknown. Accepted values: {liste}."
+
+#: coeur/hub_core.py
+msgid "[{section}] : sortie = « {mode_sortie} » inconnu. Valeurs acceptées : {liste}."
+msgstr "[{section}]: sortie = \"{mode_sortie}\" unknown. Accepted values: {liste}."
+
+#: coeur/hub_core.py
+msgid "[{section}] : sortie = {mode_sortie} demande « extension_sortie », puisque c'est SimulHub qui nomme le fichier produit."
+msgstr "[{section}]: sortie = {mode_sortie} requires \"extension_sortie\", since SimulHub names the output file."
+
+#: coeur/hub_core.py
+msgid "[{section}] : « extension_sortie » n'a pas de sens avec sortie = {mode}, où l'outil nomme son fichier lui-même."
+msgstr "[{section}]: \"extension_sortie\" makes no sense with sortie = {mode}, where the tool names its file itself."
+
+#: coeur/hub_core.py
+msgid "[{section}] : extension_sortie = « {extension} » doit commencer par un point."
+msgstr "[{section}]: extension_sortie = \"{extension}\" must start with a dot."
+
+#: coeur/hub_core.py
+msgid "[{section}] : sortie = {mode} demande que la commande utilise {{sortie}}, ou {{dossier_sortie}} et {{nom_sortie}}. Sans quoi le chemin calculé par SimulHub ne parviendrait pas à l'outil."
+msgstr "[{section}]: sortie = {mode} requires the command to use {{sortie}}, or {{dossier_sortie}} and {{nom_sortie}}. Otherwise the path computed by SimulHub would not reach the tool."
+
+#: coeur/hub_core.py
+msgid "[{section}] : interne = « {interne} » inconnu. Valeurs acceptées : {liste}."
+msgstr "[{section}]: interne = \"{interne}\" unknown. Accepted values: {liste}."
+
+#: coeur/hub_core.py
+msgid "[etape:{identifiant}] référence l'outil « {outil_defaut} », qui n'est déclaré nulle part."
+msgstr "[etape:{identifiant}] refers to the tool \"{outil_defaut}\", which is not declared anywhere."
+
+#: coeur/hub_core.py
+msgid "Dossier illisible : {dossier} ({erreur})"
+msgstr "Unreadable folder: {dossier} ({erreur})"
+
+#: coeur/hub_core.py
+msgid "Racine introuvable, ignorée : {racine}"
+msgstr "Root not found, skipped: {racine}"
+
+#: coeur/hub_core.py
+msgid "Fichier hors projet, ignoré : {chemin}"
+msgstr "File outside any project, skipped: {chemin}"
+
+#: coeur/hub_core.py
+msgid "[{section}] : la clé « {ancienne} » a été déplacée dans la section [outil:...] en version 4.0, car elle décrit le comportement de l'outil et non le déroulé du travail.\nDéplacez-la vers [outil:{outil}]. « redirection » s'y appelle maintenant « sortie = flux » plus « extension_sortie »."
+msgstr "[{section}]: the key \"{ancienne}\" was moved to the [outil:...] section in version 4.0, because it describes how the tool behaves, not how the work runs.\nMove it to [outil:{outil}]. \"redirection\" is now called \"sortie = flux\" plus \"extension_sortie\" there."
+
+#: coeur/hub_core.py
+msgid "[{origine}] : codes_retour, « {code} » n'est pas un nombre entier."
+msgstr "[{origine}]: codes_retour, \"{code}\" is not an integer."
+
+#: coeur/hub_core.py
+msgid "[{section}] : expression régulière invalide « {motif} » ({erreur})."
+msgstr "[{section}]: invalid regular expression \"{motif}\" ({erreur})."
+
+#: coeur/hub_core.py
+msgid "[phase:{identifiant}] : enchainer référence la phase « {suivante} », qui n'est déclarée nulle part."
+msgstr "[phase:{identifiant}]: enchainer refers to the phase \"{suivante}\", which is not declared anywhere."
+
+#: coeur/hub_core.py
+msgid "[phase:{identifiant}] : une phase ne peut pas s'enchaîner à elle-même."
+msgstr "[phase:{identifiant}]: a phase cannot chain to itself."
+
+#: coeur/hub_core.py
+msgid "[phase:{identifiant}] référence l'outil « {identifiant_outil} », qui n'est déclaré nulle part."
+msgstr "[phase:{identifiant}] refers to the tool \"{identifiant_outil}\", which is not declared anywhere."
+
+#: coeur/hub_core.py
+msgid "[phase:{identifiant}] : les outils {liste} sont interchangeables, mais {sans_rangement} ne déclare(nt) pas de « sous_dossier_sortie » alors que les autres si. Changer d'outil déplacerait les résultats sans prévenir."
+msgstr "[phase:{identifiant}]: the tools {liste} are interchangeable, but {sans_rangement} do(es) not declare \"sous_dossier_sortie\" while the others do. Switching tools would move the results without warning."
+
+#: coeur/hub_core.py
+msgid "Fichier ignoré : {chemin} ({erreur})"
+msgstr "File skipped: {chemin} ({erreur})"
+
+#: coeur/hub_core.py
+msgid "Profondeur maximale atteinte, sous-dossiers non explorés : {courant}"
+msgstr "Maximum depth reached, subfolders not explored: {courant}"
+
+#: coeur/hub_core.py
+msgid "[{section}] : {role} référence la phase « {identifiant_phase} », qui n'est déclarée nulle part."
+msgstr "[{section}]: {role} refers to the phase \"{identifiant_phase}\", which is not declared anywhere."
+
+#: coeur/hub_core.py
+msgid "Entrée ignorée : {entree} ({erreur})"
+msgstr "Entry skipped: {entree} ({erreur})"
+
+#: coeur/hub_courbes.py
+msgid "N° de ligne"
+msgstr "Row no."
+
 #: coeur/hub_courbes.py
 msgid "amplitude"
 msgstr "amplitude"
@@ -25,6 +449,754 @@ msgstr "midpoints"
 msgid "différences centrées"
 msgstr "central differences"
 
+#: coeur/hub_courbes.py bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py serveur/appli/hub_web_courbes.py
+msgid "tabulation"
+msgstr "tab"
+
+#: coeur/hub_courbes.py bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "espaces"
+msgstr "spaces"
+
+#: coeur/hub_courbes.py
+msgid "<h2>Assistant de courbes — méthodes de calcul</h2>"
+msgstr "<h2>Chart assistant: calculation methods</h2>"
+
+#: coeur/hub_courbes.py
+msgid "<h3>Ordre du traitement d'une courbe (toujours le même)</h3>"
+msgstr "<h3>Processing order of a curve (always the same)</h3>"
+
+#: coeur/hub_courbes.py
+msgid "<ol>\n<li>points sans valeur en X ou en Y écartés ;</li>\n<li>opération : dérivée <i>ou</i> intégrale par rapport à X ;</li>\n<li>filtre CFC, puis moyenne glissante ;</li>\n<li>remise à zéro (soustraire la première valeur), puis valeur absolue ;</li>\n<li>facteurs et décalages, en dernier.</li>\n</ol>"
+msgstr "<ol>\n<li>points without an X or Y value removed;</li>\n<li>operation: derivative <i>or</i> integral with respect to X;</li>\n<li>CFC filter, then moving average;</li>\n<li>reset to zero (subtract the first value), then absolute value;</li>\n<li>factors and offsets, last.</li>\n</ol>"
+
+#: coeur/hub_courbes.py
+msgid "<p>L'ordre n'est pas réglable : dériver après un facteur sur X (ms → s)\nfausserait le résultat d'un facteur 1000 sans message. Filtrer après la\ndérivée est voulu : on filtre la force obtenue, pas l'impulsion.</p>"
+msgstr "<p>The order cannot be changed: differentiating after a factor on X (ms → s)\nwould silently make the result wrong by a factor of 1000. Filtering after the\nderivative is intended: the resulting force is filtered, not the impulse.</p>"
+
+#: coeur/hub_courbes.py
+msgid "<h3>Filtre CFC (SAE J211-1, annexe C ; ISO 6487)</h3>"
+msgstr "<h3>CFC filter (SAE J211-1, appendix C; ISO 6487)</h3>"
+
+#: coeur/hub_courbes.py
+msgid "<p><b>Filtre de Butterworth passe-bas</b>, à 2 pôles, discrétisé par la\ntransformation bilinéaire (fréquence pré-déformée par tan(ω<sub>d</sub>·T/2),\nω<sub>d</sub> = 2π × CFC × 2,0775). Il est appliqué <b>deux fois</b>, une\nfois dans chaque sens : ordre 4 au total (environ −24 dB par octave au-delà de\nla coupure) et <b>déphasage nul</b> (un pic reste à sa date).</p>"
+msgstr "<p><b>Butterworth low-pass filter</b>, 2 poles, discretised by the\nbilinear transform (frequency pre-warped by tan(ω<sub>d</sub>·T/2),\nω<sub>d</sub> = 2π × CFC × 2.0775). It is applied <b>twice</b>, once\nin each direction: order 4 in total (about −24 dB per octave beyond\nthe cut-off) and <b>zero phase shift</b> (a peak stays at its time).</p>"
+
+#: coeur/hub_courbes.py
+msgid "<h3>Dérivée</h3>"
+msgstr "<h3>Derivative</h3>"
+
+#: coeur/hub_courbes.py
+msgid "<ul>\n<li><b>points milieux</b> : (y<sub>k+1</sub> − y<sub>k</sub>) /\n(x<sub>k+1</sub> − x<sub>k</sub>), placée au milieu de l'intervalle. Pour une\nimpulsion, c'est exactement la force moyenne sur l'intervalle. Un point de\nmoins.</li>\n<li><b>différences centrées</b> (numpy.gradient) : ordre 2 à l'intérieur,\nordre 1 aux bords ; même nombre de points, pics un peu lissés.</li>\n</ul>"
+msgstr "<ul>\n<li><b>midpoints</b>: (y<sub>k+1</sub> − y<sub>k</sub>) /\n(x<sub>k+1</sub> − x<sub>k</sub>), placed in the middle of the interval. For an\nimpulse, this is exactly the mean force over the interval. One point\nfewer.</li>\n<li><b>central differences</b> (numpy.gradient): order 2 inside,\norder 1 at the ends; same number of points, peaks slightly smoothed.</li>\n</ul>"
+
+#: coeur/hub_courbes.py
+msgid "<p>Les deux tiennent compte d'un pas irrégulier. X doit être strictement\ncroissant.</p>"
+msgstr "<p>Both handle an irregular time step. X must be strictly\nincreasing.</p>"
+
+#: coeur/hub_courbes.py
+msgid "<h3>Intégrale</h3>"
+msgstr "<h3>Integral</h3>"
+
+#: coeur/hub_courbes.py
+msgid "<p>Cumulée, par la méthode des trapèzes, nulle au premier point. X n'a pas\nbesoin d'être croissant : sur une courbe croisée (force en fonction d'un\ndéplacement), c'est l'intégrale le long du chemin, donc le travail.</p>"
+msgstr "<p>Cumulative, by the trapezoidal rule, zero at the first point. X does not\nneed to be increasing: on a cross-plot curve (force versus\ndisplacement), it is the integral along the path, hence the work.</p>"
+
+#: coeur/hub_courbes.py
+msgid "<h3>Moyenne glissante</h3>"
+msgstr "<h3>Moving average</h3>"
+
+#: coeur/hub_courbes.py
+msgid "<p>Centrée, sur N points ; seules les fenêtres complètes sont gardées (la\nsérie perd N − 1 points, aux deux bords). X subit la même moyenne.</p>"
+msgstr "<p>Centred, over N points; only complete windows are kept (the\nseries loses N − 1 points, at both ends). X gets the same average.</p>"
+
+#: coeur/hub_courbes.py
+msgid "<h3>Courbes calculées</h3>"
+msgstr "<h3>Calculated curves</h3>"
+
+#: coeur/hub_courbes.py
+msgid "<p>Une opération (A + B, A − B, A × B, A ÷ B) ou une courbe croisée (Y de B en\nfonction du Y de A) combine les courbes <b>telles qu'elles sont tracées</b>.\nB est interpolée linéairement sur les X de A ; les points hors de l'étendue de\nB sont écartés, et c'est dit.</p>"
+msgstr "<p>An operation (A + B, A − B, A × B, A ÷ B) or a cross-plot (Y of B\nversus Y of A) combines the curves <b>as they are plotted</b>.\nB is linearly interpolated on the X of A; points outside the range of\nB are removed, and a message says so.</p>"
+
+#: coeur/hub_courbes.py
+msgid "<h3>Spectre (FFT)</h3>"
+msgstr "<h3>Spectrum (FFT)</h3>"
+
+#: coeur/hub_courbes.py
+msgid "<p>Analyse la courbe A <b>telle qu'elle est tracée</b>. Etapes : plage de X\nretenue ; pas de temps rendu constant si besoin (signalé) ; retrait de la\nmoyenne (option) ; fenêtre de pondération périodique (rectangulaire, Hann,\nHamming, flat top) ; FFT réelle. X en hertz, d'après l'unité de temps choisie.</p>"
+msgstr "<p>Analyses curve A <b>as it is plotted</b>. Steps: X range\nkept; time step made constant if needed (reported); mean\nremoved (option); periodic weighting window (rectangular, Hann,\nHamming, flat top); real FFT. X in hertz, from the chosen time unit.</p>"
+
+#: coeur/hub_courbes.py
+msgid "<ul>\n<li><b>Amplitude</b> : 2·|X(f)| / Σw, unilatérale (sans le facteur 2 à 0 Hz\net à la fréquence de Nyquist). Une sinusoïde d'amplitude A, centrée sur une\nraie, donne A quelle que soit la fenêtre ; entre deux raies, seule la flat top\nreste juste en amplitude (les autres sous-estiment, jusqu'à −15 % pour Hann).</li>\n<li><b>Densité spectrale de puissance</b> : 2·|X(f)|² / (f<sub>e</sub>·Σw²),\nen unité²/Hz. La somme des raies × Δf redonne la variance du signal.</li>\n</ul>"
+msgstr "<ul>\n<li><b>Amplitude</b>: 2·|X(f)| / Σw, one-sided (without the factor 2 at 0 Hz\nand at the Nyquist frequency). A sine of amplitude A, centred on a\nbin, gives A whatever the window; between two bins, only flat top\nstays accurate in amplitude (the others underestimate, down to −15 % for Hann).</li>\n<li><b>Power spectral density</b>: 2·|X(f)|² / (f<sub>s</sub>·Σw²),\nin unit²/Hz. The sum of the bins × Δf gives back the signal variance.</li>\n</ul>"
+
+#: coeur/hub_courbes.py
+msgid "<p><b>Résolution</b> : Δf = 1 / durée analysée (N points au pas Δt :\n1 / (N·Δt)). Un signal de 4 ms ne sépare pas deux fréquences à moins de\n250 Hz l'une de l'autre, quels que soient les réglages. Δf est toujours écrit\ndans les messages. Fenêtres : Hann est un bon choix par défaut ; rectangulaire\npour un transitoire complet qui part et revient à zéro dans la plage ; flat\ntop pour lire une amplitude.</p>"
+msgstr "<p><b>Resolution</b>: Δf = 1 / analysed duration (N points at step Δt:\n1 / (N·Δt)). A 4 ms signal cannot separate two frequencies less than\n250 Hz apart, whatever the settings. Δf is always written\nin the messages. Windows: Hann is a good default; rectangular\nfor a complete transient that starts and returns to zero within the range; flat\ntop to read an amplitude.</p>"
+
+#: coeur/hub_courbes.py
+msgid "<p>Un spectre refuse dérivée, intégrale et filtre CFC dans son propre\ntraitement (ils supposent un X en temps) : filtrez la courbe analysée.</p>"
+msgstr "<p>A spectrum refuses derivative, integral and CFC filter in its own\nprocessing (they assume X is time): filter the analysed curve instead.</p>"
+
+#: coeur/hub_courbes.py
+msgid "<h3>Axes Y alignés</h3>"
+msgstr "<h3>Aligned Y axes</h3>"
+
+#: coeur/hub_courbes.py
+msgid "<p>Un axe Y « aligné sur y1 » reçoit autant de graduations que y1, aux mêmes\nhauteurs, avec un pas rond (1, 2, 2,5 ou 5 × 10<sup>n</sup>), le plus petit\nqui contient ses données. Bornes fixées ou échelle logarithmique : l'axe passe\nen pointillés, avec un message.</p>"
+msgstr "<p>A Y axis \"aligned on y1\" gets as many ticks as y1, at the same\nheights, with a round step (1, 2, 2.5 or 5 × 10<sup>n</sup>), the smallest\none that contains its data. Fixed limits or logarithmic scale: the axis switches\nto dotted lines, with a message.</p>"
+
+#: coeur/hub_courbes.py
+msgid "Dernière colonne vide retirée (séparateur en fin de ligne)."
+msgstr "Empty last column removed (separator at end of line)."
+
+#: coeur/hub_courbes.py
+msgid "Forme du fichier difficile à reconnaître : vérifiez le séparateur et la décimale."
+msgstr "File layout hard to recognise: check the separator and the decimal mark."
+
+#: coeur/hub_courbes.py
+msgid "Le format .xls (Excel 97-2003) n'est pas pris en charge : enregistrez le classeur en .xlsx."
+msgstr "The .xls format (Excel 97-2003) is not supported: save the workbook as .xlsx."
+
+#: coeur/hub_courbes.py
+msgid "Butterworth passe-bas, 4 pôles (2 pôles en aller-retour), phase nulle, {coupure}"
+msgstr "Butterworth low-pass, 4 poles (2 poles forward and backward), zero phase, {coupure}"
+
+#: coeur/hub_courbes.py
+msgid "Le filtre CFC demande au moins trois points."
+msgstr "The CFC filter needs at least three points."
+
+#: coeur/hub_courbes.py
+msgid "Filtre CFC impossible : la colonne X n'est pas strictement croissante. Le filtre a besoin d'une base de temps."
+msgstr "CFC filter impossible: the X column is not strictly increasing. The filter needs a time base."
+
+#: coeur/hub_courbes.py
+msgid "Spectre impossible : le X de la courbe analysée n'est pas strictement croissant (il faut une base de temps)."
+msgstr "Spectrum impossible: the X of the analysed curve is not strictly increasing (a time base is needed)."
+
+#: coeur/hub_courbes.py
+msgid "La dérivée demande au moins deux points."
+msgstr "The derivative needs at least two points."
+
+#: coeur/hub_courbes.py
+msgid "Dérivée impossible : X n'est pas strictement croissant."
+msgstr "Derivative impossible: X is not strictly increasing."
+
+#: coeur/hub_courbes.py
+msgid "L'intégrale demande au moins deux points."
+msgstr "The integral needs at least two points."
+
+#: coeur/hub_courbes.py
+msgid "Moins de deux points ont une valeur en X et en Y."
+msgstr "Fewer than two points have both an X and a Y value."
+
+#: coeur/hub_courbes.py
+msgid "dérivée, intégrale et filtre CFC supposent un X en temps : ils ne s'appliquent pas à un spectre. Filtrez la courbe analysée, ou retirez-les du traitement."
+msgstr "derivative, integral and CFC filter assume X is time: they do not apply to a spectrum. Filter the analysed curve, or remove them from the processing."
+
+#: coeur/hub_courbes.py
+msgid "DSP de {courbe} ({fenetre}{plage})"
+msgstr "PSD of {courbe} ({fenetre}{plage})"
+
+#: coeur/hub_courbes.py
+msgid "spectre de {courbe} ({fenetre}{plage})"
+msgstr "spectrum of {courbe} ({fenetre}{plage})"
+
+#: coeur/hub_courbes.py
+msgid "remise à zéro"
+msgstr "reset to zero"
+
+#: coeur/hub_courbes.py bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "valeur absolue"
+msgstr "absolute value"
+
+#: coeur/hub_courbes.py bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "Aucune courbe tracée à exporter."
+msgstr "No plotted curve to export."
+
+#: coeur/hub_courbes.py
+msgid "Le séparateur et la décimale du CSV doivent être différents."
+msgstr "The CSV separator and decimal mark must be different."
+
+#: coeur/hub_courbes.py
+msgid "Séparateur ou décimale du CSV non pris en charge."
+msgstr "CSV separator or decimal mark not supported."
+
+#: coeur/hub_courbes.py
+msgid "sans en-tête"
+msgstr "no header"
+
+#: coeur/hub_courbes.py
+msgid "Lecture des .xlsx impossible : la bibliothèque openpyxl n'est pas installée (voir Installer_dependances.bat)."
+msgstr "Cannot read .xlsx files: the openpyxl library is not installed (see Installer_dependances.bat)."
+
+#: coeur/hub_courbes.py
+msgid "Graphe {numero}"
+msgstr "Chart {numero}"
+
+#: coeur/hub_courbes.py
+msgid "Le modèle garde toujours au moins un graphe."
+msgstr "The template always keeps at least one chart."
+
+#: coeur/hub_courbes.py
+msgid "L'axe Y principal (y1) ne peut pas être retiré."
+msgstr "The main Y axis (y1) cannot be removed."
+
+#: coeur/hub_courbes.py
+msgid "Plusieurs colonnes s'appellent « {nom} » dans {fichier} et la position enregistrée ({numero}) ne correspond à aucune."
+msgstr "Several columns are called \"{nom}\" in {fichier} and the saved position ({numero}) matches none of them."
+
+#: coeur/hub_courbes.py
+msgid "Butterworth passe-bas, {coupure}"
+msgstr "Butterworth low-pass, {coupure}"
+
+#: coeur/hub_courbes.py
+msgid "Fenêtre de pondération inconnue : « {nom} »."
+msgstr "Unknown weighting window: \"{nom}\"."
+
+#: coeur/hub_courbes.py
+msgid "spectre sur {nombre} points ({duree:.4g} s) : résolution Δf = {resolution:.4g} Hz, jusqu'à {maximum:.4g} Hz."
+msgstr "spectrum over {nombre} points ({duree:.4g} s): resolution Δf = {resolution:.4g} Hz, up to {maximum:.4g} Hz."
+
+#: coeur/hub_courbes.py
+msgid "Spectre de {courbe}"
+msgstr "Spectrum of {courbe}"
+
+#: coeur/hub_courbes.py bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "début"
+msgstr "start"
+
+#: coeur/hub_courbes.py serveur/appli/hub_web_courbes.py
+msgid "fin"
+msgstr "end"
+
+#: coeur/hub_courbes.py
+msgid "intégrale"
+msgstr "integral"
+
+#: coeur/hub_courbes.py
+msgid "<p>Module de calcul : hub_courbes {version}, format de modèle {format}.</p>"
+msgstr "<p>Calculation module: hub_courbes {version}, template format {format}.</p>"
+
+#: coeur/hub_courbes.py
+msgid "<p>La classe CFC n'est pas la fréquence de coupure. Coupure à −3 dB du filtre\ncomplet ≈ {facteur} × CFC ; à la fréquence CFC, le gain est\nd'environ −0,45 dB.</p>"
+msgstr "<p>The CFC class is not the cut-off frequency. −3 dB cut-off of the complete\nfilter ≈ {facteur} × CFC; at the CFC frequency, the gain is\nabout −0.45 dB.</p>"
+
+#: coeur/hub_courbes.py
+msgid "<table border=\"1\" cellspacing=\"0\" cellpadding=\"3\">\n<tr><th>Classe</th><th>−3 dB à</th></tr>{lignes}</table>"
+msgstr "<table border=\"1\" cellspacing=\"0\" cellpadding=\"3\">\n<tr><th>Class</th><th>−3 dB at</th></tr>{lignes}</table>"
+
+#: coeur/hub_courbes.py
+msgid "<p>Pas de temps : un pas irrégulier (écart &gt; {tolerance}) est\nrendu constant par interpolation linéaire, et un message le dit. Au moins\n10 × CFC d'échantillonnage est conseillé (message en dessous) ; sous\n4,155 × CFC, le filtre est refusé. Le filtre démarre sur la première valeur :\nexact pour un signal qui part de zéro, à lire avec prudence sinon.</p>"
+msgstr "<p>Time step: an irregular step (deviation &gt; {tolerance}) is\nmade constant by linear interpolation, and a message says so. A sampling rate of at least\n10 × CFC is advised (message below that); under\n4.155 × CFC, the filter is refused. The filter starts on the first value:\nexact for a signal that starts at zero, to be read with care otherwise.</p>"
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : aucun graphe."
+msgstr "Invalid template: no chart."
+
+#: coeur/hub_courbes.py
+msgid "{nombre_lignes} lignes"
+msgstr "{nombre_lignes} rows"
+
+#: coeur/hub_courbes.py
+msgid "{n} colonnes"
+msgstr "{n} columns"
+
+#: coeur/hub_courbes.py
+msgid "Aucune ligne de valeurs numériques trouvée dans {fichier}."
+msgstr "No row of numeric values found in {fichier}."
+
+#: coeur/hub_courbes.py
+msgid "{ignorees} ligne(s) écartée(s) : largeur différente ou aucun nombre."
+msgstr "{ignorees} row(s) skipped: different width or no number."
+
+#: coeur/hub_courbes.py
+msgid "{illisibles} cellule(s) non numériques remplacées par des vides."
+msgstr "{illisibles} non-numeric cell(s) replaced by blanks."
+
+#: coeur/hub_courbes.py
+msgid "Le fichier est vide : {fichier}"
+msgstr "The file is empty: {fichier}"
+
+#: coeur/hub_courbes.py
+msgid "Fichier lu en {encodage} (il n'est pas en UTF-8)."
+msgstr "File read as {encodage} (it is not UTF-8)."
+
+#: coeur/hub_courbes.py
+msgid "La feuille « {nom} » est vide."
+msgstr "The sheet \"{nom}\" is empty."
+
+#: coeur/hub_courbes.py
+msgid "{dates} cellule(s) de date ou d'heure non converties (laissées vides)."
+msgstr "{dates} date or time cell(s) not converted (left blank)."
+
+#: coeur/hub_courbes.py coeur/hub_echange.py serveur/appli/hub_service.py vue3d/hub_vue3d.py
+msgid "Fichier introuvable : {chemin}"
+msgstr "File not found: {chemin}"
+
+#: coeur/hub_courbes.py
+msgid "La colonne « {nom} » a changé de place dans {fichier} (colonne {numero} → {nouveau})."
+msgstr "The column \"{nom}\" has moved in {fichier} (column {numero} → {nouveau})."
+
+#: coeur/hub_courbes.py
+msgid "Colonne « {nom} » introuvable dans {fichier}."
+msgstr "Column \"{nom}\" not found in {fichier}."
+
+#: coeur/hub_courbes.py
+msgid "Classe CFC invalide : {cfc}"
+msgstr "Invalid CFC class: {cfc}"
+
+#: coeur/hub_courbes.py
+msgid "Facteur de conversion du temps invalide : {temps_en_s}"
+msgstr "Invalid time conversion factor: {temps_en_s}"
+
+#: coeur/hub_courbes.py
+msgid "Pas de temps irrégulier : signal rééchantillonné à pas constant ({pas:.4g} s, {n} points) avant le filtre CFC {cfc:g}. C'est l'usage pour une sortie TH, dont les dates sont celles du premier cycle après chaque date demandée."
+msgstr "Irregular time step: signal resampled at a constant step ({pas:.4g} s, {n} points) before the CFC {cfc:g} filter. This is normal for a TH output, whose times are those of the first cycle after each requested time."
+
+#: coeur/hub_courbes.py
+msgid "Filtre CFC {cfc:g} impossible : échantillonnage à {frequence:.4g} Hz, il faut plus de {limite:.4g} Hz. Vérifiez l'unité de temps choisie."
+msgstr "CFC {cfc:g} filter impossible: sampling at {frequence:.4g} Hz, more than {limite:.4g} Hz is needed. Check the chosen time unit."
+
+#: coeur/hub_courbes.py
+msgid "Échantillonnage faible pour un CFC {cfc:g} ({frequence:.4g} Hz) : on recommande habituellement au moins 10 fois la classe."
+msgstr "Low sampling rate for a CFC {cfc:g} ({frequence:.4g} Hz): at least 10 times the class is usually recommended."
+
+#: coeur/hub_courbes.py
+msgid "Grandeur de spectre inconnue : « {grandeur} »."
+msgstr "Unknown spectrum quantity: \"{grandeur}\"."
+
+#: coeur/hub_courbes.py
+msgid "Fenêtre de pondération inconnue : « {fenetre} »."
+msgstr "Unknown weighting window: \"{fenetre}\"."
+
+#: coeur/hub_courbes.py
+msgid "Plage du spectre vide ou inversée ({debut:g} → {fin:g})."
+msgstr "Spectrum range empty or reversed ({debut:g} → {fin:g})."
+
+#: coeur/hub_courbes.py
+msgid "{n} point(s) dans la plage analysée : il en faut au moins {minimum} pour un spectre."
+msgstr "{n} point(s) in the analysed range: a spectrum needs at least {minimum}."
+
+#: coeur/hub_courbes.py
+msgid "pas de temps irrégulier : signal rééchantillonné à pas constant ({pas:.4g} s) avant la FFT."
+msgstr "irregular time step: signal resampled at a constant step ({pas:.4g} s) before the FFT."
+
+#: coeur/hub_courbes.py
+msgid "Méthode de dérivée inconnue : « {methode} »."
+msgstr "Unknown derivative method: \"{methode}\"."
+
+#: coeur/hub_courbes.py
+msgid "Moyenne glissante sur {points} points pour une série de {n} points."
+msgstr "Moving average over {points} points for a series of {n} points."
+
+#: coeur/hub_courbes.py
+msgid "DSP de {courbe}"
+msgstr "PSD of {courbe}"
+
+#: coeur/hub_courbes.py
+msgid "{ecartes} point(s) sans valeur en X ou en Y écartés."
+msgstr "{ecartes} point(s) without an X or Y value removed."
+
+#: coeur/hub_courbes.py
+msgid "les X de « {libelle} » ne sont pas strictement croissants : impossible de l'interpoler."
+msgstr "the X values of \"{libelle}\" are not strictly increasing: it cannot be interpolated."
+
+#: coeur/hub_courbes.py
+msgid "« {libelle} » et « {libelle2} » n'ont pas de plage de X commune."
+msgstr "\"{libelle}\" and \"{libelle2}\" have no common X range."
+
+#: coeur/hub_courbes.py
+msgid "{hors} point(s) de « {libelle} » hors de l'étendue de « {libelle2} » écartés."
+msgstr "{hors} point(s) of \"{libelle}\" outside the range of \"{libelle2}\" removed."
+
+#: coeur/hub_courbes.py
+msgid "« {libelle} » et « {libelle2} » n'ont pas les mêmes facteur et décalage sur X : vérifiez que leurs X sont dans la même unité."
+msgstr "\"{libelle}\" and \"{libelle2}\" do not have the same X factor and offset: check that their X values are in the same unit."
+
+#: coeur/hub_courbes.py
+msgid "courbe analysée à choisir."
+msgstr "analysed curve to be chosen."
+
+#: coeur/hub_courbes.py
+msgid "courbes A et B à choisir."
+msgstr "curves A and B to be chosen."
+
+#: coeur/hub_courbes.py
+msgid "l'une des courbes A et B est un spectre (X en Hz), l'autre non : leurs X n'ont rien de commun (T16)."
+msgstr "one of curves A and B is a spectrum (X in Hz), the other is not: their X values have nothing in common (T16)."
+
+#: coeur/hub_courbes.py
+msgid "nature de courbe inconnue : « {nature} »."
+msgstr "unknown curve type: \"{nature}\"."
+
+#: coeur/hub_courbes.py
+msgid "courbe {numero}"
+msgstr "curve {numero}"
+
+#: coeur/hub_courbes.py
+msgid ", X de {debut} à {fin}"
+msgstr ", X from {debut} to {fin}"
+
+#: coeur/hub_courbes.py
+msgid "dérivée ({methode})"
+msgstr "derivative ({methode})"
+
+#: coeur/hub_courbes.py
+msgid "CFC {cfc:g} ({description_cfc})"
+msgstr "CFC {cfc:g} ({description_cfc})"
+
+#: coeur/hub_courbes.py
+msgid "moyenne sur {n} pts"
+msgstr "average over {n} pts"
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : le premier axe Y doit être « {axe} »."
+msgstr "Invalid template: the first Y axis must be \"{axe}\"."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : {maximum} axes Y au plus."
+msgstr "Invalid template: {maximum} Y axes at most."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : position de légende « {position_legende} » inconnue."
+msgstr "Invalid template: unknown legend position \"{position_legende}\"."
+
+#: coeur/hub_courbes.py
+msgid "Ce fichier n'est pas un modèle de courbes SimulHub (signature « {FORMAT_MODELE} » absente)."
+msgstr "This file is not a SimulHub chart template (\"{FORMAT_MODELE}\" signature missing)."
+
+#: coeur/hub_courbes.py
+msgid "Modèle écrit par une version plus récente de SimulHub (format {version}, celui-ci lit jusqu'au format {VERSION_FORMAT})."
+msgstr "Template written by a newer version of SimulHub (format {version}, this one reads up to format {VERSION_FORMAT})."
+
+#: coeur/hub_courbes.py
+msgid "Lecture impossible : {chemin} ({erreur})"
+msgstr "Cannot read: {chemin} ({erreur})"
+
+#: coeur/hub_courbes.py
+msgid "feuille « {feuille} »"
+msgstr "sheet \"{feuille}\""
+
+#: coeur/hub_courbes.py
+msgid "séparateur {separateur}"
+msgstr "separator {separateur}"
+
+#: coeur/hub_courbes.py
+msgid "décimale « {decimale} »"
+msgstr "decimal mark \"{decimale}\""
+
+#: coeur/hub_courbes.py
+msgid "{lignes_ignorees} ligne(s) écartée(s)"
+msgstr "{lignes_ignorees} row(s) skipped"
+
+#: coeur/hub_courbes.py
+msgid "{cellules_illisibles} cellule(s) illisible(s)"
+msgstr "{cellules_illisibles} unreadable cell(s)"
+
+#: coeur/hub_courbes.py
+msgid "Séparateur incertain entre {premier} et {second} : vérifiez le choix."
+msgstr "Separator uncertain between {premier} and {second}: check the choice."
+
+#: coeur/hub_courbes.py
+msgid "Classeur illisible : {fichier} ({erreur})"
+msgstr "Unreadable workbook: {fichier} ({erreur})"
+
+#: coeur/hub_courbes.py
+msgid "Le classeur ne contient aucune feuille : {fichier}"
+msgstr "The workbook contains no sheet: {fichier}"
+
+#: coeur/hub_courbes.py
+msgid "Feuille « {nom} » absente de {fichier}. Feuilles présentes : {liste}."
+msgstr "Sheet \"{nom}\" missing from {fichier}. Sheets present: {liste}."
+
+#: coeur/hub_courbes.py
+msgid "{maximum} axes Y au plus."
+msgstr "{maximum} Y axes at most."
+
+#: coeur/hub_courbes.py
+msgid "Graphe « {identifiant} » inconnu."
+msgstr "Unknown chart \"{identifiant}\"."
+
+#: coeur/hub_courbes.py
+msgid "Axe Y « {identifiant} » inconnu."
+msgstr "Unknown Y axis \"{identifiant}\"."
+
+#: coeur/hub_courbes.py
+msgid "Nature de courbe inconnue pour une combinaison : « {nature} »."
+msgstr "Unknown curve type for a combination: \"{nature}\"."
+
+#: coeur/hub_courbes.py
+msgid "courbe « {identifiant} » inconnue."
+msgstr "unknown curve \"{identifiant}\"."
+
+#: coeur/hub_courbes.py
+msgid "référence circulaire autour de « {identifiant} »."
+msgstr "circular reference around \"{identifiant}\"."
+
+#: coeur/hub_courbes.py
+msgid "{graphe} : spectres (X en Hz) et courbes en fonction d'une autre grandeur sur le même axe X. Placez les spectres dans un graphe à part."
+msgstr "{graphe}: spectra (X in Hz) and curves against another quantity on the same X axis. Put the spectra in a separate chart."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : {ou} devrait être un objet."
+msgstr "Invalid template: {ou} should be an object."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : {ou}.{cle} devrait être un texte."
+msgstr "Invalid template: {ou}.{cle} should be a text."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : {ou}.{cle} devrait valoir true ou false."
+msgstr "Invalid template: {ou}.{cle} should be true or false."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : {ou}.{cle} devrait être un nombre."
+msgstr "Invalid template: {ou}.{cle} should be a number."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : {ou}.{cle} devrait être un entier."
+msgstr "Invalid template: {ou}.{cle} should be an integer."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : {ou}.{cle} devrait être une liste."
+msgstr "Invalid template: {ou}.{cle} should be a list."
+
+#: coeur/hub_courbes.py
+msgid "Modèle illisible : {chemin} ({erreur})"
+msgstr "Unreadable template: {chemin} ({erreur})"
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : grille « {grille} » inconnue (axes_y[{rang}])."
+msgstr "Invalid template: unknown grid \"{grille}\" (axes_y[{rang}])."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : identifiant d'axe Y vide ou répété (axes_y[{rang}])."
+msgstr "Invalid template: Y axis identifier empty or repeated (axes_y[{rang}])."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : côté « {cote} » inconnu (axes_y[{rang}])."
+msgstr "Invalid template: unknown side \"{cote}\" (axes_y[{rang}])."
+
+#: coeur/hub_courbes.py
+msgid "Le fichier n'est pas un JSON valide ({erreur})."
+msgstr "The file is not valid JSON ({erreur})."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : identifiant de source vide ou répété (sources[{rang}])."
+msgstr "Invalid template: source identifier empty or repeated (sources[{rang}])."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : la courbe {numero} désigne un graphe inconnu (« {graphe} »)."
+msgstr "Invalid template: curve {numero} refers to an unknown chart (\"{graphe}\")."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : la courbe {numero} désigne un axe Y inconnu de son graphe (« {axe} »)."
+msgstr "Invalid template: curve {numero} refers to a Y axis unknown to its chart (\"{axe}\")."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : opération « {operation} » inconnue (courbe {numero})."
+msgstr "Invalid template: unknown operation \"{operation}\" (curve {numero})."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : méthode de dérivée « {methode_derivee} » inconnue (courbe {numero})."
+msgstr "Invalid template: unknown derivative method \"{methode_derivee}\" (curve {numero})."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : moyenne glissante négative (courbe {numero})."
+msgstr "Invalid template: negative moving average (curve {numero})."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : identifiant de courbe « {identifiant} » répété."
+msgstr "Invalid template: curve identifier \"{identifiant}\" repeated."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : colonnes de longueurs différentes pour la source « {identifiant} »."
+msgstr "Invalid template: columns of different lengths for the source \"{identifiant}\"."
+
+#: coeur/hub_courbes.py
+msgid "Export impossible : {fichier} n'est pas chargé."
+msgstr "Export impossible: {fichier} is not loaded."
+
+#: coeur/hub_courbes.py
+msgid "Opération inconnue : « {operation} »."
+msgstr "Unknown operation: \"{operation}\"."
+
+#: coeur/hub_courbes.py
+msgid "source « {source} » inconnue."
+msgstr "unknown source \"{source}\"."
+
+#: coeur/hub_courbes.py
+msgid "{fichier} n'est pas chargé."
+msgstr "{fichier} is not loaded."
+
+#: coeur/hub_courbes.py
+msgid "{prefixe}« {nom} » non tracée : {erreur}"
+msgstr "{prefixe}\"{nom}\" not plotted: {erreur}"
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : identifiant de graphe vide ou répété (graphes[{rang}])."
+msgstr "Invalid template: chart identifier empty or repeated (graphes[{rang}])."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : la courbe {numero} désigne une source inconnue (« {source} »)."
+msgstr "Invalid template: curve {numero} refers to an unknown source (\"{source}\")."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : la courbe « {identifiant} » désigne une courbe inconnue (« {ident} »)."
+msgstr "Invalid template: curve \"{identifiant}\" refers to an unknown curve (\"{ident}\")."
+
+#: coeur/hub_courbes.py
+msgid "aucun"
+msgstr "none"
+
+#: coeur/hub_courbes.py
+msgid "courbe analysée ({a}) : {erreur}"
+msgstr "analysed curve ({a}): {erreur}"
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : grandeur de spectre « {fft_grandeur} » inconnue (courbe {numero})."
+msgstr "Invalid template: unknown spectrum quantity \"{fft_grandeur}\" (curve {numero})."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : fenêtre « {fft_fenetre} » inconnue (courbe {numero})."
+msgstr "Invalid template: unknown window \"{fft_fenetre}\" (curve {numero})."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : nature « {nature} » inconnue (courbe {numero})."
+msgstr "Invalid template: unknown type \"{nature}\" (curve {numero})."
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : valeurs non numériques dans {ou}."
+msgstr "Invalid template: non-numeric values in {ou}."
+
+#: coeur/hub_courbes.py
+msgid "moins de deux points après les divisions par zéro."
+msgstr "fewer than two points after the divisions by zero."
+
+#: coeur/hub_courbes.py
+msgid "courbe {nom} ({ident}) : {erreur}"
+msgstr "curve {nom} ({ident}): {erreur}"
+
+#: coeur/hub_courbes.py
+msgid "Modèle invalide : opérateur « {operateur} » inconnu (courbe {numero})."
+msgstr "Invalid template: unknown operator \"{operateur}\" (curve {numero})."
+
+#: coeur/hub_courbes.py
+msgid "Opérateur inconnu : « {operateur} »."
+msgstr "Unknown operator: \"{operateur}\"."
+
+#: coeur/hub_courbes.py
+msgid "{n} point(s) écartés : division par zéro."
+msgstr "{n} point(s) removed: division by zero."
+
+#: coeur/hub_courbes_rendu.py
+msgid "Taille ou résolution d'export invalide."
+msgstr "Invalid export size or resolution."
+
+#: coeur/hub_courbes_rendu.py
+msgid "Image trop petite pour ses axes Y et sa légende : agrandissez la taille d'export (onglet Mise en forme) ou placez la légende dans le cadre."
+msgstr "Image too small for its Y axes and legend: increase the export size (Formatting tab) or put the legend inside the frame."
+
+#: coeur/hub_courbes_rendu.py
+msgid "y1 est en échelle logarithmique"
+msgstr "y1 uses a logarithmic scale"
+
+#: coeur/hub_courbes_rendu.py
+msgid "son échelle est logarithmique"
+msgstr "its scale is logarithmic"
+
+#: coeur/hub_courbes_rendu.py
+msgid "graduations de y1 inexploitables"
+msgstr "y1 ticks cannot be used"
+
+#: coeur/hub_courbes_rendu.py
+msgid "Format d'image non pris en charge : {format_image}"
+msgstr "Image format not supported: {format_image}"
+
+#: coeur/hub_courbes_rendu.py
+msgid "« {libelle} » : couleur « {couleur} » inconnue, couleur automatique utilisée."
+msgstr "\"{libelle}\": unknown colour \"{couleur}\", automatic colour used."
+
+#: coeur/hub_courbes_rendu.py
+msgid "ses bornes sont fixées"
+msgstr "its limits are fixed"
+
+#: coeur/hub_courbes_rendu.py
+msgid "Axe {identifiant} : graduations non alignées sur y1 ({raison}) ; grille propre en pointillés."
+msgstr "Axis {identifiant}: ticks not aligned on y1 ({raison}); own dotted grid."
+
+#: coeur/hub_courbes_rendu.py
+msgid "Échelle logarithmique en {nom} : les valeurs négatives ou nulles ne sont pas affichées."
+msgstr "Logarithmic scale on {nom}: negative or zero values are not shown."
+
+#: coeur/hub_courbes_rendu.py
+msgid "Position de légende « {position} » inconnue : position automatique utilisée."
+msgstr "Unknown legend position \"{position}\": automatic position used."
+
+#: coeur/hub_courbes_rendu.py
+msgid "Axe {identifiant} : zéro non aligné sur celui de y1 (aucun pas rond ne le permet)."
+msgstr "Axis {identifiant}: zero not aligned with y1 (no round step allows it)."
+
+#: coeur/hub_echange.py
+msgid "format inconnu"
+msgstr "unknown format"
+
+#: coeur/hub_echange.py
+msgid "identifiant incohérent"
+msgstr "inconsistent identifier"
+
+#: coeur/hub_echange.py serveur/appli/hub_service.py
+msgid "Chemin relatif refusé : {chemin}"
+msgstr "Relative path refused: {chemin}"
+
+#: coeur/hub_echange.py
+msgid "Nom d'outil invalide : « {outil} »."
+msgstr "Invalid tool name: \"{outil}\"."
+
+#: coeur/hub_echange.py
+msgid "{outil} n'ouvre pas les fichiers {extension} (acceptés : {liste})."
+msgstr "{outil} does not open {extension} files (accepted: {liste})."
+
+#: coeur/hub_echange.py
+msgid "Identifiant de demande invalide : « {identifiant} »."
+msgstr "Invalid request identifier: \"{identifiant}\"."
+
+#: coeur/hub_echange.py
+msgid "{fichier} ouvert dans {outil}."
+msgstr "{fichier} opened in {outil}."
+
+#: coeur/hub_echange.py
+msgid "« {texte} » : après « echange: » il faut un nom d'outil en minuscules, chiffres ou « _ » (par exemple echange:prepomax)."
+msgstr "\"{texte}\": after \"echange:\" a tool name is needed, in lowercase letters, digits or \"_\" (for example echange:prepomax)."
+
+#: coeur/hub_echange.py
+msgid "« {texte} » : adresse vide après « lien: »."
+msgstr "\"{texte}\": empty address after \"lien:\"."
+
+#: coeur/hub_echange.py
+msgid "Adresse « @{nom} » inconnue : déclarez adresse_{nom} dans [serveur]."
+msgstr "Unknown address \"@{nom}\": declare adresse_{nom} in [serveur]."
+
+#: coeur/hub_echange.py
+msgid "{chemin} n'est pas sous {racine}."
+msgstr "{chemin} is not under {racine}."
+
+#: coeur/hub_echange.py
+msgid "sans extension"
+msgstr "without extension"
+
+#: coeur/hub_echange.py
+msgid "Réponse illisible de {outil} ({erreur})."
+msgstr "Unreadable reply from {outil} ({erreur})."
+
+#: coeur/hub_echange.py
+msgid "Demande illisible ({erreur})."
+msgstr "Unreadable request ({erreur})."
+
+#: coeur/hub_echange.py
+msgid "Extension {extension} non acceptée par {outil}."
+msgstr "Extension {extension} not accepted by {outil}."
+
 #: coeur/hub_etat.py
 msgid "À faire"
 msgstr "To do"
@@ -40,6 +1212,242 @@ msgstr "Done"
 #: coeur/hub_etat.py
 msgid "À refaire"
 msgstr "To redo"
+
+#: coeur/hub_etat.py
+msgid "de l'étude"
+msgstr "of the study"
+
+#: coeur/hub_etat.py
+msgid "Commentaire vide : rien n'a été ajouté."
+msgstr "Empty comment: nothing was added."
+
+#: coeur/hub_etat.py
+msgid "Fichier d'état inattendu (ce n'est pas un objet JSON) : {chemin}"
+msgstr "Unexpected state file (not a JSON object): {chemin}"
+
+#: coeur/hub_etat.py
+msgid "Fichier d'état au format {format_lu}, alors que cette version de SimulHub connaît le format {FORMAT_ETAT}. Il est affiché en lecture seule et ne sera pas modifié."
+msgstr "State file in format {format_lu}, while this version of SimulHub knows format {FORMAT_ETAT}. It is shown read-only and will not be modified."
+
+#: coeur/hub_etat.py
+msgid "de la phase « {identifiant_phase} »"
+msgstr "of the phase \"{identifiant_phase}\""
+
+#: coeur/hub_etat.py
+msgid "Fichier d'état illisible : {chemin} ({erreur}). Il n'a pas été modifié ; corrigez-le ou renommez-le à la main."
+msgstr "Unreadable state file: {chemin} ({erreur}). It was not modified; fix or rename it by hand."
+
+#: coeur/hub_etat.py
+msgid "Écriture refusée : {raison}"
+msgstr "Write refused: {raison}"
+
+#: coeur/hub_etat.py
+msgid "Les commentaires {ou} ne sont pas une liste dans le fichier d'état. Ils n'ont pas été modifiés ; corrigez le fichier à la main avant d'en ajouter."
+msgstr "The comments {ou} are not a list in the state file. They were not modified; fix the file by hand before adding any."
+
+#: coeur/hub_etat.py
+msgid "Statut inconnu : « {statut} ». Attendu : {liste}."
+msgstr "Unknown status: \"{statut}\". Expected: {liste}."
+
+#: coeur/hub_etat.py
+msgid "état existant non exploitable"
+msgstr "existing state cannot be used"
+
+#: coeur/hub_etat.py
+msgid "Création impossible du dossier d'état {dossier} ({erreur})"
+msgstr "Cannot create the state folder {dossier} ({erreur})"
+
+#: coeur/hub_etat.py coeur/hub_reglages.py
+msgid "Écriture impossible de {chemin} ({erreur})"
+msgstr "Cannot write {chemin} ({erreur})"
+
+#: coeur/hub_etat.py
+msgid "« {libelle} » est déclarée faite, mais aucun fichier correspondant n'a été trouvé."
+msgstr "\"{libelle}\" is marked done, but no matching file was found."
+
+#: coeur/hub_etat.py
+msgid "La phase « {identifiant_phase} » est mal formée dans le fichier d'état ; aucun commentaire n'a été ajouté."
+msgstr "The phase \"{identifiant_phase}\" is malformed in the state file; no comment was added."
+
+#: coeur/hub_etat.py
+msgid "« {libelle} » est déclarée à faire, mais {n} fichier(s) correspondant(s) existent déjà."
+msgstr "\"{libelle}\" is marked to do, but {n} matching file(s) already exist."
+
+#: coeur/hub_outils.py
+msgid "(système) {nom}"
+msgstr "(system) {nom}"
+
+#: coeur/hub_outils.py
+msgid "Commande vide après résolution : « {commande} »"
+msgstr "Empty command after resolution: \"{commande}\""
+
+#: coeur/hub_outils.py
+msgid "Le fichier n'existe plus :\n{chemin}\n\nRafraîchissez la liste (F5)."
+msgstr "The file no longer exists:\n{chemin}\n\nRefresh the list (F5)."
+
+#: coeur/hub_outils.py
+msgid "Programme introuvable :\n{programme}\n\nVérifiez le chemin dans hub_config.ini."
+msgstr "Program not found:\n{programme}\n\nCheck the path in hub_config.ini."
+
+#: coeur/hub_outils.py
+msgid "Programme « {programme} » introuvable dans le PATH.\n\nIndiquez son chemin complet dans hub_config.ini."
+msgstr "Program \"{programme}\" not found in the PATH.\n\nGive its full path in hub_config.ini."
+
+#: coeur/hub_outils.py
+msgid "Lancement impossible :\n{liste}\n\n{erreur}"
+msgstr "Cannot launch:\n{liste}\n\n{erreur}"
+
+#: coeur/hub_outils.py
+msgid "Ouverture impossible :\n{chemin}\n\n{erreur}"
+msgstr "Cannot open:\n{chemin}\n\n{erreur}"
+
+#: coeur/hub_outils.py
+msgid "Écriture impossible dans {fichier_sortie} ({erreur})"
+msgstr "Cannot write to {fichier_sortie} ({erreur})"
+
+#: coeur/hub_reglages.py
+msgid "Préférences inattendues : valeurs par défaut utilisées."
+msgstr "Unexpected preferences: default values used."
+
+#: coeur/hub_reglages.py
+msgid "Préférences au format {format_lu}, alors que cette version connaît le format {FORMAT_PREFERENCES}. Les valeurs inconnues seront conservées."
+msgstr "Preferences in format {format_lu}, while this version knows format {FORMAT_PREFERENCES}. Unknown values will be kept."
+
+#: coeur/hub_reglages.py
+msgid "Section [{section}] absente de {fichier}. Ajoutez-la à la main : une section nouvelle demande aussi des commentaires qui expliquent à quoi elle sert."
+msgstr "Section [{section}] missing from {fichier}. Add it by hand: a new section also needs comments that explain what it is for."
+
+#: coeur/hub_reglages.py
+msgid "Préférence inconnue : « {cle} »."
+msgstr "Unknown preference: \"{cle}\"."
+
+#: coeur/hub_reglages.py
+msgid "Préférence « {cle} » : nombre attendu."
+msgstr "Preference \"{cle}\": number expected."
+
+#: coeur/hub_reglages.py
+msgid "Préférence « {cle} » : {attendu} attendu, {recu} reçu."
+msgstr "Preference \"{cle}\": {attendu} expected, {recu} received."
+
+#: coeur/hub_reglages.py
+msgid "Préférence « {cle} » : une valeur parmi {liste}."
+msgstr "Preference \"{cle}\": one value among {liste}."
+
+#: coeur/hub_reglages.py
+msgid "Préférence « {cle} » : code de langue attendu (« fr », « en », « pt_BR »)."
+msgstr "Preference \"{cle}\": language code expected (\"fr\", \"en\", \"pt_BR\")."
+
+#: coeur/hub_reglages.py
+msgid "Lecture impossible de {chemin_ini} ({erreur})"
+msgstr "Cannot read {chemin_ini} ({erreur})"
+
+#: coeur/hub_reglages.py
+msgid "Section [{section}] absente de {fichier}."
+msgstr "Section [{section}] missing from {fichier}."
+
+#: coeur/hub_reglages.py
+msgid "Sauvegarde impossible ({erreur})"
+msgstr "Backup failed ({erreur})"
+
+#: coeur/hub_reglages.py
+msgid "Préférences illisibles ({erreur}) : valeurs par défaut utilisées."
+msgstr "Unreadable preferences ({erreur}): default values used."
+
+#: coeur/hub_reglages.py
+msgid "La modification rendrait la configuration invalide :\n\n{erreur}\n\nLe fichier n'a pas été modifié."
+msgstr "The change would make the configuration invalid:\n\n{erreur}\n\nThe file was not modified."
+
+#: coeur/hub_travaux.py
+msgid "Aucune exécution à faire pour cette phase."
+msgstr "Nothing to run for this phase."
+
+#: coeur/hub_travaux.py
+msgid "--- Arrêt demandé… ---"
+msgstr "--- Stop requested… ---"
+
+#: coeur/hub_travaux.py
+msgid "Interrompu : SimulHub a été arrêté pendant ce travail. Les fichiers produits peuvent être incomplets."
+msgstr "Interrupted: SimulHub was closed during this job. The files produced may be incomplete."
+
+#: coeur/hub_travaux.py
+msgid "Aucun enchaînement en attente pour cette étude."
+msgstr "No pending chain for this study."
+
+#: coeur/hub_travaux.py
+msgid "Cette étude travaille déjà."
+msgstr "This study is already busy."
+
+#: coeur/hub_travaux.py
+msgid "La phase « {libelle} » ne lance aucun outil."
+msgstr "The phase \"{libelle}\" does not launch any tool."
+
+#: coeur/hub_travaux.py bureau/hub_gui.py
+msgid "L'outil « {outil} » n'est pas déclaré."
+msgstr "The tool \"{outil}\" is not declared."
+
+#: coeur/hub_travaux.py
+msgid "« {libelle} » : aucun fichier d'entrée dans cette étude."
+msgstr "\"{libelle}\": no input file in this study."
+
+#: coeur/hub_travaux.py
+msgid "Relancer « {libelle} » remplacerait {n} fichier(s) : {apercu}. Confirmez l'écrasement pour continuer."
+msgstr "Running \"{libelle}\" again would replace {n} file(s): {apercu}. Confirm the overwrite to continue."
+
+#: coeur/hub_travaux.py
+msgid "{nom_etude} : un traitement est déjà en cours sur cette étude (« {libelle} »). Attendez sa fin ou arrêtez-le : deux traitements simultanés sur la même étude s'écraseraient mutuellement leurs fichiers."
+msgstr "{nom_etude}: a job is already running on this study (\"{libelle}\"). Wait for it to finish or stop it: two simultaneous jobs on the same study would overwrite each other's files."
+
+#: coeur/hub_travaux.py
+msgid "{n} étude(s) travaillent déjà ({noms}). La limite est de {etudes_simultanees}, modifiable dans les réglages : au-delà, le disque devient le facteur limitant."
+msgstr "{n} study(ies) already busy ({noms}). The limit is {etudes_simultanees}, which can be changed in the settings: beyond it, the disk becomes the limiting factor."
+
+#: coeur/hub_travaux.py
+msgid "--- {libelle} : {total} exécution(s), {n} en parallèle ---"
+msgstr "--- {libelle}: {total} run(s), {n} in parallel ---"
+
+#: coeur/hub_travaux.py
+msgid "--- Arrêté à votre demande ---"
+msgstr "--- Stopped at your request ---"
+
+#: coeur/hub_travaux.py
+msgid "--- Enchaînement annulé à votre demande ---"
+msgstr "--- Chain cancelled at your request ---"
+
+#: coeur/hub_travaux.py
+msgid "Journal des travaux illisible ({journal}) : {erreur}. Il n'est pas modifié ; la journalisation est suspendue jusqu'à ce qu'il soit réparé ou retiré."
+msgstr "Unreadable job log ({journal}): {erreur}. It is not modified; logging is suspended until it is repaired or removed."
+
+#: coeur/hub_travaux.py
+msgid "Journal des travaux non écrit : {erreur}"
+msgstr "Job log not written: {erreur}"
+
+#: coeur/hub_travaux.py
+msgid "Préparation impossible : {erreur}"
+msgstr "Preparation failed: {erreur}"
+
+#: coeur/hub_travaux.py bureau/hub_gui.py bureau/hub_gui_courbes.py
+msgid "Erreur inattendue : {erreur}"
+msgstr "Unexpected error: {erreur}"
+
+#: coeur/hub_travaux.py
+msgid "Avancement non enregistré : {erreur}"
+msgstr "Progress not saved: {erreur}"
+
+#: coeur/hub_travaux.py
+msgid "Enchaînement impossible : {erreur}"
+msgstr "Cannot chain: {erreur}"
+
+#: coeur/hub_travaux.py
+msgid "--- Enchaînement : {libelle} ---"
+msgstr "--- Chaining: {libelle} ---"
+
+#: coeur/hub_travaux.py
+msgid "format {valeur!r} inconnu"
+msgstr "unknown format {valeur!r}"
+
+#: coeur/hub_travaux.py
+msgid "--- Le processus s'est terminé avec le code {code}.{detail} ---"
+msgstr "--- The process ended with code {code}.{detail} ---"
 
 #: bureau/hub_carte.py
 msgid "Carte du pipeline"
@@ -578,10 +1986,6 @@ msgid "{n} étude(s) travaillent déjà : {noms}.\n\nLa limite est de {limite}, 
 msgstr "{n} study(ies) already busy: {noms}.\n\nThe limit is {limite}, adjustable in the settings. Beyond it, the disk becomes the bottleneck and everything slows down instead of speeding up."
 
 #: bureau/hub_gui.py
-msgid "L'outil « {outil} » n'est pas déclaré."
-msgstr "The tool \"{outil}\" is not declared."
-
-#: bureau/hub_gui.py
 msgid "{libelle} — échec"
 msgstr "{libelle} — failed"
 
@@ -632,10 +2036,6 @@ msgstr "{n} job(s) running: {noms}.\n\nQuitting will stop them and leave incompl
 #: bureau/hub_gui.py
 msgid "{erreur}\n\nCorrigez {chemin_ini} puis relancez SimulHub."
 msgstr "{erreur}\n\nFix {chemin_ini}, then start SimulHub again."
-
-#: bureau/hub_gui.py bureau/hub_gui_courbes.py
-msgid "Erreur inattendue : {erreur}"
-msgstr "Unexpected error: {erreur}"
 
 #: bureau/hub_gui.py
 msgid "« {libelle} » va passer à « À refaire ».\nNotez ce qu'il faudra modifier : c'est ce qu'on a oublié quelques semaines plus tard."
@@ -785,14 +2185,6 @@ msgstr "right"
 msgid "auto"
 msgstr "auto"
 
-#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py serveur/appli/hub_web_courbes.py
-msgid "tabulation"
-msgstr "tab"
-
-#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
-msgid "espaces"
-msgstr "spaces"
-
 #: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
 msgid "alignée sur y1"
 msgstr "aligned with y1"
@@ -900,10 +2292,6 @@ msgstr "   moving average"
 #: bureau/hub_gui_courbes.py
 msgid "soustraire la première valeur"
 msgstr "subtract the first value"
-
-#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
-msgid "valeur absolue"
-msgstr "absolute value"
 
 #: bureau/hub_gui_courbes.py
 msgid "3. Remise à zéro"
@@ -1265,10 +2653,6 @@ msgstr "Curve B (gives Y)"
 msgid "Le spectre analyse la courbe TELLE QU'ELLE EST TRACEE (après son traitement).\nRésolution : Δf = 1 / durée analysée (4 ms → 250 Hz entre deux raies) ;\nelle est écrite dans les messages. Détails : bouton « À propos »."
 msgstr "The spectrum analyses the curve AS PLOTTED (after its processing).\nResolution: Δf = 1 / analysed duration (4 ms → 250 Hz between two lines);\nit is written in the messages. Details: \"About\" button."
 
-#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
-msgid "début"
-msgstr "start"
-
 #: bureau/hub_gui_courbes.py
 msgid "4. Facteur X"
 msgstr "4. X factor"
@@ -1380,10 +2764,6 @@ msgstr "A spectrum analyses a curve: add at least one first."
 #: bureau/hub_gui_courbes.py
 msgid "Des sources sont encore en lecture : attendez la fin avant d'exporter."
 msgstr "Sources are still being read: wait for the end before exporting."
-
-#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
-msgid "Aucune courbe tracée à exporter."
-msgstr "No plotted curve to export."
 
 #: bureau/hub_gui_courbes.py
 msgid "Définition de la courbe {identifiant}"
@@ -2538,10 +3918,6 @@ msgid "[serveur] {cle} = « {brut} » : chemin absolu Linux attendu."
 msgstr "[serveur] {cle} = \"{brut}\": absolute Linux path expected."
 
 #: serveur/appli/hub_service.py
-msgid "Chemin relatif refusé : {chemin}"
-msgstr "Relative path refused: {chemin}"
-
-#: serveur/appli/hub_service.py
 msgid "État de l'étude illisible, rien n'est écrit : {message}"
 msgstr "Study state unreadable, nothing is written: {message}"
 
@@ -2568,10 +3944,6 @@ msgstr "[serveur] rangement_envoi: line \"{ligne}\" unreadable (expected: \"stp,
 #: serveur/appli/hub_service.py
 msgid "Dossier introuvable : {chemin}"
 msgstr "Folder not found: {chemin}"
-
-#: serveur/appli/hub_service.py
-msgid "Fichier introuvable : {chemin}"
-msgstr "File not found: {chemin}"
 
 #: serveur/appli/hub_service.py
 msgid "{nom} dépasse la taille maximale d'envoi ({taille}, [serveur] taille_max_envoi)."
@@ -3040,10 +4412,6 @@ msgstr "Export (zip)"
 #: serveur/appli/hub_web.py
 msgid "Envoyer des fichiers dans l'étude"
 msgstr "Upload files to the study"
-
-#: serveur/appli/hub_web.py
-msgid "Autres fichiers"
-msgstr "Other files"
 
 #: serveur/appli/hub_web.py
 msgid "Pas {{ v3d_pas + 1 }} / {{ v3d.nombre_de_pas }} — t = {{ v3d.temps }}"
@@ -3532,10 +4900,6 @@ msgid "X de fin"
 msgstr "End X"
 
 #: serveur/appli/hub_web_courbes.py
-msgid "fin"
-msgstr "end"
-
-#: serveur/appli/hub_web_courbes.py
 msgid "méthode de dérivée"
 msgstr "derivative method"
 
@@ -3580,3 +4944,51 @@ msgstr "(empty: dated name)"
 #: serveur/appli/hub_web_courbes.py
 msgid "Enregistrer le modèle sous"
 msgstr "Save the template as"
+
+#: vue3d/hub_vue3d.py
+msgid "Le fichier ne contient aucune donnée."
+msgstr "The file contains no data."
+
+#: vue3d/hub_vue3d.py
+msgid "L'origine du temps doit être un nombre."
+msgstr "The time origin must be a number."
+
+#: vue3d/hub_vue3d.py
+msgid "L'échelle du temps doit être un nombre non nul."
+msgstr "The time scale must be a non-zero number."
+
+#: vue3d/hub_vue3d.py
+msgid "nœuds"
+msgstr "nodes"
+
+#: vue3d/hub_vue3d.py
+msgid "éléments"
+msgstr "elements"
+
+#: vue3d/hub_vue3d.py
+msgid "Le facteur d'agrandissement doit valoir 1 ou plus."
+msgstr "The magnification factor must be 1 or more."
+
+#: vue3d/hub_vue3d.py
+msgid "La vue n'a pas encore de taille : rien à capturer."
+msgstr "The view has no size yet: nothing to capture."
+
+#: vue3d/hub_vue3d.py
+msgid "modèle"
+msgstr "model"
+
+#: vue3d/hub_vue3d.py
+msgid "pièce {numero}"
+msgstr "part {numero}"
+
+#: vue3d/hub_vue3d.py
+msgid "{fichier} n'est pas un fichier VTKHDF lisible."
+msgstr "{fichier} is not a readable VTKHDF file."
+
+#: vue3d/hub_vue3d.py
+msgid "Éléments : "
+msgstr "Elements: "
+
+#: vue3d/hub_vue3d.py
+msgid "Nœuds : "
+msgstr "Nodes: "

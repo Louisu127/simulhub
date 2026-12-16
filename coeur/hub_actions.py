@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_actions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.8 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 2.7
+VERSION : 2.9 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 2.8 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 2.7
 ================================================================================
 
 ROLE DU MODULE
@@ -110,7 +110,9 @@ from pathlib import Path
 
 from coeur.hub_core import Configuration, ErreurSimulHub
 
-__version__ = "2.8"
+from coeur.hub_langue import tr
+
+__version__ = "2.9"
 
 # Caractères interdits par Windows dans un nom de fichier ou de dossier. La
 # liste est appliquée sur tous les systèmes : le poste de travail réel est sous
@@ -155,17 +157,17 @@ def valider_nom(nom: str) -> str:
     """
     propre = nom.strip()
     if not propre:
-        raise ErreurAction("Le nom ne peut pas être vide.")
+        raise ErreurAction(tr("Le nom ne peut pas être vide."))
     if propre in {".", ".."} or ".." in propre:
-        raise ErreurAction(f"Nom interdit : « {nom} ».")
+        raise ErreurAction(tr("Nom interdit : « {nom} ».").format(nom=nom))
     interdits = CARACTERES_INTERDITS & set(propre)
     if interdits:
         liste = " ".join(sorted(interdits))
-        raise ErreurAction(f"Caractères interdits dans « {nom} » : {liste}")
+        raise ErreurAction(tr("Caractères interdits dans « {nom} » : {liste}").format(nom=nom, liste=liste))
     if propre.upper().split(".")[0] in NOMS_RESERVES:
-        raise ErreurAction(f"« {nom} » est un nom réservé par Windows.")
+        raise ErreurAction(tr("« {nom} » est un nom réservé par Windows.").format(nom=nom))
     if propre.endswith((".", " ")):
-        raise ErreurAction("Un nom ne peut pas se terminer par un point ou un espace.")
+        raise ErreurAction(tr("Un nom ne peut pas se terminer par un point ou un espace."))
     return propre
 
 
@@ -186,7 +188,7 @@ def _verifier_sous_racine(chemin: Path, config: Configuration) -> None:
         except ValueError:
             continue
     raise ErreurAction(
-        f"Chemin hors des racines déclarées dans la configuration : {chemin}"
+        tr("Chemin hors des racines déclarées dans la configuration : {chemin}").format(chemin=chemin)
     )
 
 
@@ -199,9 +201,9 @@ def _creer_dossier(chemin: Path) -> None:
     try:
         chemin.mkdir(parents=False, exist_ok=False)
     except FileExistsError as erreur:
-        raise ErreurAction(f"Existe déjà : {chemin}") from erreur
+        raise ErreurAction(tr("Existe déjà : {chemin}").format(chemin=chemin)) from erreur
     except OSError as erreur:
-        raise ErreurAction(f"Création impossible : {chemin} ({erreur})") from erreur
+        raise ErreurAction(tr("Création impossible : {chemin} ({erreur})").format(chemin=chemin, erreur=erreur)) from erreur
 
 
 # =============================================================================
@@ -233,7 +235,7 @@ def assurer_sous_dossier(dossier_etude: Path, nom: str,
     dossier_etude = Path(dossier_etude).expanduser().resolve()
     segments = [s for s in Path(nom).parts if s not in ("", ".")]
     if not segments:
-        raise ErreurAction("Nom de sous-dossier vide.")
+        raise ErreurAction(tr("Nom de sous-dossier vide."))
     for segment in segments:
         valider_nom(segment)  # interdit « .. », les caractères réservés, etc.
 
@@ -250,8 +252,8 @@ def assurer_sous_dossier(dossier_etude: Path, nom: str,
             continue
         if courant.exists():
             raise ErreurAction(
-                f"Un fichier porte déjà ce nom, impossible d'en faire un dossier : "
-                f"{courant}"
+                tr("Un fichier porte déjà ce nom, impossible d'en faire un dossier : "
+                   "{courant}").format(courant=courant)
             )
         _creer_dossier(courant)
     return courant
@@ -305,17 +307,17 @@ def exporter_etude(dossier_etude: Path, destination: Path,
     exclusions = {Path(c).resolve() for c in (exclusions or set())}
 
     if not dossier_etude.is_dir():
-        raise ErreurAction(f"Étude introuvable : {dossier_etude}")
+        raise ErreurAction(tr("Étude introuvable : {dossier_etude}").format(dossier_etude=dossier_etude))
     if destination.exists() and not ecraser:
         raise ErreurAction(
-            f"L'archive existe déjà : {destination}\n"
-            f"Choisissez un autre nom ou confirmez le remplacement."
+            tr("L'archive existe déjà : {destination}\n"
+               "Choisissez un autre nom ou confirmez le remplacement.").format(destination=destination)
         )
     if destination.is_relative_to(dossier_etude):
         # Sinon l'archive s'inclurait elle-même, en grossissant à mesure.
         raise ErreurAction(
-            "L'archive ne peut pas être créée à l'intérieur de l'étude "
-            "qu'elle contient."
+            tr("L'archive ne peut pas être créée à l'intérieur de l'étude "
+               "qu'elle contient.")
         )
 
     fichiers = [
@@ -334,7 +336,7 @@ def exporter_etude(dossier_etude: Path, destination: Path,
         os.replace(provisoire, destination)
     except OSError as erreur:
         _effacer(provisoire)
-        raise ErreurAction(f"Export impossible ({erreur})") from erreur
+        raise ErreurAction(tr("Export impossible ({erreur})").format(erreur=erreur)) from erreur
     except BaseException:
         # Notamment l'annulation, levée depuis `sur_avancement`. On attrape
         # tout : quelle que soit la raison de l'interruption, un .partiel
@@ -387,19 +389,19 @@ def archiver_et_purger(fichiers: list[Path], destination: Path,
     """
     chemins = [Path(c).expanduser().resolve() for c in fichiers]
     if not chemins:
-        raise ErreurAction("Aucun fichier à archiver.")
+        raise ErreurAction(tr("Aucun fichier à archiver."))
     destination = Path(destination).expanduser().resolve()
     if destination.exists():
-        raise ErreurAction(f"L'archive existe déjà : {destination}")
+        raise ErreurAction(tr("L'archive existe déjà : {destination}").format(destination=destination))
 
     manquants = [c for c in chemins if not c.is_file()]
     if manquants:
         raise ErreurAction(
-            "Ces fichiers n'existent plus :\n"
+            tr("Ces fichiers n'existent plus :\n")
             + "\n".join(f"  {c}" for c in manquants[:5])
         )
     if destination in set(chemins):
-        raise ErreurAction("L'archive ne peut pas faire partie des fichiers à archiver.")
+        raise ErreurAction(tr("L'archive ne peut pas faire partie des fichiers à archiver."))
 
     # Le nom dans l'archive est relatif à un ancêtre commun : une archive plate
     # perdrait la distinction entre deux fichiers homonymes de sous-dossiers
@@ -409,7 +411,7 @@ def archiver_et_purger(fichiers: list[Path], destination: Path,
         hors = [c for c in chemins if not c.is_relative_to(base)]
         if hors:
             raise ErreurAction(
-                f"Ces fichiers ne sont pas dans {base} :\n"
+                tr("Ces fichiers ne sont pas dans {base} :\n").format(base=base)
                 + "\n".join(f"  {c}" for c in hors[:5])
             )
     else:
@@ -417,7 +419,7 @@ def archiver_et_purger(fichiers: list[Path], destination: Path,
             base = Path(os.path.commonpath([str(c.parent) for c in chemins]))
         except ValueError as erreur:  # disques différents sous Windows
             raise ErreurAction(
-                f"Les fichiers ne partagent pas de dossier commun ({erreur})."
+                tr("Les fichiers ne partagent pas de dossier commun ({erreur}).").format(erreur=erreur)
             ) from erreur
 
     attendus = {c: str(c.relative_to(base)).replace("\\", "/") for c in chemins}
@@ -436,20 +438,20 @@ def archiver_et_purger(fichiers: list[Path], destination: Path,
         with zipfile.ZipFile(provisoire) as archive:
             if archive.testzip() is not None:
                 raise ErreurAction(
-                    "L'archive est corrompue : aucun fichier n'a été supprimé."
+                    tr("L'archive est corrompue : aucun fichier n'a été supprimé.")
                 )
             presents = {info.filename: info.file_size for info in archive.infolist()}
         for chemin, nom in attendus.items():
             if presents.get(nom) != tailles[chemin]:
                 raise ErreurAction(
-                    f"« {nom} » manque dans l'archive ou n'a pas la bonne taille. "
-                    f"Aucun fichier n'a été supprimé."
+                    tr("« {nom} » manque dans l'archive ou n'a pas la bonne taille. "
+                       "Aucun fichier n'a été supprimé.").format(nom=nom)
                 )
 
         os.replace(provisoire, destination)
     except (OSError, zipfile.BadZipFile) as erreur:
         _effacer(provisoire)
-        raise ErreurAction(f"Archivage impossible ({erreur})") from erreur
+        raise ErreurAction(tr("Archivage impossible ({erreur})").format(erreur=erreur)) from erreur
     except BaseException:
         # Vérification échouée, ou annulation levée depuis `sur_avancement`.
         # Dans tous les cas le provisoire disparaît et AUCUN fichier d'origine
@@ -471,9 +473,9 @@ def archiver_et_purger(fichiers: list[Path], destination: Path,
         supprimes += 1
     if echecs:
         raise ErreurAction(
-            f"{supprimes} fichier(s) supprimés, mais ceux-ci ont résisté :\n"
+            tr("{supprimes} fichier(s) supprimés, mais ceux-ci ont résisté :\n").format(supprimes=supprimes)
             + "\n".join(f"  {e}" for e in echecs[:5])
-            + f"\n\nTout le contenu reste disponible dans {destination.name}."
+            + tr("\n\nTout le contenu reste disponible dans {fichier}.").format(fichier=destination.name)
         )
     return destination, supprimes, liberes
 
@@ -492,7 +494,7 @@ def contenu_archive(archive: Path) -> list[tuple[str, int]]:
                 for info in contenu.infolist() if not info.is_dir()
             ]
     except (OSError, zipfile.BadZipFile) as erreur:
-        raise ErreurAction(f"Archive illisible : {archive} ({erreur})") from erreur
+        raise ErreurAction(tr("Archive illisible : {archive} ({erreur})").format(archive=archive, erreur=erreur)) from erreur
 
 
 def restaurer_archive(archive: Path, dossier_etude: Path,
@@ -534,14 +536,14 @@ def restaurer_archive(archive: Path, dossier_etude: Path,
     archive = Path(archive).expanduser().resolve()
     dossier_etude = Path(dossier_etude).expanduser().resolve()
     if not archive.is_file():
-        raise ErreurAction(f"Archive introuvable : {archive}")
+        raise ErreurAction(tr("Archive introuvable : {archive}").format(archive=archive))
     if not dossier_etude.is_dir():
-        raise ErreurAction(f"Dossier de destination introuvable : {dossier_etude}")
+        raise ErreurAction(tr("Dossier de destination introuvable : {dossier_etude}").format(dossier_etude=dossier_etude))
 
     try:
         with zipfile.ZipFile(archive) as contenu:
             if contenu.testzip() is not None:
-                raise ErreurAction(f"Archive corrompue : {archive}")
+                raise ErreurAction(tr("Archive corrompue : {archive}").format(archive=archive))
             entrees = [info for info in contenu.infolist() if not info.is_dir()]
 
             # A8 : une entrée nommée « ..\..\ailleurs » écrirait hors de
@@ -551,8 +553,8 @@ def restaurer_archive(archive: Path, dossier_etude: Path,
                 cible = (dossier_etude / info.filename).resolve()
                 if not cible.is_relative_to(dossier_etude):
                     raise ErreurAction(
-                        f"L'archive contient un chemin qui sort de l'étude : "
-                        f"{info.filename}"
+                        tr("L'archive contient un chemin qui sort de l'étude : "
+                           "{fichier}").format(fichier=info.filename)
                     )
                 cibles[info.filename] = cible
 
@@ -561,10 +563,10 @@ def restaurer_archive(archive: Path, dossier_etude: Path,
             conflits = [nom for nom, cible in cibles.items() if cible.exists()]
             if conflits:
                 raise ErreurAction(
-                    f"{len(conflits)} fichier(s) existent déjà et ne seront pas "
-                    f"remplacés :\n"
+                    tr("{n} fichier(s) existent déjà et ne seront pas "
+                       "remplacés :\n").format(n=len(conflits))
                     + "\n".join(f"  {nom}" for nom in conflits[:8])
-                    + "\n\nRien n'a été restauré. Déplacez-les d'abord."
+                    + tr("\n\nRien n'a été restauré. Déplacez-les d'abord.")
                 )
 
             octets = 0
@@ -575,22 +577,22 @@ def restaurer_archive(archive: Path, dossier_etude: Path,
                     shutil.copyfileobj(source, sortie)
                 if cible.stat().st_size != info.file_size:
                     raise ErreurAction(
-                        f"« {info.filename} » n'a pas été restauré correctement. "
-                        f"L'archive n'a pas été supprimée."
+                        tr("« {fichier} » n'a pas été restauré correctement. "
+                           "L'archive n'a pas été supprimée.").format(fichier=info.filename)
                     )
                 octets += info.file_size
                 if sur_avancement is not None:
                     sur_avancement(numero, len(entrees))
     except (OSError, zipfile.BadZipFile) as erreur:
-        raise ErreurAction(f"Restauration impossible ({erreur})") from erreur
+        raise ErreurAction(tr("Restauration impossible ({erreur})").format(erreur=erreur)) from erreur
 
     if supprimer_archive:
         try:
             archive.unlink()
         except OSError as erreur:
             raise ErreurAction(
-                f"Fichiers restaurés, mais l'archive n'a pas pu être supprimée "
-                f"({erreur})."
+                tr("Fichiers restaurés, mais l'archive n'a pas pu être supprimée "
+                   "({erreur}).").format(erreur=erreur)
             ) from erreur
     return len(entrees), octets
 
@@ -618,14 +620,14 @@ def creer_projet(nom: str, config: Configuration,
         racines_valides = [r for r in racines_valides if r.is_dir()]
         if not racines_valides:
             raise ErreurAction(
-                "Aucune racine utilisable dans la configuration : "
-                "vérifiez la section [racines] et que le disque est branché."
+                tr("Aucune racine utilisable dans la configuration : "
+                   "vérifiez la section [racines] et que le disque est branché.")
             )
         racine = racines_valides[0]
 
     racine = racine.expanduser()
     if not racine.is_dir():
-        raise ErreurAction(f"Racine introuvable : {racine}")
+        raise ErreurAction(tr("Racine introuvable : {racine}").format(racine=racine))
 
     chemin = racine.resolve() / propre
     _verifier_sous_racine(chemin.parent, config)
@@ -655,7 +657,7 @@ def creer_etude(nom: str, dossier_projet: Path, config: Configuration) -> Path:
 
     dossier_projet = Path(dossier_projet).expanduser()
     if not dossier_projet.is_dir():
-        raise ErreurAction(f"Projet introuvable : {dossier_projet}")
+        raise ErreurAction(tr("Projet introuvable : {dossier_projet}").format(dossier_projet=dossier_projet))
     dossier_projet = dossier_projet.resolve()
     _verifier_sous_racine(dossier_projet, config)
 
@@ -671,8 +673,8 @@ def creer_etude(nom: str, dossier_projet: Path, config: Configuration) -> Path:
             sous_dossier = valider_nom(nom_sous_dossier)
         except ErreurAction as erreur:
             raise ErreurAction(
-                f"[nouvelle_etude] sous_dossiers : {erreur} "
-                f"(l'étude {chemin} a été créée, son squelette est incomplet)."
+                tr("[nouvelle_etude] sous_dossiers : {erreur} "
+                   "(l'étude {chemin} a été créée, son squelette est incomplet).").format(erreur=erreur, chemin=chemin)
             ) from erreur
         _creer_dossier(chemin / sous_dossier)
 
@@ -711,19 +713,19 @@ def importer_fichier(source: Path, dossier_cible: Path,
     """
     source = Path(source).expanduser()
     if not source.is_file():
-        raise ErreurAction(f"Fichier à importer introuvable : {source}")
+        raise ErreurAction(tr("Fichier à importer introuvable : {source}").format(source=source))
     source = source.resolve()
 
     dossier_cible = Path(dossier_cible).expanduser()
     if not dossier_cible.is_dir():
-        raise ErreurAction(f"Dossier de destination introuvable : {dossier_cible}")
+        raise ErreurAction(tr("Dossier de destination introuvable : {dossier_cible}").format(dossier_cible=dossier_cible))
     dossier_cible = dossier_cible.resolve()
     _verifier_sous_racine(dossier_cible, config)
 
     if sous_dossier:
         dossier_cible = dossier_cible / valider_nom(sous_dossier)
         if not dossier_cible.is_dir():
-            raise ErreurAction(f"Sous-dossier de destination inexistant : {dossier_cible}")
+            raise ErreurAction(tr("Sous-dossier de destination inexistant : {dossier_cible}").format(dossier_cible=dossier_cible))
 
     destination = dossier_cible / source.name
 
@@ -731,15 +733,15 @@ def importer_fichier(source: Path, dossier_cible: Path,
     # aussi le cas où un DOSSIER porte déjà ce nom.
     if destination.exists():
         raise ErreurAction(
-            f"Un fichier du même nom existe déjà : {destination}. "
-            f"Renommez la source ou choisissez un autre dossier ; "
-            f"SimulHub n'écrase jamais un fichier."
+            tr("Un fichier du même nom existe déjà : {destination}. "
+               "Renommez la source ou choisissez un autre dossier ; "
+               "SimulHub n'écrase jamais un fichier.").format(destination=destination)
         )
 
     # Cas particulier discret : importer un fichier sur lui-même. La condition
     # ci-dessus l'attrape déjà, mais le message serait déroutant.
     if source.parent == dossier_cible:
-        raise ErreurAction(f"Ce fichier est déjà dans {dossier_cible}.")
+        raise ErreurAction(tr("Ce fichier est déjà dans {dossier_cible}.").format(dossier_cible=dossier_cible))
 
     try:
         # copy2 conserve la date de modification. C'est important : l'ordre
@@ -747,7 +749,7 @@ def importer_fichier(source: Path, dossier_cible: Path,
         # doit pas faire remonter une vieille étude en tête de liste.
         shutil.copy2(source, destination)
     except OSError as erreur:
-        raise ErreurAction(f"Copie impossible vers {destination} ({erreur})") from erreur
+        raise ErreurAction(tr("Copie impossible vers {destination} ({erreur})").format(destination=destination, erreur=erreur)) from erreur
 
     return destination
 
@@ -769,11 +771,11 @@ def _ecrire_provisoire_puis_renommer(destination: Path, contenu: bytes) -> None:
             sortie.flush()
             os.fsync(sortie.fileno())
         if provisoire.stat().st_size != len(contenu):
-            raise ErreurAction(f"Écriture incomplète : {destination}")
+            raise ErreurAction(tr("Écriture incomplète : {destination}").format(destination=destination))
         os.replace(provisoire, destination)
     except OSError as erreur:
         _effacer(provisoire)
-        raise ErreurAction(f"Écriture impossible : {destination} ({erreur})") from erreur
+        raise ErreurAction(tr("Écriture impossible : {destination} ({erreur})").format(destination=destination, erreur=erreur)) from erreur
     except BaseException:
         _effacer(provisoire)
         raise
@@ -801,11 +803,11 @@ def ecrire_fichier_neuf(destination: Path, contenu: bytes) -> Path:
     destination = Path(destination).expanduser().resolve()
     if destination.exists():
         raise ErreurAction(
-            f"Un fichier du même nom existe déjà : {destination}\n"
-            f"SimulHub n'écrase jamais un fichier : choisissez un autre nom."
+            tr("Un fichier du même nom existe déjà : {destination}\n"
+               "SimulHub n'écrase jamais un fichier : choisissez un autre nom.").format(destination=destination)
         )
     if not destination.parent.is_dir():
-        raise ErreurAction(f"Dossier de destination introuvable : {destination.parent}")
+        raise ErreurAction(tr("Dossier de destination introuvable : {parent}").format(parent=destination.parent))
     valider_nom(destination.name)
     _ecrire_provisoire_puis_renommer(destination, contenu)
     return destination
@@ -846,36 +848,36 @@ def remplacer_modele_courbes(destination: Path, contenu: bytes, signature: str) 
             qui n'en est pas un, signature vide, ou écriture impossible.
     """
     if not signature:
-        raise ErreurAction("Signature de format vide : réécriture refusée.")
+        raise ErreurAction(tr("Signature de format vide : réécriture refusée."))
     try:
         nouveau = contenu.decode("utf-8-sig")
     except UnicodeDecodeError as erreur:
-        raise ErreurAction("Le nouveau contenu n'est pas du texte UTF-8.") from erreur
+        raise ErreurAction(tr("Le nouveau contenu n'est pas du texte UTF-8.")) from erreur
     if not _porte_la_signature(nouveau, signature):
         raise ErreurAction(
-            "Le contenu à écrire n'est pas un modèle de courbes : réécriture refusée."
+            tr("Le contenu à écrire n'est pas un modèle de courbes : réécriture refusée.")
         )
 
     destination = Path(destination).expanduser().resolve()
     if not destination.exists():
         return ecrire_fichier_neuf(destination, contenu)
     if not destination.is_file():
-        raise ErreurAction(f"Un dossier porte ce nom : {destination}")
+        raise ErreurAction(tr("Un dossier porte ce nom : {destination}").format(destination=destination))
     try:
         # Lecture plafonnée : un modèle fait quelques kilo-octets. Un fichier de
         # plusieurs centaines de Mo n'en est pas un, inutile de le charger.
         with open(destination, "rb") as flux:
             debut = flux.read(64 * 1024 * 1024 + 1)
     except OSError as erreur:
-        raise ErreurAction(f"Lecture impossible : {destination} ({erreur})") from erreur
+        raise ErreurAction(tr("Lecture impossible : {destination} ({erreur})").format(destination=destination, erreur=erreur)) from erreur
     try:
         en_place = debut.decode("utf-8-sig")
     except UnicodeDecodeError:
         en_place = ""
     if not _porte_la_signature(en_place, signature):
         raise ErreurAction(
-            f"{destination.name} existe et n'est pas un modèle de courbes.\n"
-            f"SimulHub ne remplace que ses propres modèles : choisissez un autre nom."
+            tr("{fichier} existe et n'est pas un modèle de courbes.\n"
+               "SimulHub ne remplace que ses propres modèles : choisissez un autre nom.").format(fichier=destination.name)
         )
     _ecrire_provisoire_puis_renommer(destination, contenu)
     return destination
