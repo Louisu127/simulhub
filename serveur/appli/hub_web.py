@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_web.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-14 : assistant d'installation de PrePoMax dans Réglages, Z10) ;
+VERSION : 1.5 (2026-12-16 : hub_vue3d importé du paquet commun vue3d/, sans autre changement) ;
+          1.4 (2026-12-14 : assistant d'installation de PrePoMax dans Réglages, Z10) ;
           1.3 (rangé dans serveur/appli/, imports « from coeur import … ») ; avant : 1.2 (2026-12-14) — version serveur, lots 3 à 6, et 8 (page Courbes) ;
           1.2 : bouton « Envoyer » réparé (il ne soumettait rien)
 ================================================================================
@@ -20,7 +21,7 @@ Pages (rail à gauche, comme la piste D du bureau) :
     Calculs   tous les travaux, arrêt, enchaînements proposés ;
     Courbes   tracés de courbes (.csv, .xlsx, .courbes.json), comme l'assistant
               du bureau : page dans hub_web_courbes (lot 8, version 1.1) ;
-    Vue 3D    un .vtkhdf (hub_vue3d), rendu dans le navigateur (vtk.js) ;
+    Vue 3D    un .vtkhdf (vue3d/hub_vue3d, commun avec le bureau), rendu dans le navigateur (vtk.js) ;
     Texte     lecture d'un listing ou d'un .rad, sans modification ;
     Réglages  préférences du serveur, informations, et (1.4) installation
               de PrePoMax depuis son zip (hub_service_prepomax).
@@ -88,7 +89,7 @@ from coeur.hub_etat import LIBELLES_STATUTS
 from coeur.hub_reglages import lire_preferences
 from coeur.hub_travaux import EN_COURS
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 INI = Path(os.environ.get("SIMULHUB_INI", "/donnees/hub_config_serveur.ini"))
 INI_LIVRE = Path(__file__).resolve().parents[2] / "hub_config_serveur.ini"  # racine, au-dessus de serveur/appli/
@@ -504,7 +505,7 @@ def _au_demarrage(**_):
 
 def _vue3d():
     if ctx.vue3d is None:
-        from serveur.appli import hub_vue3d
+        from vue3d import hub_vue3d
         ctx.vue3d = hub_vue3d.Vue3D()
     return ctx.vue3d
 
@@ -517,7 +518,7 @@ def ouvrir_vue3d(chemin: str) -> None:
     except ImportError as erreur:
         state.v3d_disponible = False
         raise service.ErreurService(f"VTK n'est pas installé dans l'image ({erreur}).")
-    from serveur.appli import hub_vue3d
+    from vue3d import hub_vue3d
     try:
         vue.ouvrir(resolu)
     except hub_vue3d.ErreurVue3D as erreur:

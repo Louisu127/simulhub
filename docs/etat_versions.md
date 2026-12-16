@@ -1,6 +1,6 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.0 (mis à jour le 2026-12-14 : SimulHub 7.4.1, PrePoMax en écriture sur son dossier)**
+**Version de ce fichier : v3.1 (mis à jour le 2026-12-16 : vue 3D de bureau, lot 1 — cœur 3D partagé)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
@@ -8,6 +8,16 @@ Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `
 
 Version globale : **v7.4.1** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
 SimulHub reste sur son WinPython (`SimulHub\WPy64-313130\python\`). RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+
+### v7.5 en cours — vue 3D dans SimulHub bureau, lot 1 (2026-12-16)
+
+Demande de Louis : une vue 3D des résultats avec post-traitement type ParaView dans SimulHub bureau, pour dépendre le moins possible de programmes externes. Étude de conception validée (option A, VTK pur dans Qt) : `bureau_vue3d/etude_vue3d_bureau.md` dans les fichiers du projet. Choix de Louis : le même cœur 3D pour le bureau et le serveur ; usage local seulement.
+
+Lot 1 (aucun changement visible) :
+- **Nouveau paquet `vue3d/`** (`__init__.py` 1.0) : cœur 3D commun. Importe VTK, jamais Qt, trame, `bureau/`, `serveur/` ; `coeur/` ne l'importe jamais (le cœur reste sans VTK).
+- **`hub_vue3d.py` 1.1** déplacé de `serveur/appli/` vers `vue3d/`. Nouveaux **P6** (n'importe que VTK et numpy) et **P7** (fenêtre de rendu fournie par l'interface : le module y ajoute son renderer, ne crée ni fenêtre ni interacteur, n'appelle jamais Render()).
+- `hub_web.py` **1.5** et `serveur/appli/__init__.py` **1.1** : import `from vue3d import hub_vue3d`. Dockerfile simulhub **1.3** : `COPY vue3d ./vue3d`. **Le serveur n'est redéployé qu'à la prochaine étiquette.**
+- Tests : `test_hub_vue3d.py` 1.1 (4 tests P7), `test_hub_paquets.py` 1.1 (règles de `vue3d/`, copie dans l'image), `test_hub_deploiement.py` **1.2** (deux tests qui échouaient depuis la 7.4.1, alignés sur le workflow 1.3 et le compose 2.1). **828 passés, 4 ignorés** sous Linux (VTK 9.7.2, PySide6 offscreen). Pas relancés sous Windows.
 
 ### v7.4.1 — correctifs du premier démarrage réel du serveur (2026-12-14)
 
@@ -302,8 +312,10 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `lancer_courbes.py` | **1.0** (nouveau) |
 | `README.md` (racine du dépôt) | **1.2** (1.2 : section « Ce que SimulHub vous apporte » ; 1.1 : licence MIT, dépôt public) |
 | `LICENSE` | MIT (choix de Louis, 2026-12-14, avant passage du dépôt en public) |
-| `coeur/__init__.py`, `bureau/__init__.py`, `serveur/__init__.py`, `serveur/appli/__init__.py` | **1.0** (nouveaux) |
-| `test_hub_paquets.py` | **1.0** (nouveau) |
+| `coeur/__init__.py`, `bureau/__init__.py`, `serveur/__init__.py` | **1.0** (nouveaux) |
+| `serveur/appli/__init__.py` | **1.1** (vue 3D partie dans `vue3d/`) |
+| `vue3d/__init__.py` | **1.0** (nouveau, 7.5) |
+| `test_hub_paquets.py` | **1.1** (paquet `vue3d/`) |
 | `SimulHub.exe` | version exécutable de `Lancer_SimulHub.bat` (fournie par Louis, sans numéro) |
 | `SimulHub.ico` | logo de SimulHub (fourni par Louis), icône de la fenêtre depuis `hub_gui.py` 5.6 |
 | `contexte_projet.md` | version 6.2 du document (encodage réparé ; ne décrit ni la v6.3 ni la v6.4) |
@@ -311,22 +323,25 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `hub_travaux.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `hub_echange.py` | **1.0** (nouveau, serveur) |
 | `hub_service.py` | **1.2** (réglages PrePoMax) |
-| `hub_vue3d.py` | **1.0** (nouveau, serveur) |
-| `.gitignore`, `test_hub_deploiement.py` | **1.0** (nouveaux, 7.3.1) |
-| `hub_web.py` | **1.4** (Z10, assistant PrePoMax) |
+| `vue3d/hub_vue3d.py` | **1.1** (paquet commun bureau et serveur, P6–P7) |
+| `.gitignore` | **1.0** (nouveau, 7.3.1) |
+| `test_hub_deploiement.py` | **1.2** (aligné sur workflow 1.3 et compose 2.1) |
+| `hub_web.py` | **1.5** (import de `vue3d/`) |
 | `hub_courbes_rendu.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `hub_service_courbes.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `hub_web_courbes.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `test_hub_service_courbes.py` | **1.0** (nouveau) |
 | `hub_config_serveur.ini` | **1.2** (dossier_prepomax, taille_max_prepomax) |
 | `outils/veilleur/veilleur_outil.py` | **1.1** (rangement en paquets, 2026-12-14) |
-| `test_hub_travaux.py`, `test_hub_echange.py`, `test_hub_vue3d.py` | **1.0** (nouveaux) |
+| `test_hub_travaux.py`, `test_hub_echange.py` | **1.0** (nouveaux) |
+| `test_hub_vue3d.py` | **1.1** (P7) |
 | `test_hub_service.py` | **1.2** |
 | `test_hub_config_serveur.py` | **1.1** |
 | `jeux_essai/vue3d/Impact.vtkhdf` | jeu d'essai (Kitware, ImpactA048 converti) |
 | `serveur/docker/docker-compose.yml` | **2.1** (PrePoMax en écriture sur son dossier, C8) |
 | `serveur/docker/proxy/Caddyfile` | **1.1** (dans l'image simulhub-proxy) |
-| `serveur/docker/simulhub/Dockerfile`, `serveur/docker/prepomax/Dockerfile` | **1.2** (7.4) |
+| `serveur/docker/simulhub/Dockerfile` | **1.3** (copie de `vue3d/`) |
+| `serveur/docker/prepomax/Dockerfile` | **1.2** (7.4) |
 | `serveur/docker/radedit/Dockerfile` | **1.1** (rangement en paquets) |
 | `serveur/docker/proxy/Dockerfile`, `serveur/docker/proxy/demarrer_proxy.sh`, `serveur/docker/simulhub/preparer_dossiers.sh` | **1.0** (nouveaux, 7.4) |
 | `serveur/docker/prepomax/root/usr/local/bin/lancer_prepomax.sh` | **0.3** (B10) |
@@ -346,6 +361,8 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 ## Invariants en vigueur
 
 I1–I20 (`hub_core`), A1–A9 (`hub_actions`), E1–E9 (`hub_etat`), O1–O7 (`hub_outils`), R1–R9 (`hub_reglages`), G1–G27 (`hub_gui`, G16 réécrit en 6.0), M1–M7 (`hub_moniteur`), N1–N6 (`hub_notes`), T1–T16 (`hub_courbes`), W1–W17 (`hub_gui_courbes`), H1–H7 (`hub_theme`), J1–J4 (`hub_icones`), L1–L6 (`hub_carte`), V1–V6 (`hub_gui_etude`).
+
+Nouveaux en v7.5 (vue 3D de bureau, lot 1) : P6–P7 (`vue3d/hub_vue3d`).
 
 Nouveaux en v7.4 (une seule stack) : PX1–PX7 (`hub_service_prepomax`), Z10 (`hub_web`), C4–C5 (image proxy), C6–C7 (`preparer_dossiers.sh`), C8 (compose : dossier de PrePoMax), B10 (`lancer_prepomax.sh`). En v7.3.1 : G1–G3 (workflow `images.yml`).
 
