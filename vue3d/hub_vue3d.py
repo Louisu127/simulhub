@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-16) — seul le champ affiché est lu (P8) ;
+VERSION : 1.3 (2026-12-16) — incrustations (barre d'échelle, titre, temps),
+          temps affiché décalé et mis à l'échelle, capture d'image (P9–P11) ;
+          1.2 (2026-12-16) — seul le champ affiché est lu (P8) ;
           1.1 (2026-12-16) — déplacé dans le paquet commun vue3d/ ;
           fenêtre de rendu fournie de l'extérieur (P6, P7).
           1.0 (2026-12-14) — version serveur, lot 6
@@ -54,8 +56,10 @@ P6  (1.1) N'importe ni Qt, ni trame, ni bureau/, ni serveur/ : seulement VTK
 P7  (1.1) Fenêtre fournie de l'extérieur : le module y AJOUTE son renderer,
     ne crée ni fenêtre ni interacteur, ne change ni le rendu hors écran ni
     le style d'interaction (ils appartiennent à l'interface qui l'a créée).
-    Le module n'appelle jamais Render() : rafraîchir est le travail de
-    l'interface, dans son propre fil (le rendu VTK n'est pas sûr entre fils).
+    Le module n'appelle jamais Render() pour rafraîchir : c'est le travail
+    de l'interface, dans son propre fil (le rendu VTK n'est pas sûr entre
+    fils). (1.3) Seule exception : capture(), que l'interface appelle
+    elle-même, dans son fil, pour obtenir une image.
 P8  (1.2) Lecture réduite : à chaque pas, seuls le champ choisi et
     Erosion_status sont lus (sélection de tableaux de vtkHDFReader). Un pas
     d'animation pèse jusqu'à 500 Mo chez Louis, avec une dizaine de champs :
@@ -63,6 +67,19 @@ P8  (1.2) Lecture réduite : à chaque pas, seuls le champ choisi et
     champs proposés vient donc des métadonnées du fichier (tous les champs
     de toutes les pièces), jamais des données chargées. Changer de champ
     relit le pas courant.
+P9  (1.3) Temps affiché = (temps du fichier - origine) x échelle, suivi de
+    l'unité choisie. Ce réglage ne change QUE l'affichage (titre, captures,
+    vidéos) : jamais le pas lu ni la liste des temps. Une échelle nulle ou
+    non finie est refusée (ErreurVue3D) : tous les pas afficheraient 0.
+P10 (1.3) Incrustations (barre d'échelle, titre et temps) : créées seulement
+    si l'interface les demande (Vue3D(incrustations=True), le bureau). Le
+    serveur ne les demande pas : la page trame transmet la scène à vtk.js,
+    dont la prise en charge de ces acteurs 2D n'est pas vérifiée. Quand
+    elles existent, elles font partie de la scène, donc des captures et des
+    vidéos. La barre n'apparaît que si un champ est affiché.
+P11 (1.3) capture() rend une image RGB (lignes de haut en bas, dimensions
+    paires, ce que demandent les encodeurs vidéo). Elle n'écrit rien (P1) :
+    l'écriture d'un fichier est le travail de l'interface, par hub_actions.
 ================================================================================
 """
 
@@ -82,15 +99,20 @@ from vtkmodules.vtkFiltersExtraction import vtkExtractSelection
 from vtkmodules.vtkFiltersGeneral import vtkTableBasedClipDataSet
 from vtkmodules.vtkFiltersGeometry import vtkDataSetSurfaceFilter
 from vtkmodules.vtkIOHDF import vtkHDFReader
+from vtkmodules.vtkIOImage import vtkPNGWriter
+from vtkmodules.vtkRenderingAnnotation import vtkScalarBarActor
 from vtkmodules.vtkRenderingCore import (
     vtkActor, vtkPolyDataMapper, vtkRenderer, vtkRenderWindow, vtkRenderWindowInteractor,
+    vtkTextActor, vtkWindowToImageFilter,
 )
+# Polices des textes incrustés (P10). Sans cet import, vtkTextActor ne dessine rien.
+import vtkmodules.vtkRenderingFreeType  # noqa: F401
 # Enregistre les implémentations OpenGL et le style d'interaction (sans
 # effet sur les tests, qui ne rendent rien).
 import vtkmodules.vtkInteractionStyle  # noqa: F401
 import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 CHAMP_EROSION = "Erosion_status"
 AXES = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
@@ -195,7 +217,8 @@ class Vue3D:
         vue.mettre_a_jour()      # recalcule les filtres ; hub_web rafraîchit
     """
 
-    def __init__(self, hors_ecran: bool = True, fenetre: vtkRenderWindow | None = None) -> None:
+    def __init__(self, hors_ecran: bool = True, fenetre: vtkRenderWindow | None = None,
+                 incrustations: bool = False) -> None:
         """Crée la vue, vide (rien n'est lu avant ouvrir()).
 
         Args:
@@ -204,6 +227,8 @@ class Vue3D:
             fenetre : fenêtre de rendu de l'interface (bureau : celle du
                 widget Qt). None = le module crée la sienne, avec son
                 interacteur (serveur, tests).
+            incrustations : barre d'échelle, titre et temps dans la scène
+                (P10). Le bureau les demande, le serveur non.
         """
         self.renderer = vtkRenderer()
         self.renderer.SetBackground(0.16, 0.18, 0.21)
@@ -238,6 +263,48 @@ class Vue3D:
         self.plage_figee: tuple[float, float] | None = None
         self.plage: tuple[float, float] = (0.0, 1.0)
 
+        # P9 : temps affiché = (t - origine) x échelle, puis l'unité.
+        self.origine_temps = 0.0
+        self.echelle_temps = 1.0
+        self.unite_temps = ""
+        # P10 : incrustations, seulement si l'interface les demande.
+        self.titre = ""
+        self.montrer_incrustations = True
+        self.barre: vtkScalarBarActor | None = None
+        self.texte: vtkTextActor | None = None
+        if incrustations:
+            self._creer_incrustations()
+
+    def _creer_incrustations(self) -> None:
+        """Barre d'échelle à droite, titre et temps en haut à gauche (P10)."""
+        self.barre = vtkScalarBarActor()
+        self.barre.SetLookupTable(self.table)
+        self.barre.SetNumberOfLabels(5)
+        self.barre.SetLabelFormat("%-#8.3g")
+        self.barre.SetMaximumWidthInPixels(110)
+        self.barre.GetPositionCoordinate().SetValue(0.88, 0.12)
+        self.barre.SetWidth(0.10)
+        self.barre.SetHeight(0.66)
+        # Sans écart, le titre chevauche l'étiquette du haut.
+        self.barre.SetVerticalTitleSeparation(14)
+        self.barre.UnconstrainedFontSizeOn()
+        self.barre.GetTitleTextProperty().SetFontSize(14)
+        self.barre.GetLabelTextProperty().SetFontSize(12)
+        self.barre.GetTitleTextProperty().ItalicOff()
+        self.barre.GetLabelTextProperty().ItalicOff()
+        self.barre.GetTitleTextProperty().ShadowOff()
+        self.barre.GetLabelTextProperty().ShadowOff()
+        self.barre.VisibilityOff()
+        self.renderer.AddViewProp(self.barre)
+        self.texte = vtkTextActor()
+        self.texte.GetPositionCoordinate().SetCoordinateSystemToNormalizedViewport()
+        self.texte.GetPositionCoordinate().SetValue(0.02, 0.98)
+        proprietes = self.texte.GetTextProperty()
+        proprietes.SetFontSize(16)
+        proprietes.SetVerticalJustificationToTop()
+        proprietes.ShadowOff()
+        self.renderer.AddViewProp(self.texte)
+
     # --- ouverture --------------------------------------------------------------
 
     def ouvrir(self, chemin: str | Path) -> None:
@@ -265,6 +332,7 @@ class Vue3D:
         self.temps = temps or [0.0]
         self.pas = 0
         self.champ = None
+        self.titre = chemin.stem
         self._lire()
 
     def _selectionner_tableaux(self) -> None:
@@ -340,6 +408,35 @@ class Vue3D:
         if self._lecteur is not None:
             self._lire()
 
+    def regler_temps(self, origine: float = 0.0, echelle: float = 1.0, unite: str = "") -> None:
+        """Décalage et échelle du temps AFFICHÉ (P9), comme Temporal Shift Scale.
+
+        Exemple : origine = instant de l'impact, échelle = 1000, unité = « ms »
+        quand le modèle est en secondes.
+
+        Raises:
+            ErreurVue3D : échelle nulle ou non finie, origine non finie.
+        """
+        origine, echelle = float(origine), float(echelle)
+        if not np.isfinite(origine):
+            raise ErreurVue3D("L'origine du temps doit être un nombre.")
+        if not np.isfinite(echelle) or echelle == 0.0:
+            raise ErreurVue3D("L'échelle du temps doit être un nombre non nul.")
+        self.origine_temps, self.echelle_temps = origine, echelle
+        self.unite_temps = (unite or "").strip()
+
+    def temps_affiche(self, pas: int | None = None) -> float:
+        """Temps du pas (courant par défaut) après décalage et échelle (P9)."""
+        if not self.temps:
+            return 0.0
+        indice = self.pas if pas is None else max(0, min(int(pas), len(self.temps) - 1))
+        return (self.temps[indice] - self.origine_temps) * self.echelle_temps
+
+    def texte_du_temps(self, pas: int | None = None) -> str:
+        """« t = 1.25 ms » : le temps affiché, prêt à écrire."""
+        unite = f" {self.unite_temps}" if self.unite_temps else ""
+        return f"t = {self.temps_affiche(pas):.6g}{unite}"
+
     def montrer_piece(self, nom: str, visible: bool) -> None:
         for piece in self.pieces:
             if piece.nom == nom:
@@ -401,6 +498,84 @@ class Vue3D:
         self.table.SetRange(mini, maxi)
         for piece, surface in surfaces:
             self._colorer(piece, surface)
+        self._incruster()
+
+    def _incruster(self) -> None:
+        """Met à jour barre d'échelle et texte (P10), s'ils existent."""
+        if self.barre is None or self.texte is None:
+            return
+        montrer = bool(self.montrer_incrustations)
+        self.barre.SetVisibility(montrer and self.champ is not None)
+        if self.champ is not None:
+            self.barre.SetTitle(self.champ.nom)
+        lignes = [self.titre] if self.titre else []
+        if self.champ is not None:
+            lieu = "nœuds" if self.champ.lieu == POINT else "éléments"
+            lignes.append(f"{self.champ.nom} ({lieu})")
+        lignes.append(self.texte_du_temps())
+        self.texte.SetInput("\n".join(lignes))
+        self.texte.SetVisibility(montrer)
+
+    # --- capture ------------------------------------------------------------------
+
+    def capture(self, facteur: int = 1) -> np.ndarray:
+        """Image de la vue telle qu'affichée, incrustations comprises (P10, P11).
+
+        Args:
+            facteur : agrandissement (2 = deux fois la taille de la fenêtre).
+
+        Returns:
+            Tableau numpy (hauteur, largeur, 3) d'octets RGB, lignes de haut
+            en bas, hauteur et largeur paires.
+
+        Raises:
+            ErreurVue3D : facteur inférieur à 1, ou fenêtre de taille nulle.
+        """
+        facteur = int(facteur)
+        if facteur < 1:
+            raise ErreurVue3D("Le facteur d'agrandissement doit valoir 1 ou plus.")
+        largeur, hauteur = self.fenetre.GetSize()
+        if largeur <= 0 or hauteur <= 0:
+            raise ErreurVue3D("La vue n'a pas encore de taille : rien à capturer.")
+        # Le texte incrusté a une taille fixe en pixels : sans agrandissement,
+        # il deviendrait minuscule sur une capture x2 (la barre, elle, suit).
+        taille_texte = self.texte.GetTextProperty().GetFontSize() if self.texte else 0
+        if self.texte is not None and facteur > 1:
+            self.texte.GetTextProperty().SetFontSize(taille_texte * facteur)
+        try:
+            return self._capturer(facteur)
+        finally:
+            if self.texte is not None:
+                self.texte.GetTextProperty().SetFontSize(taille_texte)
+
+    def _capturer(self, facteur: int) -> np.ndarray:
+        self.fenetre.Render()                                    # P7 : seule exception
+        filtre = vtkWindowToImageFilter()
+        filtre.SetInput(self.fenetre)
+        filtre.SetScale(facteur)
+        filtre.SetInputBufferTypeToRGB()
+        filtre.ReadFrontBufferOff()                              # image juste rendue
+        filtre.Update()
+        image = filtre.GetOutput()
+        l, h, _ = image.GetDimensions()
+        pixels = numpy_support.vtk_to_numpy(image.GetPointData().GetScalars())
+        pixels = pixels.reshape(h, l, -1)[::-1, :, :3]           # VTK : bas en haut
+        return np.ascontiguousarray(pixels[: h - h % 2, : l - l % 2])
+
+    def png(self, facteur: int = 1) -> bytes:
+        """La capture encodée en PNG, en mémoire (P11 : rien n'est écrit)."""
+        pixels = self.capture(facteur)
+        h, l, _ = pixels.shape
+        tableau = numpy_support.numpy_to_vtk(pixels[::-1].reshape(-1, 3), deep=True)
+        from vtkmodules.vtkCommonDataModel import vtkImageData
+        image = vtkImageData()
+        image.SetDimensions(l, h, 1)
+        image.GetPointData().SetScalars(tableau)
+        ecrivain = vtkPNGWriter()
+        ecrivain.WriteToMemoryOn()
+        ecrivain.SetInputData(image)
+        ecrivain.Write()
+        return bytes(numpy_support.vtk_to_numpy(ecrivain.GetResult()))
 
     def _tableau(self, surface):
         if self.champ is None:
@@ -438,6 +613,8 @@ class Vue3D:
             "pas": self.pas,
             "nombre_de_pas": self.nombre_de_pas,
             "temps": self.temps[self.pas] if self.temps else 0.0,
+            "temps_affiche": self.temps_affiche(),
+            "texte_temps": self.texte_du_temps(),
             "champs": [{"title": c.cle.replace("point:", "Nœuds : ").replace(
                 "cellule:", "Éléments : "), "value": c.cle} for c in self.champs()],
             "champ": self.champ.cle if self.champ else "",
