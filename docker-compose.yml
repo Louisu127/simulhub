@@ -1,5 +1,5 @@
-# GÉNÉRÉ par .github/workflows/images.yml pour la version 7.4.1 — ne pas modifier ici.
-# Source : serveur/docker/docker-compose.yml de l'étiquette v7.4.1.
+# GÉNÉRÉ par .github/workflows/images.yml pour la version 7.4.2 — ne pas modifier ici.
+# Source : serveur/docker/docker-compose.yml de l'étiquette v7.4.2.
 # =============================================================================
 # SimulHub serveur — docker-compose.yml — version 2.1 (2026-12-14)
 # 2.1 : dossier de PrePoMax en ÉCRITURE pour prepomax (C8 révisé) : PrePoMax
@@ -63,7 +63,7 @@ x-attendre-preparation: &attendre_preparation
 
 services:
   preparation:
-    image: ghcr.io/louisu127/simulhub-serveur:7.4.1
+    image: ghcr.io/louisu127/simulhub-serveur:7.4.2
     container_name: simulhub-preparation
     user: "0:0"
     command: ["/usr/local/bin/preparer_dossiers.sh"]
@@ -75,7 +75,7 @@ services:
     restart: "no"
 
   proxy:
-    image: ghcr.io/louisu127/simulhub-proxy:7.4.1
+    image: ghcr.io/louisu127/simulhub-proxy:7.4.2
     container_name: simulhub-proxy
     environment:
       - SIMULHUB_HOTE=${SIMULHUB_HOTE:?nom ou IP du serveur à définir}
@@ -99,7 +99,7 @@ services:
     restart: unless-stopped
 
   simulhub:
-    image: ghcr.io/louisu127/simulhub-serveur:7.4.1
+    image: ghcr.io/louisu127/simulhub-serveur:7.4.2
     container_name: simulhub-appli
     user: "${PUID:-1000}:${PGID:-1000}"
     environment:
@@ -115,7 +115,7 @@ services:
     restart: unless-stopped
 
   prepomax:
-    image: ghcr.io/louisu127/simulhub-prepomax:7.4.1
+    image: ghcr.io/louisu127/simulhub-prepomax:7.4.2
     container_name: simulhub-prepomax
     environment:
       - PUID=${PUID:-1000}
@@ -132,7 +132,7 @@ services:
     restart: unless-stopped
 
   radedit:
-    image: ghcr.io/louisu127/simulhub-radedit:7.4.1
+    image: ghcr.io/louisu127/simulhub-radedit:7.4.2
     container_name: simulhub-radedit
     user: "${PUID:-1000}:${PGID:-1000}"
     environment:
