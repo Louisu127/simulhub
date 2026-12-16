@@ -17,8 +17,8 @@ Deux ensembles distincts (voir docs/etude_exemple.md) :
 1. `exemples/SIR-X/Impact SIR-X/` : l'étude de démonstration. Elle respecte le
    modèle positionnel (I3) : `exemples/` est une RACINE, `SIR-X` un PROJET,
    `Impact SIR-X` une ÉTUDE. Elle peut évoluer (Louis peut la recalculer).
-   Le .vtkhdf (2,6 Go) n'est PAS dans le dépôt : il est en pièce jointe d'une
-   release GitHub. Son absence est donc l'état normal d'un clone.
+   Le .vtkhdf (2,6 Go) n'est PAS distribué : on le régénère par recalcul.
+   Son absence est donc l'état normal d'un clone.
 
 2. `jeux_essai/listings/` et `jeux_essai/rad/` : copies FIGÉES tirées de cette
    étude, pour les futurs analyseurs de listing et lecteur de .rad. Le format
@@ -131,9 +131,9 @@ def test_chaque_fichier_tombe_dans_la_bonne_etape(etude, nom, etape):
 
 
 def test_le_vtkhdf_absent_est_l_etat_normal(etude):
-    """Cas limite : le clone n'a pas le .vtkhdf (release), le scan passe quand même.
+    """Cas limite : le clone n'a pas le .vtkhdf (non distribué), le scan passe quand même.
 
-    S'il a été téléchargé et posé dans resultats/, il doit être reconnu comme
+    S'il a été régénéré dans resultats/, il doit être reconnu comme
     animation convertie ; sinon, aucun .vtkhdf n'est attendu.
     """
     vtkhdf = [f for f in etude.fichiers if f.nom.endswith(".vtkhdf")]
