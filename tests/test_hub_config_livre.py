@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_config_livre.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
+VERSION : 1.6 (2026-12-16 : racine de l'étude exemple, .ini 4.7) ; 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
 ================================================================================
 
 CE QUE CE FICHIER VERIFIE
@@ -36,7 +36,7 @@ import pytest
 from coeur import hub_core
 from coeur.hub_core import charger_configuration, classer
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 INI = Path(__file__).resolve().parents[1] / "hub_config.ini"
 
@@ -112,3 +112,11 @@ def test_vue3d_interne_par_defaut_des_vtkhdf(config):
     assert config.etape("vtkhdf_animation").outil_defaut == "vue3d"
     assert config.etape("vtk_animation").outil_defaut == "paraview"
     assert "paraview" in config.outils
+
+
+def test_racine_de_l_etude_exemple(config):
+    """VERSION 4.7 du .ini : `exemples/` est déclaré comme racine, relatif à
+    SimulHub ({simulhub}) pour rester portable (I17) ; la racine personnelle
+    r1 reste en tête."""
+    assert config.racines_brutes[0] == "{disque}\\Documents\\Simulations"
+    assert "{simulhub}\\exemples" in config.racines_brutes

@@ -346,7 +346,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 
 | fichier | version |
 |---|---|
-| `hub_config.ini` | **4.6** (outil interne « vue3d », 2026-12-16) |
+| `hub_config.ini` | **4.7** (racine r2 = étude exemple, 2026-12-16) |
 | `hub_core.py` | **4.5** (I19 : « vue3d ») |
 | `hub_gui.py` | **6.3** (page Vue 3D, G28) |
 | `hub_gui_etude.py` | **1.1** (rangement en paquets, 2026-12-14) |
@@ -373,7 +373,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `conftest.py` | **1.0** (nouveau) |
 | `test_hub_etat.py` | **1.3** |
 | `test_hub_outils.py` | **1.3** |
-| `test_hub_config_livre.py` | **1.5** (vue 3D interne) |
+| `test_hub_config_livre.py` | **1.6** (racine de l'étude exemple) |
 | `test_hub_moniteur.py` | 1.0 (encodage réparé, contenu inchangé) |
 | `test_hub_notes.py` | 1.0 |
 | `test_hub_reglages.py` | **1.7** |
@@ -421,8 +421,8 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `jeux_essai/vue3d/Impact.vtkhdf` | jeu d'essai (Kitware, ImpactA048 converti) |
 | `exemples/SIR-X/Impact SIR-X/` | étude exemple réelle (Louis, 2026-12-16) ; `.vtkhdf` non distribué (à régénérer) |
 | `jeux_essai/listings/`, `jeux_essai/rad/` | jeux d'essai réels figés tirés de l'étude exemple, LISEZMOI 1.0 |
-| `docs/etude_exemple.md` | **1.1** (animation non distribuée) |
-| `test_hub_etude_exemple.py` | **1.0** (nouveau, X1–X3) |
+| `docs/etude_exemple.md` | **1.2** (racine déclarée, source des courbes corrigée) |
+| `test_hub_etude_exemple.py` | **1.1** (X4 : sources du modèle de courbes) |
 | `.gitattributes` | **1.0** (nouveau : pas de conversion de fins de ligne des données) |
 | `serveur/docker/docker-compose.yml` | **2.1** (PrePoMax en écriture sur son dossier, C8) |
 | `serveur/docker/proxy/Caddyfile` | **1.1** (dans l'image simulhub-proxy) |
