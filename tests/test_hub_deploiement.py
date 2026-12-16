@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_deploiement.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-14 : quatre images, 7.4)
+VERSION : 1.2 (2026-12-16 : alignés sur workflow 1.3 et compose 2.1) ; 1.1 (2026-12-14 : quatre images, 7.4)
 ================================================================================
 Garde-fous de la mise à jour automatique du serveur (workflow
 .github/workflows/images.yml, invariants G1–G3) : le compose du serveur et le
@@ -20,7 +20,7 @@ import pytest
 
 yaml = pytest.importorskip("yaml")
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 ICI = Path(__file__).resolve().parents[1]
 COMPOSE = ICI / "serveur" / "docker" / "docker-compose.yml"
@@ -61,11 +61,16 @@ def test_le_deploiement_attend_les_images():
 
 
 def test_un_push_sur_main_ne_deploie_rien():
-    """G2 : seule une étiquette v* (ou un lancement manuel) publie."""
+    """G2 : seule une étiquette de version (ou un lancement manuel) publie.
+
+    Workflow 1.3 : « 7.4 » sans « v » publie aussi (la release 7.4 de Louis
+    portait cette étiquette). Une branche, elle, ne publie jamais.
+    """
     flux = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     declencheurs = flux.get("on") or flux.get(True)    # « on » lu comme booléen par YAML 1.1
     assert set(declencheurs) == {"push", "workflow_dispatch"}
-    assert declencheurs["push"] == {"tags": ["v*"]}
+    assert set(declencheurs["push"]) == {"tags"}
+    assert sorted(declencheurs["push"]["tags"]) == ["[0-9]*", "v*"]
 
 
 def test_donnees_personnelles_hors_du_depot():
@@ -99,7 +104,11 @@ def test_mot_de_passe_obligatoire_et_rien_a_copier_en_ssh():
 
 
 def test_dossier_prepomax_ecrit_par_simulhub_lu_par_prepomax():
-    """C8 : l'assistant écrit, PrePoMax ne fait que lire."""
+    """C8 révisé (compose 2.1) : l'assistant écrit ; PrePoMax écrit aussi.
+
+    PrePoMax refuse de démarrer sans droit d'écriture sur son propre dossier
+    (premier essai réel du 2026-12-14) : le montage n'est plus en :ro.
+    """
     services = _services()
     assert "${DOSSIER:-/srv/simulhub}/prepomax_appli:/prepomax_appli" in services["simulhub"]["volumes"]
-    assert "${DOSSIER:-/srv/simulhub}/prepomax_appli:/opt/prepomax:ro" in services["prepomax"]["volumes"]
+    assert "${DOSSIER:-/srv/simulhub}/prepomax_appli:/opt/prepomax" in services["prepomax"]["volumes"]
