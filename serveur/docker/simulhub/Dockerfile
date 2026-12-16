@@ -1,6 +1,7 @@
 # =============================================================================
 # SimulHub serveur — image « simulhub » — serveur/docker/simulhub/Dockerfile
-# Version : 1.3 (2026-12-16) — 1.3 : copie du paquet commun vue3d/ (vue 3D partagée avec le bureau) ;
+# Version : 1.4 (2026-12-16) — 1.4 : copie des catalogues de traduction langues/ ;
+# 1.3 : copie du paquet commun vue3d/ (vue 3D partagée avec le bureau) ;
 # 1.2 (2026-12-14) — 1.1 : dépôt rangé en paquets (coeur/, serveur/appli/) ;
 # 1.2 : preparer_dossiers.sh (service « preparation » de la stack, SimulHub 7.4)
 # =============================================================================
@@ -54,6 +55,7 @@ WORKDIR /opt/simulhub
 COPY hub_config_serveur.ini ./
 COPY coeur ./coeur
 COPY vue3d ./vue3d
+COPY langues ./langues
 COPY serveur/__init__.py ./serveur/__init__.py
 COPY serveur/appli ./serveur/appli
 COPY jeux_essai ./jeux_essai

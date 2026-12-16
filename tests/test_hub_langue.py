@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_langue.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-16)
+VERSION : 1.1 (2026-12-16 : gabarits {{ }}, LG8-ok, image serveur, catalogue anglais complet) ; 1.0 (2026-12-16)
 ================================================================================
 
 Tests du socle de traduction : coeur/hub_langue.py (LG1–LG8), sa copie
@@ -26,7 +26,7 @@ import pytest
 from coeur import hub_langue
 from coeur.hub_langue import charger, extraire, fusionner_po, lire_po
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 RACINE = Path(__file__).resolve().parents[1]
 
@@ -260,7 +260,7 @@ def test_fusion_garde_les_traductions_ajoute_et_met_en_obsolete():
     entete, entrees = lire_po(texte)
     par_cle = {e.cle: e for e in entrees}
     assert par_cle[(None, "Lancer")].msgstr == ["Run"]
-    assert par_cle[(None, "Lancer")].references == ["x.py:4", "x.py:9"]   # dédoublonné
+    assert par_cle[(None, "Lancer")].references == ["x.py"]     # fichier seul, dédoublonné
     assert par_cle[(None, "{n} étude")].msgstr == ["{n} study", "{n} studies"]
     assert par_cle[(None, "Études")].msgstr == [""]                       # nouvelle
     assert (None, "Pas encore traduit") not in par_cle                    # disparue, vide
@@ -360,3 +360,50 @@ def test_catalogues_livres_se_chargent_sans_message(domaine):
     dossier = _outil().DOMAINES[domaine]["langues"]
     for langue in hub_langue.langues_disponibles(dossier, domaine):
         assert charger(dossier, domaine, langue).messages == []
+
+
+# --- 1.1 : gabarits de page web, LG8-ok, image serveur ---------------------------
+
+def test_expressions_moustache_a_recopier_a_l_identique(tmp_path):
+    _ecrire(tmp_path, '''msgid "Pas {{ a + 1 }} / {{ b }}"
+msgstr "Step {{ a + 1 }} / {{ b }}"
+
+msgid "Échelle : {{ x }}"
+msgstr "Scale: {{ y }}"
+''')
+    t = charger(tmp_path, "simulhub", "en")
+    assert t.tr("Pas {{ a + 1 }} / {{ b }}") == "Step {{ a + 1 }} / {{ b }}"
+    assert t.tr("Échelle : {{ x }}") == "Échelle : {{ x }}"          # LG6 : écartée
+    assert len(t.messages) == 1 and "{{" in t.messages[0]
+
+
+def test_lg8_ok_fait_taire_l_avertissement():
+    _c, avert = extraire("def f(x):\n    return tr(x)   # LG8-ok : marqué ailleurs\n", "x.py")
+    assert avert == []
+
+
+def test_noms_de_langues_dans_leur_propre_langue():
+    assert hub_langue.NOMS_LANGUES["en"] == "English"
+    assert hub_langue.NOMS_LANGUES["fr"] == "Français"
+
+
+def test_catalogues_copies_dans_l_image_serveur():
+    docker = (RACINE / "serveur" / "docker" / "simulhub" / "Dockerfile").read_text(encoding="utf-8")
+    assert "COPY langues ./langues" in docker
+
+
+def test_libelles_de_statut_traduits_mais_cles_intactes(tmp_path):
+    from coeur import hub_etat
+    _ecrire(tmp_path, 'msgid "À refaire"\nmsgstr "To redo"\n')
+    hub_langue.installer(charger(tmp_path, "simulhub", "en"))
+    assert hub_etat.libelle_statut("a_refaire") == "To redo"
+    assert hub_etat.LIBELLES_STATUTS["a_refaire"] == "À refaire"          # LG4
+    assert hub_etat.libelle_statut("statut_futur") == "statut_futur"
+
+
+def test_catalogue_anglais_livre_couvre_tout():
+    # Toute phrase du code a une traduction anglaise (pas de msgstr vide).
+    _entete, entrees = lire_po((RACINE / "langues" / "en" / "LC_MESSAGES" / "simulhub.po")
+                               .read_text(encoding="utf-8"))
+    vides = [e.msgid for e in entrees if not e.traduite]
+    assert not vides, f"{len(vides)} phrase(s) sans traduction anglaise : {vides[:5]}"

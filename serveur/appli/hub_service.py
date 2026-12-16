@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_service.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-14 : [serveur] dossier_prepomax et taille_max_prepomax) ; 1.1 (rangé dans serveur/appli/, imports « from coeur import … ») ; avant : 1.0 (2026-12-14) — version serveur, lots 3 à 5
+VERSION : 1.3 (2026-12-16 : textes affichés traduisibles par hub_langue ; préférence « langue ») ; 1.2 (2026-12-14 : [serveur] dossier_prepomax et taille_max_prepomax) ; 1.1 (rangé dans serveur/appli/, imports « from coeur import … ») ; avant : 1.0 (2026-12-14) — version serveur, lots 3 à 5
 ================================================================================
 
 ROLE DU MODULE
@@ -61,6 +61,7 @@ from datetime import datetime
 from pathlib import Path
 
 from coeur import hub_echange
+from coeur.hub_langue import marquer, tr, trc
 from coeur.hub_actions import (
     ErreurAction, creer_etude, creer_projet, exporter_etude, importer_fichier, valider_nom,
 )
@@ -69,11 +70,11 @@ from coeur.hub_core import (
     Fichier, Phase, Projet, scanner,
 )
 from coeur.hub_etat import (
-    LIBELLES_STATUTS, STATUT_A_REFAIRE, STATUTS, EtatEtude, ecrire_etat, incoherences,
+    STATUT_A_REFAIRE, STATUTS, EtatEtude, ecrire_etat, incoherences, libelle_statut,
     lire_etat, marquer_aval_a_refaire, phases_aval_faites,
 )
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 SECTION_SERVEUR = "serveur"
 MO = 1024 * 1024
@@ -108,16 +109,19 @@ def _entier_positif(lecteur, cle: str, defaut: int) -> int:
     try:
         valeur = int(brut)
     except ValueError:
-        raise ErreurConfiguration(f"[serveur] {cle} = « {brut} » : nombre entier attendu.") from None
+        raise ErreurConfiguration(tr("[serveur] {cle} = « {brut} » : nombre entier attendu.")
+                                  .format(cle=cle, brut=brut)) from None
     if valeur <= 0:
-        raise ErreurConfiguration(f"[serveur] {cle} doit être positif (lu : {valeur}).")
+        raise ErreurConfiguration(tr("[serveur] {cle} doit être positif (lu : {valeur}).")
+                                  .format(cle=cle, valeur=valeur))
     return valeur
 
 
 def _chemin_absolu(lecteur, cle: str, defaut: str) -> Path:
     brut = lecteur.get(SECTION_SERVEUR, cle, fallback=defaut).strip()
     if "\\" in brut or not brut.startswith("/"):
-        raise ErreurConfiguration(f"[serveur] {cle} = « {brut} » : chemin absolu Linux attendu.")
+        raise ErreurConfiguration(tr("[serveur] {cle} = « {brut} » : chemin absolu Linux attendu.")
+                                  .format(cle=cle, brut=brut))
     return Path(brut)
 
 
@@ -144,8 +148,8 @@ def lire_reglages_serveur(chemin_ini: str | Path) -> ReglagesServeur:
         sous = droite.strip()
         if not egal or not extensions or not sous:
             raise ErreurConfiguration(
-                f"[serveur] rangement_envoi : ligne « {ligne.strip()} » illisible "
-                f"(attendu : « stp, step = geometrie »).")
+                tr("[serveur] rangement_envoi : ligne « {ligne} » illisible "
+                   "(attendu : « stp, step = geometrie »).").format(ligne=ligne.strip()))
         try:
             valider_nom(sous)
         except ErreurAction as erreur:
@@ -198,9 +202,10 @@ def avertissement_version_ini(chemin_utilise: str | Path, chemin_livre: str | Pa
     utilise, livre = version_ini(chemin_utilise), version_ini(chemin_livre)
     if not livre or utilise == livre:
         return ""
-    return (f"Le hub_config_serveur.ini en service est en version {utilise or 'inconnue'}, "
-            f"l'image livre la version {livre} ({chemin_livre}). Reportez les changements "
-            f"à la main, ou supprimez le fichier en service pour repartir du livré.")
+    return tr("Le hub_config_serveur.ini en service est en version {utilise}, l'image livre "
+              "la version {livre} ({chemin}). Reportez les changements à la main, ou "
+              "supprimez le fichier en service pour repartir du livré.").format(
+        utilise=utilise or tr("inconnue"), livre=livre, chemin=chemin_livre)
 
 
 # =============================================================================
@@ -217,10 +222,10 @@ def verifier_chemin(chemin: str | Path, config: Configuration, dossier: bool = F
         ErreurService : chemin hors racines, absent, ou du mauvais type.
     """
     if not chemin:
-        raise ErreurService("Aucun chemin donné.")
+        raise ErreurService(tr("Aucun chemin donné."))
     brut = Path(str(chemin))
     if not brut.is_absolute():
-        raise ErreurService(f"Chemin relatif refusé : {chemin}")
+        raise ErreurService(tr("Chemin relatif refusé : {chemin}").format(chemin=chemin))
     resolu = brut.resolve()
     for racine in config.racines:
         try:
@@ -231,8 +236,9 @@ def verifier_chemin(chemin: str | Path, config: Configuration, dossier: bool = F
             return resolu
         if not dossier and resolu.is_file():
             return resolu
-        raise ErreurService(f"{'Dossier' if dossier else 'Fichier'} introuvable : {chemin}")
-    raise ErreurService(f"{chemin} n'est sous aucune racine d'études.")
+        raise ErreurService((tr("Dossier introuvable : {chemin}") if dossier
+                             else tr("Fichier introuvable : {chemin}")).format(chemin=chemin))
+    raise ErreurService(tr("{chemin} n'est sous aucune racine d'études.").format(chemin=chemin))
 
 
 # =============================================================================
@@ -259,7 +265,8 @@ def date_lisible(iso: str) -> str:
     if not iso:
         return ""
     try:
-        return datetime.fromisoformat(iso).strftime("%d/%m/%Y %H:%M")
+        # Format de date traduisible : « 2026-12-16 14:05 » en anglais, par exemple.
+        return datetime.fromisoformat(iso).strftime(trc("format de date", "%d/%m/%Y %H:%M"))
     except ValueError:
         return iso
 
@@ -267,11 +274,13 @@ def date_lisible(iso: str) -> str:
 def taille_lisible(octets: int) -> str:
     """Taille en o, ko, Mo ou Go, une décimale au-delà du ko."""
     valeur = float(octets)
-    for unite in ("o", "ko", "Mo", "Go"):
-        if valeur < 1024 or unite == "Go":
-            return f"{valeur:.0f} {unite}" if unite == "o" else f"{valeur:.1f} {unite}"
+    # Unités traduites à l'affichage (« Mo » devient « MB » en anglais).
+    unites = (trc("taille", "o"), trc("taille", "ko"), trc("taille", "Mo"), trc("taille", "Go"))
+    for rang, unite in enumerate(unites):
+        if valeur < 1024 or rang == len(unites) - 1:
+            return f"{valeur:.0f} {unite}" if rang == 0 else f"{valeur:.1f} {unite}"
         valeur /= 1024
-    return f"{octets} o"
+    return f"{octets} {unites[0]}"
 
 
 def action_pour_fichier(fichier: Fichier, config: Configuration) -> hub_echange.Action:
@@ -299,13 +308,13 @@ def libelle_action(action: hub_echange.Action, config: Configuration) -> str:
     """Texte du bouton d'un fichier."""
     if action.genre == hub_echange.ACTION_ECHANGE:
         outil = config.outils.get(action.cible)
-        return f"Ouvrir dans {outil.libelle if outil else action.cible}"
+        return tr("Ouvrir dans {outil}").format(outil=outil.libelle if outil else action.cible)
     if action.genre == hub_echange.ACTION_LIEN:
         for outil in config.outils.values():
             if outil.commande.strip() == f"lien:{action.cible}":
                 return outil.libelle
-        return "Ouvrir"
-    return "Télécharger"
+        return tr("Ouvrir")
+    return tr("Télécharger")
 
 
 def _decrire_fichier(fichier: Fichier, config: Configuration) -> dict:
@@ -360,7 +369,7 @@ def vue_etude(etude: Etude, config: Configuration,
                 "identifiant": phase.identifiant,
                 "libelle": phase.libelle,
                 "statut": statut,
-                "libelle_statut": LIBELLES_STATUTS.get(statut, statut),
+                "libelle_statut": libelle_statut(statut),
                 "date": date_lisible(etat.date(phase.identifiant)),
                 "lancable": outil_lancable(phase, config, choix_outils),
                 "outils": [{"identifiant": o, "libelle": config.outils[o].libelle}
@@ -391,7 +400,7 @@ def _decrire_commentaire(commentaire, config: Configuration) -> dict:
     return {
         "date": date_lisible(commentaire.date),
         "texte": commentaire.texte,
-        "statut": LIBELLES_STATUTS.get(commentaire.statut, commentaire.statut),
+        "statut": libelle_statut(commentaire.statut),
         "aval": ", ".join(config.libelle_phase(p) for p in commentaire.aval),
     }
 
@@ -403,7 +412,8 @@ def _decrire_commentaire(commentaire, config: Configuration) -> dict:
 def _etat_ecrivable(dossier_etude: Path, config: Configuration) -> EtatEtude:
     etat = lire_etat(dossier_etude, config)
     if not etat.lisible:
-        raise ErreurService(f"État de l'étude illisible, rien n'est écrit : {etat.message}")
+        raise ErreurService(tr("État de l'étude illisible, rien n'est écrit : {message}")
+                            .format(message=etat.message))
     return etat
 
 
@@ -425,9 +435,9 @@ def definir_statut(dossier_etude: Path, phase: str, statut: str, config: Configu
         Les identifiants des phases aval modifiées.
     """
     if statut not in STATUTS:
-        raise ErreurService(f"Statut inconnu : {statut}")
+        raise ErreurService(tr("Statut inconnu : {statut}").format(statut=statut))
     if config.phase(phase) is None:
-        raise ErreurService(f"Phase inconnue : {phase}")
+        raise ErreurService(tr("Phase inconnue : {phase}").format(phase=phase))
     etat = _etat_ecrivable(dossier_etude, config)
     etat.definir(phase, statut)
     modifiees: list[str] = []
@@ -449,11 +459,11 @@ def ajouter_commentaire(dossier_etude: Path, config: Configuration, texte: str,
     """Ajoute un commentaire à une phase, ou à l'étude si `phase` est vide."""
     texte = (texte or "").strip()
     if not texte:
-        raise ErreurService("Commentaire vide.")
+        raise ErreurService(tr("Commentaire vide."))
     etat = _etat_ecrivable(dossier_etude, config)
     if phase:
         if config.phase(phase) is None:
-            raise ErreurService(f"Phase inconnue : {phase}")
+            raise ErreurService(tr("Phase inconnue : {phase}").format(phase=phase))
         etat.ajouter_commentaire(phase, texte)
     else:
         etat.ajouter_commentaire_etude(texte)
@@ -519,8 +529,8 @@ class Reception:
         self.recus += len(morceau)
         if self.recus > self.reglages.taille_max_envoi:
             raise ErreurService(
-                f"{self.nom} dépasse la taille maximale d'envoi "
-                f"({self.reglages.taille_max_envoi // MO} Mo, [serveur] taille_max_envoi).")
+                tr("{nom} dépasse la taille maximale d'envoi ({taille}, [serveur] taille_max_envoi).")
+                .format(nom=self.nom, taille=taille_lisible(self.reglages.taille_max_envoi)))
         self._flux.write(morceau)
 
     def ranger(self, dossier_etude: str | Path, config: Configuration) -> Path:
@@ -559,9 +569,9 @@ def verifier_export(chemin: str | Path, reglages: ReglagesServeur) -> Path:
     try:
         resolu.relative_to(reglages.dossier_exports.resolve())
     except ValueError:
-        raise ErreurService("Ce fichier n'est pas un export.") from None
+        raise ErreurService(tr("Ce fichier n'est pas un export.")) from None
     if not resolu.is_file():
-        raise ErreurService("Export introuvable.")
+        raise ErreurService(tr("Export introuvable."))
     return resolu
 
 
@@ -597,7 +607,8 @@ def adresse_lien(action: hub_echange.Action, fichier: str, reglages: ReglagesSer
 
 # Préférences du bureau qui ont un sens sur le serveur (hub_reglages.DEFAUTS).
 PREFERENCES_SERVEUR = ("etudes_simultanees", "conversions_paralleles",
-                       "conversion_automatique", "lignes_max_sortie", "outil_par_phase")
+                       "conversion_automatique", "lignes_max_sortie", "outil_par_phase",
+                       "langue")
 
 
 def creer_gestionnaire(config: Configuration, reglages: ReglagesServeur, preferences):
@@ -628,7 +639,7 @@ def appliquer_preferences(gestionnaire, preferences, valeurs: dict) -> None:
     try:
         for cle, valeur in valeurs.items():
             if cle not in PREFERENCES_SERVEUR:
-                raise ErreurService(f"Préférence non modifiable ici : {cle}")
+                raise ErreurService(tr("Préférence non modifiable ici : {cle}").format(cle=cle))
             preferences.definir(cle, valeur)
         preferences.enregistrer()
     except ErreurReglages as erreur:
@@ -657,11 +668,11 @@ def lancer_phase(gestionnaire, config: Configuration, dossier_etude: str | Path,
     chemin = verifier_chemin(dossier_etude, config, dossier=True)
     objet_phase = config.phase(phase)
     if objet_phase is None:
-        raise ErreurService(f"Phase inconnue : {phase}")
+        raise ErreurService(tr("Phase inconnue : {phase}").format(phase=phase))
     projets, _ = scanner(config)
     etude = trouver_etude(projets, chemin)
     if etude is None:
-        raise ErreurService(f"{chemin} n'est pas une étude.")
+        raise ErreurService(tr("{chemin} n'est pas une étude.").format(chemin=chemin))
     contenu = etude.contenu_par_phase(config).get(phase, ContenuPhase())
     try:
         if not confirme:
@@ -675,8 +686,16 @@ def lancer_phase(gestionnaire, config: Configuration, dossier_etude: str | Path,
     return "lance", []
 
 
-LIBELLES_TRAVAIL = {"en_cours": "en cours", "termine": "terminé", "echec": "échec",
-                    "arrete": "arrêté", "interrompu": "interrompu (serveur redémarré)"}
+# Libellés français (langue source) ; affichage par libelle_travail().
+LIBELLES_TRAVAIL = {"en_cours": marquer("en cours"), "termine": marquer("terminé"),
+                    "echec": marquer("échec"), "arrete": marquer("arrêté"),
+                    "interrompu": marquer("interrompu (serveur redémarré)")}
+
+
+def libelle_travail(statut: str) -> str:
+    """Libellé affiché de l'état d'un travail, traduit ; inconnu : tel quel."""
+    libelle = LIBELLES_TRAVAIL.get(statut)
+    return tr(libelle) if libelle else statut   # LG8-ok : valeurs marquées par marquer()
 
 
 def decrire_travail(etat, lignes: int = 300) -> dict:
@@ -693,7 +712,7 @@ def decrire_travail(etat, lignes: int = 300) -> dict:
         "phase": etat.phase,
         "libelle": etat.libelle,
         "statut": etat.statut,
-        "libelle_statut": LIBELLES_TRAVAIL.get(etat.statut, etat.statut),
+        "libelle_statut": libelle_travail(etat.statut),
         "faits": etat.faits,
         "total": etat.total,
         "fils": etat.fils,
