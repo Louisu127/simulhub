@@ -1,6 +1,6 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.9 (mis à jour le 2026-12-16 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
+**Version de ce fichier : v3.10 (mis à jour le 2026-12-16 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
@@ -8,6 +8,19 @@ Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `
 
 Version globale : **v7.4.1** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
 SimulHub reste sur son WinPython (`SimulHub\WPy64-313130\python\`). RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+
+### v7.5 en cours — traduction, lot 4 : libellés du .ini et messages du cœur (2026-12-16)
+
+Demande de Louis : finir la traduction en une PR. Avec la langue « en », les phases, branches et outils, les codes de retour et tous les messages produits par le cœur (erreurs du .ini, anomalies, journaux, courbes, vue 3D) s'affichent en anglais, au bureau comme au serveur.
+
+- **`hub_core.py` 4.6 (I21)** : clé `libelle_<code langue>` à côté de `libelle`, et `codes_retour_<code>` qui remplace toute la table ; vide ou absente = français ; les identifiants ne changent jamais. `charger_configuration(chemin, langue=None)` : la langue en service par défaut, lue au chargement. Messages par `tr()`.
+- **`hub_config.ini` 4.8** (4.7 = racine de l'étude exemple, PR 13) et **`hub_config_serveur.ini` 1.3** : un `libelle_en` après chaque `libelle`, un `codes_retour_en` après chaque `codes_retour`.
+- Messages par `tr()` : **`hub_actions.py` 2.9**, **`hub_etat.py` 1.6**, **`hub_outils.py` 3.5**, **`hub_reglages.py` 1.12**, **`hub_travaux.py` 1.2**, **`hub_echange.py` 1.1**, **`hub_courbes_rendu.py` 1.2**, **`hub_courbes.py` 1.7** (page « À propos » découpée en un bloc HTML par phrase ; « Graphe 1 », « Spectre de … » traduits à l'affichage ; les noms de colonnes et « N° de ligne » enregistrés dans les modèles restent en français), **`vue3d/hub_vue3d.py` 1.4** (P6 : seule exception `coeur.hub_langue`).
+- **`hub_web.py` 1.8** : la configuration est chargée après l'installation de la langue. **`hub_gui_courbes.py` 1.10**, **`hub_service_courbes.py` 1.3** : « N° de ligne » traduit à l'affichage.
+- **Dockerfile prepomax 1.3** : copie `hub_langue.py` avec `hub_echange.py` (le veilleur l'importe ; ses messages y restent en français). **Effet à la prochaine étiquette seulement.**
+- **`langues/en/LC_MESSAGES/simulhub.po`** : 1 242 phrases, toutes traduites.
+- **`README.md` 1.9** (et `README.en.md` 1.3) : règle des `libelle_<code>` dans « Conventions ».
+- Tests : `test_hub_core.py` 4.6 (libellés et codes de retour traduits, cas vides), `test_hub_config_livre.py` 1.7 (chaque libellé livré a sa traduction), `test_hub_paquets.py` 1.2 (exception vue3d ; image prepomax complète), `test_hub_service.py` 1.3. Suite complète sous Linux : seuls échouent les tests déjà rouges sur main (2 vidéos MP4, et les tests de fenêtre qui chargent le .ini de bureau, refusé sous Linux depuis la racine `{simulhub}\exemples` de la PR 13, I20).
 
 ### v7.5 en cours — traduction, lot 3 : SimulHub bureau (2026-12-16)
 
@@ -359,23 +372,23 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 
 | fichier | version |
 |---|---|
-| `hub_config.ini` | **4.7** (racine r2 = étude exemple, 2026-12-16) |
-| `hub_core.py` | **4.5** (I19 : « vue3d ») |
+| `hub_config.ini` | **4.8** (libellés anglais ; 4.7 : racine r2 = étude exemple) |
+| `hub_core.py` | **4.6** (I21 : libellés traduits) |
 | `hub_gui.py` | **6.4** (interface traduisible, langue installée au démarrage, G29) |
 | `hub_gui_etude.py` | **1.2** (interface traduisible ; tailles et statuts dans la langue en service) |
 | `hub_gui_reglages.py` | **1.2** (interface traduisible ; choix de la langue, G29) |
 | `hub_carte.py` | **1.2** (interface traduisible) |
-| `hub_gui_courbes.py` | **1.9** (interface traduisible, libellés des listes marqués) |
+| `hub_gui_courbes.py` | **1.10** (« N° de ligne » traduit à l'affichage) |
 | `hub_theme.py` | **1.3** (libellés des thèmes marqués pour la traduction) |
 | `hub_icones.py` | **1.1** (icône « vue3d ») |
-| `hub_courbes.py` | **1.6** (libellés marqués pour la traduction) |
+| `hub_courbes.py` | **1.7** (messages et page « À propos » traduisibles) |
 | `hub_moniteur.py` | **1.2** (interface traduisible) |
 | `hub_notes.py` | **1.1** (interface traduisible) |
-| `hub_outils.py` | **3.4** (rangement en paquets, 2026-12-14) |
-| `hub_actions.py` | **2.8** (rangement en paquets, 2026-12-14) |
-| `hub_etat.py` | **1.5** (`libelle_statut()`, traduction) |
-| `hub_reglages.py` | **1.11** (préférence `langue`) |
-| `test_hub_core.py` | **4.5** |
+| `hub_outils.py` | **3.5** (messages traduisibles) |
+| `hub_actions.py` | **2.9** (messages traduisibles) |
+| `hub_etat.py` | **1.6** (messages traduisibles) |
+| `hub_reglages.py` | **1.12** (messages traduisibles) |
+| `test_hub_core.py` | **4.6** (I21) |
 | `test_hub_actions.py` | 2.2 |
 | `test_hub_actions_courbes.py` | **1.0** (nouveau) |
 | `test_hub_courbes.py` | **1.4** |
@@ -386,7 +399,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `conftest.py` | **1.0** (nouveau) |
 | `test_hub_etat.py` | **1.3** |
 | `test_hub_outils.py` | **1.3** |
-| `test_hub_config_livre.py` | **1.6** (racine de l'étude exemple) |
+| `test_hub_config_livre.py` | **1.7** (libellés anglais des .ini livrés) |
 | `test_hub_moniteur.py` | 1.0 (encodage réparé, contenu inchangé) |
 | `test_hub_notes.py` | 1.0 |
 | `test_hub_reglages.py` | **1.7** |
@@ -396,12 +409,12 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `Lancer_tests.bat` | **1.1** (rangement en paquets, 2026-12-14) |
 | `Lancer_SimulHub.bat` | **1.1** (`-m bureau.hub_gui`) |
 | `lancer_courbes.py` | **1.0** (nouveau) |
-| `README.md` (racine du dépôt) | **1.8** (1.8 : interface en français ou en anglais ; 1.2 : section « Ce que SimulHub vous apporte » ; 1.1 : licence MIT, dépôt public) ; `README.en.md` **1.2** |
+| `README.md` (racine du dépôt) | **1.9** (1.9 : libellés du .ini traduits ; 1.8 : interface en français ou en anglais ; 1.2 : section « Ce que SimulHub vous apporte » ; 1.1 : licence MIT, dépôt public) ; `README.en.md` **1.2** |
 | `LICENSE` | MIT (choix de Louis, 2026-12-14, avant passage du dépôt en public) |
 | `coeur/__init__.py`, `bureau/__init__.py`, `serveur/__init__.py` | **1.0** (nouveaux) |
 | `serveur/appli/__init__.py` | **1.1** (vue 3D partie dans `vue3d/`) |
 | `vue3d/__init__.py` | **1.0** (nouveau, 7.5) |
-| `test_hub_paquets.py` | **1.1** (paquet `vue3d/`) |
+| `test_hub_paquets.py` | **1.2** (exception `coeur.hub_langue` pour vue3d, image prepomax) |
 | `coeur/hub_langue.py` | **1.2** (plus de copie RadEdit) |
 | `outils/langues/maj_catalogues.py` | **1.1** (domaine radedit retiré) |
 | `test_hub_langue.py` | **1.4** (aucun tr() exécuté à l'import ; tailles et avancement du bureau) |
@@ -410,26 +423,26 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `SimulHub.ico` | logo de SimulHub (fourni par Louis), icône de la fenêtre depuis `hub_gui.py` 5.6 |
 | `contexte_projet.md` | version 6.2 du document (encodage réparé ; ne décrit ni la v6.3 ni la v6.4) |
 | `outils/inp2rad/lancer_inp2rad.py` | 1.0 |
-| `hub_travaux.py` | **1.1** (rangement en paquets, 2026-12-14) |
-| `hub_echange.py` | **1.0** (nouveau, serveur) |
+| `hub_travaux.py` | **1.2** (messages traduisibles) |
+| `hub_echange.py` | **1.1** (messages traduisibles) |
 | `hub_service.py` | **1.3** (traduction, lot 1) |
-| `vue3d/hub_vue3d.py` | **1.3** (P9–P11 : temps affiché, incrustations, capture) |
+| `vue3d/hub_vue3d.py` | **1.4** (messages traduisibles ; P9–P11) |
 | `bureau/hub_gui_vue3d.py` | **1.2** (interface traduisible ; animation, exports PNG et MP4, U1–U13) |
 | `lancer_vue3d.py` | **1.0** (nouveau) |
 | `.gitignore` | **1.1** (`.vtkhdf` de l'étude exemple exclus) |
 | `test_hub_deploiement.py` | **1.2** (aligné sur workflow 1.3 et compose 2.1) |
-| `hub_web.py` | **1.7** (1.7 : `hub_web_js` ; 1.6 : traduction, Z11) |
+| `hub_web.py` | **1.8** (1.8 : .ini chargé après la langue ; 1.7 : `hub_web_js` ; 1.6 : traduction, Z11) |
 | `serveur/appli/hub_web_js.py` | **1.0** (nouveau, JS1–JS2) |
-| `hub_courbes_rendu.py` | **1.1** (rangement en paquets, 2026-12-14) |
-| `hub_service_courbes.py` | **1.2** (traduction) |
+| `hub_courbes_rendu.py` | **1.2** (messages traduisibles) |
+| `hub_service_courbes.py` | **1.3** (« N° de ligne » traduit) |
 | `hub_web_courbes.py` | **1.2** (traduction, Z12) |
 | `test_hub_service_courbes.py` | **1.0** (nouveau) |
-| `hub_config_serveur.ini` | **1.2** (dossier_prepomax, taille_max_prepomax) |
+| `hub_config_serveur.ini` | **1.3** (libellés anglais) |
 | `outils/veilleur/veilleur_outil.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `test_hub_travaux.py`, `test_hub_echange.py` | **1.0** (nouveaux) |
 | `test_hub_vue3d.py` | **1.3** (P9–P11) |
 | `test_hub_gui_vue3d.py` | **1.1** (lot 3) |
-| `test_hub_service.py` | **1.2** |
+| `test_hub_service.py` | **1.3** |
 | `test_hub_config_serveur.py` | **1.1** |
 | `jeux_essai/vue3d/Impact.vtkhdf` | jeu d'essai (Kitware, ImpactA048 converti) |
 | `exemples/SIR-X/Impact SIR-X/` | étude exemple réelle (Louis, 2026-12-16) ; `.vtkhdf` non distribué (à régénérer) |
@@ -440,7 +453,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `serveur/docker/docker-compose.yml` | **2.1** (PrePoMax en écriture sur son dossier, C8) |
 | `serveur/docker/proxy/Caddyfile` | **1.1** (dans l'image simulhub-proxy) |
 | `serveur/docker/simulhub/Dockerfile` | **1.4** (copie de `langues/`) |
-| `serveur/docker/prepomax/Dockerfile` | **1.2** (7.4) |
+| `serveur/docker/prepomax/Dockerfile` | **1.3** (copie `hub_langue.py`) |
 | `serveur/docker/radedit/Dockerfile` | **1.1** (rangement en paquets) |
 | `serveur/docker/proxy/Dockerfile`, `serveur/docker/proxy/demarrer_proxy.sh`, `serveur/docker/simulhub/preparer_dossiers.sh` | **1.0** (nouveaux, 7.4) |
 | `serveur/docker/prepomax/root/usr/local/bin/lancer_prepomax.sh` | **0.3** (B10) |
@@ -460,7 +473,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 
 ## Invariants en vigueur
 
-I1–I20 (`hub_core`), A1–A9 (`hub_actions`), E1–E9 (`hub_etat`), O1–O7 (`hub_outils`), R1–R9 (`hub_reglages`), G1–G28 (`hub_gui`, G16 réécrit en 6.0 puis 6.3), M1–M7 (`hub_moniteur`), N1–N6 (`hub_notes`), T1–T16 (`hub_courbes`), W1–W17 (`hub_gui_courbes`), H1–H7 (`hub_theme`), J1–J4 (`hub_icones`), L1–L6 (`hub_carte`), V1–V6 (`hub_gui_etude`), P1–P11 (`vue3d/hub_vue3d`), U1–U13 (`hub_gui_vue3d`).
+I1–I21 (`hub_core`), A1–A9 (`hub_actions`), E1–E9 (`hub_etat`), O1–O7 (`hub_outils`), R1–R9 (`hub_reglages`), G1–G28 (`hub_gui`, G16 réécrit en 6.0 puis 6.3), M1–M7 (`hub_moniteur`), N1–N6 (`hub_notes`), T1–T16 (`hub_courbes`), W1–W17 (`hub_gui_courbes`), H1–H7 (`hub_theme`), J1–J4 (`hub_icones`), L1–L6 (`hub_carte`), V1–V6 (`hub_gui_etude`), P1–P11 (`vue3d/hub_vue3d`), U1–U13 (`hub_gui_vue3d`).
 
 Nouveaux en v7.5 (vue 3D de bureau) : P6–P11 (`vue3d/hub_vue3d`), U1–U13 (`hub_gui_vue3d`), G28 (`hub_gui`) ; G16 réécrit (cinq pages) ; I19 accepte « vue3d ».
 
