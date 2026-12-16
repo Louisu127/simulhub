@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — test_hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-16 : lot 3, animation, échelle figée, temps, exports, U10–U13) ; 1.0
+VERSION : 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
+          écrit avec « / ») ; 1.1 (2026-12-16 : lot 3, animation, échelle figée, temps, exports, U10–U13) ; 1.0
 ================================================================================
 Tests de la page Vue 3D de bureau (hub_gui_vue3d, U1–U9) et de son
 raccordement dans la fenêtre principale (G28, I19).
@@ -36,7 +37,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QWidget  # noqa: E402
 
 from bureau import hub_gui_vue3d as g  # noqa: E402
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 RACINE = Path(__file__).resolve().parents[1]
 FICHIER = RACINE / "jeux_essai" / "vue3d" / "Impact.vtkhdf"
@@ -274,6 +275,9 @@ def test_vtkhdf_ouvert_dans_la_page_par_defaut(application, tmp_path, zones):
     texte = (RACINE / "hub_config.ini").read_text(encoding="utf-8")
     etudes = tmp_path / "etudes"
     texte = texte.replace("r1 = {disque}\\Documents\\Simulations", f"r1 = {etudes.as_posix()}")
+    # r2 (étude exemple, .ini 4.7) : même dossier, écrit avec « / » pour que
+    # le .ini de bureau se charge aussi sous Linux (I20 refuse l'antislash).
+    texte = texte.replace("r2 = {simulhub}\\exemples", "r2 = {simulhub}/exemples")
     (tmp_path / "hub_config.ini").write_text(texte, encoding="utf-8")
     etude = etudes / "P" / "E"
     (etude / "resultats").mkdir(parents=True)

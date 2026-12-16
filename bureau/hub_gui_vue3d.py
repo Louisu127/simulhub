@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-16 : interface traduisible (G29 de hub_gui) ; retours à la ligne du message « Fichier existant » corrigés) ; 1.1 (2026-12-16) — lot 3 : animation, échelle figée, temps affiché,
+VERSION : 1.3 (2026-12-16 : vidéo sous Windows, cadence déclarée au flux et
+          nouvelle tentative d'envoi d'image, voir U13) ; 1.2 (2026-12-16 : interface traduisible (G29 de hub_gui) ; retours à la ligne du message « Fichier existant » corrigés) ; 1.1 (2026-12-16) — lot 3 : animation, échelle figée, temps affiché,
           incrustations, capture PNG et vidéo MP4 (U10–U13)
           1.0 (2026-12-16) — vue 3D de bureau, lot 2
 ================================================================================
@@ -72,6 +73,12 @@ U13 (1.1) Une vidéo est rendue image par image, hors temps réel : elle est
     Le pas affiché avant l'export est rétabli après, même en cas d'annulation.
     Codec : H.264 si l'encodeur du poste le propose, sinon MPEG-4 (Qt
     Multimedia et son FFmpeg, livrés avec PySide6 : aucune dépendance de plus).
+    (1.3) Sous Windows (encodeur Media Foundation « h264_mf »), la vidéo
+    restait bloquée (« L'encodeur vidéo ne répond plus », journal Qt
+    « Invalid frameRate 0 »). Deux précautions : la cadence est aussi
+    déclarée au format du flux d'images (setStreamFrameRate), et une image
+    refusée par un encodeur plein est renvoyée toutes les 50 ms en plus du
+    signal readyToSendVideoFrame, qui peut être émis avant qu'on s'y abonne.
 ================================================================================
 """
 
@@ -116,7 +123,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
@@ -232,6 +239,9 @@ class EnregistreurVideo:
         self.erreur = ""
         self._format = QVideoFrameFormat(QSize(largeur, hauteur),
                                          QVideoFrameFormat.PixelFormat.Format_RGBA8888)
+        # U13 (1.3) : sans cadence sur le flux, Qt annonce « Invalid frameRate
+        # 0 » et l'encodeur Media Foundation de Windows se bloque.
+        self._format.setStreamFrameRate(float(self.ips))
         self._entree = QVideoFrameInput(self._format)
         self._session = QMediaCaptureSession()
         self._session.setVideoFrameInput(self._entree)
@@ -251,16 +261,21 @@ class EnregistreurVideo:
     def _noter_erreur(self, _code, message: str) -> None:
         self.erreur = message or tr("erreur de l'encodeur")
 
-    def _attendre(self, condition: Callable[[], bool]) -> None:
+    def _attendre(self, condition: Callable[[], bool],
+                  relancer: Callable[[], None] | None = None) -> None:
         """Fait tourner les événements Qt jusqu'à `condition`, ou délai dépassé.
 
         L'encodeur travaille dans ses propres fils et prévient le fil
         principal par des signaux : il faut donc laisser tourner la boucle
-        d'événements pendant l'attente.
+        d'événements pendant l'attente. `relancer`, s'il est donné, est
+        appelé à chaque tour (environ toutes les 50 ms) : il sert à renvoyer
+        une image sans dépendre du seul signal de l'encodeur (U13, 1.3).
         """
         limite = time.monotonic() + self.DELAI_MS / 1000
         while not condition() and not self.erreur and time.monotonic() < limite:
             QApplication.processEvents(QEventLoop.AllEvents, 50)
+            if relancer is not None and not condition():
+                relancer()
             if not condition():
                 time.sleep(0.002)
         if self.erreur:
@@ -284,12 +299,17 @@ class EnregistreurVideo:
         trame.setEndTime((self.nombre + 1) * 1_000_000 // self.ips)
         envoyee = {"ok": self._entree.sendVideoFrame(trame)}
         if not envoyee["ok"]:
-            # L'encodeur est plein : on attend qu'il redemande, puis on renvoie.
+            # L'encodeur est plein ou pas encore prêt : on renvoie quand il le
+            # signale, et aussi à chaque tour d'attente. Le signal seul ne
+            # suffit pas : s'il part avant le connect() ci-dessous, il est
+            # perdu et l'attente va jusqu'au délai (cas vu sous Windows).
+            # La garde évite d'envoyer deux fois la même image.
             def renvoyer():
-                envoyee["ok"] = self._entree.sendVideoFrame(trame)
+                if not envoyee["ok"]:
+                    envoyee["ok"] = self._entree.sendVideoFrame(trame)
             self._entree.readyToSendVideoFrame.connect(renvoyer)
             try:
-                self._attendre(lambda: envoyee["ok"])
+                self._attendre(lambda: envoyee["ok"], relancer=renvoyer)
             finally:
                 self._entree.readyToSendVideoFrame.disconnect(renvoyer)
         if self.erreur:

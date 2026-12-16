@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_echange.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-14)
+VERSION : 1.1 (2026-12-16 : tests passant aussi sous Windows) ; 1.0 (2026-12-14)
 ================================================================================
 Tests de hub_echange (X1–X6) et du découpage de commande du veilleur (Y1).
 Tout se passe dans tmp_path : un faux /etudes et un faux /echange. Le
@@ -13,6 +13,7 @@ Tout se passe dans tmp_path : un faux /etudes et un faux /echange. Le
 from __future__ import annotations
 
 import json
+import shlex
 import sys
 from pathlib import Path
 
@@ -23,7 +24,7 @@ from coeur import hub_echange as h
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils" / "veilleur"))
 import veilleur_outil  # noqa: E402
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 @pytest.fixture
@@ -82,6 +83,7 @@ def test_sortie_par_points_refusee(lieux, tmp_path):
         h.verifier_sous_racine(etudes / ".." / "secret.txt", etudes)
 
 
+@pytest.mark.usefixtures("liens_symboliques")      # WinError 1314 sans privilège
 def test_lien_qui_sort_refuse(lieux, tmp_path):
     etudes, _, _ = lieux
     dehors = tmp_path / "secret.txt"
@@ -234,6 +236,13 @@ def test_logiciel_qui_s_arrete_aussitot_donne_un_refus(tmp_path):
     """Y4."""
     fichier = tmp_path / "m.pmx"
     fichier.write_text("x")
+    # Le « logiciel » est l'interpréteur Python lui-même : « false » et
+    # « sleep » n'existent pas sous Windows (WinError 2). Son chemin est écrit
+    # avec « / » et cité, car la commande est découpée par shlex à la mode
+    # Linux, qui mangerait les antislashs de « C:\\...\\python.exe ».
+    python = shlex.quote(Path(sys.executable).as_posix())
     with pytest.raises(h.ErreurEchange, match="code 1"):
-        veilleur_outil.lanceur("false {fichier}", str(tmp_path), "E:", attente=2)(fichier)
-    veilleur_outil.lanceur("sleep 5", str(tmp_path), "E:", attente=0.2)(fichier)   # toujours en vie : ouvert
+        veilleur_outil.lanceur(f'{python} -c "import sys; sys.exit(1)" {{fichier}}',
+                               str(tmp_path), "E:", attente=2)(fichier)
+    veilleur_outil.lanceur(f'{python} -c "import time; time.sleep(5)"',
+                           str(tmp_path), "E:", attente=0.2)(fichier)   # toujours en vie : ouvert

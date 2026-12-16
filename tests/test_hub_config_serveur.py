@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — test_hub_config_serveur.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-14) — 1.1 : page Courbes
+VERSION : 1.2 (2026-12-16) — 1.1 : page Courbes ; 1.2 : chemins comparés
+          comme sous Linux, la suite tournant aussi sous Windows
 ================================================================================
 
 CE QUE CE FICHIER VERIFIE
@@ -35,7 +36,7 @@ from coeur import hub_core
 from coeur.hub_core import charger_configuration, classer
 from coeur import hub_echange
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 ICI = Path(__file__).resolve().parents[1]
 INI_SERVEUR = ICI / "hub_config_serveur.ini"
@@ -70,9 +71,26 @@ def test_aucun_antislash_dans_le_fichier():
     assert lignes == []
 
 
+def _comme_sous_linux(chemin: Path) -> str:
+    """Chemin tel que Linux le lira : « / » et sans lettre de lecteur.
+
+    Sous Windows, « /etudes » n'a pas de lecteur, donc n'est pas absolu : le
+    cœur le rattache au dossier du .ini (I17) et obtient « C:\\etudes ». Le
+    .ini est pourtant juste ; c'est la lecture sous Windows qui diffère.
+    """
+    return chemin.as_posix()[len(chemin.drive):]
+
+
 def test_racine_unique_etudes(serveur):
-    assert [str(r) for r in serveur.racines] == ["/etudes"]
-    assert str(serveur.dossier_outils) == "/opt/simulhub/outils"
+    assert [_comme_sous_linux(r) for r in serveur.racines] == ["/etudes"]
+    assert _comme_sous_linux(serveur.dossier_outils) == "/opt/simulhub/outils"
+
+
+def test_comparaison_comme_sous_linux_avec_un_chemin_windows():
+    """Cas Windows reproduit sous tout système (échec du 2026-12-16)."""
+    from pathlib import PureWindowsPath
+    assert _comme_sous_linux(PureWindowsPath(r"C:\etudes")) == "/etudes"
+    assert _comme_sous_linux(PureWindowsPath(r"C:\opt\simulhub\outils")) == "/opt/simulhub/outils"
 
 
 def test_meme_classement_que_le_bureau(serveur, bureau):

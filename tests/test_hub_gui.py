@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-16 : langue de l'interface, G29) ; 1.3 (2026-12-16 : page Vue 3D, G28 ; G16 à cinq pages) ; 1.2
+VERSION : 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
+          1.4 (2026-12-16 : langue de l'interface, G29) ; 1.3 (2026-12-16 : page Vue 3D, G28 ; G16 à cinq pages) ; 1.2
 ================================================================================
 
 POURQUOI CE FICHIER
@@ -70,7 +71,7 @@ from coeur.hub_core import charger_configuration  # noqa: E402
 from coeur.hub_etat import STATUT_A_REFAIRE, STATUT_FAIT, lire_etat  # noqa: E402
 from coeur.hub_reglages import lire_preferences  # noqa: E402
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 ICI = Path(__file__).resolve().parents[1]
 
@@ -113,6 +114,11 @@ def installation(tmp_path):
     ligne = "r1 = {disque}\\Documents\\Simulations"
     assert ligne in texte, "la racine du .ini livré a changé : adapter ce test"
     texte = texte.replace(ligne, f"r1 = {etudes.as_posix()}")
+    # r2 (étude exemple, .ini 4.7) : même dossier, écrit avec « / » pour que
+    # le .ini de bureau se charge aussi sous Linux (I20 refuse l'antislash).
+    ligne = "r2 = {simulhub}\\exemples"
+    assert ligne in texte, "la racine r2 du .ini livré a changé : adapter ce test"
+    texte = texte.replace(ligne, "r2 = {simulhub}/exemples")
     (simulhub / "hub_config.ini").write_text(texte, encoding="utf-8")
 
     etude = etudes / "SIR-X" / "SIR-XT01"

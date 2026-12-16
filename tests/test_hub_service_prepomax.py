@@ -2,11 +2,17 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_service_prepomax.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-14)
+VERSION : 1.1 (2026-12-16 : tests à lien symbolique sautés sans le privilège
+          Windows) ; 1.0 (2026-12-14)
 ================================================================================
 
 Tests de l'installation de PrePoMax depuis un zip (PX1–PX6), sur des zips
 fabriqués ici (le vrai PrePoMax pèse plusieurs centaines de Mo).
+
+La bascule de version (PX4) crée un lien symbolique « courant ». Ce module
+ne tourne que dans le conteneur Linux ; sous Windows sans privilège de
+création de liens, les tests qui installent sont sautés (fixture
+liens_symboliques de conftest.py).
 ================================================================================
 """
 
@@ -23,7 +29,7 @@ import pytest
 
 from serveur.appli import hub_service_prepomax as px
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 def _zip(chemin: Path, entrees: dict[str, bytes], liens: dict[str, str] | None = None) -> Path:
@@ -105,6 +111,7 @@ def test_zip_refuse_ne_laisse_aucune_trace(tmp_path, dossier):
 
 # --- PX2, PX4 : installation et bascule -------------------------------------------
 
+@pytest.mark.usefixtures("liens_symboliques")
 def test_installation_complete(tmp_path, dossier):
     nom = px.installer(_prepomax(tmp_path), dossier, "PrePoMax v2.4.0.zip")
     assert nom.startswith("PrePoMax_v2.4.0_")
@@ -118,6 +125,7 @@ def test_installation_complete(tmp_path, dossier):
     assert not list((dossier / "versions").glob(".partiel_*"))
 
 
+@pytest.mark.usefixtures("liens_symboliques")
 def test_erreur_d_extraction_garde_la_version_en_service(tmp_path, dossier, monkeypatch):
     premiere = px.installer(_prepomax(tmp_path), dossier, "v1.zip")
 
@@ -144,6 +152,7 @@ def test_plafond_sur_octets_reels(tmp_path, dossier, monkeypatch):
 
 # --- PX5 : versions gardées -------------------------------------------------------
 
+@pytest.mark.usefixtures("liens_symboliques")
 def test_versions_au_dela_de_garder_supprimees(tmp_path, dossier, monkeypatch):
     heures = iter(range(10, 20))
 
@@ -154,6 +163,7 @@ def test_versions_au_dela_de_garder_supprimees(tmp_path, dossier, monkeypatch):
     assert px.lister_versions(dossier) == [noms[2], noms[1]]
 
 
+@pytest.mark.usefixtures("liens_symboliques")
 def test_la_version_courante_n_est_jamais_supprimee(tmp_path, dossier, monkeypatch):
     heures = iter(range(10, 20))
     monkeypatch.setattr(px, "nom_de_version",
@@ -210,6 +220,7 @@ def test_nom_de_version_nettoye():
 
 # --- PX7 : réception --------------------------------------------------------------
 
+@pytest.mark.usefixtures("liens_symboliques")
 def test_reception_puis_installation(tmp_path, dossier):
     contenu = _prepomax(tmp_path).read_bytes()
     with px.Reception(dossier, plafond=10 ** 6) as reception:
