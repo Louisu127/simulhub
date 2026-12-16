@@ -419,9 +419,9 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `test_hub_service.py` | **1.2** |
 | `test_hub_config_serveur.py` | **1.1** |
 | `jeux_essai/vue3d/Impact.vtkhdf` | jeu d'essai (Kitware, ImpactA048 converti) |
-| `exemples/SIR-X/Impact SIR-X/` | étude exemple réelle (Louis, 2026-12-16) ; `.vtkhdf` en release `etude-exemple-sirx-1` |
+| `exemples/SIR-X/Impact SIR-X/` | étude exemple réelle (Louis, 2026-12-16) ; `.vtkhdf` non distribué (à régénérer) |
 | `jeux_essai/listings/`, `jeux_essai/rad/` | jeux d'essai réels figés tirés de l'étude exemple, LISEZMOI 1.0 |
-| `docs/etude_exemple.md` | **1.0** (nouveau) |
+| `docs/etude_exemple.md` | **1.1** (animation non distribuée) |
 | `test_hub_etude_exemple.py` | **1.0** (nouveau, X1–X3) |
 | `.gitattributes` | **1.0** (nouveau : pas de conversion de fins de ligne des données) |
 | `serveur/docker/docker-compose.yml` | **2.1** (PrePoMax en écriture sur son dossier, C8) |

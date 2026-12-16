@@ -1,13 +1,13 @@
 # SimulHub — Étude exemple « Impact SIR-X »
 
-**Version de ce fichier : 1.0 (2026-12-16, création)**
+**Version de ce fichier : 1.1 (2026-12-16 : animation convertie non distribuée ; 1.0 : création)**
 
 Étude complète et non confidentielle fournie par Louis le 2026-12-16. Elle sert
 à deux choses :
 
 1. **Démonstration** : un utilisateur qui clone le dépôt a une vraie étude
    OpenRADIOSS à parcourir dans SimulHub (pipeline, statuts, commentaire,
-   courbes, et la vue 3D une fois l'animation téléchargée).
+   courbes ; la vue 3D demande de régénérer l'animation, voir plus bas).
 2. **Jeu d'essai réel** : vue 3D (.vtkhdf), futur lecteur .rad, analyseurs de
    listing. Le format des listings OpenRADIOSS change d'une version à l'autre ;
    un analyseur doit être testé sur des fichiers réels.
@@ -42,25 +42,16 @@ exemples/SIR-X/Impact SIR-X/
 Pas de fichiers d'animation bruts (`A0xx`) : un recalcul les redonne. La
 sauvegarde RadEdit (`modele/_radedit/`) n'est pas reprise.
 
-### L'animation convertie (2,6 Go) n'est pas dans le dépôt
+### L'animation convertie (2,6 Go) n'est pas distribuée
 
-`SIR-X_Recale1.vtkhdf` pèse 2 770 Mo. Ni Git, ni Git LFS ne conviennent :
+`SIR-X_Recale1.vtkhdf` pèse 2 770 Mo. Il n'est ni dans le dépôt (GitHub
+refuse tout fichier de plus de 100 Mo, Git LFS gratuit plafonne à 2 Go par
+fichier), ni en pièce jointe de release : choix de Louis (2026-12-16), pour ne
+pas avoir à gérer ce fichier en plus des versions du logiciel.
 
-- GitHub refuse tout fichier de plus de 100 Mo dans l'historique ;
-- Git LFS (offre gratuite) refuse les fichiers de plus de 2 Go, et chaque
-  clone consommerait le quota de bande passante ;
-- une pièce jointe de release accepte jusqu'à 2 Gio par fichier. Compressé en
-  zip, le fichier tombe à environ 340 Mo.
-
-Il est donc publié en **pièce jointe de la release `etude-exemple-sirx-1`**,
-sous le nom `SIR-X_Recale1.vtkhdf.zip`. Pour l'utiliser : télécharger le zip
-depuis la page Releases du dépôt, le décompresser dans
-`exemples/SIR-X/Impact SIR-X/resultats/`. Le `.gitignore` empêche de le
-commiter par erreur.
-
-**Piège** : l'étiquette de cette release ne doit commencer ni par « v » ni par
-un chiffre. Le workflow `images.yml` (G2) publie une version du serveur pour
-toute étiquette `v*` ou `[0-9]*`.
+Pour l'obtenir : recalculer l'étude (starter puis moteur sur les decks
+fournis), puis lancer la phase « Conversion des animations ». Le `.gitignore`
+empêche de commiter le résultat par erreur.
 
 ### Montrer l'étude dans SimulHub
 
@@ -92,9 +83,9 @@ côté, jamais un remplacement.
 | `jeux_essai/rad/SIR-X_0000_extrait.rad` | deck starter : les 75 cartes, mais `/NODE`, `/BRICK`, `/GRNOD`, `/GRBRIC`, `/SURF/SEG` limités à 20 lignes de données (matériaux, fonctions, interfaces entiers). Références de maillage donc incomplètes : bon pour un lecteur de cartes, pas pour un calcul. |
 | `jeux_essai/courbes/SIR-XT01_Recale1.csv` | déjà présent depuis le 2026-11-18, identique à celui de l'étude |
 
-Pas d'extrait réduit du `.vtkhdf` pour l'instant : `jeux_essai/vue3d/Impact.vtkhdf`
-(1,8 Mo) suffit aux tests, et les mesures de performance du lot 4 se font sur
-le fichier complet, en local.
+Pas d'extrait réduit du `.vtkhdf` : `jeux_essai/vue3d/Impact.vtkhdf` (1,8 Mo)
+suffit aux tests, et les mesures de performance du lot 4 se font sur le
+fichier complet, en local chez Louis.
 
 `.gitattributes` interdit à Git de convertir les fins de ligne sous
 `exemples/` et `jeux_essai/` : les fichiers restent en CRLF, comme produits.
