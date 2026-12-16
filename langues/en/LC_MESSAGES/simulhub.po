@@ -4,3 +4,656 @@ msgstr ""
 "Language: en\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: coeur/hub_etat.py
+msgid "À faire"
+msgstr "To do"
+
+#: coeur/hub_etat.py
+msgid "En cours"
+msgstr "In progress"
+
+#: coeur/hub_etat.py
+msgid "Fait"
+msgstr "Done"
+
+#: coeur/hub_etat.py
+msgid "À refaire"
+msgstr "To redo"
+
+#: serveur/appli/hub_service.py serveur/appli/hub_web.py
+msgid "Télécharger"
+msgstr "Download"
+
+#: serveur/appli/hub_service.py
+msgid "en cours"
+msgstr "running"
+
+#: serveur/appli/hub_service.py
+msgid "terminé"
+msgstr "finished"
+
+#: serveur/appli/hub_service.py
+msgid "échec"
+msgstr "failed"
+
+#: serveur/appli/hub_service.py
+msgid "arrêté"
+msgstr "stopped"
+
+#: serveur/appli/hub_service.py
+msgid "interrompu (serveur redémarré)"
+msgstr "interrupted (server restarted)"
+
+#: serveur/appli/hub_service.py
+msgctxt "taille"
+msgid "o"
+msgstr "B"
+
+#: serveur/appli/hub_service.py
+msgctxt "taille"
+msgid "ko"
+msgstr "KB"
+
+#: serveur/appli/hub_service.py
+msgctxt "taille"
+msgid "Mo"
+msgstr "MB"
+
+#: serveur/appli/hub_service.py
+msgctxt "taille"
+msgid "Go"
+msgstr "GB"
+
+#: serveur/appli/hub_service.py serveur/appli/hub_web.py
+msgid "Ouvrir"
+msgstr "Open"
+
+#: serveur/appli/hub_service.py
+msgid "Le hub_config_serveur.ini en service est en version {utilise}, l'image livre la version {livre} ({chemin}). Reportez les changements à la main, ou supprimez le fichier en service pour repartir du livré."
+msgstr "The hub_config_serveur.ini in use is version {utilise}, the image ships version {livre} ({chemin}). Carry the changes over by hand, or delete the file in use to start again from the shipped one."
+
+#: serveur/appli/hub_service.py
+msgid "Aucun chemin donné."
+msgstr "No path given."
+
+#: serveur/appli/hub_service.py
+msgctxt "format de date"
+msgid "%d/%m/%Y %H:%M"
+msgstr "%Y-%m-%d %H:%M"
+
+#: serveur/appli/hub_service.py
+msgid "Commentaire vide."
+msgstr "Empty comment."
+
+#: serveur/appli/hub_service.py
+msgid "Export introuvable."
+msgstr "Export not found."
+
+#: serveur/appli/hub_service.py
+msgid "inconnue"
+msgstr "unknown"
+
+#: serveur/appli/hub_service.py
+msgid "{chemin} n'est sous aucune racine d'études."
+msgstr "{chemin} is not under any study root."
+
+#: serveur/appli/hub_service.py
+msgid "Ouvrir dans {outil}"
+msgstr "Open in {outil}"
+
+#: serveur/appli/hub_service.py
+msgid "Ce fichier n'est pas un export."
+msgstr "This file is not an export."
+
+#: serveur/appli/hub_service.py
+msgid "[serveur] {cle} doit être positif (lu : {valeur})."
+msgstr "[serveur] {cle} must be positive (read: {valeur})."
+
+#: serveur/appli/hub_service.py
+msgid "[serveur] {cle} = « {brut} » : chemin absolu Linux attendu."
+msgstr "[serveur] {cle} = \"{brut}\": absolute Linux path expected."
+
+#: serveur/appli/hub_service.py
+msgid "Chemin relatif refusé : {chemin}"
+msgstr "Relative path refused: {chemin}"
+
+#: serveur/appli/hub_service.py
+msgid "État de l'étude illisible, rien n'est écrit : {message}"
+msgstr "Study state unreadable, nothing is written: {message}"
+
+#: serveur/appli/hub_service.py
+msgid "Statut inconnu : {statut}"
+msgstr "Unknown status: {statut}"
+
+#: serveur/appli/hub_service.py
+msgid "Phase inconnue : {phase}"
+msgstr "Unknown phase: {phase}"
+
+#: serveur/appli/hub_service.py
+msgid "{chemin} n'est pas une étude."
+msgstr "{chemin} is not a study."
+
+#: serveur/appli/hub_service.py
+msgid "[serveur] {cle} = « {brut} » : nombre entier attendu."
+msgstr "[serveur] {cle} = \"{brut}\": whole number expected."
+
+#: serveur/appli/hub_service.py
+msgid "[serveur] rangement_envoi : ligne « {ligne} » illisible (attendu : « stp, step = geometrie »)."
+msgstr "[serveur] rangement_envoi: line \"{ligne}\" unreadable (expected: \"stp, step = geometrie\")."
+
+#: serveur/appli/hub_service.py
+msgid "Dossier introuvable : {chemin}"
+msgstr "Folder not found: {chemin}"
+
+#: serveur/appli/hub_service.py
+msgid "Fichier introuvable : {chemin}"
+msgstr "File not found: {chemin}"
+
+#: serveur/appli/hub_service.py
+msgid "{nom} dépasse la taille maximale d'envoi ({taille}, [serveur] taille_max_envoi)."
+msgstr "{nom} exceeds the maximum upload size ({taille}, [serveur] taille_max_envoi)."
+
+#: serveur/appli/hub_service.py
+msgid "Préférence non modifiable ici : {cle}"
+msgstr "Preference not editable here: {cle}"
+
+#: serveur/appli/hub_web.py
+msgid "Liste actualisée."
+msgstr "List refreshed."
+
+#: serveur/appli/hub_web.py
+msgid "Fichier de configuration"
+msgstr "Configuration file"
+
+#: serveur/appli/hub_web.py
+msgid "Racines des études"
+msgstr "Study roots"
+
+#: serveur/appli/hub_web.py
+msgid "Dossier des outils"
+msgstr "Tools folder"
+
+#: serveur/appli/hub_web.py
+msgid "Boîte aux lettres"
+msgstr "Mailbox"
+
+#: serveur/appli/hub_web.py
+msgid "Journal des calculs"
+msgstr "Run log"
+
+#: serveur/appli/hub_web.py
+msgid "Exports"
+msgstr "Exports"
+
+#: serveur/appli/hub_web.py
+msgid "Taille maximale d'envoi"
+msgstr "Maximum upload size"
+
+#: serveur/appli/hub_web.py
+msgid "Version de l'appli"
+msgstr "Application version"
+
+#: serveur/appli/hub_web.py
+msgid "Aucun fichier reçu."
+msgstr "No file received."
+
+#: serveur/appli/hub_web.py
+msgid "Choisissez d'abord le projet."
+msgstr "Choose the project first."
+
+#: serveur/appli/hub_web.py
+msgid "Statut enregistré."
+msgstr "Status saved."
+
+#: serveur/appli/hub_web.py
+msgid "Arrêt demandé."
+msgstr "Stop requested."
+
+#: serveur/appli/hub_web.py
+msgid "Réglages enregistrés. Un changement de langue s'applique au redémarrage du serveur."
+msgstr "Settings saved. A language change applies when the server restarts."
+
+#: serveur/appli/hub_web.py
+msgid "Réglages enregistrés."
+msgstr "Settings saved."
+
+#: serveur/appli/hub_web.py
+msgid "Calculs"
+msgstr "Runs"
+
+#: serveur/appli/hub_web.py
+msgid "Aucun calcul depuis le démarrage du serveur."
+msgstr "No run since the server started."
+
+#: serveur/appli/hub_web.py
+msgid "Réglages"
+msgstr "Settings"
+
+#: serveur/appli/hub_web.py
+msgid "Enregistrer"
+msgstr "Save"
+
+#: serveur/appli/hub_web.py
+msgid "Installer une version de PrePoMax…"
+msgstr "Install a PrePoMax version…"
+
+#: serveur/appli/hub_web.py
+msgid "Informations"
+msgstr "Information"
+
+#: serveur/appli/hub_web.py
+msgid "Anomalies du dernier parcours des études"
+msgstr "Anomalies from the last study scan"
+
+#: serveur/appli/hub_web.py
+msgid "Le moteur prend son nombre de fils (OMP_NUM_THREADS) dans [environnement:opencourant] du hub_config_serveur.ini."
+msgstr "The engine takes its number of threads (OMP_NUM_THREADS) from [environnement:opencourant] in hub_config_serveur.ini."
+
+#: serveur/appli/hub_web.py
+msgid "Projet créé : {nom}"
+msgstr "Project created: {nom}"
+
+#: serveur/appli/hub_web.py
+msgid "Étude créée : {nom}"
+msgstr "Study created: {nom}"
+
+#: serveur/appli/hub_web.py
+msgid "Fichier de {taille} : seuls les {limite} de la fin sont affichés."
+msgstr "{taille} file: only the last {limite} are shown."
+
+#: serveur/appli/hub_web.py
+msgid "Archive prête : {nom}"
+msgstr "Archive ready: {nom}"
+
+#: serveur/appli/hub_web.py
+msgid "« {phase} » lancé."
+msgstr "\"{phase}\" started."
+
+#: serveur/appli/hub_web.py
+msgid "Aucun PrePoMax installé."
+msgstr "No PrePoMax installed."
+
+#: serveur/appli/hub_web.py
+msgid "PrePoMax : version {nom} en service (prochaine ouverture)."
+msgstr "PrePoMax: version {nom} in use (next time it opens)."
+
+#: serveur/appli/hub_web.py
+msgid "Choisissez une étude dans la liste, ou créez-en une."
+msgstr "Choose a study in the list, or create one."
+
+#: serveur/appli/hub_web.py
+msgid "Notes de l'étude"
+msgstr "Study notes"
+
+#: serveur/appli/hub_web.py
+msgid "Ouvrez un fichier .vtkhdf depuis la page d'une étude."
+msgstr "Open a .vtkhdf file from a study page."
+
+#: serveur/appli/hub_web.py
+msgid "Études calculées en même temps"
+msgstr "Studies computed at the same time"
+
+#: serveur/appli/hub_web.py
+msgid "Conversions en parallèle (outils parallélisables)"
+msgstr "Parallel conversions (parallelisable tools)"
+
+#: serveur/appli/hub_web.py
+msgid "Lignes gardées par calcul (0 = sans limite)"
+msgstr "Lines kept per run (0 = no limit)"
+
+#: serveur/appli/hub_web.py
+msgid "Lancer les conversions dès la fin du moteur, sans demander"
+msgstr "Start the conversions as soon as the engine finishes, without asking"
+
+#: serveur/appli/hub_web.py
+msgid "Langue de l'interface (au redémarrage du serveur)"
+msgstr "Interface language (when the server restarts)"
+
+#: serveur/appli/hub_web.py
+msgid "Versions installées (la précédente reste disponible pour revenir en arrière) :"
+msgstr "Installed versions (the previous one stays available to go back):"
+
+#: serveur/appli/hub_web.py
+msgid "Installer PrePoMax"
+msgstr "Install PrePoMax"
+
+#: serveur/appli/hub_web.py
+msgid "Remplacer des fichiers existants ?"
+msgstr "Replace existing files?"
+
+#: serveur/appli/hub_web.py
+msgid "Configuration inutilisable ({ini}) : {erreur}"
+msgstr "Configuration unusable ({ini}): {erreur}"
+
+#: serveur/appli/hub_web.py
+msgid "Démarrage impossible : {erreur}"
+msgstr "Cannot start: {erreur}"
+
+#: serveur/appli/hub_web.py
+msgid "Demande envoyée à {outil}…"
+msgstr "Request sent to {outil}…"
+
+#: serveur/appli/hub_web.py
+msgid "Statut enregistré ; à refaire aussi : {phases}."
+msgstr "Status saved; also to redo: {phases}."
+
+#: serveur/appli/hub_web.py
+msgid "Version en service : {version}"
+msgstr "Version in use: {version}"
+
+#: serveur/appli/hub_web.py
+msgid "Version en service : {version} (PrePoMax.exe introuvable !)"
+msgstr "Version in use: {version} (PrePoMax.exe not found!)"
+
+#: serveur/appli/hub_web.py
+msgid "Copie faite à la main : {exe} (utilisée tant qu'aucune version n'est installée ici)"
+msgstr "Copy made by hand: {exe} (used as long as no version is installed here)"
+
+#: serveur/appli/hub_web.py
+msgid "PrePoMax installé : {nom}. Il servira à la prochaine ouverture de PrePoMax (un PrePoMax déjà ouvert continue sur l'ancienne version)."
+msgstr "PrePoMax installed: {nom}. It will be used the next time PrePoMax opens (a PrePoMax already open keeps the old version)."
+
+#: serveur/appli/hub_web.py
+msgid "Installation refusée : {erreur}"
+msgstr "Installation refused: {erreur}"
+
+#: serveur/appli/hub_web.py
+msgid "Installation interrompue ({type}) : {erreur}"
+msgstr "Installation interrupted ({type}): {erreur}"
+
+#: serveur/appli/hub_web.py
+msgid "Exporter (zip)"
+msgstr "Export (zip)"
+
+#: serveur/appli/hub_web.py
+msgid "Envoyer des fichiers dans l'étude"
+msgstr "Upload files to the study"
+
+#: serveur/appli/hub_web.py
+msgid "Autres fichiers"
+msgstr "Other files"
+
+#: serveur/appli/hub_web.py
+msgid "Ajouter"
+msgstr "Add"
+
+#: serveur/appli/hub_web.py
+msgid "Pas {{ v3d_pas + 1 }} / {{ v3d.nombre_de_pas }} — t = {{ v3d.temps }}"
+msgstr "Step {{ v3d_pas + 1 }} / {{ v3d.nombre_de_pas }} — t = {{ v3d.temps }}"
+
+#: serveur/appli/hub_web.py
+msgid "Échelle : {{ v3d.plage[0].toPrecision(4) }} → {{ v3d.plage[1].toPrecision(4) }}"
+msgstr "Scale: {{ v3d.plage[0].toPrecision(4) }} → {{ v3d.plage[1].toPrecision(4) }}"
+
+#: serveur/appli/hub_web.py
+msgid "Pièces"
+msgstr "Parts"
+
+#: serveur/appli/hub_web.py
+msgid "Recadrer"
+msgstr "Reset view"
+
+#: serveur/appli/hub_web.py
+msgid "Pour garder une image, utilisez la capture d'écran du système."
+msgstr "To keep an image, use the system screenshot."
+
+#: serveur/appli/hub_web.py
+msgid "VTK absent : vues 3D indisponibles."
+msgstr "VTK missing: 3D views unavailable."
+
+#: serveur/appli/hub_web.py
+msgid "en service"
+msgstr "in use"
+
+#: serveur/appli/hub_web.py
+msgid "Utiliser"
+msgstr "Use"
+
+#: serveur/appli/hub_web.py
+msgid "1. Téléchargez sur votre PC le zip Windows de PrePoMax, depuis le site officiel de PrePoMax. Ne le dézippez pas."
+msgstr "1. Download the Windows zip of PrePoMax to your PC, from the official PrePoMax site. Do not unzip it."
+
+#: serveur/appli/hub_web.py
+msgid "2. Choisissez ce zip ci-dessous et cliquez sur « Envoyer et installer » (plafond : {{ prepomax.plafond }})."
+msgstr "2. Choose this zip below and click \"Upload and install\" (limit: {{ prepomax.plafond }})."
+
+#: serveur/appli/hub_web.py
+msgid "3. SimulHub vérifie le zip, le dézippe dans « {{ prepomax.dossier }} » et met cette version en service. Rien n'est changé si le zip est refusé."
+msgstr "3. SimulHub checks the zip, unzips it into \"{{ prepomax.dossier }}\" and puts this version in use. Nothing changes if the zip is refused."
+
+#: serveur/appli/hub_web.py
+msgid "Envoi puis installation en cours : quelques minutes pour un zip de plusieurs centaines de Mo. Gardez cette page ouverte."
+msgstr "Upload then installation in progress: a few minutes for a zip of several hundred MB. Keep this page open."
+
+#: serveur/appli/hub_web.py
+msgid "Fermer"
+msgstr "Close"
+
+#: serveur/appli/hub_web.py
+msgid "Annuler"
+msgstr "Cancel"
+
+#: serveur/appli/hub_web.py
+msgid "Relancer remplacera {{ dlg_ecraser_liste.length }} fichier(s) :"
+msgstr "Running again will replace {{ dlg_ecraser_liste.length }} file(s):"
+
+#: serveur/appli/hub_web.py
+msgid "Remplacer et lancer"
+msgstr "Replace and run"
+
+#: serveur/appli/hub_web.py
+msgid "Études"
+msgstr "Studies"
+
+#: serveur/appli/hub_web.py
+msgid "Courbes"
+msgstr "Curves"
+
+#: serveur/appli/hub_web.py
+msgid "Vue 3D"
+msgstr "3D view"
+
+#: serveur/appli/hub_web.py
+msgid "Texte"
+msgstr "Text"
+
+#: serveur/appli/hub_web.py
+msgid "VTK n'est pas installé dans l'image ({erreur})."
+msgstr "VTK is not installed in the image ({erreur})."
+
+#: serveur/appli/hub_web.py
+msgid "Vue 3D : {erreur}"
+msgstr "3D view: {erreur}"
+
+#: serveur/appli/hub_web.py
+msgid "Dossier {dossier} absent : volume prepomax_appli manquant dans la stack ?"
+msgstr "Folder {dossier} missing: prepomax_appli volume missing from the stack?"
+
+#: serveur/appli/hub_web.py
+msgid "Envoi interrompu : {erreur}"
+msgstr "Upload interrupted: {erreur}"
+
+#: serveur/appli/hub_web.py
+msgid "Relire le disque"
+msgstr "Reload from disk"
+
+#: serveur/appli/hub_web.py
+msgid "Rangés selon l'extension (STEP → geometrie, .pmx → modele…). Un fichier existant n'est jamais remplacé."
+msgstr "Sorted by extension (STEP → geometrie, .pmx → modele…). An existing file is never replaced."
+
+#: serveur/appli/hub_web.py
+msgid "Arrêter"
+msgstr "Stop"
+
+#: serveur/appli/hub_web.py
+msgid "Nouvelle note"
+msgstr "New note"
+
+#: serveur/appli/hub_web.py
+msgid "Étude"
+msgstr "Study"
+
+#: serveur/appli/hub_web.py
+msgid "Phase"
+msgstr "Phase"
+
+#: serveur/appli/hub_web.py
+msgid "Statut"
+msgstr "Status"
+
+#: serveur/appli/hub_web.py
+msgid "Avancement"
+msgstr "Progress"
+
+#: serveur/appli/hub_web.py
+msgid "Durée"
+msgstr "Duration"
+
+#: serveur/appli/hub_web.py
+msgid "Dernière ligne"
+msgstr "Last line"
+
+#: serveur/appli/hub_web.py
+msgid "Champ"
+msgstr "Field"
+
+#: serveur/appli/hub_web.py
+msgid "Figer l'échelle"
+msgstr "Freeze scale"
+
+#: serveur/appli/hub_web.py
+msgid "Masquer les éléments érodés"
+msgstr "Hide eroded elements"
+
+#: serveur/appli/hub_web.py
+msgid "Coupe"
+msgstr "Clip"
+
+#: serveur/appli/hub_web.py
+msgid "Envoyer et installer"
+msgstr "Upload and install"
+
+#: serveur/appli/hub_web.py
+msgid "Commentaire (facultatif)"
+msgstr "Comment (optional)"
+
+#: serveur/appli/hub_web.py
+msgid "Projet de la nouvelle étude"
+msgstr "Project of the new study"
+
+#: serveur/appli/hub_web.py
+msgid "SimulHub ne peut pas démarrer"
+msgstr "SimulHub cannot start"
+
+#: serveur/appli/hub_web.py
+msgid "Erreur inattendue ({type}) : {erreur}"
+msgstr "Unexpected error ({type}): {erreur}"
+
+#: serveur/appli/hub_web.py
+msgid "Page inconnue : {adresse}"
+msgstr "Unknown page: {adresse}"
+
+#: serveur/appli/hub_web.py
+msgid "{nom} est ouvert dans {outil}."
+msgstr "{nom} is open in {outil}."
+
+#: serveur/appli/hub_web.py
+msgid "{outil} a refusé : {message}"
+msgstr "{outil} refused: {message}"
+
+#: serveur/appli/hub_web.py
+msgid "{outil} ne répond pas (conteneur arrêté ?). Demande retirée."
+msgstr "{outil} does not answer (container stopped?). Request withdrawn."
+
+#: serveur/appli/hub_web.py
+msgid "« {cle} » : nombre entier attendu."
+msgstr "\"{cle}\": whole number expected."
+
+#: serveur/appli/hub_web.py
+msgid "Envoyer"
+msgstr "Upload"
+
+#: serveur/appli/hub_web.py
+msgid "Enchaîner : {{ travail.propositions.join(', ') }} ?"
+msgstr "Chain: {{ travail.propositions.join(', ') }}?"
+
+#: serveur/appli/hub_web.py
+msgid "Oui"
+msgstr "Yes"
+
+#: serveur/appli/hub_web.py
+msgid "Non"
+msgstr "No"
+
+#: serveur/appli/hub_web.py
+msgid "Position"
+msgstr "Position"
+
+#: serveur/appli/hub_web.py
+msgid "Garder l'autre côté"
+msgstr "Keep the other side"
+
+#: serveur/appli/hub_web.py
+msgid "Outil pour « {phase} »"
+msgstr "Tool for \"{phase}\""
+
+#: serveur/appli/hub_web.py
+msgid "Nouveau projet"
+msgstr "New project"
+
+#: serveur/appli/hub_web.py
+msgid "Nouvelle étude"
+msgstr "New study"
+
+#: serveur/appli/hub_web.py
+msgid "Erreur du suivi ({type}) : {erreur}"
+msgstr "Monitoring error ({type}): {erreur}"
+
+#: serveur/appli/hub_web.py
+msgid "Reçu : {fichiers}"
+msgstr "Received: {fichiers}"
+
+#: serveur/appli/hub_web.py
+msgid "Entrées"
+msgstr "Inputs"
+
+#: serveur/appli/hub_web.py
+msgid "Sorties"
+msgstr "Outputs"
+
+#: serveur/appli/hub_web.py
+msgid "Aucun fichier."
+msgstr "No file."
+
+#: serveur/appli/hub_web.py
+msgid "Lancer"
+msgstr "Run"
+
+#: serveur/appli/hub_web.py
+msgid "Statut et commentaire"
+msgstr "Status and comment"
+
+#: serveur/appli/hub_web.py
+msgid " (à refaire : {{ c.aval }})"
+msgstr " (to redo: {{ c.aval }})"
+
+#: serveur/appli/hub_web.py
+msgid "Passer aussi à « à refaire » : {phases}"
+msgstr "Also set to \"to redo\": {phases}"
+
+#: serveur/appli/hub_web.py
+msgid "Aucune"
+msgstr "None"
+
+#: serveur/appli/hub_web.py
+msgid "Plan normal à X"
+msgstr "Plane normal to X"
+
+#: serveur/appli/hub_web.py
+msgid "Plan normal à Y"
+msgstr "Plane normal to Y"
+
+#: serveur/appli/hub_web.py
+msgid "Plan normal à Z"
+msgstr "Plane normal to Z"

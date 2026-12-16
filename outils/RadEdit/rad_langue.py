@@ -2,7 +2,7 @@
 """
 ================================================================================
 RadEdit — rad_langue.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-16)
+VERSION : 1.1 (2026-12-16 : suit hub_langue 1.1) ; 1.0 (2026-12-16)
 ================================================================================
 
 RÔLE
@@ -55,9 +55,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 LANGUE_SOURCE = "fr"
+
+# Nom de chaque langue DANS cette langue, pour les listes de choix : on
+# reconnaît « English » même quand l'interface est dans une langue qu'on ne
+# lit pas. Jamais traduits. Une langue absente d'ici s'affiche par son code.
+NOMS_LANGUES = {"fr": "Français", "en": "English", "de": "Deutsch", "es": "Español",
+                "it": "Italiano", "pt": "Português", "pt_BR": "Português (Brasil)"}
 
 # Noms des fonctions repérées par l'extracteur (LG8).
 _FONCTIONS = {"tr": ("texte",), "marquer": ("texte",),
@@ -191,8 +197,19 @@ def champs_format(texte: str) -> set[str] | None:
         return None
 
 
+_RE_MOUSTACHE = re.compile(r"\{\{.*?\}\}")
+
+
 def _probleme_champs(e: EntreePo) -> str | None:
     """Raison d'écarter une traduction (LG6), ou None si elle est sûre."""
+    moustaches = sorted(_RE_MOUSTACHE.findall(e.msgid))
+    if moustaches:
+        # Gabarit de page web : les expressions {{ … }} sont du code exécuté
+        # par la page, à recopier telles quelles.
+        for traduction in e.msgstr:
+            if traduction and sorted(_RE_MOUSTACHE.findall(traduction)) != moustaches:
+                return "expressions {{ … }} différentes du texte français"
+        return None
     attendus = champs_format(e.msgid)
     if e.msgid_pluriel is not None:
         pluriel = champs_format(e.msgid_pluriel)
@@ -379,7 +396,7 @@ class ChaineExtraite:
     msgid: str
     msgid_pluriel: str | None
     contexte: str | None
-    reference: str            # « chemin:ligne »
+    reference: str            # fichier source (sans numéro de ligne, voir extraire)
 
 
 def extraire(source: str, nom: str) -> tuple[list[ChaineExtraite], list[str]]:
@@ -390,6 +407,7 @@ def extraire(source: str, nom: str) -> tuple[list[ChaineExtraite], list[str]]:
     phrase ne pourra pas être traduite.
     """
     chaines, avertissements = [], []
+    lignes = source.splitlines()
     for noeud in ast.walk(ast.parse(source, filename=nom)):
         if not (isinstance(noeud, ast.Call) and isinstance(noeud.func, ast.Name)
                 and noeud.func.id in _FONCTIONS):
@@ -399,9 +417,17 @@ def extraire(source: str, nom: str) -> tuple[list[ChaineExtraite], list[str]]:
         ref = f"{nom}:{noeud.lineno}"
         if len(args) < attendus or not all(
                 isinstance(a, ast.Constant) and isinstance(a.value, str) for a in args):
+            # « LG8-ok » en commentaire sur la ligne : appel voulu sur une
+            # variable dont les valeurs possibles sont marquées par marquer().
+            if "LG8-ok" in lignes[noeud.lineno - 1]:
+                continue
             avertissements.append(f"{ref} : {noeud.func.id}() sans texte littéral (LG8)")
             continue
         valeurs = [a.value for a in args]
+        # Référence = le FICHIER seul : avec le numéro de ligne, le .po
+        # changerait à chaque ligne ajoutée au-dessus, et le test « catalogue
+        # à jour » échouerait sans qu'aucune phrase n'ait changé.
+        ref = nom
         if noeud.func.id == "trn":
             chaines.append(ChaineExtraite(valeurs[0], valeurs[1], None, ref))
         elif noeud.func.id == "trc":
@@ -444,7 +470,8 @@ def fusionner_po(ancien: str, chaines: list[ChaineExtraite], langue: str,
         if cle not in vues:
             vues[cle] = []
             ordre.append(c)
-        vues[cle].append(c.reference)
+        if c.reference not in vues[cle]:
+            vues[cle].append(c.reference)
     for c in ordre:
         cle = (c.contexte, c.msgid)
         avant = par_cle.get(cle)

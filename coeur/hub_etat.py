@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_etat.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.3
+VERSION : 1.5 (2026-12-16 : libellés des statuts traduisibles, libelle_statut()) ; 1.4 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.3
 ================================================================================
 
 ROLE DU MODULE
@@ -167,8 +167,9 @@ from datetime import datetime
 from pathlib import Path
 
 from coeur.hub_core import Configuration, ErreurSimulHub
+from coeur.hub_langue import marquer, tr
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 # Version du format de fichier. A incrémenter uniquement si la STRUCTURE change
 # de façon incompatible (pas pour l'ajout d'un champ optionnel).
@@ -184,14 +185,24 @@ STATUT_EN_COURS = "en_cours"
 STATUT_FAIT = "fait"
 STATUT_A_REFAIRE = "a_refaire"
 
+# Libellés FRANÇAIS (langue source). Pour l'affichage, passer par
+# libelle_statut(), qui les traduit (hub_langue). Les clés, elles, sont les
+# valeurs enregistrées dans etat.json : jamais traduites (LG4).
 LIBELLES_STATUTS = {
-    STATUT_A_FAIRE: "À faire",
-    STATUT_EN_COURS: "En cours",
-    STATUT_FAIT: "Fait",
-    STATUT_A_REFAIRE: "À refaire",
+    STATUT_A_FAIRE: marquer("À faire"),
+    STATUT_EN_COURS: marquer("En cours"),
+    STATUT_FAIT: marquer("Fait"),
+    STATUT_A_REFAIRE: marquer("À refaire"),
 }
 
 STATUTS = tuple(LIBELLES_STATUTS)
+
+
+def libelle_statut(statut: str) -> str:
+    """Libellé affiché d'un statut, dans la langue en service. Un statut
+    inconnu (fichier écrit par une version plus récente) s'affiche tel quel."""
+    libelle = LIBELLES_STATUTS.get(statut)
+    return tr(libelle) if libelle else statut   # LG8-ok : valeurs marquées par marquer()
 
 # Clés JSON des commentaires. Regroupées ici : elles apparaissent dans la
 # lecture ET dans l'écriture, et une faute de frappe d'un seul côté ferait

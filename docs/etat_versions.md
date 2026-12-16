@@ -1,6 +1,6 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.4 (mis à jour le 2026-12-16 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
+**Version de ce fichier : v3.5 (mis à jour le 2026-12-16 : traduction, lot 1 — appli web du serveur ; v3.4 : socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
@@ -8,6 +8,18 @@ Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `
 
 Version globale : **v7.4.1** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
 SimulHub reste sur son WinPython (`SimulHub\WPy64-313130\python\`). RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+
+### v7.5 en cours — traduction, lot 1 : appli web du serveur (2026-12-16)
+
+L'appli web du serveur s'affiche en anglais quand la préférence « langue » vaut « en » (choix dans Réglages, appliqué au redémarrage du serveur). Vérifié dans Chromium : pages Études et Réglages en anglais, puis en français.
+
+- **`hub_web.py` 1.6 (Z11)** : textes passés par `tr()`, langue installée avant la mise en page, liste « Langue de l'interface » dans Réglages. `_js()` / `_js_chaine()` pour les libellés calculés dans le navigateur (apostrophes seulement : un guillemet double cassait la page). **Correctif** : à l'envoi, les erreurs n'étaient plus affichées dès qu'un autre fichier passait (priorité des opérateurs).
+- **`hub_service.py` 1.3** : messages traduits, `libelle_travail()`, dates et unités de taille traduisibles (« Mo » → « MB »), préférence `langue` modifiable depuis l'appli.
+- **`hub_etat.py` 1.5** : `libelle_statut()` ; les clés des statuts (valeurs enregistrées) ne changent pas.
+- **`hub_langue.py` 1.1** (et `rad_langue.py`) : `NOMS_LANGUES`, LG6 contrôle aussi les `{{ … }}` des gabarits web, commentaire « LG8-ok ».
+- **`langues/en/LC_MESSAGES/simulhub.po`** : 163 phrases, toutes traduites. **Dockerfile simulhub 1.4** : copie `langues/`.
+- Pas encore traduits : page Courbes du serveur (`hub_web_courbes`, `hub_service_courbes`), assistant PrePoMax côté service, messages venant du cœur (anomalies, erreurs du .ini), libellés des phases du .ini.
+- Tests : `test_hub_langue.py` 1.1. Suite sans Qt : 724 passés, 8 ignorés.
 
 ### v7.5 en cours — traduction, étape 2 : socle de l'interface multilingue (2026-12-16)
 
