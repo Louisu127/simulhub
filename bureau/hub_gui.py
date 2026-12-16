@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 6.3 (2026-12-16 : page Vue 3D, G28 ; G16 : cinq pages) ; 6.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 6.1
+VERSION : 6.4 (2026-12-16 : interface traduisible, G29 ; langue installée au démarrage) ; 6.3 (2026-12-16 : page Vue 3D, G28 ; G16 : cinq pages) ; 6.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 6.1
 ================================================================================
 
 ROLE DU MODULE
@@ -216,6 +216,20 @@ INVARIANTS DE L'INTERFACE
       de lancer sa commande. Quitter ferme les vues APRÈS les questions de
       fermeture (rien à enregistrer : une réponse « non » ne doit pas avoir
       fermé les vues pour rien).
+  G29 (VERSION 6.4) INTERFACE TRADUISIBLE (chantier de traduction, gettext).
+      Tout texte affiché passe par tr() de coeur/hub_langue, écrit EN
+      FRANÇAIS et en littéral (LG8) ; jamais de f-string dans tr(), mais
+      tr("… {nom} …").format(nom=…). La langue (préférence « langue ») est
+      installée dans principal() AVANT toute fenêtre ; un changement dans
+      les réglages s'applique donc au redémarrage. Aucun tr() ne doit
+      s'exécuter à l'IMPORT d'un module (constante, valeur par défaut d'un
+      argument) : il tournerait avant l'installation et resterait en
+      français. Une constante est marquée par marquer() et traduite à
+      l'affichage (vérifié par test_hub_langue). Les valeurs enregistrées
+      (statuts, clés, noms de phases et de dossiers) ne sont jamais
+      traduites (LG4) ; les libellés de statut passent par
+      hub_etat.libelle_statut. Les libellés venus du .ini (phases, outils,
+      branches) restent tels qu'écrits dans le fichier.
 
 CHANGEMENT DE LA VERSION 6.1 (SimulHub 7.1)
 -------------------------------------------
@@ -326,6 +340,7 @@ from bureau.hub_gui_etude import (
     apercu_note,  # noqa: F401 — réexporté (utilisé par les versions antérieures)
     format_taille,
 )
+from bureau.hub_gui_reglages import DOMAINE_LANGUES, DOSSIER_LANGUES
 from bureau.hub_gui_vue3d import PageVue3D
 from bureau.hub_moniteur import EtatTravail, MoniteurReduit
 from bureau.hub_notes import DialogueNotes, EntreeNote
@@ -357,7 +372,6 @@ from coeur.hub_core import (
     scanner,
 )
 from coeur.hub_etat import (
-    LIBELLES_STATUTS,
     STATUT_A_REFAIRE,
     STATUT_FAIT,
     Commentaire,
@@ -365,6 +379,7 @@ from coeur.hub_etat import (
     Resume,
     ecrire_etat,
     incoherences,
+    libelle_statut,
     lire_etat,
     marquer_aval_a_refaire,
     phases_aval_faites,
@@ -383,7 +398,9 @@ from coeur.hub_outils import (
     variables_pour_unite,
 )
 
-__version__ = "6.3"
+from coeur.hub_langue import tr
+
+__version__ = "6.4"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
@@ -452,7 +469,7 @@ class TacheFichiers(QThread):
 
     def _avancement(self, fait: int, total: int) -> None:
         if self._arret:
-            raise ErreurSimulHub("Opération interrompue à votre demande.")
+            raise ErreurSimulHub(tr("Opération interrompue à votre demande."))
         self.progression.emit(fait, total)
 
     def run(self) -> None:  # exécuté dans le fil
@@ -462,7 +479,7 @@ class TacheFichiers(QThread):
             self.terminee.emit(None, str(erreur))
             return
         except Exception as erreur:  # noqa: BLE001 — un fil ne doit jamais mourir muet
-            self.terminee.emit(None, f"Erreur inattendue : {erreur}")
+            self.terminee.emit(None, tr("Erreur inattendue : {erreur}").format(erreur=erreur))
             return
         self.terminee.emit(resultat, "")
 
@@ -482,11 +499,11 @@ class PanneauTravail(QWidget):
         bandeau = QHBoxLayout()
         self.etiquette = QLabel(titre)
         bandeau.addWidget(self.etiquette, 1)
-        self.bouton_arreter = QPushButton("Arrêter")
+        self.bouton_arreter = QPushButton(tr("Arrêter"))
         hub_theme.poser_icone(self.bouton_arreter, "arreter")
         self.bouton_arreter.setToolTip(
-            "Interrompre ce traitement. Les fichiers déjà produits restent sur "
-            "le disque, rien n'est enchaîné ensuite."
+            tr("Interrompre ce traitement. Les fichiers déjà produits restent sur "
+               "le disque, rien n'est enchaîné ensuite.")
         )
         self.bouton_arreter.setEnabled(False)
         bandeau.addWidget(self.bouton_arreter)
@@ -521,7 +538,7 @@ class TravailEnCours:
         self.nom_etude = nom_etude
         self.libelle = libelle
         self.phase = phase
-        self.panneau = PanneauTravail(f"{libelle} — en cours…", lignes_max)
+        self.panneau = PanneauTravail(tr("{libelle} — en cours…").format(libelle=libelle), lignes_max)
         # Repères de temps pour le moniteur réduit (VERSION 5.3). En temps
         # MONOTONE et non en heure d'horloge : un changement d'heure, ou le
         # passage à l'heure d'hiver au milieu d'un calcul de nuit, afficherait
@@ -699,23 +716,23 @@ class FenetreSimulHub(QMainWindow):
         survol.
         """
         self.action_rafraichir = self._action(
-            "Rafraîchir", "F5", "Relire le disque (F5).", self.rafraichir, "rafraichir")
+            tr("Rafraîchir"), "F5", tr("Relire le disque (F5)."), self.rafraichir, "rafraichir")
         self.action_reduire = self._action(
-            "Réduire", "Ctrl+M",
-            "Mode réduit (Ctrl+M) : masquer SimulHub et ne garder qu'une petite "
-            "fenêtre de suivi. Les calculs en cours continuent.", self.reduire, "reduire")
+            tr("Réduire"), "Ctrl+M",
+            tr("Mode réduit (Ctrl+M) : masquer SimulHub et ne garder qu'une petite "
+               "fenêtre de suivi. Les calculs en cours continuent."), self.reduire, "reduire")
         self.action_courbes = self._action(
-            "Courbes", "Ctrl+K",
-            "Assistant de courbes (Ctrl+3 ou Ctrl+K) : tracer des colonnes de fichiers "
-            ".csv ou .xlsx, de l'étude ou d'ailleurs. Un sous-onglet par tracé.",
+            tr("Courbes"), "Ctrl+K",
+            tr("Assistant de courbes (Ctrl+3 ou Ctrl+K) : tracer des colonnes de fichiers "
+               ".csv ou .xlsx, de l'étude ou d'ailleurs. Un sous-onglet par tracé."),
             lambda: self.montrer_page(self.PAGE_COURBES), "courbes")
         self.action_reglages = self._action(
-            "Réglages", "Ctrl+,", "Réglages (Ctrl+,) : racines, outils, environnements, "
-            "préférences, thème et branche principale de la carte.", self.ouvrir_reglages,
+            tr("Réglages"), "Ctrl+,", tr("Réglages (Ctrl+,) : racines, outils, environnements, "
+               "préférences, thème et branche principale de la carte."), self.ouvrir_reglages,
             "reglages")
         for numero, page in enumerate((self.PAGE_ETUDES, self.PAGE_CALCULS, self.PAGE_COURBES,
                                        self.PAGE_JOURNAL, self.PAGE_VUE3D), 1):
-            self._action(f"Page {numero}", f"Ctrl+{numero}", "", lambda p=page: self.montrer_page(p))
+            self._action(tr("Page {numero}").format(numero=numero), f"Ctrl+{numero}", "", lambda p=page: self.montrer_page(p))
 
     def _bouton_rail(self, texte: str, icone: str, aide: str, page: int | None = None,
                      action: QAction | None = None) -> QToolButton:
@@ -759,19 +776,19 @@ class FenetreSimulHub(QMainWindow):
         colonne_rail.addSpacing(10)
         self.boutons_pages = {
             self.PAGE_ETUDES: self._bouton_rail(
-                "Études", "dossier", "Projets et études, avec leur pipeline (Ctrl+1).",
+                tr("Études"), "dossier", tr("Projets et études, avec leur pipeline (Ctrl+1)."),
                 self.PAGE_ETUDES),
             self.PAGE_CALCULS: self._bouton_rail(
-                "Calculs", "calculs", "Traitements en cours et terminés, avec leur sortie "
-                "(Ctrl+2).", self.PAGE_CALCULS),
+                tr("Calculs"), "calculs", tr("Traitements en cours et terminés, avec leur sortie "
+                   "(Ctrl+2)."), self.PAGE_CALCULS),
             self.PAGE_COURBES: self._bouton_rail(
-                "Courbes", "courbes", self.action_courbes.toolTip(), self.PAGE_COURBES),
+                tr("Courbes"), "courbes", self.action_courbes.toolTip(), self.PAGE_COURBES),
             self.PAGE_JOURNAL: self._bouton_rail(
-                "Journal", "journal", "Anomalies relevées pendant le dernier scan du disque "
-                "(Ctrl+4).", self.PAGE_JOURNAL),
+                tr("Journal"), "journal", tr("Anomalies relevées pendant le dernier scan du disque "
+                   "(Ctrl+4)."), self.PAGE_JOURNAL),
             self.PAGE_VUE3D: self._bouton_rail(
-                "Vue 3D", "vue3d", "Vue 3D des résultats .vtkhdf : champs, pas de temps, "
-                "érodés, coupe. Un sous-onglet par fichier (Ctrl+5).", self.PAGE_VUE3D),
+                tr("Vue 3D"), "vue3d", tr("Vue 3D des résultats .vtkhdf : champs, pas de temps, "
+                   "érodés, coupe. Un sous-onglet par fichier (Ctrl+5)."), self.PAGE_VUE3D),
         }
         colonne_rail.addWidget(self.boutons_pages[self.PAGE_ETUDES], 0, Qt.AlignHCenter)
         colonne_rail.addWidget(self.boutons_pages[self.PAGE_CALCULS], 0, Qt.AlignHCenter)
@@ -780,10 +797,10 @@ class FenetreSimulHub(QMainWindow):
         colonne_rail.addWidget(self.boutons_pages[self.PAGE_JOURNAL], 0, Qt.AlignHCenter)
         colonne_rail.addStretch(1)
         colonne_rail.addWidget(self._bouton_rail(
-            "Réduire", "reduire", self.action_reduire.toolTip(), action=self.action_reduire),
+            tr("Réduire"), "reduire", self.action_reduire.toolTip(), action=self.action_reduire),
             0, Qt.AlignHCenter)
         colonne_rail.addWidget(self._bouton_rail(
-            "Réglages", "reglages", self.action_reglages.toolTip(), action=self.action_reglages),
+            tr("Réglages"), "reglages", self.action_reglages.toolTip(), action=self.action_reglages),
             0, Qt.AlignHCenter)
         rangee.addWidget(self.rail)
 
@@ -798,7 +815,7 @@ class FenetreSimulHub(QMainWindow):
         colonne.setContentsMargins(12, 14, 12, 12)
         colonne.setSpacing(8)
         haut = QHBoxLayout()
-        titre = QLabel("Études")
+        titre = QLabel(tr("Études"))
         titre.setProperty("role", "titre_liste")
         haut.addWidget(titre, 1)
         bouton_rafraichir = QToolButton()
@@ -809,21 +826,21 @@ class FenetreSimulHub(QMainWindow):
         haut.addWidget(bouton_rafraichir)
         self.bouton_projet = QToolButton()
         hub_theme.poser_icone(self.bouton_projet, "nouveau_projet")
-        self.bouton_projet.setToolTip("Nouveau projet : un dossier sous la première racine "
-                                      "déclarée.")
+        self.bouton_projet.setToolTip(tr("Nouveau projet : un dossier sous la première racine "
+                                         "déclarée."))
         self.bouton_projet.setProperty("role", "icone")
         self.bouton_projet.clicked.connect(self.nouveau_projet)
         haut.addWidget(self.bouton_projet)
-        self.bouton_etude = QPushButton("Étude")
+        self.bouton_etude = QPushButton(tr("Étude"))
         hub_theme.poser_icone(self.bouton_etude, "ajouter")
-        self.bouton_etude.setToolTip("Nouvelle étude dans le projet sélectionné, avec son "
-                                     "squelette de sous-dossiers. Sélectionnez d'abord un projet.")
+        self.bouton_etude.setToolTip(tr("Nouvelle étude dans le projet sélectionné, avec son "
+                                        "squelette de sous-dossiers. Sélectionnez d'abord un projet."))
         self.bouton_etude.clicked.connect(self.nouvelle_etude)
         haut.addWidget(self.bouton_etude)
         colonne.addLayout(haut)
 
         self.filtre = QLineEdit()
-        self.filtre.setPlaceholderText("Filtrer projets et études…")
+        self.filtre.setPlaceholderText(tr("Filtrer projets et études…"))
         self.filtre.setClearButtonEnabled(True)
         self.filtre.addAction(hub_theme.icone("rechercher"), QLineEdit.LeadingPosition)
         self.filtre.textChanged.connect(self._appliquer_filtre)
@@ -868,12 +885,12 @@ class FenetreSimulHub(QMainWindow):
         page_calculs = QWidget()
         colonne_calculs = QVBoxLayout(page_calculs)
         colonne_calculs.setContentsMargins(16, 14, 16, 12)
-        titre_calculs = QLabel("Calculs")
+        titre_calculs = QLabel(tr("Calculs"))
         titre_calculs.setProperty("role", "titre_liste")
         colonne_calculs.addWidget(titre_calculs)
         self.aucun_travail = QLabel(
-            "Aucun traitement pour l'instant. Lancez une phase depuis la page Études : "
-            "sa sortie s'affichera ici, dans un onglet.")
+            tr("Aucun traitement pour l'instant. Lancez une phase depuis la page Études : "
+               "sa sortie s'affichera ici, dans un onglet."))
         self.aucun_travail.setProperty("role", "vide")
         self.aucun_travail.setWordWrap(True)
         colonne_calculs.addWidget(self.aucun_travail)
@@ -891,25 +908,25 @@ class FenetreSimulHub(QMainWindow):
         colonne_courbes = QVBoxLayout(page_courbes)
         colonne_courbes.setContentsMargins(16, 14, 16, 12)
         haut_courbes = QHBoxLayout()
-        titre_courbes = QLabel("Courbes")
+        titre_courbes = QLabel(tr("Courbes"))
         titre_courbes.setProperty("role", "titre_liste")
         haut_courbes.addWidget(titre_courbes, 1)
-        bouton_ouvrir_modele = QPushButton("Ouvrir un modèle…")
+        bouton_ouvrir_modele = QPushButton(tr("Ouvrir un modèle…"))
         hub_theme.poser_icone(bouton_ouvrir_modele, "dossier_ouvert")
-        bouton_ouvrir_modele.setToolTip("Ouvrir un modèle de tracé (.courbes.json) dans un "
-                                        "nouveau sous-onglet.")
+        bouton_ouvrir_modele.setToolTip(tr("Ouvrir un modèle de tracé (.courbes.json) dans un "
+                                           "nouveau sous-onglet."))
         bouton_ouvrir_modele.clicked.connect(self.choisir_modele_courbes)
         haut_courbes.addWidget(bouton_ouvrir_modele)
-        bouton_nouveau_trace = QPushButton("Nouveau tracé")
+        bouton_nouveau_trace = QPushButton(tr("Nouveau tracé"))
         hub_theme.poser_icone(bouton_nouveau_trace, "ajouter")
-        bouton_nouveau_trace.setToolTip("Ouvrir un tracé vide dans un nouveau sous-onglet ; "
-                                        "ajoutez-y ensuite des fichiers sources.")
+        bouton_nouveau_trace.setToolTip(tr("Ouvrir un tracé vide dans un nouveau sous-onglet ; "
+                                           "ajoutez-y ensuite des fichiers sources."))
         bouton_nouveau_trace.clicked.connect(lambda: self.ouvrir_assistant_courbes())
         haut_courbes.addWidget(bouton_nouveau_trace)
         colonne_courbes.addLayout(haut_courbes)
         self.aucun_trace = QLabel(
-            "Aucun tracé ouvert. Créez un nouveau tracé, ouvrez un modèle, ou depuis une "
-            "étude : clic droit sur un fichier .csv, « Tracer dans l'assistant de courbes ».")
+            tr("Aucun tracé ouvert. Créez un nouveau tracé, ouvrez un modèle, ou depuis une "
+               "étude : clic droit sur un fichier .csv, « Tracer dans l'assistant de courbes »."))
         self.aucun_trace.setProperty("role", "vide")
         self.aucun_trace.setWordWrap(True)
         colonne_courbes.addWidget(self.aucun_trace)
@@ -925,12 +942,12 @@ class FenetreSimulHub(QMainWindow):
         page_journal = QWidget()
         colonne_journal = QVBoxLayout(page_journal)
         colonne_journal.setContentsMargins(16, 14, 16, 12)
-        titre_journal = QLabel("Journal du scan")
+        titre_journal = QLabel(tr("Journal du scan"))
         titre_journal.setProperty("role", "titre_liste")
         colonne_journal.addWidget(titre_journal)
         aide_journal = QLabel(
-            "Ce que le dernier parcours du disque n'a pas pu ranger : dossiers ignorés, "
-            "fichiers non classés, racines introuvables. Rien ici n'empêche de travailler.")
+            tr("Ce que le dernier parcours du disque n'a pas pu ranger : dossiers ignorés, "
+               "fichiers non classés, racines introuvables. Rien ici n'empêche de travailler."))
         aide_journal.setProperty("role", "secondaire")
         aide_journal.setWordWrap(True)
         colonne_journal.addWidget(aide_journal)
@@ -948,7 +965,7 @@ class FenetreSimulHub(QMainWindow):
         self.pages.addWidget(self.page_vue3d)
 
         self.montrer_page(self.PAGE_ETUDES)
-        self.statusBar().showMessage("Prêt.")
+        self.statusBar().showMessage(tr("Prêt."))
 
     # --- navigation (G16) ------------------------------------------------------
 
@@ -971,12 +988,12 @@ class FenetreSimulHub(QMainWindow):
     def _actualiser_rail(self) -> None:
         """Compteurs du rail : travaux actifs, lignes du journal."""
         actifs = len(self.travaux_actifs())
-        self.boutons_pages[self.PAGE_CALCULS].setText(f"Calculs · {actifs}" if actifs else "Calculs")
+        self.boutons_pages[self.PAGE_CALCULS].setText(tr("Calculs · {actifs}").format(actifs=actifs) if actifs else tr("Calculs"))
         vues = self.page_vue3d.nombre() if hasattr(self, "page_vue3d") else 0
-        self.boutons_pages[self.PAGE_VUE3D].setText(f"Vue 3D · {vues}" if vues else "Vue 3D")
+        self.boutons_pages[self.PAGE_VUE3D].setText(tr("Vue 3D · {vues}").format(vues=vues) if vues else tr("Vue 3D"))
         anomalies = len(self.journal)
         self.boutons_pages[self.PAGE_JOURNAL].setText(
-            f"Journal · {anomalies}" if anomalies else "Journal")
+            tr("Journal · {anomalies}").format(anomalies=anomalies) if anomalies else tr("Journal"))
         self.aucun_travail.setVisible(self.onglets_travaux.count() == 0)
         self.aucun_trace.setVisible(self.onglets_courbes.count() == 0)
         self.onglets_courbes.setVisible(self.onglets_courbes.count() > 0)
@@ -995,17 +1012,17 @@ class FenetreSimulHub(QMainWindow):
             self.projets, self.journal = scanner(self.config)
         except ErreurSimulHub as erreur:  # G3
             QApplication.restoreOverrideCursor()
-            self._erreur("Scan impossible", str(erreur))
+            self._erreur(tr("Scan impossible"), str(erreur))
             return
         QApplication.restoreOverrideCursor()
 
         self._peupler_arbre()
-        self.zone_journal.setPlainText("\n".join(self.journal) or "Aucune anomalie.")
+        self.zone_journal.setPlainText("\n".join(self.journal) or tr("Aucune anomalie."))
         self._actualiser_rail()
         nb_etudes = sum(len(p.etudes) for p in self.projets)
         self.statusBar().showMessage(
-            f"{len(self.projets)} projet(s), {nb_etudes} étude(s), "
-            f"{len(self.journal)} ligne(s) de journal."
+            tr("{n} projet(s), {nb_etudes} étude(s), "
+               "{n2} ligne(s) de journal.").format(n=len(self.projets), nb_etudes=nb_etudes, n2=len(self.journal))
         )
 
     def _donnees_liste(self, etude: Etude) -> tuple[Resume, str, bool]:
@@ -1020,16 +1037,16 @@ class FenetreSimulHub(QMainWindow):
         decompte = resume(etat, self.config)
         travail = self.travail_de(etude.chemin)
         if travail is not None:
-            return decompte, f"{travail.libelle} en cours", True
+            return decompte, tr("{libelle} en cours").format(libelle=travail.libelle), True
         if not etat.lisible:
-            return decompte, "État illisible : écriture bloquée", False
+            return decompte, tr("État illisible : écriture bloquée"), False
         suggeree = prochaine_phase(etat, etude.contenu_par_phase(self.config), self.config,
                                    preference_branche=self.preferences.get("branche_principale"))
         if suggeree:
-            return decompte, f"Prochaine : {self.config.libelle_phase(suggeree)}", False
+            return decompte, tr("Prochaine : {libelle_phase}").format(libelle_phase=self.config.libelle_phase(suggeree)), False
         if decompte.total and decompte.faites == decompte.total:
-            return decompte, "Toutes les phases sont faites", False
-        return decompte, "Pas de suggestion", False
+            return decompte, tr("Toutes les phases sont faites"), False
+        return decompte, tr("Pas de suggestion"), False
 
     def _remplir_element_etude(self, element: QTreeWidgetItem, etude: Etude) -> None:
         """Pose sur un élément de la liste ce que DelegueEtude dessine."""
@@ -1037,8 +1054,8 @@ class FenetreSimulHub(QMainWindow):
         element.setData(0, ROLE_RESUME, decompte)
         element.setData(0, ROLE_LIGNE2, ligne2)
         element.setData(0, ROLE_EN_COURS, occupee)
-        element.setToolTip(0, f"{etude.chemin}\n{etude.nombre_fichiers} fichier(s), "
-                              f"{format_taille(etude.taille)}")
+        element.setToolTip(0, tr("{chemin}\n{nombre_fichiers} fichier(s), "
+                                 "{taille}").format(chemin=etude.chemin, nombre_fichiers=etude.nombre_fichiers, taille=format_taille(etude.taille)))
 
     def _peupler_arbre(self) -> None:
         """Reconstruit la liste des études et restaure la sélection (G4)."""
@@ -1050,7 +1067,7 @@ class FenetreSimulHub(QMainWindow):
             element_projet = QTreeWidgetItem([projet.nom])
             element_projet.setData(0, ROLE_TYPE, "projet")
             element_projet.setData(0, ROLE_CHEMIN, str(projet.chemin))
-            element_projet.setToolTip(0, f"{projet.chemin}\n{len(projet.etudes)} étude(s)")
+            element_projet.setToolTip(0, tr("{chemin}\n{n} étude(s)").format(chemin=projet.chemin, n=len(projet.etudes)))
             self.arbre.addTopLevelItem(element_projet)
 
             for etude in projet.etudes:
@@ -1157,12 +1174,12 @@ class FenetreSimulHub(QMainWindow):
         # Sans projet sélectionné, « Étude » ne saurait pas où créer.
         self.bouton_etude.setEnabled(False)
         if not self.projets:
-            message = ("Aucun projet trouvé. Créez un projet avec le bouton à côté de "
-                       "« Étude », ou déclarez le dossier de vos simulations dans les "
-                       "Réglages (onglet Racines).")
+            message = (tr("Aucun projet trouvé. Créez un projet avec le bouton à côté de "
+                          "« Étude », ou déclarez le dossier de vos simulations dans les "
+                          "Réglages (onglet Racines)."))
         else:
-            message = ("Sélectionnez une étude dans la liste de gauche pour voir son "
-                       "pipeline. Pour en créer une : choisissez un projet, puis « Étude ».")
+            message = (tr("Sélectionnez une étude dans la liste de gauche pour voir son "
+                          "pipeline. Pour en créer une : choisissez un projet, puis « Étude »."))
         self.vue.afficher_vide(message)
 
     def _disponible(self) -> bool:
@@ -1207,12 +1224,12 @@ class FenetreSimulHub(QMainWindow):
             self.preferences.definir("outil_par_phase", choix)
             self.preferences.enregistrer()
         except ErreurSimulHub as erreur:  # G3
-            self._erreur("Choix d'outil non enregistré", str(erreur))
+            self._erreur(tr("Choix d'outil non enregistré"), str(erreur))
             return
         outil = self.config.outils.get(identifiant_outil)
         self.statusBar().showMessage(
-            f"« {self.config.libelle_phase(identifiant_phase)} » : outil "
-            f"{outil.libelle if outil else identifiant_outil}.")
+            tr("« {libelle_phase} » : outil "
+               "{valeur}.").format(libelle_phase=self.config.libelle_phase(identifiant_phase), valeur=outil.libelle if outil else identifiant_outil))
         self._reafficher_etude()
 
     # --- commentaires (VERSION 5.4) ------------------------------------------
@@ -1228,7 +1245,7 @@ class FenetreSimulHub(QMainWindow):
             EntreeNote(
                 date=commentaire.date,
                 texte=commentaire.texte,
-                statut=LIBELLES_STATUTS.get(commentaire.statut, commentaire.statut),
+                statut=libelle_statut(commentaire.statut),
                 aval=[self.config.libelle_phase(i) for i in commentaire.aval],
                 anterieur=commentaire.anterieur,
             )
@@ -1253,7 +1270,7 @@ class FenetreSimulHub(QMainWindow):
             return
         libelle = self.config.libelle_phase(identifiant_phase)
         boite = DialogueNotes(
-            self, f"Commentaires — {libelle}",
+            self, tr("Commentaires — {libelle}").format(libelle=libelle),
             self._entrees_notes(etat.commentaires(identifiant_phase)),
             lecture_seule=not etat.lisible,
             introduction=etat.message if not etat.lisible else "",
@@ -1267,9 +1284,9 @@ class FenetreSimulHub(QMainWindow):
             etat.ajouter_commentaire(identifiant_phase, texte)
             ecrire_etat(etat)
         except ErreurSimulHub as erreur:  # G3
-            self._erreur("Commentaire non enregistré", str(erreur))
+            self._erreur(tr("Commentaire non enregistré"), str(erreur))
             return
-        self.statusBar().showMessage(f"Commentaire ajouté à « {libelle} ».")
+        self.statusBar().showMessage(tr("Commentaire ajouté à « {libelle} ».").format(libelle=libelle))
         self._reafficher_etude()
 
     def ouvrir_notes_etude(self) -> None:
@@ -1278,7 +1295,7 @@ class FenetreSimulHub(QMainWindow):
         if etat is None:
             return
         boite = DialogueNotes(
-            self, f"Notes de l'étude — {self.etude_courante.nom}",
+            self, tr("Notes de l'étude — {nom}").format(nom=self.etude_courante.nom),
             self._entrees_notes(etat.commentaires_etude()),
             lecture_seule=not etat.lisible,
             introduction=etat.message if not etat.lisible else "",
@@ -1292,9 +1309,9 @@ class FenetreSimulHub(QMainWindow):
             etat.ajouter_commentaire_etude(texte)
             ecrire_etat(etat)
         except ErreurSimulHub as erreur:  # G3
-            self._erreur("Note non enregistrée", str(erreur))
+            self._erreur(tr("Note non enregistrée"), str(erreur))
             return
-        self.statusBar().showMessage("Note ajoutée à l'étude.")
+        self.statusBar().showMessage(tr("Note ajoutée à l'étude."))
         self._reafficher_etude()
 
     # --- écritures d'état ----------------------------------------------------
@@ -1325,15 +1342,15 @@ class FenetreSimulHub(QMainWindow):
         texte: str | None = None
         if statut == STATUT_A_REFAIRE:
             boite = DialogueNotes(
-                self, f"À refaire — {libelle}",
+                self, tr("À refaire — {libelle}").format(libelle=libelle),
                 self._entrees_notes(self.etat_courant.commentaires(identifiant_phase)),
                 introduction=(
-                    f"« {libelle} » va passer à « À refaire ».\n"
-                    f"Notez ce qu'il faudra modifier : c'est ce qu'on a oublié "
-                    f"quelques semaines plus tard."
+                    tr("« {libelle} » va passer à « À refaire ».\n"
+                       "Notez ce qu'il faudra modifier : c'est ce qu'on a oublié "
+                       "quelques semaines plus tard.").format(libelle=libelle)
                 ),
                 facultatif=True,
-                libelle_ok="Enregistrer",
+                libelle_ok=tr("Enregistrer"),
             )
             if boite.exec() != QDialog.Accepted:
                 return False
@@ -1347,10 +1364,10 @@ class FenetreSimulHub(QMainWindow):
                 self.etat_courant.ajouter_commentaire(identifiant_phase, texte)
             ecrire_etat(self.etat_courant)
         except ErreurSimulHub as erreur:  # G3
-            self._erreur("Enregistrement de l'avancement impossible", str(erreur))
+            self._erreur(tr("Enregistrement de l'avancement impossible"), str(erreur))
             return False
         self.statusBar().showMessage(
-            f"« {libelle} » : {LIBELLES_STATUTS.get(statut, statut)}."
+            f"« {libelle} » : {libelle_statut(statut)}."
         )
         # La fenêtre sert de contexte : si elle est détruite d'ici là, la
         # minuterie est annulée au lieu d'appeler une vue disparue.
@@ -1374,21 +1391,21 @@ class FenetreSimulHub(QMainWindow):
         concernees = phases_aval_faites(etat, identifiant_phase, self.config)
         if not concernees:
             self.statusBar().showMessage(
-                "Aucune phase en aval n'était déclarée faite."
+                tr("Aucune phase en aval n'était déclarée faite.")
             )
             return
 
         libelle = self.config.libelle_phase(identifiant_phase)
         liste = "\n".join(f"  • {self.config.libelle_phase(i)}" for i in concernees)
         boite = DialogueNotes(
-            self, "Marquer l'aval à refaire",
+            self, tr("Marquer l'aval à refaire"),
             self._entrees_notes(etat.commentaires(identifiant_phase)),
             introduction=(
-                f"Ces phases passeront de « Fait » à « À refaire » :\n\n{liste}\n\n"
-                f"Le commentaire éventuel sera rangé sur « {libelle} »."
+                tr("Ces phases passeront de « Fait » à « À refaire » :\n\n{liste}\n\n"
+                   "Le commentaire éventuel sera rangé sur « {libelle} ».").format(liste=liste, libelle=libelle)
             ),
             facultatif=True,
-            libelle_ok="Marquer à refaire",
+            libelle_ok=tr("Marquer à refaire"),
         )
         if boite.exec() != QDialog.Accepted:
             return
@@ -1400,10 +1417,10 @@ class FenetreSimulHub(QMainWindow):
             )
             ecrire_etat(etat)
         except ErreurSimulHub as erreur:  # G3
-            self._erreur("Enregistrement impossible", str(erreur))
+            self._erreur(tr("Enregistrement impossible"), str(erreur))
             return
 
-        self.statusBar().showMessage(f"{len(modifiees)} phase(s) marquée(s) à refaire.")
+        self.statusBar().showMessage(tr("{n} phase(s) marquée(s) à refaire.").format(n=len(modifiees)))
         self._reafficher_etude()
 
     # --- lancement suivi d'un outil de phase (G8, G9) ------------------------
@@ -1477,28 +1494,28 @@ class FenetreSimulHub(QMainWindow):
         return travail if travail is not None and travail.en_cours() else None
 
     def travaux_actifs(self) -> list[TravailEnCours]:
-        return [tr for tr in self.travaux.values() if tr.en_cours()]
+        return [trav for trav in self.travaux.values() if trav.en_cours()]
 
     def _place_disponible(self, chemin_etude: Path) -> bool:
         """Vérifie les deux règles de G8 avant d'accepter un nouveau travail."""
         if self.travail_de(chemin_etude) is not None:
             self._erreur(
-                "Cette étude travaille déjà",
-                "Un traitement est en cours sur cette étude. Attendez sa fin ou "
-                "arrêtez-le.\n\nDeux traitements simultanés sur la même étude "
-                "s'écraseraient mutuellement leurs fichiers.",
+                tr("Cette étude travaille déjà"),
+                tr("Un traitement est en cours sur cette étude. Attendez sa fin ou "
+                   "arrêtez-le.\n\nDeux traitements simultanés sur la même étude "
+                   "s'écraseraient mutuellement leurs fichiers."),
             )
             return False
         limite = int(self.preferences.get("etudes_simultanees"))
         actifs = self.travaux_actifs()
         if len(actifs) >= limite:
-            noms = ", ".join(tr.nom_etude for tr in actifs)
+            noms = ", ".join(trav.nom_etude for trav in actifs)
             self._erreur(
-                "Trop de traitements en parallèle",
-                f"{len(actifs)} étude(s) travaillent déjà : {noms}.\n\n"
-                f"La limite est de {limite}, modifiable dans les réglages. "
-                f"Au-delà, le disque devient le facteur limitant et tout "
-                f"ralentit au lieu d'accélérer.",
+                tr("Trop de traitements en parallèle"),
+                tr("{n} étude(s) travaillent déjà : {noms}.\n\n"
+                   "La limite est de {limite}, modifiable dans les réglages. "
+                   "Au-delà, le disque devient le facteur limitant et tout "
+                   "ralentit au lieu d'accélérer.").format(n=len(actifs), noms=noms, limite=limite),
             )
             return False
         return True
@@ -1518,7 +1535,7 @@ class FenetreSimulHub(QMainWindow):
             lignes_max=int(self.preferences.get("lignes_max_sortie")),
         )
         travail.panneau.bouton_arreter.clicked.connect(
-            lambda _=False, tr=travail: self._arreter_travail(tr)
+            lambda _=False, trav=travail: self._arreter_travail(trav)
         )
         travail.panneau.bouton_arreter.setEnabled(True)
         self.travaux[str(chemin_etude)] = travail
@@ -1532,7 +1549,7 @@ class FenetreSimulHub(QMainWindow):
 
     def _arreter_travail(self, travail: TravailEnCours) -> None:
         if travail.en_cours():
-            travail.panneau.ajouter("\n--- Arrêt demandé… ---")
+            travail.panneau.ajouter(tr("\n--- Arrêt demandé… ---"))
             travail.file_enchainement = []
             travail.arreter()
 
@@ -1565,7 +1582,7 @@ class FenetreSimulHub(QMainWindow):
         """
         travaux = sorted(
             self.travaux.values(),
-            key=lambda tr: (not tr.en_cours(), tr.nom_etude.lower()),
+            key=lambda trav: (not trav.en_cours(), trav.nom_etude.lower()),
         )
         return [
             EtatTravail(
@@ -1650,8 +1667,8 @@ class FenetreSimulHub(QMainWindow):
                 continue
             if travail.en_cours():
                 self._erreur(
-                    "Traitement en cours",
-                    "Arrêtez ce traitement avant de fermer son onglet.",
+                    tr("Traitement en cours"),
+                    tr("Arrêtez ce traitement avant de fermer son onglet."),
                 )
                 return
             self.travaux.pop(cle, None)
@@ -1700,8 +1717,8 @@ class FenetreSimulHub(QMainWindow):
 
         outil = self._outil_de(phase)
         if outil is None:
-            self._erreur("Outil introuvable",
-                         f"L'outil « {phase.outil} » n'est pas déclaré.")
+            self._erreur(tr("Outil introuvable"),
+                         tr("L'outil « {outil} » n'est pas déclaré.").format(outil=phase.outil))
             return
 
         # --- ce qui serait remplacé -------------------------------------------
@@ -1715,7 +1732,7 @@ class FenetreSimulHub(QMainWindow):
                 if d is not None
             ]
         except (ErreurSimulHub, ValueError) as erreur:  # G3
-            self._erreur("Préparation impossible", str(erreur))
+            self._erreur(tr("Préparation impossible"), str(erreur))
             return
 
         # Deux sources se recoupent : les sorties déjà repérées par le scan et
@@ -1744,7 +1761,7 @@ class FenetreSimulHub(QMainWindow):
                 self.config.environnement_de(outil)
             )
         except ErreurSimulHub as erreur:  # G3
-            self._erreur("Préparation impossible", str(erreur))
+            self._erreur(tr("Préparation impossible"), str(erreur))
             return
 
         self._demarrer_lot(etude, phase, unites, environnement)
@@ -1821,9 +1838,9 @@ class FenetreSimulHub(QMainWindow):
         # précédente et la phase suivante paraîtrait instantanée.
         travail.fin = 0.0
 
-        suffixe = f" ({fils} en parallèle)" if fils > 1 else ""
+        suffixe = tr(" ({fils} en parallèle)").format(fils=fils) if fils > 1 else ""
         travail.panneau.etiquette.setText(
-            f"{phase.libelle} — en cours…" if total == 1
+            tr("{libelle} — en cours…").format(libelle=phase.libelle) if total == 1
             else f"{phase.libelle} — 0 / {total}{suffixe}"
         )
 
@@ -1839,14 +1856,14 @@ class FenetreSimulHub(QMainWindow):
                 continue
             tache = TacheOutil(paquet, environnement)
             tache.ligne_recue.connect(
-                lambda ligne, tr=travail: self._ligne_recue(tr, ligne)
+                lambda ligne, trav=travail: self._ligne_recue(trav, ligne)
             )
             tache.progression.connect(
-                lambda _numero, total_, tr=travail: self._progression(tr, total_)
+                lambda _numero, total_, trav=travail: self._progression(trav, total_)
             )
             tache.terminee.connect(
-                lambda code, message, tr=travail: self._tache_terminee(
-                    tr, code, message
+                lambda code, message, trav=travail: self._tache_terminee(
+                    trav, code, message
                 )
             )
             travail.taches.append(tache)
@@ -1873,12 +1890,12 @@ class FenetreSimulHub(QMainWindow):
         apercu = noms[:8]
         liste = "\n".join(f"  • {nom}" for nom in apercu)
         if len(noms) > len(apercu):
-            liste += f"\n  … et {len(noms) - len(apercu)} autre(s)"
+            liste += tr("\n  … et {valeur} autre(s)").format(valeur=len(noms) - len(apercu))
         reponse = QMessageBox.question(
             self,
-            "Des résultats existent déjà",
-            f"Relancer « {phase.libelle} » remplacera {len(noms)} fichier(s) :"
-            f"\n\n{liste}\n\nContinuer ?",
+            tr("Des résultats existent déjà"),
+            tr("Relancer « {libelle} » remplacera {n} fichier(s) :"
+               "\n\n{liste}\n\nContinuer ?").format(libelle=phase.libelle, n=len(noms), liste=liste),
             QMessageBox.Yes | QMessageBox.No,
         )
         return reponse == QMessageBox.Yes
@@ -1893,7 +1910,7 @@ class FenetreSimulHub(QMainWindow):
         travail.faits += 1
         if total > 1:
             fils = len(travail.taches)
-            suffixe = f" ({fils} en parallèle)" if fils > 1 else ""
+            suffixe = tr(" ({fils} en parallèle)").format(fils=fils) if fils > 1 else ""
             travail.panneau.etiquette.setText(
                 f"{travail.libelle} — {travail.faits} / {total}{suffixe}"
             )
@@ -1941,12 +1958,12 @@ class FenetreSimulHub(QMainWindow):
         if code != 0:
             travail.file_enchainement = []  # G11
         if message:
-            travail.panneau.etiquette.setText(f"{libelle} — échec")
-            self._erreur(f"{travail.nom_etude} : lancement impossible", message)
+            travail.panneau.etiquette.setText(tr("{libelle} — échec").format(libelle=libelle))
+            self._erreur(tr("{nom_etude} : lancement impossible").format(nom_etude=travail.nom_etude), message)
         elif code == -2:
-            travail.panneau.etiquette.setText(f"{libelle} — interrompu")
+            travail.panneau.etiquette.setText(tr("{libelle} — interrompu").format(libelle=libelle))
         elif code == 0:
-            travail.panneau.etiquette.setText(f"{libelle} — terminé")
+            travail.panneau.etiquette.setText(tr("{libelle} — terminé").format(libelle=libelle))
         else:
             # Les enveloppes de ce projet publient leurs codes de retour dans
             # le .ini (I15). Sans cette table, l'utilisateur voit « code 20 »
@@ -1955,12 +1972,12 @@ class FenetreSimulHub(QMainWindow):
             outil = self._outil_de(phase) if phase is not None else None
             explication = outil.message_du_code(code) if outil is not None else ""
             travail.panneau.etiquette.setText(
-                f"{libelle} — échec ({explication})" if explication
-                else f"{libelle} — code de retour {code}"
+                tr("{libelle} — échec ({explication})").format(libelle=libelle, explication=explication) if explication
+                else tr("{libelle} — code de retour {code}").format(libelle=libelle, code=code)
             )
             detail = f" {explication}." if explication else ""
             travail.panneau.ajouter(
-                f"\n--- Le processus s'est terminé avec le code {code}.{detail} ---"
+                tr("\n--- Le processus s'est terminé avec le code {code}.{detail} ---").format(code=code, detail=detail)
             )
 
         # Le moniteur montre le compte rendu AVANT le rescan : celui-ci peut
@@ -2020,16 +2037,16 @@ class FenetreSimulHub(QMainWindow):
 
         if not self.preferences.get("conversion_automatique"):
             noms = "\n".join(
-                f"  • {p.libelle} ({len(par_phase[p.identifiant].entrees)} fichier(s))"
+                tr("  • {libelle} ({n} fichier(s))").format(libelle=p.libelle, n=len(par_phase[p.identifiant].entrees))
                 for p in suivantes
             )
             self._reveler()  # G20 : ne jamais questionner fenêtre masquée
             reponse = QMessageBox.question(
                 self,
-                "Convertir les résultats ?",
-                f"{travail.nom_etude} : « {phase.libelle} » s'est terminé.\n\n"
-                f"Enchaîner :\n{noms}\n\n"
-                f"(Ce choix peut devenir automatique dans les réglages.)",
+                tr("Convertir les résultats ?"),
+                tr("{nom_etude} : « {libelle} » s'est terminé.\n\n"
+                   "Enchaîner :\n{noms}\n\n"
+                   "(Ce choix peut devenir automatique dans les réglages.)").format(nom_etude=travail.nom_etude, libelle=phase.libelle, noms=noms),
                 QMessageBox.Yes | QMessageBox.No,
             )
             if reponse != QMessageBox.Yes:
@@ -2060,7 +2077,7 @@ class FenetreSimulHub(QMainWindow):
                     self.config.environnement_de(outil)
                 )
             except ErreurSimulHub as erreur:  # G3
-                self._erreur("Enchaînement impossible", str(erreur))
+                self._erreur(tr("Enchaînement impossible"), str(erreur))
                 return
             self._demarrer_lot(etude, phase, unites, environnement, travail=travail)
             return
@@ -2078,7 +2095,7 @@ class FenetreSimulHub(QMainWindow):
             etat.definir(identifiant_phase, statut)
             ecrire_etat(etat)
         except ErreurSimulHub as erreur:  # G3
-            self._erreur("Enregistrement de l'avancement impossible", str(erreur))
+            self._erreur(tr("Enregistrement de l'avancement impossible"), str(erreur))
             return
         # Si c'est l'étude affichée, la vue doit suivre ; sinon, sa ligne
         # dans la liste.
@@ -2089,39 +2106,39 @@ class FenetreSimulHub(QMainWindow):
             self._actualiser_element_arbre(chemin_etude)
 
     def nouveau_projet(self) -> None:
-        nom, valide = QInputDialog.getText(self, "Nouveau projet", "Nom du projet :")
+        nom, valide = QInputDialog.getText(self, tr("Nouveau projet"), tr("Nom du projet :"))
         if not valide:
             return
         try:
             chemin = creer_projet(nom, self.config)
         except ErreurSimulHub as erreur:  # G3
-            self._erreur("Création du projet impossible", str(erreur))
+            self._erreur(tr("Création du projet impossible"), str(erreur))
             return
         self.chemin_selectionne = chemin
         self.rafraichir()
-        self.statusBar().showMessage(f"Projet créé : {chemin}")
+        self.statusBar().showMessage(tr("Projet créé : {chemin}").format(chemin=chemin))
 
     def nouvelle_etude(self) -> None:
         type_objet, objet = self._objet_selectionne()
         if type_objet != "projet" or objet is None:
             self._erreur(
-                "Aucun projet sélectionné",
-                "Sélectionnez d'abord un projet dans l'arbre de gauche.",
+                tr("Aucun projet sélectionné"),
+                tr("Sélectionnez d'abord un projet dans l'arbre de gauche."),
             )
             return
         nom, valide = QInputDialog.getText(
-            self, "Nouvelle étude", f"Nom de l'étude dans « {objet.nom} » :"
+            self, tr("Nouvelle étude"), tr("Nom de l'étude dans « {nom} » :").format(nom=objet.nom)
         )
         if not valide:
             return
         try:
             chemin = creer_etude(nom, objet.chemin, self.config)
         except ErreurSimulHub as erreur:  # G3
-            self._erreur("Création de l'étude impossible", str(erreur))
+            self._erreur(tr("Création de l'étude impossible"), str(erreur))
             return
         self.chemin_selectionne = chemin
         self.rafraichir()
-        self.statusBar().showMessage(f"Étude créée : {chemin}")
+        self.statusBar().showMessage(tr("Étude créée : {chemin}").format(chemin=chemin))
 
     def importer(self) -> None:
         """Copie un fichier dans l'étude ou le projet sélectionné.
@@ -2135,7 +2152,7 @@ class FenetreSimulHub(QMainWindow):
             return
 
         source, _ = QFileDialog.getOpenFileName(
-            self, "Fichier à importer", "", "Tous les fichiers (*.*)"
+            self, tr("Fichier à importer"), "", tr("Tous les fichiers (*.*)")
         )
         if not source:
             return
@@ -2149,9 +2166,9 @@ class FenetreSimulHub(QMainWindow):
             if existants:
                 choix, valide = QInputDialog.getItem(
                     self,
-                    "Destination",
-                    "Sous-dossier de l'étude :",
-                    ["(à la racine de l'étude)"] + existants,
+                    tr("Destination"),
+                    tr("Sous-dossier de l'étude :"),
+                    [tr("(à la racine de l'étude)")] + existants,
                     0,
                     False,
                 )
@@ -2164,10 +2181,10 @@ class FenetreSimulHub(QMainWindow):
                 Path(source), objet.chemin, self.config, sous_dossier=sous_dossier
             )
         except ErreurSimulHub as erreur:  # G3 — dont A2, aucun écrasement
-            self._erreur("Import impossible", str(erreur))
+            self._erreur(tr("Import impossible"), str(erreur))
             return
         self.rafraichir()
-        self.statusBar().showMessage(f"Importé : {destination}")
+        self.statusBar().showMessage(tr("Importé : {destination}").format(destination=destination))
 
     def _bruts_convertis(self) -> list[Fichier]:
         """Fichiers d'entrée dont la sortie convertie existe DEJA sur le disque.
@@ -2228,17 +2245,17 @@ class FenetreSimulHub(QMainWindow):
         travail = self._ouvrir_travail(etude.chemin, etude.nom, libelle)
         travail.apres = apres
         travail.panneau.bouton_arreter.setEnabled(annulable)
-        travail.panneau.etiquette.setText(f"{libelle} — préparation…")
+        travail.panneau.etiquette.setText(tr("{libelle} — préparation…").format(libelle=libelle))
 
         tache = TacheFichiers(operation, libelle, annulable)
         tache.progression.connect(
-            lambda fait, total, tr=travail: self._avancement_operation(
-                tr, fait, total
+            lambda fait, total, trav=travail: self._avancement_operation(
+                trav, fait, total
             )
         )
         tache.terminee.connect(
-            lambda resultat, erreur, tr=travail: self._operation_terminee(
-                tr, resultat, erreur
+            lambda resultat, erreur, trav=travail: self._operation_terminee(
+                trav, resultat, erreur
             )
         )
         travail.tache_fichiers = tache
@@ -2251,7 +2268,7 @@ class FenetreSimulHub(QMainWindow):
                               total: int) -> None:
         """Avancement d'une opération sur fichiers, écran et moniteur."""
         travail.panneau.etiquette.setText(
-            f"{travail.libelle} — {fait} / {total} fichier(s)"
+            tr("{libelle} — {fait} / {total} fichier(s)").format(libelle=travail.libelle, fait=fait, total=total)
         )
         self._rafraichir_moniteur()
 
@@ -2264,10 +2281,10 @@ class FenetreSimulHub(QMainWindow):
         apres = travail.apres
         travail.apres = None
         if erreur:
-            travail.panneau.etiquette.setText(f"{travail.libelle} — interrompu")
+            travail.panneau.etiquette.setText(tr("{libelle} — interrompu").format(libelle=travail.libelle))
             travail.panneau.ajouter(erreur)
             self._rafraichir_moniteur()
-            self._erreur(f"{travail.nom_etude} : opération interrompue", erreur)
+            self._erreur(tr("{nom_etude} : opération interrompue").format(nom_etude=travail.nom_etude), erreur)
             self.rafraichir()
             self._rafraichir_boutons()
             return
@@ -2305,8 +2322,8 @@ class FenetreSimulHub(QMainWindow):
         archives = self._archives_de(self.etude_courante)
         if not archives:
             QMessageBox.information(
-                self, "Aucune archive",
-                "Cette étude ne contient aucune archive à restaurer.",
+                self, tr("Aucune archive"),
+                tr("Cette étude ne contient aucune archive à restaurer."),
             )
             return
 
@@ -2317,11 +2334,11 @@ class FenetreSimulHub(QMainWindow):
             except ErreurSimulHub:
                 nombre = 0
             libelles.append(
-                f"{archive.name} — {nombre} fichier(s), "
-                f"{format_taille(archive.stat().st_size)} compressés"
+                tr("{name} — {nombre} fichier(s), "
+                   "{taille} compressés").format(name=archive.name, nombre=nombre, taille=format_taille(archive.stat().st_size))
             )
         choix, valide = QInputDialog.getItem(
-            self, "Restaurer une archive", "Archive à restaurer :",
+            self, tr("Restaurer une archive"), tr("Archive à restaurer :"),
             libelles, 0, False,
         )
         if not valide:
@@ -2331,17 +2348,17 @@ class FenetreSimulHub(QMainWindow):
         try:
             contenu = contenu_archive(archive)
         except ErreurSimulHub as erreur:  # G3
-            self._erreur("Archive illisible", str(erreur))
+            self._erreur(tr("Archive illisible"), str(erreur))
             return
         poids = sum(taille for _, taille in contenu)
 
         reponse = QMessageBox.question(
-            self, "Restaurer l'archive",
-            f"{len(contenu)} fichier(s) seront remis en place, "
-            f"{format_taille(poids)} sur le disque.\n\n"
-            f"Aucun fichier existant ne sera remplacé : en cas de conflit, "
-            f"rien ne sera restauré.\n\n"
-            f"Supprimer l'archive une fois la restauration vérifiée ?",
+            self, tr("Restaurer l'archive"),
+            tr("{n} fichier(s) seront remis en place, "
+               "{taille} sur le disque.\n\n"
+               "Aucun fichier existant ne sera remplacé : en cas de conflit, "
+               "rien ne sera restauré.\n\n"
+               "Supprimer l'archive une fois la restauration vérifiée ?").format(n=len(contenu), taille=format_taille(poids)),
             QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel,
         )
         if reponse == QMessageBox.Cancel:
@@ -2358,14 +2375,14 @@ class FenetreSimulHub(QMainWindow):
 
         def apres(travail, resultat):
             nombre, octets = resultat
-            message = f"{nombre} fichier(s) restaurés, {format_taille(octets)}."
-            travail.panneau.etiquette.setText("Restauration terminée")
+            message = tr("{nombre} fichier(s) restaurés, {taille}.").format(nombre=nombre, taille=format_taille(octets))
+            travail.panneau.etiquette.setText(tr("Restauration terminée"))
             travail.panneau.ajouter(message)
             self.statusBar().showMessage(message)
 
         # PAS annulable : une extraction interrompue laisserait des fichiers à
         # moitié restaurés, qui bloqueraient toute nouvelle tentative (A2).
-        self._demarrer_operation(self.etude_courante, "Restauration", operation,
+        self._demarrer_operation(self.etude_courante, tr("Restauration"), operation,
                                  apres, annulable=False)
 
     def archiver_les_bruts(self) -> None:
@@ -2381,10 +2398,10 @@ class FenetreSimulHub(QMainWindow):
         candidats = self._bruts_convertis()
         if not candidats:
             QMessageBox.information(
-                self, "Rien à archiver",
-                "Aucun fichier brut n'a de version convertie sur le disque.\n\n"
-                "Convertissez d'abord les résultats : SimulHub n'archive que ce\n"
-                "qu'il peut retrouver ailleurs.",
+                self, tr("Rien à archiver"),
+                tr("Aucun fichier brut n'a de version convertie sur le disque.\n\n"
+                   "Convertissez d'abord les résultats : SimulHub n'archive que ce\n"
+                   "qu'il peut retrouver ailleurs."),
             )
             return
 
@@ -2395,22 +2412,22 @@ class FenetreSimulHub(QMainWindow):
                 self.etude_courante.chemin, "_archives", self.config
             )
         except ErreurSimulHub as erreur:  # G3
-            self._erreur("Archivage impossible", str(erreur))
+            self._erreur(tr("Archivage impossible"), str(erreur))
             return
         archive = dossier / f"bruts_{horodatage}.zip"
 
         apercu = "\n".join(f"  • {f.nom_affiche}" for f in candidats[:8])
         if len(candidats) > 8:
-            apercu += f"\n  … et {len(candidats) - 8} autre(s)"
+            apercu += tr("\n  … et {valeur} autre(s)").format(valeur=len(candidats) - 8)
         reponse = QMessageBox.question(
             self,
-            "Archiver puis supprimer les fichiers bruts",
-            f"{len(candidats)} fichier(s), {format_taille(poids)}, seront "
-            f"compressés puis SUPPRIMES du disque :\n\n{apercu}\n\n"
-            f"Archive : {archive}\n"
-            f"Elle reste dans l'étude et suit ses exports.\n\n"
-            f"La suppression n'a lieu qu'après relecture complète de l'archive. "
-            f"Continuer ?",
+            tr("Archiver puis supprimer les fichiers bruts"),
+            tr("{n} fichier(s), {taille}, seront "
+               "compressés puis SUPPRIMES du disque :\n\n{apercu}\n\n"
+               "Archive : {archive}\n"
+               "Elle reste dans l'étude et suit ses exports.\n\n"
+               "La suppression n'a lieu qu'après relecture complète de l'archive. "
+               "Continuer ?").format(n=len(candidats), taille=format_taille(poids), apercu=apercu, archive=archive),
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No,  # le bouton par défaut est « Non »
         )
@@ -2428,17 +2445,17 @@ class FenetreSimulHub(QMainWindow):
         def apres(travail, resultat):
             chemin, supprimes, liberes = resultat
             message = (
-                f"{supprimes} fichier(s) archivés et supprimés, "
-                f"{format_taille(liberes)} libérés. "
-                f"Archive : {format_taille(chemin.stat().st_size)}."
+                tr("{supprimes} fichier(s) archivés et supprimés, "
+                   "{taille} libérés. "
+                   "Archive : {taille2}.").format(supprimes=supprimes, taille=format_taille(liberes), taille2=format_taille(chemin.stat().st_size))
             )
-            travail.panneau.etiquette.setText("Archivage terminé")
+            travail.panneau.etiquette.setText(tr("Archivage terminé"))
             travail.panneau.ajouter(f"{message}\n{chemin}")
             self.statusBar().showMessage(message)
 
         # Annulable : la suppression n'a lieu qu'après vérification complète,
         # donc s'arrêter en route ne fait perdre que l'archive provisoire.
-        self._demarrer_operation(self.etude_courante, "Archivage", operation,
+        self._demarrer_operation(self.etude_courante, tr("Archivage"), operation,
                                  apres, annulable=True)
 
     def exporter_etude_courante(self) -> None:
@@ -2461,11 +2478,11 @@ class FenetreSimulHub(QMainWindow):
         if candidats:
             reponse = QMessageBox.question(
                 self,
-                "Exclure les fichiers bruts ?",
-                f"L'étude pèse {format_taille(etude.taille)}.\n\n"
-                f"{len(candidats)} fichier(s) bruts déjà convertis représentent "
-                f"{format_taille(poids_candidats)}. Ils se recalculent à partir "
-                f"du calcul.\n\nLes exclure de l'archive ?",
+                tr("Exclure les fichiers bruts ?"),
+                tr("L'étude pèse {taille}.\n\n"
+                   "{n} fichier(s) bruts déjà convertis représentent "
+                   "{taille2}. Ils se recalculent à partir "
+                   "du calcul.\n\nLes exclure de l'archive ?").format(taille=format_taille(etude.taille), n=len(candidats), taille2=format_taille(poids_candidats)),
                 QMessageBox.Yes | QMessageBox.No,
             )
             if reponse == QMessageBox.Yes:
@@ -2473,7 +2490,7 @@ class FenetreSimulHub(QMainWindow):
 
         propose = str(Path.home() / f"{etude.nom_projet}_{etude.nom}.zip")
         destination, _ = QFileDialog.getSaveFileName(
-            self, "Enregistrer l'archive", propose, "Archives (*.zip)"
+            self, tr("Enregistrer l'archive"), propose, tr("Archives (*.zip)")
         )
         if not destination:
             return
@@ -2493,14 +2510,14 @@ class FenetreSimulHub(QMainWindow):
             chemin, nombre = resultat
             poids = format_taille(Path(chemin).stat().st_size)
             travail.panneau.etiquette.setText(
-                f"Export terminé — {nombre} fichier(s), {poids}"
+                tr("Export terminé — {nombre} fichier(s), {poids}").format(nombre=nombre, poids=poids)
             )
-            travail.panneau.ajouter(f"Archive créée : {chemin}\n{poids}")
-            self.statusBar().showMessage(f"Archive créée : {chemin}")
+            travail.panneau.ajouter(tr("Archive créée : {chemin}\n{poids}").format(chemin=chemin, poids=poids))
+            self.statusBar().showMessage(tr("Archive créée : {chemin}").format(chemin=chemin))
 
         # Annulable : l'archive est écrite sous un nom provisoire, une
         # interruption ne laisse donc rien d'exploitable mais rien d'abîmé.
-        self._demarrer_operation(etude, "Export", operation, apres, annulable=True)
+        self._demarrer_operation(etude, tr("Export"), operation, apres, annulable=True)
 
     # --- lancements (délégués à hub_outils, G2) ------------------------------
 
@@ -2530,7 +2547,7 @@ class FenetreSimulHub(QMainWindow):
         try:
             commande = ouvrir_fichier(fichier, outil, dossier_etude, self.config)
         except ErreurSimulHub as erreur:  # G3
-            self._erreur("Ouverture impossible", str(erreur))
+            self._erreur(tr("Ouverture impossible"), str(erreur))
             return
         self.statusBar().showMessage(commande)
 
@@ -2538,7 +2555,7 @@ class FenetreSimulHub(QMainWindow):
         try:
             ouvrir_dossier(dossier)
         except ErreurSimulHub as erreur:  # G3
-            self._erreur("Ouverture du dossier impossible", str(erreur))
+            self._erreur(tr("Ouverture du dossier impossible"), str(erreur))
 
     def ouvrir_dossier_courant(self) -> None:
         _, objet = self._objet_selectionne()
@@ -2576,16 +2593,16 @@ class FenetreSimulHub(QMainWindow):
 
     def _erreur_courbes(self, erreur: Exception) -> None:
         self._erreur(
-            "Assistant de courbes indisponible",
-            f"Une bibliothèque manque : {erreur}.\n\n"
-            "Lancez Installer_dependances.bat (numpy, matplotlib, openpyxl).",
+            tr("Assistant de courbes indisponible"),
+            tr("Une bibliothèque manque : {erreur}.\n\n"
+               "Lancez Installer_dependances.bat (numpy, matplotlib, openpyxl).").format(erreur=erreur),
         )
 
     def choisir_modele_courbes(self) -> None:
         """Bouton « Ouvrir un modèle… » de la page Courbes."""
         depart = str(self.etude_courante.chemin) if self.etude_courante is not None else ""
         chemin, _ = QFileDialog.getOpenFileName(
-            self, "Ouvrir un modèle de tracé", depart, "Modèles de tracé (*.courbes.json)")
+            self, tr("Ouvrir un modèle de tracé"), depart, tr("Modèles de tracé (*.courbes.json)"))
         if chemin:
             self.ouvrir_assistant_courbes(modele=Path(chemin))
 
@@ -2626,7 +2643,7 @@ class FenetreSimulHub(QMainWindow):
         assistant.windowTitleChanged.connect(lambda _t, a=assistant: self._renommer_onglet(a))
         index = self.onglets_courbes.addTab(assistant, hub_theme.icone("courbes"),
                                             assistant.titre_court())
-        self.onglets_courbes.setTabToolTip(index, str(assistant.chemin_modele or "Tracé non enregistré"))
+        self.onglets_courbes.setTabToolTip(index, str(assistant.chemin_modele or tr("Tracé non enregistré")))
         self.onglets_courbes.setCurrentIndex(index)
         self._actualiser_rail()
         self.montrer_page(self.PAGE_COURBES)
@@ -2638,7 +2655,7 @@ class FenetreSimulHub(QMainWindow):
         if index >= 0:
             self.onglets_courbes.setTabText(index, assistant.titre_court())
             self.onglets_courbes.setTabToolTip(
-                index, str(assistant.chemin_modele or "Tracé non enregistré"))
+                index, str(assistant.chemin_modele or tr("Tracé non enregistré")))
 
     def _fermer_onglet_courbes(self, index: int) -> None:
         """Croix d'un sous-onglet : l'assistant décide (proposition
@@ -2675,13 +2692,13 @@ class FenetreSimulHub(QMainWindow):
             self.config = charger_configuration(self.config.chemin_ini)
         except ErreurSimulHub as erreur:  # G3
             self._erreur(
-                "Configuration invalide",
-                f"{erreur}\n\nUne copie de l'ancien fichier existe en "
-                f".sauvegarde à côté du .ini.",
+                tr("Configuration invalide"),
+                tr("{erreur}\n\nUne copie de l'ancien fichier existe en "
+                   ".sauvegarde à côté du .ini.").format(erreur=erreur),
             )
             return
         self.rafraichir()
-        self.statusBar().showMessage("Réglages enregistrés.")
+        self.statusBar().showMessage(tr("Réglages enregistrés."))
 
     def closeEvent(self, evenement) -> None:  # noqa: N802 — nom imposé par Qt
         """Empêche de fermer la fenêtre pendant un calcul sans le dire.
@@ -2700,13 +2717,13 @@ class FenetreSimulHub(QMainWindow):
                 return
         actifs = self.travaux_actifs()
         if actifs:
-            noms = ", ".join(tr.nom_etude for tr in actifs)
+            noms = ", ".join(trav.nom_etude for trav in actifs)
             reponse = QMessageBox.question(
                 self,
-                "Des traitements sont en cours",
-                f"{len(actifs)} traitement(s) en cours : {noms}.\n\n"
-                f"Quitter va les interrompre et laisser des fichiers de sortie "
-                f"incomplets.\n\nQuitter quand même ?",
+                tr("Des traitements sont en cours"),
+                tr("{n} traitement(s) en cours : {noms}.\n\n"
+                   "Quitter va les interrompre et laisser des fichiers de sortie "
+                   "incomplets.\n\nQuitter quand même ?").format(n=len(actifs), noms=noms),
                 QMessageBox.Yes | QMessageBox.No,
             )
             if reponse != QMessageBox.Yes:
@@ -2721,7 +2738,7 @@ class FenetreSimulHub(QMainWindow):
                 travail.attendre(10000)
         elif self.preferences.get("confirmer_fermeture"):
             reponse = QMessageBox.question(
-                self, "Quitter SimulHub", "Fermer SimulHub ?",
+                self, tr("Quitter SimulHub"), tr("Fermer SimulHub ?"),
                 QMessageBox.Yes | QMessageBox.No,
             )
             if reponse != QMessageBox.Yes:
@@ -2776,13 +2793,20 @@ def principal() -> int:
     logo = dossier / NOM_LOGO
     if logo.is_file():
         application.setWindowIcon(QIcon(str(logo)))
+    # G29 : la langue est installée AVANT toute fenêtre, même la boîte
+    # « configuration invalide » ci-dessous. Les préférences se lisent sans
+    # le .ini (R6 : valeurs par défaut si le fichier est illisible), et
+    # charger() ne lève jamais d'exception (LG2, LG5 de hub_langue).
+    langue = lire_preferences(chemin_ini).get("langue")
+    catalogue = hub_langue.charger(DOSSIER_LANGUES, DOMAINE_LANGUES, langue)
+    hub_langue.installer(catalogue)
     try:
         config = charger_configuration(chemin_ini)
     except ErreurSimulHub as erreur:
         QMessageBox.critical(
             None,
-            "Configuration invalide",
-            f"{erreur}\n\nCorrigez {chemin_ini} puis relancez SimulHub.",
+            tr("Configuration invalide"),
+            tr("{erreur}\n\nCorrigez {chemin_ini} puis relancez SimulHub.").format(erreur=erreur, chemin_ini=chemin_ini),
         )
         return 1
     # Préférence de l'utilisateur. Un fichier de préférences illisible donne
@@ -2790,6 +2814,10 @@ def principal() -> int:
     hub_theme.appliquer(application, lire_preferences(chemin_ini).get("theme"))
     fenetre = FenetreSimulHub(config)
     fenetre.show()
+    # LG5 : un catalogue absent ou abîmé laisse l'interface en français, mais
+    # le dire (dans la barre d'état : rien n'empêche de travailler).
+    if catalogue.messages:
+        fenetre.statusBar().showMessage(" ; ".join(catalogue.messages))
     return application.exec()
 
 

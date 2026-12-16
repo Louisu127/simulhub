@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_notes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0
+VERSION : 1.1 (2026-12-16 : interface traduisible, textes par tr()) ; 1.0
 ================================================================================
 
 ROLE DU MODULE
@@ -48,6 +48,9 @@ INVARIANTS
   N1  Aucun import depuis SimulHub (ni hub_core, ni hub_etat, ni hub_gui). Les
       libellés de statut et de phase sont traduits PAR L'APPELANT : ce module
       ne sait pas ce qu'est un statut, il affiche une chaîne.
+      (1.1) Seule exception : coeur.hub_langue, pour tr() de ses propres
+      textes. Bibliothèque standard seulement, sans état de SimulHub : la
+      feuille reste testable seule. Les textes reçus arrivent déjà traduits.
   N2  Ce module n'écrit rien sur le disque. Il rend un texte ; c'est hub_gui
       qui l'enregistre par hub_etat (G2).
   N3  L'historique est affiché en LECTURE SEULE. Aucune entrée passée ne se
@@ -79,11 +82,13 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-__version__ = "1.0"
+from coeur.hub_langue import marquer, tr
+
+__version__ = "1.1"
 
 # Texte affiché quand l'historique est vide. Une zone blanche laisserait
 # penser que le chargement a échoué.
-AUCUN_COMMENTAIRE = "Aucun commentaire pour l'instant."
+AUCUN_COMMENTAIRE = marquer("Aucun commentaire pour l'instant.")
 
 
 @dataclass
@@ -128,20 +133,20 @@ def composer_historique(entrees: list[EntreeNote]) -> str:
     elle se teste sans construire de fenêtre.
     """
     if not entrees:
-        return AUCUN_COMMENTAIRE
+        return tr(AUCUN_COMMENTAIRE)  # LG8-ok
     blocs: list[str] = []
     for entree in entrees:
         if entree.anterieur:
-            entete = "Note antérieure (sans date)"
+            entete = tr("Note antérieure (sans date)")
         else:
             morceaux = [m for m in (date_lisible(entree.date), entree.statut) if m]
-            entete = " — ".join(morceaux) or "(sans date)"
+            entete = " — ".join(morceaux) or tr("(sans date)")
         # Le texte est indenté sous son en-tête, ligne par ligne : un
         # commentaire de plusieurs lignes doit rester visuellement d'un bloc.
         corps = "\n".join(f"   {ligne}" for ligne in entree.texte.splitlines())
         bloc = f"{entete}\n{corps}"
         if entree.aval:
-            bloc += f"\n   → passées à « à refaire » : {', '.join(entree.aval)}"
+            bloc += "\n   → " + tr("passées à « à refaire » : {liste}").format(liste=', '.join(entree.aval))
         blocs.append(bloc)
     return "\n\n".join(blocs)
 
@@ -170,13 +175,13 @@ class DialogueNotes(QDialog):
         introduction : texte facultatif affiché en haut (portée du ⟳, raison
                        de la question…).
         facultatif   : le commentaire peut être laissé vide (N5).
-        libelle_ok   : texte du bouton de validation.
+        libelle_ok   : texte du bouton de validation, déjà traduit (« Ajouter » par défaut).
         lecture_seule: pas de zone de saisie (N6).
     """
 
     def __init__(self, parent, titre: str, entrees: list[EntreeNote],
                  introduction: str = "", facultatif: bool = False,
-                 libelle_ok: str = "Ajouter", lecture_seule: bool = False) -> None:
+                 libelle_ok: str | None = None, lecture_seule: bool = False) -> None:
         super().__init__(parent)
         self.setWindowTitle(titre)
         self.resize(560, 460)
@@ -191,7 +196,7 @@ class DialogueNotes(QDialog):
             self.etiquette_intro.setTextFormat(Qt.PlainText)
             colonne.addWidget(self.etiquette_intro)
 
-        colonne.addWidget(QLabel("Historique :"))
+        colonne.addWidget(QLabel(tr("Historique :")))
         self.historique = QPlainTextEdit()
         self.historique.setReadOnly(True)  # N3
         self.historique.setPlainText(composer_historique(entrees))
@@ -204,24 +209,24 @@ class DialogueNotes(QDialog):
         self.saisie: QPlainTextEdit | None = None
         if not lecture_seule:
             colonne.addWidget(QLabel(
-                "Nouveau commentaire (facultatif) :" if facultatif
-                else "Nouveau commentaire :"
+                tr("Nouveau commentaire (facultatif) :") if facultatif
+                else tr("Nouveau commentaire :")
             ))
             self.saisie = QPlainTextEdit()
             self.saisie.setPlaceholderText(
-                "Ce qu'il faut modifier, pourquoi, ce qui a été constaté…"
+                tr("Ce qu'il faut modifier, pourquoi, ce qui a été constaté…")
             )
             colonne.addWidget(self.saisie, 1)
 
         if lecture_seule:
             boutons = QDialogButtonBox(QDialogButtonBox.Close)
-            boutons.button(QDialogButtonBox.Close).setText("Fermer")
+            boutons.button(QDialogButtonBox.Close).setText(tr("Fermer"))
             boutons.rejected.connect(self.reject)
         else:
             boutons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
             self.bouton_ok = boutons.button(QDialogButtonBox.Ok)
-            self.bouton_ok.setText(libelle_ok)
-            boutons.button(QDialogButtonBox.Cancel).setText("Annuler")
+            self.bouton_ok.setText(tr("Ajouter") if libelle_ok is None else libelle_ok)
+            boutons.button(QDialogButtonBox.Cancel).setText(tr("Annuler"))
             boutons.accepted.connect(self.accept)
             boutons.rejected.connect(self.reject)
             if not facultatif:

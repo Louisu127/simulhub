@@ -41,6 +41,2409 @@ msgstr "Done"
 msgid "À refaire"
 msgstr "To redo"
 
+#: bureau/hub_carte.py
+msgid "Carte du pipeline"
+msgstr "Pipeline map"
+
+#: bureau/hub_carte.py
+msgid "Suivante"
+msgstr "Next"
+
+#: bureau/hub_gui.py bureau/hub_moniteur.py serveur/appli/hub_web.py
+msgid "Arrêter"
+msgstr "Stop"
+
+#: bureau/hub_gui.py
+msgid "Interrompre ce traitement. Les fichiers déjà produits restent sur le disque, rien n'est enchaîné ensuite."
+msgstr "Stop this job. Files already produced stay on disk; nothing is chained afterwards."
+
+#: bureau/hub_gui.py
+msgid "Rafraîchir"
+msgstr "Refresh"
+
+#: bureau/hub_gui.py
+msgid "Relire le disque (F5)."
+msgstr "Read the disk again (F5)."
+
+#: bureau/hub_gui.py
+msgid "Réduire"
+msgstr "Minimize"
+
+#: bureau/hub_gui.py
+msgid "Mode réduit (Ctrl+M) : masquer SimulHub et ne garder qu'une petite fenêtre de suivi. Les calculs en cours continuent."
+msgstr "Compact mode (Ctrl+M): hide SimulHub and keep only a small monitoring window. Running jobs continue."
+
+#: bureau/hub_gui.py bureau/hub_gui_courbes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+msgid "Courbes"
+msgstr "Curves"
+
+#: bureau/hub_gui.py
+msgid "Assistant de courbes (Ctrl+3 ou Ctrl+K) : tracer des colonnes de fichiers .csv ou .xlsx, de l'étude ou d'ailleurs. Un sous-onglet par tracé."
+msgstr "Curve assistant (Ctrl+3 or Ctrl+K): plot columns of .csv or .xlsx files, from the study or elsewhere. One sub-tab per plot."
+
+#: bureau/hub_gui.py serveur/appli/hub_web.py
+msgid "Réglages"
+msgstr "Settings"
+
+#: bureau/hub_gui.py
+msgid "Réglages (Ctrl+,) : racines, outils, environnements, préférences, thème et branche principale de la carte."
+msgstr "Settings (Ctrl+,): roots, tools, environments, preferences, theme and main branch of the map."
+
+#: bureau/hub_gui.py serveur/appli/hub_web.py
+msgid "Études"
+msgstr "Studies"
+
+#: bureau/hub_gui.py
+msgid "Nouveau projet : un dossier sous la première racine déclarée."
+msgstr "New project: a folder under the first declared root."
+
+#: bureau/hub_gui.py serveur/appli/hub_web.py
+msgid "Étude"
+msgstr "Study"
+
+#: bureau/hub_gui.py
+msgid "Nouvelle étude dans le projet sélectionné, avec son squelette de sous-dossiers. Sélectionnez d'abord un projet."
+msgstr "New study in the selected project, with its skeleton of sub-folders. Select a project first."
+
+#: bureau/hub_gui.py
+msgid "Filtrer projets et études…"
+msgstr "Filter projects and studies…"
+
+#: bureau/hub_gui.py serveur/appli/hub_web.py
+msgid "Calculs"
+msgstr "Runs"
+
+#: bureau/hub_gui.py
+msgid "Aucun traitement pour l'instant. Lancez une phase depuis la page Études : sa sortie s'affichera ici, dans un onglet."
+msgstr "No job yet. Run a phase from the Studies page: its output will show here, in a tab."
+
+#: bureau/hub_gui.py bureau/hub_gui_courbes.py
+msgid "Ouvrir un modèle…"
+msgstr "Open a template…"
+
+#: bureau/hub_gui.py
+msgid "Ouvrir un modèle de tracé (.courbes.json) dans un nouveau sous-onglet."
+msgstr "Open a plot template (.courbes.json) in a new sub-tab."
+
+#: bureau/hub_gui.py bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "Nouveau tracé"
+msgstr "New plot"
+
+#: bureau/hub_gui.py
+msgid "Ouvrir un tracé vide dans un nouveau sous-onglet ; ajoutez-y ensuite des fichiers sources."
+msgstr "Open an empty plot in a new sub-tab, then add source files to it."
+
+#: bureau/hub_gui.py
+msgid "Aucun tracé ouvert. Créez un nouveau tracé, ouvrez un modèle, ou depuis une étude : clic droit sur un fichier .csv, « Tracer dans l'assistant de courbes »."
+msgstr "No plot open. Create a new plot, open a template, or from a study: right-click a .csv file, \"Plot in the curve assistant\"."
+
+#: bureau/hub_gui.py
+msgid "Journal du scan"
+msgstr "Scan log"
+
+#: bureau/hub_gui.py
+msgid "Ce que le dernier parcours du disque n'a pas pu ranger : dossiers ignorés, fichiers non classés, racines introuvables. Rien ici n'empêche de travailler."
+msgstr "What the last disk scan could not sort: ignored folders, unclassified files, missing roots. Nothing here prevents you from working."
+
+#: bureau/hub_gui.py
+msgid "Prêt."
+msgstr "Ready."
+
+#: bureau/hub_gui.py
+msgid "Pas de suggestion"
+msgstr "No suggestion"
+
+#: bureau/hub_gui.py
+msgid "Aucun projet trouvé. Créez un projet avec le bouton à côté de « Étude », ou déclarez le dossier de vos simulations dans les Réglages (onglet Racines)."
+msgstr "No project found. Create a project with the button next to \"Study\", or declare your simulations folder in Settings (Roots tab)."
+
+#: bureau/hub_gui.py
+msgid "Sélectionnez une étude dans la liste de gauche pour voir son pipeline. Pour en créer une : choisissez un projet, puis « Étude »."
+msgstr "Select a study in the list on the left to see its pipeline. To create one: choose a project, then \"Study\"."
+
+#: bureau/hub_gui.py
+msgid "Note ajoutée à l'étude."
+msgstr "Note added to the study."
+
+#: bureau/hub_gui.py
+msgid "Marquer l'aval à refaire"
+msgstr "Mark downstream as to redo"
+
+#: bureau/hub_gui.py
+msgid "Des résultats existent déjà"
+msgstr "Results already exist"
+
+#: bureau/hub_gui.py serveur/appli/hub_web.py
+msgid "Nouveau projet"
+msgstr "New project"
+
+#: bureau/hub_gui.py
+msgid "Nom du projet :"
+msgstr "Project name:"
+
+#: bureau/hub_gui.py serveur/appli/hub_web.py
+msgid "Nouvelle étude"
+msgstr "New study"
+
+#: bureau/hub_gui.py
+msgid "Fichier à importer"
+msgstr "File to import"
+
+#: bureau/hub_gui.py
+msgid "Tous les fichiers (*.*)"
+msgstr "All files (*.*)"
+
+#: bureau/hub_gui.py
+msgid "Restaurer une archive"
+msgstr "Restore an archive"
+
+#: bureau/hub_gui.py
+msgid "Archive à restaurer :"
+msgstr "Archive to restore:"
+
+#: bureau/hub_gui.py
+msgid "Restaurer l'archive"
+msgstr "Restore the archive"
+
+#: bureau/hub_gui.py
+msgid "Restauration"
+msgstr "Restore"
+
+#: bureau/hub_gui.py
+msgid "Archiver puis supprimer les fichiers bruts"
+msgstr "Archive then delete the raw files"
+
+#: bureau/hub_gui.py
+msgid "Archivage"
+msgstr "Archiving"
+
+#: bureau/hub_gui.py
+msgid "Enregistrer l'archive"
+msgstr "Save the archive"
+
+#: bureau/hub_gui.py
+msgid "Archives (*.zip)"
+msgstr "Archives (*.zip)"
+
+#: bureau/hub_gui.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
+msgid "Export"
+msgstr "Export"
+
+#: bureau/hub_gui.py
+msgid "Assistant de courbes indisponible"
+msgstr "Curve assistant unavailable"
+
+#: bureau/hub_gui.py bureau/hub_gui_courbes.py
+msgid "Ouvrir un modèle de tracé"
+msgstr "Open a plot template"
+
+#: bureau/hub_gui.py
+msgid "Modèles de tracé (*.courbes.json)"
+msgstr "Plot templates (*.courbes.json)"
+
+#: bureau/hub_gui.py serveur/appli/hub_web.py
+msgid "Réglages enregistrés."
+msgstr "Settings saved."
+
+#: bureau/hub_gui.py
+msgid "Opération interrompue à votre demande."
+msgstr "Operation stopped at your request."
+
+#: bureau/hub_gui.py
+msgid "Projets et études, avec leur pipeline (Ctrl+1)."
+msgstr "Projects and studies, with their pipeline (Ctrl+1)."
+
+#: bureau/hub_gui.py
+msgid "Traitements en cours et terminés, avec leur sortie (Ctrl+2)."
+msgstr "Running and finished jobs, with their output (Ctrl+2)."
+
+#: bureau/hub_gui.py
+msgid "Journal"
+msgstr "Log"
+
+#: bureau/hub_gui.py
+msgid "Anomalies relevées pendant le dernier scan du disque (Ctrl+4)."
+msgstr "Anomalies found during the last disk scan (Ctrl+4)."
+
+#: bureau/hub_gui.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Vue 3D"
+msgstr "3D view"
+
+#: bureau/hub_gui.py
+msgid "Vue 3D des résultats .vtkhdf : champs, pas de temps, érodés, coupe. Un sous-onglet par fichier (Ctrl+5)."
+msgstr "3D view of .vtkhdf results: fields, time steps, eroded elements, clip. One sub-tab per file (Ctrl+5)."
+
+#: bureau/hub_gui.py
+msgid "Aucune anomalie."
+msgstr "No anomaly."
+
+#: bureau/hub_gui.py
+msgid "État illisible : écriture bloquée"
+msgstr "Unreadable state: writing blocked"
+
+#: bureau/hub_gui.py
+msgid "Toutes les phases sont faites"
+msgstr "All phases are done"
+
+#: bureau/hub_gui.py
+msgid "Aucune phase en aval n'était déclarée faite."
+msgstr "No downstream phase was declared done."
+
+#: bureau/hub_gui.py
+msgid "Marquer à refaire"
+msgstr "Mark as to redo"
+
+#: bureau/hub_gui.py
+msgid "Cette étude travaille déjà"
+msgstr "This study is already busy"
+
+#: bureau/hub_gui.py
+msgid "Un traitement est en cours sur cette étude. Attendez sa fin ou arrêtez-le.\n\nDeux traitements simultanés sur la même étude s'écraseraient mutuellement leurs fichiers."
+msgstr "A job is running on this study. Wait for it to end or stop it.\n\nTwo simultaneous jobs on the same study would overwrite each other's files."
+
+#: bureau/hub_gui.py
+msgid "Trop de traitements en parallèle"
+msgstr "Too many jobs in parallel"
+
+#: bureau/hub_gui.py
+msgid "\n--- Arrêt demandé… ---"
+msgstr "\n--- Stop requested… ---"
+
+#: bureau/hub_gui.py
+msgid "Outil introuvable"
+msgstr "Tool not found"
+
+#: bureau/hub_gui.py
+msgid "Convertir les résultats ?"
+msgstr "Convert the results?"
+
+#: bureau/hub_gui.py
+msgid "Aucun projet sélectionné"
+msgstr "No project selected"
+
+#: bureau/hub_gui.py
+msgid "Sélectionnez d'abord un projet dans l'arbre de gauche."
+msgstr "Select a project in the tree on the left first."
+
+#: bureau/hub_gui.py
+msgid "Aucune archive"
+msgstr "No archive"
+
+#: bureau/hub_gui.py
+msgid "Cette étude ne contient aucune archive à restaurer."
+msgstr "This study contains no archive to restore."
+
+#: bureau/hub_gui.py
+msgid "Restauration terminée"
+msgstr "Restore finished"
+
+#: bureau/hub_gui.py
+msgid "Rien à archiver"
+msgstr "Nothing to archive"
+
+#: bureau/hub_gui.py
+msgid "Aucun fichier brut n'a de version convertie sur le disque.\n\nConvertissez d'abord les résultats : SimulHub n'archive que ce\nqu'il peut retrouver ailleurs."
+msgstr "No raw file has a converted version on disk.\n\nConvert the results first: SimulHub only archives what\nit can find elsewhere."
+
+#: bureau/hub_gui.py
+msgid "Archivage terminé"
+msgstr "Archiving finished"
+
+#: bureau/hub_gui.py
+msgid "Exclure les fichiers bruts ?"
+msgstr "Exclude the raw files?"
+
+#: bureau/hub_gui.py
+msgid "Des traitements sont en cours"
+msgstr "Jobs are running"
+
+#: bureau/hub_gui.py
+msgid "Configuration invalide"
+msgstr "Invalid configuration"
+
+#: bureau/hub_gui.py
+msgid "{libelle} — en cours…"
+msgstr "{libelle} — running…"
+
+#: bureau/hub_gui.py
+msgid "Scan impossible"
+msgstr "Scan failed"
+
+#: bureau/hub_gui.py
+msgid "{n} projet(s), {nb_etudes} étude(s), {n2} ligne(s) de journal."
+msgstr "{n} project(s), {nb_etudes} study(ies), {n2} log line(s)."
+
+#: bureau/hub_gui.py
+msgid "{chemin}\n{nombre_fichiers} fichier(s), {taille}"
+msgstr "{chemin}\n{nombre_fichiers} file(s), {taille}"
+
+#: bureau/hub_gui.py
+msgid "Choix d'outil non enregistré"
+msgstr "Tool choice not saved"
+
+#: bureau/hub_gui.py
+msgid "« {libelle_phase} » : outil {valeur}."
+msgstr "\"{libelle_phase}\": tool {valeur}."
+
+#: bureau/hub_gui.py
+msgid "Commentaires — {libelle}"
+msgstr "Comments — {libelle}"
+
+#: bureau/hub_gui.py
+msgid "Commentaire non enregistré"
+msgstr "Comment not saved"
+
+#: bureau/hub_gui.py
+msgid "Commentaire ajouté à « {libelle} »."
+msgstr "Comment added to \"{libelle}\"."
+
+#: bureau/hub_gui.py
+msgid "Notes de l'étude — {nom}"
+msgstr "Study notes — {nom}"
+
+#: bureau/hub_gui.py
+msgid "Note non enregistrée"
+msgstr "Note not saved"
+
+#: bureau/hub_gui.py bureau/hub_gui_courbes.py bureau/hub_gui_reglages.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+msgid "Enregistrer"
+msgstr "Save"
+
+#: bureau/hub_gui.py
+msgid "Enregistrement de l'avancement impossible"
+msgstr "Could not save the progress"
+
+#: bureau/hub_gui.py
+msgid "Enregistrement impossible"
+msgstr "Could not save"
+
+#: bureau/hub_gui.py
+msgid "{n} phase(s) marquée(s) à refaire."
+msgstr "{n} phase(s) marked as to redo."
+
+#: bureau/hub_gui.py
+msgid "Traitement en cours"
+msgstr "Job running"
+
+#: bureau/hub_gui.py
+msgid "Arrêtez ce traitement avant de fermer son onglet."
+msgstr "Stop this job before closing its tab."
+
+#: bureau/hub_gui.py
+msgid "Préparation impossible"
+msgstr "Preparation failed"
+
+#: bureau/hub_gui.py
+msgid " ({fils} en parallèle)"
+msgstr " ({fils} in parallel)"
+
+#: bureau/hub_gui.py
+msgid "\n  … et {valeur} autre(s)"
+msgstr "\n  … and {valeur} other(s)"
+
+#: bureau/hub_gui.py
+msgid "Relancer « {libelle} » remplacera {n} fichier(s) :\n\n{liste}\n\nContinuer ?"
+msgstr "Running \"{libelle}\" again will replace {n} file(s):\n\n{liste}\n\nContinue?"
+
+#: bureau/hub_gui.py
+msgid "Création du projet impossible"
+msgstr "Could not create the project"
+
+#: bureau/hub_gui.py
+msgid "Projet créé : {chemin}"
+msgstr "Project created: {chemin}"
+
+#: bureau/hub_gui.py
+msgid "Nom de l'étude dans « {nom} » :"
+msgstr "Name of the study in \"{nom}\":"
+
+#: bureau/hub_gui.py
+msgid "Création de l'étude impossible"
+msgstr "Could not create the study"
+
+#: bureau/hub_gui.py
+msgid "Étude créée : {chemin}"
+msgstr "Study created: {chemin}"
+
+#: bureau/hub_gui.py
+msgid "Destination"
+msgstr "Destination"
+
+#: bureau/hub_gui.py
+msgid "Sous-dossier de l'étude :"
+msgstr "Sub-folder of the study:"
+
+#: bureau/hub_gui.py
+msgid "Import impossible"
+msgstr "Import failed"
+
+#: bureau/hub_gui.py
+msgid "Importé : {destination}"
+msgstr "Imported: {destination}"
+
+#: bureau/hub_gui.py
+msgid "{libelle} — préparation…"
+msgstr "{libelle} — preparing…"
+
+#: bureau/hub_gui.py
+msgid "{libelle} — {fait} / {total} fichier(s)"
+msgstr "{libelle} — {fait} / {total} file(s)"
+
+#: bureau/hub_gui.py
+msgid "Archive illisible"
+msgstr "Unreadable archive"
+
+#: bureau/hub_gui.py
+msgid "{n} fichier(s) seront remis en place, {taille} sur le disque.\n\nAucun fichier existant ne sera remplacé : en cas de conflit, rien ne sera restauré.\n\nSupprimer l'archive une fois la restauration vérifiée ?"
+msgstr "{n} file(s) will be put back, {taille} on disk.\n\nNo existing file will be replaced: if there is a conflict, nothing is restored.\n\nDelete the archive once the restore is checked?"
+
+#: bureau/hub_gui.py
+msgid "{nombre} fichier(s) restaurés, {taille}."
+msgstr "{nombre} file(s) restored, {taille}."
+
+#: bureau/hub_gui.py
+msgid "Archivage impossible"
+msgstr "Archiving failed"
+
+#: bureau/hub_gui.py
+msgid "{n} fichier(s), {taille}, seront compressés puis SUPPRIMES du disque :\n\n{apercu}\n\nArchive : {archive}\nElle reste dans l'étude et suit ses exports.\n\nLa suppression n'a lieu qu'après relecture complète de l'archive. Continuer ?"
+msgstr "{n} file(s), {taille}, will be compressed then DELETED from disk:\n\n{apercu}\n\nArchive: {archive}\nIt stays in the study and follows its exports.\n\nDeletion only happens after the archive has been fully read back. Continue?"
+
+#: bureau/hub_gui.py
+msgid "{supprimes} fichier(s) archivés et supprimés, {taille} libérés. Archive : {taille2}."
+msgstr "{supprimes} file(s) archived and deleted, {taille} freed. Archive: {taille2}."
+
+#: bureau/hub_gui.py bureau/hub_gui_vue3d.py
+msgid "Ouverture impossible"
+msgstr "Could not open"
+
+#: bureau/hub_gui.py
+msgid "Ouverture du dossier impossible"
+msgstr "Could not open the folder"
+
+#: bureau/hub_gui.py
+msgid "Une bibliothèque manque : {erreur}.\n\nLancez Installer_dependances.bat (numpy, matplotlib, openpyxl)."
+msgstr "A library is missing: {erreur}.\n\nRun Installer_dependances.bat (numpy, matplotlib, openpyxl)."
+
+#: bureau/hub_gui.py
+msgid "Tracé non enregistré"
+msgstr "Unsaved plot"
+
+#: bureau/hub_gui.py
+msgid "Quitter SimulHub"
+msgstr "Quit SimulHub"
+
+#: bureau/hub_gui.py
+msgid "Fermer SimulHub ?"
+msgstr "Close SimulHub?"
+
+#: bureau/hub_gui.py
+msgid "Page {numero}"
+msgstr "Page {numero}"
+
+#: bureau/hub_gui.py
+msgid "Calculs · {actifs}"
+msgstr "Runs · {actifs}"
+
+#: bureau/hub_gui.py
+msgid "Vue 3D · {vues}"
+msgstr "3D view · {vues}"
+
+#: bureau/hub_gui.py
+msgid "Journal · {anomalies}"
+msgstr "Log · {anomalies}"
+
+#: bureau/hub_gui.py
+msgid "{libelle} en cours"
+msgstr "{libelle} running"
+
+#: bureau/hub_gui.py
+msgid "Prochaine : {libelle_phase}"
+msgstr "Next: {libelle_phase}"
+
+#: bureau/hub_gui.py
+msgid "{chemin}\n{n} étude(s)"
+msgstr "{chemin}\n{n} study(ies)"
+
+#: bureau/hub_gui.py
+msgid "À refaire — {libelle}"
+msgstr "To redo — {libelle}"
+
+#: bureau/hub_gui.py
+msgid "Ces phases passeront de « Fait » à « À refaire » :\n\n{liste}\n\nLe commentaire éventuel sera rangé sur « {libelle} »."
+msgstr "These phases will go from \"Done\" to \"To redo\":\n\n{liste}\n\nThe comment, if any, will be stored on \"{libelle}\"."
+
+#: bureau/hub_gui.py
+msgid "{n} étude(s) travaillent déjà : {noms}.\n\nLa limite est de {limite}, modifiable dans les réglages. Au-delà, le disque devient le facteur limitant et tout ralentit au lieu d'accélérer."
+msgstr "{n} study(ies) already busy: {noms}.\n\nThe limit is {limite}, adjustable in the settings. Beyond it, the disk becomes the bottleneck and everything slows down instead of speeding up."
+
+#: bureau/hub_gui.py
+msgid "L'outil « {outil} » n'est pas déclaré."
+msgstr "The tool \"{outil}\" is not declared."
+
+#: bureau/hub_gui.py
+msgid "{libelle} — échec"
+msgstr "{libelle} — failed"
+
+#: bureau/hub_gui.py
+msgid "{nom_etude} : lancement impossible"
+msgstr "{nom_etude}: could not start"
+
+#: bureau/hub_gui.py
+msgid "{nom_etude} : « {libelle} » s'est terminé.\n\nEnchaîner :\n{noms}\n\n(Ce choix peut devenir automatique dans les réglages.)"
+msgstr "{nom_etude}: \"{libelle}\" has finished.\n\nChain:\n{noms}\n\n(This choice can be made automatic in the settings.)"
+
+#: bureau/hub_gui.py
+msgid "Enchaînement impossible"
+msgstr "Could not chain"
+
+#: bureau/hub_gui.py
+msgid "{libelle} — interrompu"
+msgstr "{libelle} — stopped"
+
+#: bureau/hub_gui.py
+msgid "{nom_etude} : opération interrompue"
+msgstr "{nom_etude}: operation stopped"
+
+#: bureau/hub_gui.py
+msgid "{name} — {nombre} fichier(s), {taille} compressés"
+msgstr "{name} — {nombre} file(s), {taille} compressed"
+
+#: bureau/hub_gui.py
+msgid "L'étude pèse {taille}.\n\n{n} fichier(s) bruts déjà convertis représentent {taille2}. Ils se recalculent à partir du calcul.\n\nLes exclure de l'archive ?"
+msgstr "The study weighs {taille}.\n\n{n} raw file(s) already converted take {taille2}. They can be rebuilt from the run.\n\nExclude them from the archive?"
+
+#: bureau/hub_gui.py
+msgid "Export terminé — {nombre} fichier(s), {poids}"
+msgstr "Export finished — {nombre} file(s), {poids}"
+
+#: bureau/hub_gui.py
+msgid "Archive créée : {chemin}\n{poids}"
+msgstr "Archive created: {chemin}\n{poids}"
+
+#: bureau/hub_gui.py
+msgid "Archive créée : {chemin}"
+msgstr "Archive created: {chemin}"
+
+#: bureau/hub_gui.py
+msgid "{n} traitement(s) en cours : {noms}.\n\nQuitter va les interrompre et laisser des fichiers de sortie incomplets.\n\nQuitter quand même ?"
+msgstr "{n} job(s) running: {noms}.\n\nQuitting will stop them and leave incomplete output files.\n\nQuit anyway?"
+
+#: bureau/hub_gui.py
+msgid "{erreur}\n\nCorrigez {chemin_ini} puis relancez SimulHub."
+msgstr "{erreur}\n\nFix {chemin_ini}, then start SimulHub again."
+
+#: bureau/hub_gui.py bureau/hub_gui_courbes.py
+msgid "Erreur inattendue : {erreur}"
+msgstr "Unexpected error: {erreur}"
+
+#: bureau/hub_gui.py
+msgid "« {libelle} » va passer à « À refaire ».\nNotez ce qu'il faudra modifier : c'est ce qu'on a oublié quelques semaines plus tard."
+msgstr "\"{libelle}\" will become \"To redo\".\nWrite down what needs to change: that is what gets forgotten a few weeks later."
+
+#: bureau/hub_gui.py
+msgid "  • {libelle} ({n} fichier(s))"
+msgstr "  • {libelle} ({n} file(s))"
+
+#: bureau/hub_gui.py
+msgid "(à la racine de l'étude)"
+msgstr "(at the root of the study)"
+
+#: bureau/hub_gui.py
+msgid "{erreur}\n\nUne copie de l'ancien fichier existe en .sauvegarde à côté du .ini."
+msgstr "{erreur}\n\nA copy of the previous file exists as .sauvegarde next to the .ini."
+
+#: bureau/hub_gui.py
+msgid "{libelle} — terminé"
+msgstr "{libelle} — finished"
+
+#: bureau/hub_gui.py
+msgid "\n--- Le processus s'est terminé avec le code {code}.{detail} ---"
+msgstr "\n--- The process ended with code {code}.{detail} ---"
+
+#: bureau/hub_gui.py
+msgid "{libelle} — échec ({explication})"
+msgstr "{libelle} — failed ({explication})"
+
+#: bureau/hub_gui.py
+msgid "{libelle} — code de retour {code}"
+msgstr "{libelle} — return code {code}"
+
+#: bureau/hub_gui_courbes.py
+msgid "Tracer"
+msgstr "Plot"
+
+#: bureau/hub_gui_courbes.py
+msgid "Id"
+msgstr "Id"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Définition"
+msgstr "Definition"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Libellé"
+msgstr "Label"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Graphe"
+msgstr "Chart"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Axe Y"
+msgstr "Y axis"
+
+#: bureau/hub_gui_courbes.py
+msgid "Traitement"
+msgstr "Processing"
+
+#: bureau/hub_gui_courbes.py
+msgid "Couleur"
+msgstr "Color"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Trait"
+msgstr "Line"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Épaisseur"
+msgstr "Width"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "continu"
+msgstr "solid"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "tirets"
+msgstr "dashed"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "pointillés"
+msgstr "dotted"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "mixte"
+msgstr "dash-dot"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, automatique"
+msgstr "inside, automatic"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, en haut à droite"
+msgstr "inside, upper right"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, en haut à gauche"
+msgstr "inside, upper left"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, en bas à droite"
+msgstr "inside, lower right"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, en bas à gauche"
+msgstr "inside, lower left"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, à droite"
+msgstr "inside, right"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, à gauche"
+msgstr "inside, left"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, en haut"
+msgstr "inside, top"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, en bas"
+msgstr "inside, bottom"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "hors du cadre, sous le graphe"
+msgstr "outside, below the plot"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "hors du cadre, à droite"
+msgstr "outside, right"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "hors du cadre, à gauche"
+msgstr "outside, left"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "à gauche"
+msgstr "left"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "à droite"
+msgstr "right"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "auto"
+msgstr "auto"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py serveur/appli/hub_web_courbes.py
+msgid "tabulation"
+msgstr "tab"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "espaces"
+msgstr "spaces"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "alignée sur y1"
+msgstr "aligned with y1"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "pointillés propres"
+msgstr "own dotted grid"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "aucune"
+msgstr "none"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "Colonnes d'un fichier"
+msgstr "Columns of a file"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "Opération entre deux courbes (A op B)"
+msgstr "Operation between two curves (A op B)"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "Courbe croisée : Y de B en fonction du Y de A"
+msgstr "Cross plot: Y of B versus Y of A"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "Spectre (FFT) d'une courbe"
+msgstr "Spectrum (FFT) of a curve"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "dérivée par rapport à X"
+msgstr "derivative with respect to X"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "intégrale par rapport à X"
+msgstr "integral with respect to X"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "Fréquence [Hz]"
+msgstr "Frequency [Hz]"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Nature"
+msgstr "Kind"
+
+#: bureau/hub_gui_courbes.py
+msgid "Hann : bon choix par défaut.\nRectangulaire : transitoire complet qui part et revient à zéro dans la plage.\nFlat top : pour lire une amplitude juste, même entre deux raies."
+msgstr "Hann: good default choice.\nRectangular: complete transient that starts and returns to zero within the range.\nFlat top: to read an accurate amplitude, even between two lines."
+
+#: bureau/hub_gui_courbes.py
+msgid "début de la courbe"
+msgstr "start of the curve"
+
+#: bureau/hub_gui_courbes.py
+msgid "fin de la courbe"
+msgstr "end of the curve"
+
+#: bureau/hub_gui_courbes.py
+msgid "Dans l'unité du X de la courbe analysée, telle que tracée\n(après ses facteurs). Vide : toute la courbe."
+msgstr "In the X unit of the analysed curve, as plotted\n(after its factors). Empty: whole curve."
+
+#: bureau/hub_gui_courbes.py
+msgid "retirer la moyenne (sinon la raie à 0 Hz écrase le reste)"
+msgstr "remove the mean (otherwise the 0 Hz line dwarfs the rest)"
+
+#: bureau/hub_gui_courbes.py
+msgid "Ordre d'application, toujours le même :\n1. opération (dérivée ou intégrale)  2. filtre CFC, puis moyenne glissante\n3. remise à zéro, puis valeur absolue  4. facteurs et décalages"
+msgstr "Order of application, always the same:\n1. operation (derivative or integral)  2. CFC filter, then moving average\n3. zeroing, then absolute value  4. factors and offsets"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "1. Opération"
+msgstr "1. Operation"
+
+#: bureau/hub_gui_courbes.py
+msgid "Points milieux : (y[k+1] − y[k]) / (x[k+1] − x[k]) au milieu de l'intervalle ;\npour une impulsion, c'est exactement la force moyenne. Un point de moins.\nDifférences centrées : moyenne sur deux intervalles, pics un peu lissés."
+msgstr "Midpoints: (y[k+1] − y[k]) / (x[k+1] − x[k]) at the middle of the interval;\nfor an impulse, this is exactly the mean force. One point fewer.\nCentred differences: average over two intervals, peaks slightly smoothed."
+
+#: bureau/hub_gui_courbes.py
+msgid "   méthode de dérivée"
+msgstr "   derivative method"
+
+#: bureau/hub_gui_courbes.py
+msgid "Filtre CFC (SAE J211 / ISO 6487) : Butterworth passe-bas à 2 pôles, appliqué\ndans les deux sens (4 pôles, phase nulle). La classe n'est pas la coupure :\n−3 dB à environ 1,667 × CFC. Détails : bouton « À propos »."
+msgstr "CFC filter (SAE J211 / ISO 6487): 2-pole low-pass Butterworth, applied\nin both directions (4 poles, zero phase). The class is not the cut-off:\n−3 dB at about 1.667 × CFC. Details: \"About\" button."
+
+#: bureau/hub_gui_courbes.py
+msgid "2. Filtre CFC"
+msgstr "2. CFC filter"
+
+#: bureau/hub_gui_courbes.py
+msgid "Unité de X, pour le filtre CFC seulement."
+msgstr "X unit, for the CFC filter only."
+
+#: bureau/hub_gui_courbes.py
+msgid "   unité de X (filtre)"
+msgstr "   X unit (filter)"
+
+#: bureau/hub_gui_courbes.py
+msgid " points"
+msgstr " points"
+
+#: bureau/hub_gui_courbes.py
+msgid "   moyenne glissante"
+msgstr "   moving average"
+
+#: bureau/hub_gui_courbes.py
+msgid "soustraire la première valeur"
+msgstr "subtract the first value"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "valeur absolue"
+msgstr "absolute value"
+
+#: bureau/hub_gui_courbes.py
+msgid "3. Remise à zéro"
+msgstr "3. Zeroing"
+
+#: bureau/hub_gui_courbes.py
+msgid "Préférences du traceur de courbes"
+msgstr "Curve plotter preferences"
+
+#: bureau/hub_gui_courbes.py
+msgid "Méthode de dérivée proposée"
+msgstr "Proposed derivative method"
+
+#: bureau/hub_gui_courbes.py
+msgid "S'applique aux courbes CREEES ensuite. Chaque courbe garde sa\npropre méthode, modifiable dans sa boîte de traitement."
+msgstr "Applies to curves CREATED afterwards. Each curve keeps its\nown method, which can be changed in its processing dialog."
+
+#: bureau/hub_gui_courbes.py
+msgid "À propos de l'assistant de courbes"
+msgstr "About the curve assistant"
+
+#: bureau/hub_gui_courbes.py
+msgid "Assistant"
+msgstr "Assistant"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Nouveau"
+msgstr "New"
+
+#: bureau/hub_gui_courbes.py
+msgid "Enregistrer le modèle de tracé (références aux fichiers, pas les données)."
+msgstr "Save the plot template (references to the files, not the data)."
+
+#: bureau/hub_gui_courbes.py
+msgid "Enregistrer sous…"
+msgstr "Save as…"
+
+#: bureau/hub_gui_courbes.py
+msgid "Export autonome…"
+msgstr "Self-contained export…"
+
+#: bureau/hub_gui_courbes.py
+msgid "Modèle + données brutes utilisées + empreinte des sources.\nLe fichier se rouvre sans les sources, pour la traçabilité."
+msgstr "Template + raw data used + fingerprint of the sources.\nThe file reopens without the sources, for traceability."
+
+#: bureau/hub_gui_courbes.py
+msgid "Image…"
+msgstr "Image…"
+
+#: bureau/hub_gui_courbes.py
+msgid "Exporter le graphique en PNG ou JPEG, à la taille réglée\ndans « Mise en forme »."
+msgstr "Export the chart as PNG or JPEG, at the size set\nin \"Formatting\"."
+
+#: bureau/hub_gui_courbes.py
+msgid "CSV…"
+msgstr "CSV…"
+
+#: bureau/hub_gui_courbes.py
+msgid "Exporter les courbes TRACEES (après filtre et facteurs)."
+msgstr "Export the PLOTTED curves (after filter and factors)."
+
+#: bureau/hub_gui_courbes.py
+msgid "Recharger"
+msgstr "Reload"
+
+#: bureau/hub_gui_courbes.py
+msgid "Relire toutes les sources sur le disque."
+msgstr "Read all sources from disk again."
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Figer le zoom"
+msgstr "Freeze zoom"
+
+#: bureau/hub_gui_courbes.py
+msgid "Recopier les limites affichées dans les axes du modèle."
+msgstr "Copy the displayed limits into the template axes."
+
+#: bureau/hub_gui_courbes.py
+msgid "Préférences…"
+msgstr "Preferences…"
+
+#: bureau/hub_gui_courbes.py
+msgid "Méthode de dérivée proposée pour les nouvelles courbes."
+msgstr "Derivative method proposed for new curves."
+
+#: bureau/hub_gui_courbes.py
+msgid "À propos…"
+msgstr "About…"
+
+#: bureau/hub_gui_courbes.py
+msgid "Versions, et description de toutes les méthodes de calcul\n(filtre CFC, dérivée, intégrale, moyenne glissante, spectre…)."
+msgstr "Versions, and description of all calculation methods\n(CFC filter, derivative, integral, moving average, spectrum…)."
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Sources"
+msgstr "Sources"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Mise en forme"
+msgstr "Formatting"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Nouveau graphe"
+msgstr "New chart"
+
+#: bureau/hub_gui_courbes.py
+msgid "Graphe vide, avec sa propre mise en forme. Les courbes\ny passent par la colonne « Graphe » de l'onglet Courbes."
+msgstr "Empty chart, with its own layout. Curves are moved\nto it through the \"Chart\" column of the Curves tab."
+
+#: bureau/hub_gui_courbes.py
+msgid "Retirer ce graphe"
+msgstr "Remove this chart"
+
+#: bureau/hub_gui_courbes.py
+msgid "Ses courbes ne sont pas supprimées : elles passent, masquées,\ndans le premier graphe restant."
+msgstr "Its curves are not deleted: they move, hidden,\nto the first remaining chart."
+
+#: bureau/hub_gui_courbes.py
+msgid "Ajoutez des fichiers sources, puis des courbes."
+msgstr "Add source files, then curves."
+
+#: bureau/hub_gui_courbes.py
+msgid "Ajouter des fichiers…"
+msgstr "Add files…"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Retirer"
+msgstr "Remove"
+
+#: bureau/hub_gui_courbes.py
+msgid "La lecture détecte seule le séparateur, la décimale et la ligne\nd'en-tête. En cas de doute, imposez-les dans le tableau : la\ndétection retenue est toujours écrite dans la colonne « Lecture »."
+msgstr "Reading detects the separator, the decimal mark and the header\nline by itself. If in doubt, set them in the table: the\ndetection used is always written in the \"Reading\" column."
+
+#: bureau/hub_gui_courbes.py
+msgid "D'où viennent X et Y. Cliquer pour modifier."
+msgstr "Where X and Y come from. Click to edit."
+
+#: bureau/hub_gui_courbes.py
+msgid "Dérivée, intégrale, filtre, facteurs…\nCliquer pour modifier."
+msgstr "Derivative, integral, filter, factors…\nClick to edit."
+
+#: bureau/hub_gui_courbes.py
+msgid "Vide = automatique. Nom ou #rrggbb.\nDouble-clic : choisir une couleur."
+msgstr "Empty = automatic. Name or #rrggbb.\nDouble-click: pick a color."
+
+#: bureau/hub_gui_courbes.py
+msgid "Graphe où la courbe apparaît. Les courbes des\nautres graphes que celui affiché sont en gris."
+msgstr "Chart where the curve appears. Curves of\ncharts other than the displayed one are grey."
+
+#: bureau/hub_gui_courbes.py
+msgid "Réglages du graphe affiché (onglets au-dessus du tracé)."
+msgstr "Settings of the displayed chart (tabs above the plot)."
+
+#: bureau/hub_gui_courbes.py
+msgid "nom de l'onglet"
+msgstr "tab name"
+
+#: bureau/hub_gui_courbes.py
+msgid "Nom de l'onglet, repris dans les noms de fichiers\nquand on exporte tous les graphes."
+msgstr "Tab name, reused in the file names\nwhen all charts are exported."
+
+#: bureau/hub_gui_courbes.py
+msgid "Nom du graphe"
+msgstr "Chart name"
+
+#: bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
+msgid "Titre"
+msgstr "Title"
+
+#: bureau/hub_gui_courbes.py
+msgid "Axes autres que y1 :\n• alignée sur y1 : bornes choisies pour que les graduations tombent sur\n  la grille de y1 (impossible si bornes fixées ou échelle log : l'axe\n  passe alors en pointillés, et un message le dit) ;\n• pointillés propres : sa propre grille, en pointillés fins ;\n• aucune."
+msgstr "Axes other than y1:\n• aligned on y1: limits chosen so that the ticks fall on\n  the y1 grid (impossible with fixed limits or a log scale: the axis\n  then switches to dotted, and a message says so);\n• own dotted: its own grid, in thin dotted lines;\n• none."
+
+#: bureau/hub_gui_courbes.py
+msgid "Ajouter un axe Y"
+msgstr "Add a Y axis"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Retirer l'axe"
+msgstr "Remove the axis"
+
+#: bureau/hub_gui_courbes.py
+msgid "Aligner les zéros des axes alignés"
+msgstr "Align the zeros of aligned axes"
+
+#: bureau/hub_gui_courbes.py
+msgid "Place le zéro d'un axe aligné à la hauteur du zéro de y1, quand y1\nmontre son zéro et que les données de l'axe contiennent 0."
+msgstr "Puts the zero of an aligned axis level with the zero of y1, when y1\nshows its zero and the axis data contain 0."
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Grille"
+msgstr "Grid"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Légende"
+msgstr "Legend"
+
+#: bureau/hub_gui_courbes.py
+msgid " cm"
+msgstr " cm"
+
+#: bureau/hub_gui_courbes.py
+msgid " dpi"
+msgstr " dpi"
+
+#: bureau/hub_gui_courbes.py
+msgid "Largeur"
+msgstr "Width"
+
+#: bureau/hub_gui_courbes.py
+msgid "Hauteur"
+msgstr "Height"
+
+#: bureau/hub_gui_courbes.py
+msgid "Résolution"
+msgstr "Resolution"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Séparateur"
+msgstr "Separator"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Décimale"
+msgstr "Decimal mark"
+
+#: bureau/hub_gui_courbes.py
+msgid "nouveau tracé"
+msgstr "new plot"
+
+#: bureau/hub_gui_courbes.py
+msgid "  (export autonome : données figées)"
+msgstr "  (self-contained export: frozen data)"
+
+#: bureau/hub_gui_courbes.py
+msgid "Fichiers sources"
+msgstr "Source files"
+
+#: bureau/hub_gui_courbes.py
+msgid "Tableaux (*.csv *.xlsx);;Tous les fichiers (*.*)"
+msgstr "Tables (*.csv *.xlsx);;All files (*.*)"
+
+#: bureau/hub_gui_courbes.py
+msgid "Relecture des sources…"
+msgstr "Reading the sources again…"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "lecture en cours…"
+msgstr "reading…"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "non lue"
+msgstr "not read"
+
+#: bureau/hub_gui_courbes.py
+msgid "Couleur de la courbe"
+msgstr "Curve color"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Spectre"
+msgstr "Spectrum"
+
+#: bureau/hub_gui_courbes.py
+msgid "Enregistrer le modèle de tracé"
+msgstr "Save the plot template"
+
+#: bureau/hub_gui_courbes.py
+msgid "Graphe affiché"
+msgstr "Displayed chart"
+
+#: bureau/hub_gui_courbes.py
+msgid "Tous les graphes"
+msgstr "All charts"
+
+#: bureau/hub_gui_courbes.py
+msgid "l'image"
+msgstr "the image"
+
+#: bureau/hub_gui_courbes.py
+msgid "Exporter l'image"
+msgstr "Export the image"
+
+#: bureau/hub_gui_courbes.py
+msgid "Image PNG (*.png);;Image JPEG (*.jpg *.jpeg)"
+msgstr "PNG image (*.png);;JPEG image (*.jpg *.jpeg)"
+
+#: bureau/hub_gui_courbes.py
+msgid "les courbes en CSV"
+msgstr "the curves as CSV"
+
+#: bureau/hub_gui_courbes.py
+msgid "Exporter les courbes en CSV"
+msgstr "Export the curves as CSV"
+
+#: bureau/hub_gui_courbes.py
+msgid "Fichier CSV (*.csv)"
+msgstr "CSV file (*.csv)"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Export autonome (données figées)"
+msgstr "Standalone export (frozen data)"
+
+#: bureau/hub_gui_courbes.py
+msgid "Modèle modifié"
+msgstr "Template modified"
+
+#: bureau/hub_gui_courbes.py
+msgid "Enregistrer les modifications du modèle de tracé ?"
+msgstr "Save the changes to the plot template?"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Fichier"
+msgstr "File"
+
+#: bureau/hub_gui_courbes.py
+msgid "Colonne X"
+msgstr "X column"
+
+#: bureau/hub_gui_courbes.py
+msgid "Colonne Y"
+msgstr "Y column"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Courbe A"
+msgstr "Curve A"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Opérateur"
+msgstr "Operator"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Courbe B"
+msgstr "Curve B"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Grandeur"
+msgstr "Quantity"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Fenêtre"
+msgstr "Window"
+
+#: bureau/hub_gui_courbes.py
+msgid "Plage de X"
+msgstr "X range"
+
+#: bureau/hub_gui_courbes.py
+msgid "Unité du X analysé"
+msgstr "Unit of the analysed X"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Courbe A (donne X)"
+msgstr "Curve A (gives X)"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Courbe B (donne Y)"
+msgstr "Curve B (gives Y)"
+
+#: bureau/hub_gui_courbes.py
+msgid "Le spectre analyse la courbe TELLE QU'ELLE EST TRACEE (après son traitement).\nRésolution : Δf = 1 / durée analysée (4 ms → 250 Hz entre deux raies) ;\nelle est écrite dans les messages. Détails : bouton « À propos »."
+msgstr "The spectrum analyses the curve AS PLOTTED (after its processing).\nResolution: Δf = 1 / analysed duration (4 ms → 250 Hz between two lines);\nit is written in the messages. Details: \"About\" button."
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "début"
+msgstr "start"
+
+#: bureau/hub_gui_courbes.py
+msgid "4. Facteur X"
+msgstr "4. X factor"
+
+#: bureau/hub_gui_courbes.py
+msgid "   décalage X"
+msgstr "   X offset"
+
+#: bureau/hub_gui_courbes.py
+msgid "   facteur Y"
+msgstr "   Y factor"
+
+#: bureau/hub_gui_courbes.py
+msgid "   décalage Y"
+msgstr "   Y offset"
+
+#: bureau/hub_gui_courbes.py
+msgid "Spectre : dérivée, intégrale et filtre CFC ne s'appliquent pas\n(filtrez la courbe analysée)."
+msgstr "Spectrum: derivative, integral and CFC filter do not apply\n(filter the analysed curve)."
+
+#: bureau/hub_gui_courbes.py
+msgid "aucun filtre"
+msgstr "no filter"
+
+#: bureau/hub_gui_courbes.py
+msgid "classe invalide"
+msgstr "invalid class"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Feuille"
+msgstr "Sheet"
+
+#: bureau/hub_gui_courbes.py
+msgid "Lecture"
+msgstr "Reading"
+
+#: bureau/hub_gui_courbes.py
+msgid "Ajouter une courbe"
+msgstr "Add a curve"
+
+#: bureau/hub_gui_courbes.py
+msgid "Courbe calculée…"
+msgstr "Computed curve…"
+
+#: bureau/hub_gui_courbes.py
+msgid "Spectre (FFT)…"
+msgstr "Spectrum (FFT)…"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Dupliquer"
+msgstr "Duplicate"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Monter"
+msgstr "Move up"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Descendre"
+msgstr "Move down"
+
+#: bureau/hub_gui_courbes.py
+msgid "échelle logarithmique"
+msgstr "logarithmic scale"
+
+#: bureau/hub_gui_courbes.py
+msgid "— Axes Y —  (chaque courbe choisit le sien, colonne « Axe Y » de l'onglet Courbes)"
+msgstr "— Y axes —  (each curve picks its own, \"Y axis\" column of the Curves tab)"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Côté"
+msgstr "Side"
+
+#: bureau/hub_gui_courbes.py
+msgid "— Export de l'image —"
+msgstr "— Image export —"
+
+#: bureau/hub_gui_courbes.py
+msgid "— Export CSV —"
+msgstr "— CSV export —"
+
+#: bureau/hub_gui_courbes.py
+msgid "Export autonome"
+msgstr "Self-contained export"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "Un export autonome ne relit aucun fichier. Enregistrez-le d'abord comme modèle ordinaire (« Enregistrer sous »)."
+msgstr "A standalone export reads no file. First save it as an ordinary template (“Save as”)."
+
+#: bureau/hub_gui_courbes.py
+msgid "Aucune source"
+msgstr "No source"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "Ajoutez d'abord un fichier source."
+msgstr "Add a source file first."
+
+#: bureau/hub_gui_courbes.py
+msgid "Aucune courbe"
+msgstr "No curve"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "Une courbe calculée combine deux courbes : ajoutez-en d'abord au moins une."
+msgstr "A computed curve combines two curves: add at least one first."
+
+#: bureau/hub_gui_courbes.py
+msgid "Un spectre analyse une courbe : ajoutez-en d'abord au moins une."
+msgstr "A spectrum analyses a curve: add at least one first."
+
+#: bureau/hub_gui_courbes.py
+msgid "Des sources sont encore en lecture : attendez la fin avant d'exporter."
+msgstr "Sources are still being read: wait for the end before exporting."
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "Aucune courbe tracée à exporter."
+msgstr "No plotted curve to export."
+
+#: bureau/hub_gui_courbes.py
+msgid "Définition de la courbe {identifiant}"
+msgstr "Definition of curve {identifiant}"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Courbe analysée"
+msgstr "Analysed curve"
+
+#: bureau/hub_gui_courbes.py
+msgid "Une courbe calculée combine les courbes A et B TELLES QU'ELLES SONT\nTRACEES (après leur traitement). B est interpolée sur les X de A.\nMasquez A et B si seul le résultat doit apparaître."
+msgstr "A computed curve combines curves A and B AS\nPLOTTED (after their processing). B is interpolated on the X of A.\nHide A and B if only the result should appear."
+
+#: bureau/hub_gui_courbes.py
+msgid "Valeur invalide"
+msgstr "Invalid value"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "Le début de la plage doit précéder sa fin."
+msgstr "The start of the range must come before its end."
+
+#: bureau/hub_gui_courbes.py
+msgid "Traitement de la courbe {identifiant}"
+msgstr "Processing of curve {identifiant}"
+
+#: bureau/hub_gui_courbes.py
+msgid "Assistant de courbes — {nom}{etoile}{suffixe}"
+msgstr "Curve assistant — {nom}{etoile}{suffixe}"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Retirer la source"
+msgstr "Remove the source"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "ERREUR : {erreur}"
+msgstr "ERROR: {erreur}"
+
+#: bureau/hub_gui_courbes.py
+msgid "Retirer la courbe"
+msgstr "Remove the curve"
+
+#: bureau/hub_gui_courbes.py
+msgid "{nom_affiche} créé : placez-y des courbes par la colonne « Graphe » de l'onglet Courbes, ou créez un spectre."
+msgstr "{nom_affiche} created: put curves in it through the \"Chart\" column of the Curves tab, or create a spectrum."
+
+#: bureau/hub_gui_courbes.py
+msgid "Retirer le graphe"
+msgstr "Remove the chart"
+
+#: bureau/hub_gui_courbes.py bureau/hub_gui_reglages.py
+msgid "Préférences non enregistrées"
+msgstr "Preferences not saved"
+
+#: bureau/hub_gui_courbes.py
+msgid "Méthode de dérivée proposée : {methode}."
+msgstr "Proposed derivative method: {methode}."
+
+#: bureau/hub_gui_courbes.py
+msgid "Axe {identifiant} ajouté : choisissez-le dans la colonne « Axe Y » des courbes qui doivent l'utiliser."
+msgstr "Axis {identifiant} added: choose it in the \"Y axis\" column of the curves that should use it."
+
+#: bureau/hub_gui_courbes.py
+msgid "Modèles de courbes (*{EXTENSION_MODELE});;Tous les fichiers (*.*)"
+msgstr "Curve templates (*{EXTENSION_MODELE});;All files (*.*)"
+
+#: bureau/hub_gui_courbes.py
+msgid "Ouverture du modèle impossible"
+msgstr "Could not open the template"
+
+#: bureau/hub_gui_courbes.py
+msgid "Modèles de courbes (*{EXTENSION_MODELE})"
+msgstr "Curve templates (*{EXTENSION_MODELE})"
+
+#: bureau/hub_gui_courbes.py
+msgid "Remplacer le modèle ?"
+msgstr "Replace the template?"
+
+#: bureau/hub_gui_courbes.py
+msgid "Modèle non enregistré"
+msgstr "Template not saved"
+
+#: bureau/hub_gui_courbes.py
+msgid "Modèle enregistré : {ecrit}"
+msgstr "Template saved: {ecrit}"
+
+#: bureau/hub_gui_courbes.py
+msgid "Exporter {quoi}"
+msgstr "Export {quoi}"
+
+#: bureau/hub_gui_courbes.py
+msgid "Exporter {quoi} du graphe affiché, ou de tous les graphes (un fichier par graphe) ?"
+msgstr "Export {quoi} of the displayed chart, or of all charts (one file per chart)?"
+
+#: bureau/hub_gui_courbes.py
+msgid "Export impossible"
+msgstr "Export failed"
+
+#: bureau/hub_gui_courbes.py
+msgid "Écrit : {ecrit}"
+msgstr "Written: {ecrit}"
+
+#: bureau/hub_gui_courbes.py
+msgid "{nom_affiche} (source non lue)"
+msgstr "{nom_affiche} (source not read)"
+
+#: bureau/hub_gui_courbes.py
+msgid "⚠ {nom_affiche} (introuvable)"
+msgstr "⚠ {nom_affiche} (not found)"
+
+#: bureau/hub_gui_courbes.py
+msgid "<p><i>Interface : hub_gui_courbes {version}.</i></p>"
+msgstr "<p><i>Interface: hub_gui_courbes {version}.</i></p>"
+
+#: bureau/hub_gui_courbes.py
+msgid "Libellé de l'axe {axe}"
+msgstr "{axe} axis label"
+
+#: bureau/hub_gui_courbes.py
+msgid "Bornes {axe}"
+msgstr "{axe} limits"
+
+#: bureau/hub_gui_courbes.py
+msgid "Source modifiée sur le disque, relue : {liste}"
+msgstr "Source changed on disk, read again: {liste}"
+
+#: bureau/hub_gui_courbes.py
+msgid " — données intégrées, origine {chemin}"
+msgstr " — embedded data, origin {chemin}"
+
+#: bureau/hub_gui_courbes.py
+msgid "grille principale"
+msgstr "main grid"
+
+#: bureau/hub_gui_courbes.py
+msgid "{deplacees} courbe(s) ramenée(s) sur l'axe y1."
+msgstr "{deplacees} curve(s) moved back to axis y1."
+
+#: bureau/hub_gui_courbes.py
+msgid "{n} fichier(s) écrit(s) : "
+msgstr "{n} file(s) written: "
+
+#: bureau/hub_gui_courbes.py
+msgid "Aucune courbe tracée à exporter ({nom_affiche})."
+msgstr "No plotted curve to export ({nom_affiche})."
+
+#: bureau/hub_gui_courbes.py
+msgid "Deux graphes donnent le même nom de fichier ({liste}) : renommez l'un d'eux. Rien n'a été écrit."
+msgstr "Two charts give the same file name ({liste}): rename one of them. Nothing was written."
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+msgid "Ces fichiers existent déjà : {liste}. Un export ne remplace jamais un fichier ; rien n'a été écrit."
+msgstr "These files already exist: {liste}. An export never replaces a file; nothing was written."
+
+#: bureau/hub_gui_courbes.py
+msgid "« {texte} » n'est pas un nombre ({nom} de la plage)."
+msgstr "\"{texte}\" is not a number ({nom} of the range)."
+
+#: bureau/hub_gui_courbes.py
+msgid "Classe CFC « {texte_cfc} » invalide."
+msgstr "Invalid CFC class \"{texte_cfc}\"."
+
+#: bureau/hub_gui_courbes.py
+msgid "{utilisees} courbe(s) utilisent {name}, directement ou par une courbe calculée, et seront retirées."
+msgstr "{utilisees} curve(s) use {name}, directly or through a computed curve, and will be removed."
+
+#: bureau/hub_gui_courbes.py
+msgid ", SHA-256 {empreinte}…"
+msgstr ", SHA-256 {empreinte}…"
+
+#: bureau/hub_gui_courbes.py
+msgid "Ces courbes calculées dépendent de {identifiant} et seront retirées aussi : {liste}."
+msgstr "These computed curves depend on {identifiant} and will be removed too: {liste}."
+
+#: bureau/hub_gui_courbes.py
+msgid "Épaisseur « {texte} » invalide : valeur précédente conservée."
+msgstr "Invalid width \"{texte}\": previous value kept."
+
+#: bureau/hub_gui_courbes.py
+msgid "{nom_affiche} contient {nombre} courbe(s). Elles ne seront pas supprimées : elles passeront, masquées, dans « {refuge} »."
+msgstr "{nom_affiche} contains {nombre} curve(s). They will not be deleted: they will move, hidden, to \"{refuge}\"."
+
+#: bureau/hub_gui_courbes.py
+msgid "{name} existe déjà. Le remplacer ?\n\nSeul un modèle de courbes peut être remplacé ; tout autre fichier est protégé."
+msgstr "{name} already exists. Replace it?\n\nOnly a curve template can be replaced; any other file is protected."
+
+#: bureau/hub_gui_courbes.py
+msgid "« {texte} » n'est pas un nombre ({champ})."
+msgstr "\"{texte}\" is not a number ({champ})."
+
+#: bureau/hub_gui_courbes.py
+msgid "(première)"
+msgstr "(first)"
+
+#: bureau/hub_gui_courbes.py
+msgid "Borne {axe} « {texte} » invalide : ignorée."
+msgstr "Invalid {axe} limit \"{texte}\": ignored."
+
+#: bureau/hub_gui_courbes.py
+msgid "Borne de {identifiant} « {texte} » invalide : ignorée."
+msgstr "Invalid limit of {identifiant} \"{texte}\": ignored."
+
+#: bureau/hub_gui_etude.py
+msgid "Mo"
+msgstr "MB"
+
+#: bureau/hub_gui_etude.py
+msgid "Go"
+msgstr "GB"
+
+#: bureau/hub_gui_etude.py
+msgid "To"
+msgstr "TB"
+
+#: bureau/hub_gui_etude.py
+msgid "{faites} phase faite sur {total}"
+msgid_plural "{faites} phases faites sur {total}"
+msgstr[0] "{faites} phase done out of {total}"
+msgstr[1] "{faites} phases done out of {total}"
+
+#: bureau/hub_gui_etude.py
+msgid "Ouvrir avec l'outil par défaut"
+msgstr "Open with the default tool"
+
+#: bureau/hub_gui_etude.py
+msgid "Ouvrir avec…"
+msgstr "Open with…"
+
+#: bureau/hub_gui_etude.py
+msgid "Ouvrir le dossier contenant"
+msgstr "Open the containing folder"
+
+#: bureau/hub_gui_etude.py
+msgid "Marquer « à refaire » toutes les phases en aval déclarées faites.\nLa liste est montrée avant tout changement."
+msgstr "Mark as \"to redo\" all downstream phases declared done.\nThe list is shown before any change."
+
+#: bureau/hub_gui_etude.py
+msgid "Phase sans outil lancé par SimulHub : on y travaille dans le logiciel concerné, puis on déclare son statut."
+msgstr "Phase without a tool started by SimulHub: work on it in the relevant software, then declare its status."
+
+#: bureau/hub_gui_etude.py
+msgid "Ce qu'elle lit"
+msgstr "What it reads"
+
+#: bureau/hub_gui_etude.py
+msgid "Ce qu'elle produit"
+msgstr "What it produces"
+
+#: bureau/hub_gui_etude.py
+msgid "Aucune entrée : rien à lancer."
+msgstr "No input: nothing to run."
+
+#: bureau/hub_gui_etude.py
+msgid "Choisissez une étude"
+msgstr "Choose a study"
+
+#: bureau/hub_gui_etude.py
+msgid "Pour créer une étude dans ce projet : bouton « Étude » au-dessus de la liste. Les fichiers posés à la racine du projet sont partagés entre ses études."
+msgstr "To create a study in this project: \"Study\" button above the list. Files placed at the root of the project are shared between its studies."
+
+#: bureau/hub_gui_etude.py
+msgid "Notes de l'étude : hypothèses et choix communs à toutes les phases."
+msgstr "Study notes: assumptions and choices common to all phases."
+
+#: bureau/hub_gui_etude.py
+msgid "Autres actions : restaurer une archive, archiver les fichiers bruts déjà convertis."
+msgstr "Other actions: restore an archive, archive raw files already converted."
+
+#: bureau/hub_gui_etude.py
+msgid "Restaurer une archive…"
+msgstr "Restore an archive…"
+
+#: bureau/hub_gui_etude.py
+msgid "Archiver puis supprimer les bruts déjà convertis…"
+msgstr "Archive then delete raw files already converted…"
+
+#: bureau/hub_gui_etude.py
+msgid "Pipeline"
+msgstr "Pipeline"
+
+#: bureau/hub_gui_etude.py
+msgid "Cliquer sur une phase pour afficher son détail en dessous.\nFlèches gauche et droite : phase précédente ou suivante."
+msgstr "Click a phase to show its details below.\nLeft and right arrows: previous or next phase."
+
+#: bureau/hub_gui_etude.py
+msgctxt "séparateur décimal"
+msgid ","
+msgstr "."
+
+#: bureau/hub_gui_etude.py
+msgid "o"
+msgstr "B"
+
+#: bureau/hub_gui_etude.py
+msgid "ko"
+msgstr "kB"
+
+#: bureau/hub_gui_etude.py
+msgid " · {a_refaire} à refaire"
+msgstr " · {a_refaire} to redo"
+
+#: bureau/hub_gui_etude.py
+msgid "Lit : {lus} · produit : {produits}"
+msgstr "Reads: {lus} · produces: {produits}"
+
+#: bureau/hub_gui_etude.py
+msgid "Prochaine étape suggérée."
+msgstr "Suggested next step."
+
+#: bureau/hub_gui_etude.py
+msgid "Statut déclaré de la phase. Cliquer pour le changer."
+msgstr "Declared status of the phase. Click to change it."
+
+#: bureau/hub_gui_etude.py
+msgid "Le fichier d'état n'est pas exploitable : l'écriture est bloquée tant qu'il n'est pas corrigé."
+msgstr "The state file cannot be used: writing is blocked until it is fixed."
+
+#: bureau/hub_gui_etude.py
+msgid "Ajouter un commentaire à cette phase."
+msgstr "Add a comment to this phase."
+
+#: bureau/hub_gui_etude.py
+msgid "Lancer {libelle}"
+msgstr "Run {libelle}"
+
+#: bureau/hub_gui_etude.py
+msgid "Lancer {libelle} sur les {n} fichiers d'entrée, en {executions} exécutions."
+msgstr "Run {libelle} on the {n} input files, in {executions} runs."
+
+#: bureau/hub_gui_etude.py
+msgid "Projet"
+msgstr "Project"
+
+#: bureau/hub_gui_etude.py
+msgid "Importer un fichier dans l'étude.\nUn fichier existant n'est jamais remplacé."
+msgstr "Import a file into the study.\nAn existing file is never replaced."
+
+#: bureau/hub_gui_etude.py
+msgid "Ouvrir le dossier de l'étude dans l'Explorateur Windows."
+msgstr "Open the study folder in Windows Explorer."
+
+#: bureau/hub_gui_etude.py
+msgid "Exporter toute l'étude dans un fichier .zip.\nRien n'est supprimé."
+msgstr "Export the whole study to a .zip file.\nNothing is deleted."
+
+#: bureau/hub_gui_etude.py
+msgid "rien"
+msgstr "nothing"
+
+#: bureau/hub_gui_etude.py
+msgid "Ouvrir dans l'assistant de courbes"
+msgstr "Open in the curve assistant"
+
+#: bureau/hub_gui_etude.py
+msgid "Tracer dans l'assistant de courbes"
+msgstr "Plot in the curve assistant"
+
+#: bureau/hub_gui_etude.py
+msgid "PROCHAINE ÉTAPE"
+msgstr "NEXT STEP"
+
+#: bureau/hub_gui_etude.py
+msgid "  (itératif)"
+msgstr "  (iterative)"
+
+#: bureau/hub_gui_etude.py
+msgid "Outil : {libelle}"
+msgstr "Tool: {libelle}"
+
+#: bureau/hub_gui_etude.py
+msgid "Lancer sur les {n} fichiers"
+msgstr "Run on the {n} files"
+
+#: bureau/hub_gui_etude.py
+msgid "Lancer {libelle} sur {nom}."
+msgstr "Run {libelle} on {nom}."
+
+#: bureau/hub_gui_etude.py
+msgid "Lancer {libelle} sur les {n} fichiers d'entrée, en une seule conversion."
+msgstr "Run {libelle} on the {n} input files, in a single conversion."
+
+#: bureau/hub_gui_etude.py
+msgid "\n\nIndisponible : un traitement occupe déjà cette étude, ou la limite d'études en parallèle est atteinte."
+msgstr "\n\nUnavailable: a job is already using this study, or the limit of studies in parallel is reached."
+
+#: bureau/hub_gui_etude.py
+msgid "Fichiers du projet"
+msgstr "Project files"
+
+#: bureau/hub_gui_etude.py
+msgid "Fichiers partagés"
+msgstr "Shared files"
+
+#: bureau/hub_gui_etude.py
+msgid "{nombre_fichiers} fichier(s) · {taille} · {libelle_resume}"
+msgstr "{nombre_fichiers} file(s) · {taille} · {libelle_resume}"
+
+#: bureau/hub_gui_etude.py
+msgid "Cette étude ne contient aucun fichier de départ (géométrie ou maillage). Utilisez le bouton d'import pour en ajouter un."
+msgstr "This study contains no starting file (geometry or mesh). Use the import button to add one."
+
+#: bureau/hub_gui_etude.py
+msgid "Fichiers hors pipeline"
+msgstr "Files outside the pipeline"
+
+#: bureau/hub_gui_etude.py
+msgid "Fichiers de l'étude qu'aucune règle du .ini ne range dans une phase."
+msgstr "Files of the study that no .ini rule assigns to a phase."
+
+#: bureau/hub_gui_etude.py
+msgid "Fichiers"
+msgstr "Files"
+
+#: bureau/hub_gui_etude.py
+msgid "Voir la sortie"
+msgstr "Show output"
+
+#: bureau/hub_gui_etude.py
+msgid "Afficher la sortie de ce traitement (page Calculs)."
+msgstr "Show the output of this job (Runs page)."
+
+#: bureau/hub_gui_etude.py
+msgid "{intitule} · rien"
+msgstr "{intitule} · nothing"
+
+#: bureau/hub_gui_etude.py
+msgid "Commentaires de cette phase ({nombre}).\nCliquer pour les lire ou en ajouter un."
+msgstr "Comments on this phase ({nombre}).\nClick to read them or add one."
+
+#: bureau/hub_gui_etude.py
+msgid " · résultats rangés dans {sous_dossier_sortie}"
+msgstr " · results stored in {sous_dossier_sortie}"
+
+#: bureau/hub_gui_etude.py
+msgid "Dernier commentaire : {dernier}"
+msgstr "Last comment: {dernier}"
+
+#: bureau/hub_gui_etude.py
+msgid "{n} étude(s) · {nombre_fichiers} fichier(s) partagé(s) · {taille}"
+msgstr "{n} study(ies) · {nombre_fichiers} shared file(s) · {taille}"
+
+#: bureau/hub_gui_etude.py
+msgid "Note de l'étude : {dernier}"
+msgstr "Study note: {dernier}"
+
+#: bureau/hub_gui_etude.py
+msgid "Changer d'outil pour cette phase (actuel : {libelle}).\nLes outils produisent des formats différents ; changer ne supprime rien."
+msgstr "Change the tool for this phase (current: {libelle}).\nTools produce different formats; changing deletes nothing."
+
+#: bureau/hub_gui_etude.py
+msgid "{n} archive(s) dans cette étude. Des fichiers absents de la vue s'y trouvent peut-être : menu ⋯, « Restaurer une archive »."
+msgstr "{n} archive(s) in this study. Files missing from the view may be in them: ⋯ menu, \"Restore an archive\"."
+
+#: bureau/hub_gui_etude.py
+msgid " ({n} fichiers)"
+msgstr " ({n} files)"
+
+#: bureau/hub_gui_reglages.py
+msgid "Réglages de SimulHub"
+msgstr "SimulHub settings"
+
+#: bureau/hub_gui_reglages.py
+msgid "Général"
+msgstr "General"
+
+#: bureau/hub_gui_reglages.py
+msgid "Racines"
+msgstr "Roots"
+
+#: bureau/hub_gui_reglages.py
+msgid "Outils"
+msgstr "Tools"
+
+#: bureau/hub_gui_reglages.py
+msgid "Environnements"
+msgstr "Environments"
+
+#: bureau/hub_gui_reglages.py
+msgid "Préférences"
+msgstr "Preferences"
+
+#: bureau/hub_gui_reglages.py bureau/hub_gui_vue3d.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+msgid "Annuler"
+msgstr "Cancel"
+
+#: bureau/hub_gui_reglages.py
+msgid "Profondeur explorée sous une étude"
+msgstr "Depth explored under a study"
+
+#: bureau/hub_gui_reglages.py
+msgid "Nombre de niveaux de sous-dossiers absorbés dans une étude."
+msgstr "Number of sub-folder levels absorbed into a study."
+
+#: bureau/hub_gui_reglages.py
+msgid "Dossiers ignorés"
+msgstr "Ignored folders"
+
+#: bureau/hub_gui_reglages.py
+msgid "Noms exacts, séparés par des virgules."
+msgstr "Exact names, separated by commas."
+
+#: bureau/hub_gui_reglages.py
+msgid "Préfixe des dossiers ignorés"
+msgstr "Prefix of ignored folders"
+
+#: bureau/hub_gui_reglages.py
+msgid "Attention : le dossier d'état doit commencer par ce préfixe."
+msgstr "Warning: the state folder must start with this prefix."
+
+#: bureau/hub_gui_reglages.py serveur/appli/hub_web.py
+msgid "Dossier des outils"
+msgstr "Tools folder"
+
+#: bureau/hub_gui_reglages.py
+msgid "Replier une liste au-delà de"
+msgstr "Collapse a list beyond"
+
+#: bureau/hub_gui_reglages.py
+msgid "Nombre de fichiers."
+msgstr "Number of files."
+
+#: bureau/hub_gui_reglages.py
+msgid "Squelette d'une nouvelle étude"
+msgstr "Skeleton of a new study"
+
+#: bureau/hub_gui_reglages.py
+msgid "Convertir les résultats automatiquement à la fin d'un calcul\n(sinon, la conversion est proposée)"
+msgstr "Convert results automatically at the end of a run\n(otherwise, the conversion is offered)"
+
+#: bureau/hub_gui_reglages.py
+msgid "Demander confirmation avant de quitter"
+msgstr "Ask for confirmation before quitting"
+
+#: bureau/hub_gui_reglages.py
+msgid "Garder la fenêtre de suivi (mode réduit) au-dessus des\nautres applications"
+msgstr "Keep the monitoring window (compact mode) above\nother applications"
+
+#: bureau/hub_gui_reglages.py
+msgid "« Comme Windows » suit le thème clair ou sombre du système, même\ns'il change pendant que SimulHub est ouvert.\nLes images de courbes exportées restent toujours sur fond blanc."
+msgstr "\"Like Windows\" follows the light or dark theme of the system, even\nif it changes while SimulHub is open.\nExported curve images always stay on a white background."
+
+#: bureau/hub_gui_reglages.py
+msgid "Thème de l'interface"
+msgstr "Interface theme"
+
+#: bureau/hub_gui_reglages.py
+msgid "Langue des menus, boutons et messages de SimulHub.\nS'applique au prochain démarrage.\nLes noms de dossiers, de phases et le contenu des études ne\nsont pas traduits."
+msgstr "Language of the SimulHub menus, buttons and messages.\nApplies at the next start.\nFolder names, phase names and the content of studies are\nnot translated."
+
+#: bureau/hub_gui_reglages.py
+msgid "Langue de l'interface"
+msgstr "Interface language"
+
+#: bureau/hub_gui_reglages.py
+msgid "Branche dessinée à la suite du tronc sur la carte du pipeline.\nLes autres branches sont dessinées au-dessus. N'a aucun effet sur\nle classement des fichiers ni sur l'aval d'une phase."
+msgstr "Branch drawn after the trunk on the pipeline map.\nThe other branches are drawn above it. Has no effect on\nfile classification nor on what is downstream of a phase."
+
+#: bureau/hub_gui_reglages.py
+msgid "Branche principale de la carte"
+msgstr "Main branch of the map"
+
+#: bureau/hub_gui_reglages.py
+msgid "1 = les conversions s'enchaînent l'une après l'autre.\nAu-delà du nombre de cœurs physiques, ou si l'outil est limité par\nle disque, on ralentit au lieu d'accélérer : à mesurer.\nN'a d'effet que sur les phases déclarées « parallelisable » dans le .ini."
+msgstr "1 = conversions run one after the other.\nBeyond the number of physical cores, or if the tool is limited by\nthe disk, things slow down instead of speeding up: measure it.\nOnly affects phases declared \"parallelisable\" in the .ini."
+
+#: bureau/hub_gui_reglages.py
+msgid "Conversions menées en parallèle"
+msgstr "Conversions run in parallel"
+
+#: bureau/hub_gui_reglages.py
+msgid "Nombre d'études pouvant travailler en même temps.\nJamais deux traitements sur la MEME étude, quel que soit ce nombre.\nLe nombre total de processus est ce nombre multiplié par le précédent,\net le disque reste le facteur limitant."
+msgstr "Number of studies that can work at the same time.\nNever two jobs on the SAME study, whatever this number.\nThe total number of processes is this number times the previous one,\nand the disk remains the bottleneck."
+
+#: bureau/hub_gui_reglages.py
+msgid "Études travaillant en parallèle"
+msgstr "Studies working in parallel"
+
+#: bureau/hub_gui_reglages.py
+msgid "illimité"
+msgstr "unlimited"
+
+#: bureau/hub_gui_reglages.py
+msgid "Nombre de lignes gardées dans la sortie d'un travail.\nAu-delà, les lignes les plus ANCIENNES sont supprimées.\n0 = illimité : la mémoire monte tant que l'onglet reste ouvert,\nce qui pèse sur un calcul de plusieurs heures.\nLe listing complet du moteur reste sur le disque (_0001.out)."
+msgstr "Number of lines kept in the output of a job.\nBeyond that, the OLDEST lines are removed.\n0 = unlimited: memory grows as long as the tab stays open,\nwhich weighs on a run of several hours.\nThe full engine listing stays on disk (_0001.out)."
+
+#: bureau/hub_gui_reglages.py
+msgid "Lignes gardées dans la sortie"
+msgstr "Lines kept in the output"
+
+#: bureau/hub_gui_reglages.py
+msgid "Relatif au dossier de SimulHub. Résolu en : "
+msgstr "Relative to the SimulHub folder. Resolved to: "
+
+#: bureau/hub_gui_reglages.py
+msgid "Dossiers parcourus au démarrage. Un dossier de niveau 1 y est un\nprojet, un dossier de niveau 2 une étude.\n\nSimulHub est portable : la lettre du disque change d'une machine à\nl'autre. Écrivez donc {disque}\\Documents\\Simulations plutôt que\nE:\\Documents\\Simulations. Variables disponibles :\n   {disque}    lecteur où se trouve SimulHub, ex. « E: »\n   {simulhub}  dossier de SimulHub\n   {outils}    dossier des applications portables\nUn chemin relatif est résolu depuis le dossier de SimulHub.\nL'antislash après {disque} est obligatoire : « E:Documents » sans\nantislash désigne le dossier courant du lecteur, pas sa racine."
+msgstr "Folders scanned at start-up. A level 1 folder in them is a\nproject, a level 2 folder a study.\n\nSimulHub is portable: the drive letter changes from one machine\nto another. So write {disque}\\Documents\\Simulations rather than\nE:\\Documents\\Simulations. Available variables:\n   {disque}    drive where SimulHub is, e.g. \"E:\"\n   {simulhub}  SimulHub folder\n   {outils}    folder of the portable applications\nA relative path is resolved from the SimulHub folder.\nThe backslash after {disque} is required: \"E:Documents\" without\na backslash means the current folder of the drive, not its root."
+
+#: bureau/hub_gui_reglages.py
+msgid "Commandes de lancement. Variables disponibles : {fichier},\n{dossier}, {nom}, {base}, {etude}, {outils}, {python}.\nToujours écrire {outils}\\... plutôt qu'un chemin absolu : la\nlettre du disque change d'une machine à l'autre."
+msgstr "Launch commands. Available variables: {fichier},\n{dossier}, {nom}, {base}, {etude}, {outils}, {python}.\nAlways write {outils}\\... rather than an absolute path: the\ndrive letter changes from one machine to another."
+
+#: bureau/hub_gui_reglages.py
+msgid "Variables posées pour les processus lancés, sans toucher aux\nvariables du poste. La clé PATH est ajoutée en tête, jamais\nremplacée ; ses dossiers sont séparés par des points-virgules.\n\nLes valeurs sont affichées TELLES QU'ECRITES dans le fichier.\nUtilisez {outils}, {simulhub} ou {disque} plutôt qu'un chemin\nabsolu : la lettre du disque change d'une machine à l'autre.\nUne variable peut aussi réutiliser une variable déclarée plus\nhaut dans la même section, par ex. {OPENRADIOSS_PATH}."
+msgstr "Variables set for the launched processes, without touching the\nvariables of the computer. The PATH key is prepended, never\nreplaced; its folders are separated by semicolons.\n\nValues are shown AS WRITTEN in the file.\nUse {outils}, {simulhub} or {disque} rather than an absolute\npath: the drive letter changes from one machine to another.\nA variable can also reuse a variable declared higher\nup in the same section, e.g. {OPENRADIOSS_PATH}."
+
+#: bureau/hub_gui_reglages.py
+msgid "Comme le .ini"
+msgstr "As in the .ini"
+
+#: bureau/hub_gui_reglages.py
+msgid "Les outils proposés produisent des formats différents et se\nrangent dans des sous-dossiers différents. Changer d'outil ne\nsupprime rien : les résultats déjà convertis restent en place."
+msgstr "The proposed tools produce different formats and are\nstored in different sub-folders. Changing tool deletes\nnothing: results already converted stay in place."
+
+#: bureau/hub_gui_reglages.py
+msgid "La nouvelle langue s'appliquera au prochain démarrage de SimulHub."
+msgstr "The new language will apply the next time SimulHub starts."
+
+#: bureau/hub_gui_reglages.py
+msgid "Nouvelle racine (r{libre})"
+msgstr "New root (r{libre})"
+
+#: bureau/hub_gui_reglages.py
+msgid "Dossiers séparés par des points-virgules."
+msgstr "Folders separated by semicolons."
+
+#: bureau/hub_gui_reglages.py
+msgid "Aucun environnement déclaré."
+msgstr "No environment declared."
+
+#: bureau/hub_gui_reglages.py
+msgid "Configuration non enregistrée"
+msgstr "Configuration not saved"
+
+#: bureau/hub_gui_reglages.py
+msgid "Fichier modifié : {chemin_ini}\nUne sauvegarde .sauvegarde est créée avant chaque enregistrement."
+msgstr "File modified: {chemin_ini}\nA .sauvegarde backup is created before each save."
+
+#: bureau/hub_gui_reglages.py
+msgid "Racine {numero} ({cle})"
+msgstr "Root {numero} ({cle})"
+
+#: bureau/hub_gui_reglages.py
+msgid "Identifiant : {identifiant}"
+msgstr "Identifier: {identifiant}"
+
+#: bureau/hub_gui_reglages.py
+msgid "Comme le .ini ({libelle})"
+msgstr "As in the .ini ({libelle})"
+
+#: bureau/hub_gui_reglages.py
+msgid "Outil — {libelle}"
+msgstr "Tool — {libelle}"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Résultats VTKHDF (*.vtkhdf *.hdf)"
+msgstr "VTKHDF results (*.vtkhdf *.hdf)"
+
+#: bureau/hub_gui_vue3d.py
+msgid "La vue 3D a besoin de la bibliothèque VTK, qui n'est pas installée dans le Python de SimulHub ({erreur}).\n\nLancez Installer_dependances.bat, puis relancez SimulHub."
+msgstr "The 3D view needs the VTK library, which is not installed in the SimulHub Python ({erreur}).\n\nRun Installer_dependances.bat, then start SimulHub again."
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Aucune"
+msgstr "None"
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Plan normal à X"
+msgstr "Plane normal to X"
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Plan normal à Y"
+msgstr "Plane normal to Y"
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Plan normal à Z"
+msgstr "Plane normal to Z"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Aucun encodeur vidéo MP4 disponible sur ce poste."
+msgstr "No MP4 video encoder available on this computer."
+
+#: bureau/hub_gui_vue3d.py
+msgid "SimulHub — Vue 3D"
+msgstr "SimulHub — 3D view"
+
+#: bureau/hub_gui_vue3d.py
+msgid "erreur de l'encodeur"
+msgstr "encoder error"
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Pièces"
+msgstr "Parts"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Décochez une pièce pour la masquer."
+msgstr "Untick a part to hide it."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Affichage"
+msgstr "Display"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Champ affiché en couleur. Seul ce champ est lu dans le fichier (plus rapide sur un gros calcul)."
+msgstr "Field shown in color. Only this field is read from the file (faster on a large run)."
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Champ"
+msgstr "Field"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Échelle"
+msgstr "Scale"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Échelle figée"
+msgstr "Fixed scale"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Garde la même échelle de couleur à tous les pas (indispensable pour comparer des images ou une vidéo)."
+msgstr "Keeps the same color scale at every step (essential to compare images or a video)."
+
+#: bureau/hub_gui_vue3d.py
+msgid "De"
+msgstr "From"
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Masquer les éléments érodés"
+msgstr "Hide eroded elements"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Masque les éléments dont Erosion_status vaut 0 (pièces SPH jamais filtrées)."
+msgstr "Hides elements whose Erosion_status is 0 (SPH parts never filtered)."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Coupe le modèle par un plan normal à un axe."
+msgstr "Clips the model with a plane normal to an axis."
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Coupe"
+msgstr "Clip"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Position du plan, en % de l'étendue du modèle."
+msgstr "Position of the plane, in % of the model extent."
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Position"
+msgstr "Position"
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Garder l'autre côté"
+msgstr "Keep the other side"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Inverse le côté du modèle conservé par la coupe."
+msgstr "Flips the side of the model kept by the clip."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Titre, temps et barre d'échelle"
+msgstr "Title, time and scale bar"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Textes et barre d'échelle dans la vue ; ils figurent aussi sur les captures et les vidéos."
+msgstr "Texts and scale bar in the view; they also appear on screenshots and videos."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Titre écrit en haut à gauche de la vue."
+msgstr "Title written at the top left of the view."
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Recadrer"
+msgstr "Reset view"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Remettre tout le modèle dans la vue."
+msgstr "Fit the whole model in the view."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Temps"
+msgstr "Time"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Pas de temps. Le pas n'est lu qu'au relâchement."
+msgstr "Time step. The step is only read when the slider is released."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Numéro du pas de temps (à partir de 0)."
+msgstr "Time step number (from 0)."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Pas"
+msgstr "Step"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Origine du temps affiché, dans l'unité du modèle (par exemple l'instant de l'impact)."
+msgstr "Origin of the displayed time, in the model unit (for example the instant of impact)."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Facteur du temps affiché (1000 : secondes vers millisecondes). Ne change que l'affichage."
+msgstr "Factor of the displayed time (1000: seconds to milliseconds). Only changes the display."
+
+#: bureau/hub_gui_vue3d.py
+msgid "ex. ms"
+msgstr "e.g. ms"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Unité écrite après le temps affiché."
+msgstr "Unit written after the displayed time."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Origine"
+msgstr "Origin"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Unité"
+msgstr "Unit"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Animation"
+msgstr "Animation"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Lire"
+msgstr "Play"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Lire tous les pas à la suite ; recliquer pour arrêter."
+msgstr "Play all steps in a row; click again to stop."
+
+#: bureau/hub_gui_vue3d.py
+msgid " images/s"
+msgstr " frames/s"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Cadence de l'animation et de la vidéo. À l'écran, un gros calcul peut aller moins vite ; la vidéo, non."
+msgstr "Rate of the animation and of the video. On screen, a large run may play slower; the video will not."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Cadence"
+msgstr "Frame rate"
+
+#: bureau/hub_gui_vue3d.py
+msgid "En boucle"
+msgstr "Loop"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Reprendre au premier pas après le dernier."
+msgstr "Go back to the first step after the last one."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Capture PNG…"
+msgstr "PNG screenshot…"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Vidéo MP4…"
+msgstr "MP4 video…"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Enregistrer tous les pas en vidéo MP4, à la cadence choisie, image par image. N'écrase jamais un fichier existant."
+msgstr "Save all steps as an MP4 video, at the chosen rate, frame by frame. Never overwrites an existing file."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Durées du dernier changement (U8) : utiles pour juger la vitesse sur un gros calcul."
+msgstr "Durations of the last change (U8): useful to judge speed on a large run."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Mesure"
+msgstr "Timing"
+
+#: bureau/hub_gui_vue3d.py
+msgid "(couleur unie)"
+msgstr "(solid color)"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Enregistrer la capture"
+msgstr "Save the screenshot"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Images PNG (*.png)"
+msgstr "PNG images (*.png)"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Enregistrer la vidéo"
+msgstr "Save the video"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Vidéos MP4 (*.mp4)"
+msgstr "MP4 videos (*.mp4)"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Enregistrement de la vidéo…"
+msgstr "Recording the video…"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Vidéo MP4"
+msgstr "MP4 video"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Ouvrir un fichier…"
+msgstr "Open a file…"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Ouvrir un résultat .vtkhdf dans un nouveau sous-onglet."
+msgstr "Open a .vtkhdf result in a new sub-tab."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Aucun fichier ouvert. Depuis une étude : double-clic sur une animation convertie (.vtkhdf), ou « Ouvrir un fichier… »."
+msgstr "No file open. From a study: double-click a converted animation (.vtkhdf), or \"Open a file…\"."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Ouvrir un résultat 3D"
+msgstr "Open a 3D result"
+
+#: bureau/hub_gui_vue3d.py
+msgid "La cadence doit valoir au moins 1 image par seconde."
+msgstr "The frame rate must be at least 1 frame per second."
+
+#: bureau/hub_gui_vue3d.py
+msgid "L'encodeur vidéo ne répond plus."
+msgstr "The video encoder no longer responds."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Valeur du bas de l'échelle figée."
+msgstr "Bottom value of the fixed scale."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Valeur du haut de l'échelle figée."
+msgstr "Top value of the fixed scale."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Échelle figée : le bas doit être inférieur au haut."
+msgstr "Fixed scale: the bottom must be lower than the top."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Pause"
+msgstr "Pause"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Fichier existant"
+msgstr "Existing file"
+
+#: bureau/hub_gui_vue3d.py
+msgid " (figée)"
+msgstr " (fixed)"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Enregistrer la vue en PNG, {FACTEUR_PNG} fois plus fine que l'écran. N'écrase jamais un fichier existant."
+msgstr "Save the view as PNG, {FACTEUR_PNG} times finer than the screen. Never overwrites an existing file."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Origine et échelle du temps doivent être des nombres."
+msgstr "Time origin and scale must be numbers."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Capture impossible"
+msgstr "Screenshot failed"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Vidéo impossible"
+msgstr "Video failed"
+
+#: bureau/hub_gui_vue3d.py
+msgid "{temps}  (pas {pas} sur {dernier})"
+msgstr "{temps}  (step {pas} of {dernier})"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Lecture {duree_lecture:.2f} s · affichage {duree_affichage:.2f} s"
+msgstr "Read {duree_lecture:.2f} s · display {duree_affichage:.2f} s"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Vue 3D indisponible"
+msgstr "3D view unavailable"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Qt Multimedia indisponible ({erreur})."
+msgstr "Qt Multimedia unavailable ({erreur})."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Taille d'image invalide pour une vidéo : {largeur} x {hauteur}."
+msgstr "Invalid image size for a video: {largeur} x {hauteur}."
+
+#: bureau/hub_gui_vue3d.py
+msgid "L'encodage vidéo a échoué : {erreur}"
+msgstr "Video encoding failed: {erreur}"
+
+#: bureau/hub_gui_vue3d.py
+msgid "{chemin}\n\nSimulHub n'écrase jamais un fichier : choisissez un autre nom."
+msgstr "{chemin}\n\nSimulHub never overwrites a file: choose another name."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Pas {pas} sur {dernier_pas}…"
+msgstr "Step {pas} of {dernier_pas}…"
+
+#: bureau/hub_moniteur.py
+msgid "SimulHub — suivi"
+msgstr "SimulHub — monitor"
+
+#: bureau/hub_moniteur.py
+msgid "Aucun traitement en cours."
+msgstr "No job running."
+
+#: bureau/hub_moniteur.py
+msgid "Revenir à SimulHub"
+msgstr "Back to SimulHub"
+
+#: bureau/hub_moniteur.py
+msgid "{minutes} min"
+msgstr "{minutes} min"
+
+#: bureau/hub_notes.py
+msgid "Aucun commentaire pour l'instant."
+msgstr "No comment yet."
+
+#: bureau/hub_notes.py
+msgid "Note antérieure (sans date)"
+msgstr "Earlier note (no date)"
+
+#: bureau/hub_notes.py
+msgid "(sans date)"
+msgstr "(no date)"
+
+#: bureau/hub_notes.py
+msgid "Historique :"
+msgstr "History:"
+
+#: bureau/hub_notes.py
+msgid "Ce qu'il faut modifier, pourquoi, ce qui a été constaté…"
+msgstr "What needs to change, why, what was observed…"
+
+#: bureau/hub_notes.py serveur/appli/hub_web.py
+msgid "Fermer"
+msgstr "Close"
+
+#: bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+msgid "Ajouter"
+msgstr "Add"
+
+#: bureau/hub_notes.py
+msgid "passées à « à refaire » : {liste}"
+msgstr "set to \"to redo\": {liste}"
+
+#: bureau/hub_notes.py
+msgid "Nouveau commentaire (facultatif) :"
+msgstr "New comment (optional):"
+
+#: bureau/hub_notes.py
+msgid "Nouveau commentaire :"
+msgstr "New comment:"
+
+#: bureau/hub_theme.py
+msgid "Comme Windows"
+msgstr "Like Windows"
+
+#: bureau/hub_theme.py
+msgid "Clair"
+msgstr "Light"
+
+#: bureau/hub_theme.py
+msgid "Sombre"
+msgstr "Dark"
+
 #: serveur/appli/hub_service.py serveur/appli/hub_web.py
 msgid "Télécharger"
 msgstr "Download"
@@ -179,130 +2582,6 @@ msgid "Préférence non modifiable ici : {cle}"
 msgstr "Preference not editable here: {cle}"
 
 #: serveur/appli/hub_service_courbes.py
-msgid "continu"
-msgstr "solid"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "tirets"
-msgstr "dashed"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "pointillés"
-msgstr "dotted"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "mixte"
-msgstr "dash-dot"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "dans le cadre, automatique"
-msgstr "inside, automatic"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "dans le cadre, en haut à droite"
-msgstr "inside, upper right"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "dans le cadre, en haut à gauche"
-msgstr "inside, upper left"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "dans le cadre, en bas à droite"
-msgstr "inside, lower right"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "dans le cadre, en bas à gauche"
-msgstr "inside, lower left"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "dans le cadre, à droite"
-msgstr "inside, right"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "dans le cadre, à gauche"
-msgstr "inside, left"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "dans le cadre, en haut"
-msgstr "inside, top"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "dans le cadre, en bas"
-msgstr "inside, bottom"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "hors du cadre, sous le graphe"
-msgstr "outside, below the plot"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "hors du cadre, à droite"
-msgstr "outside, right"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "hors du cadre, à gauche"
-msgstr "outside, left"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "à gauche"
-msgstr "left"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "à droite"
-msgstr "right"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "alignée sur y1"
-msgstr "aligned with y1"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "pointillés propres"
-msgstr "own dotted grid"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "aucune"
-msgstr "none"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "Colonnes d'un fichier"
-msgstr "Columns of a file"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "Opération entre deux courbes (A op B)"
-msgstr "Operation between two curves (A op B)"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "Courbe croisée : Y de B en fonction du Y de A"
-msgstr "Cross plot: Y of B versus Y of A"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "Spectre (FFT) d'une courbe"
-msgstr "Spectrum (FFT) of a curve"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "dérivée par rapport à X"
-msgstr "derivative with respect to X"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "intégrale par rapport à X"
-msgstr "integral with respect to X"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "auto"
-msgstr "auto"
-
-#: serveur/appli/hub_service_courbes.py serveur/appli/hub_web_courbes.py
-msgid "tabulation"
-msgstr "tab"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "espaces"
-msgstr "spaces"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "Fréquence [Hz]"
-msgstr "Frequency [Hz]"
-
-#: serveur/appli/hub_service_courbes.py
 msgid "unité de X"
 msgstr "X unit"
 
@@ -319,32 +2598,8 @@ msgid "hauteur"
 msgstr "height"
 
 #: serveur/appli/hub_service_courbes.py
-msgid "lecture en cours…"
-msgstr "reading…"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "non lue"
-msgstr "not read"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "Un export autonome ne relit aucun fichier. Enregistrez-le d'abord comme modèle ordinaire (« Enregistrer sous »)."
-msgstr "A standalone export reads no file. First save it as an ordinary template (“Save as”)."
-
-#: serveur/appli/hub_service_courbes.py
-msgid "Ajoutez d'abord un fichier source."
-msgstr "Add a source file first."
-
-#: serveur/appli/hub_service_courbes.py
-msgid "Une courbe calculée combine deux courbes : ajoutez-en d'abord au moins une."
-msgstr "A computed curve combines two curves: add at least one first."
-
-#: serveur/appli/hub_service_courbes.py
 msgid "Un spectre analyse une courbe : ajoutez-en d'abord une."
 msgstr "A spectrum analyses a curve: add one first."
-
-#: serveur/appli/hub_service_courbes.py serveur/appli/hub_web_courbes.py
-msgid "Spectre"
-msgstr "Spectrum"
 
 #: serveur/appli/hub_service_courbes.py
 msgid "début de la plage"
@@ -407,16 +2662,8 @@ msgid "Des sources sont encore en lecture : attendez la fin."
 msgstr "Some sources are still being read: wait until they finish."
 
 #: serveur/appli/hub_service_courbes.py
-msgid "Aucune courbe tracée à exporter."
-msgstr "No plotted curve to export."
-
-#: serveur/appli/hub_service_courbes.py
 msgid "« {nom} » : un nom de fichier seul, sans dossier."
 msgstr "“{nom}”: a file name only, without a folder."
-
-#: serveur/appli/hub_service_courbes.py
-msgid "Le début de la plage doit précéder sa fin."
-msgstr "The start of the range must come before its end."
 
 #: serveur/appli/hub_service_courbes.py
 msgid "Grandeur ou fenêtre du spectre inconnue."
@@ -433,14 +2680,6 @@ msgstr "limit of {axe}"
 #: serveur/appli/hub_service_courbes.py
 msgid "Donnez un nom au modèle (« Enregistrer sous »)."
 msgstr "Give the template a name (“Save as”)."
-
-#: serveur/appli/hub_service_courbes.py
-msgid "ERREUR : {erreur}"
-msgstr "ERROR: {erreur}"
-
-#: serveur/appli/hub_service_courbes.py
-msgid "Nouveau tracé"
-msgstr "New plot"
 
 #: serveur/appli/hub_service_courbes.py
 msgid "« {texte} » n'est pas un nombre ({quoi})."
@@ -513,10 +2752,6 @@ msgstr "{nom} already exists."
 #: serveur/appli/hub_service_courbes.py
 msgid "Deux graphes donnent le même nom ({liste}) : renommez l'un d'eux. Rien n'a été écrit."
 msgstr "Two plots give the same name ({liste}): rename one of them. Nothing was written."
-
-#: serveur/appli/hub_service_courbes.py
-msgid "Ces fichiers existent déjà : {liste}. Un export ne remplace jamais un fichier ; rien n'a été écrit."
-msgstr "These files already exist: {liste}. An export never replaces a file; nothing was written."
 
 #: serveur/appli/hub_service_courbes.py
 msgid "Format d'image inconnu : {format}"
@@ -627,10 +2862,6 @@ msgid "Racines des études"
 msgstr "Study roots"
 
 #: serveur/appli/hub_web.py
-msgid "Dossier des outils"
-msgstr "Tools folder"
-
-#: serveur/appli/hub_web.py
 msgid "Boîte aux lettres"
 msgstr "Mailbox"
 
@@ -671,24 +2902,8 @@ msgid "Réglages enregistrés. Un changement de langue s'applique au redémarrag
 msgstr "Settings saved. A language change applies when the server restarts."
 
 #: serveur/appli/hub_web.py
-msgid "Réglages enregistrés."
-msgstr "Settings saved."
-
-#: serveur/appli/hub_web.py
-msgid "Calculs"
-msgstr "Runs"
-
-#: serveur/appli/hub_web.py
 msgid "Aucun calcul depuis le démarrage du serveur."
 msgstr "No run since the server started."
-
-#: serveur/appli/hub_web.py
-msgid "Réglages"
-msgstr "Settings"
-
-#: serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
-msgid "Enregistrer"
-msgstr "Save"
 
 #: serveur/appli/hub_web.py
 msgid "Installer une version de PrePoMax…"
@@ -830,10 +3045,6 @@ msgstr "Upload files to the study"
 msgid "Autres fichiers"
 msgstr "Other files"
 
-#: serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
-msgid "Ajouter"
-msgstr "Add"
-
 #: serveur/appli/hub_web.py
 msgid "Pas {{ v3d_pas + 1 }} / {{ v3d.nombre_de_pas }} — t = {{ v3d.temps }}"
 msgstr "Step {{ v3d_pas + 1 }} / {{ v3d.nombre_de_pas }} — t = {{ v3d.temps }}"
@@ -841,14 +3052,6 @@ msgstr "Step {{ v3d_pas + 1 }} / {{ v3d.nombre_de_pas }} — t = {{ v3d.temps }}
 #: serveur/appli/hub_web.py
 msgid "Échelle : {{ v3d.plage[0].toPrecision(4) }} → {{ v3d.plage[1].toPrecision(4) }}"
 msgstr "Scale: {{ v3d.plage[0].toPrecision(4) }} → {{ v3d.plage[1].toPrecision(4) }}"
-
-#: serveur/appli/hub_web.py
-msgid "Pièces"
-msgstr "Parts"
-
-#: serveur/appli/hub_web.py
-msgid "Recadrer"
-msgstr "Reset view"
 
 #: serveur/appli/hub_web.py
 msgid "Pour garder une image, utilisez la capture d'écran du système."
@@ -883,32 +3086,12 @@ msgid "Envoi puis installation en cours : quelques minutes pour un zip de plusie
 msgstr "Upload then installation in progress: a few minutes for a zip of several hundred MB. Keep this page open."
 
 #: serveur/appli/hub_web.py
-msgid "Fermer"
-msgstr "Close"
-
-#: serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
-msgid "Annuler"
-msgstr "Cancel"
-
-#: serveur/appli/hub_web.py
 msgid "Relancer remplacera {{ dlg_ecraser_liste.length }} fichier(s) :"
 msgstr "Running again will replace {{ dlg_ecraser_liste.length }} file(s):"
 
 #: serveur/appli/hub_web.py
 msgid "Remplacer et lancer"
 msgstr "Replace and run"
-
-#: serveur/appli/hub_web.py
-msgid "Études"
-msgstr "Studies"
-
-#: serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
-msgid "Courbes"
-msgstr "Curves"
-
-#: serveur/appli/hub_web.py
-msgid "Vue 3D"
-msgstr "3D view"
 
 #: serveur/appli/hub_web.py
 msgid "Texte"
@@ -939,16 +3122,8 @@ msgid "Rangés selon l'extension (STEP → geometrie, .pmx → modele…). Un fi
 msgstr "Sorted by extension (STEP → geometrie, .pmx → modele…). An existing file is never replaced."
 
 #: serveur/appli/hub_web.py
-msgid "Arrêter"
-msgstr "Stop"
-
-#: serveur/appli/hub_web.py
 msgid "Nouvelle note"
 msgstr "New note"
-
-#: serveur/appli/hub_web.py
-msgid "Étude"
-msgstr "Study"
 
 #: serveur/appli/hub_web.py
 msgid "Phase"
@@ -971,20 +3146,8 @@ msgid "Dernière ligne"
 msgstr "Last line"
 
 #: serveur/appli/hub_web.py
-msgid "Champ"
-msgstr "Field"
-
-#: serveur/appli/hub_web.py
 msgid "Figer l'échelle"
 msgstr "Freeze scale"
-
-#: serveur/appli/hub_web.py
-msgid "Masquer les éléments érodés"
-msgstr "Hide eroded elements"
-
-#: serveur/appli/hub_web.py
-msgid "Coupe"
-msgstr "Clip"
 
 #: serveur/appli/hub_web.py
 msgid "Envoyer et installer"
@@ -1043,24 +3206,8 @@ msgid "Non"
 msgstr "No"
 
 #: serveur/appli/hub_web.py
-msgid "Position"
-msgstr "Position"
-
-#: serveur/appli/hub_web.py
-msgid "Garder l'autre côté"
-msgstr "Keep the other side"
-
-#: serveur/appli/hub_web.py
 msgid "Outil pour « {phase} »"
 msgstr "Tool for \"{phase}\""
-
-#: serveur/appli/hub_web.py
-msgid "Nouveau projet"
-msgstr "New project"
-
-#: serveur/appli/hub_web.py
-msgid "Nouvelle étude"
-msgstr "New study"
 
 #: serveur/appli/hub_web.py
 msgid "Erreur du suivi ({type}) : {erreur}"
@@ -1097,22 +3244,6 @@ msgstr " (to redo: {{ c.aval }})"
 #: serveur/appli/hub_web.py
 msgid "Passer aussi à « à refaire » : {phases}"
 msgstr "Also set to \"to redo\": {phases}"
-
-#: serveur/appli/hub_web.py
-msgid "Aucune"
-msgstr "None"
-
-#: serveur/appli/hub_web.py
-msgid "Plan normal à X"
-msgstr "Plane normal to X"
-
-#: serveur/appli/hub_web.py
-msgid "Plan normal à Y"
-msgstr "Plane normal to Y"
-
-#: serveur/appli/hub_web.py
-msgid "Plan normal à Z"
-msgstr "Plane normal to Z"
 
 #: serveur/appli/hub_web_courbes.py
 msgid "Le tracé ouvert a des modifications non enregistrées. Les abandonner ?"
@@ -1155,10 +3286,6 @@ msgid "Axe X"
 msgstr "X axis"
 
 #: serveur/appli/hub_web_courbes.py
-msgid "Export"
-msgstr "Export"
-
-#: serveur/appli/hub_web_courbes.py
 msgid "Appliquer"
 msgstr "Apply"
 
@@ -1187,16 +3314,8 @@ msgid "Nom du graphe (onglet, fichiers exportés)"
 msgstr "Plot name (tab, exported files)"
 
 #: serveur/appli/hub_web_courbes.py
-msgid "Titre"
-msgstr "Title"
-
-#: serveur/appli/hub_web_courbes.py
 msgid "Axes Y"
 msgstr "Y axes"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Axe Y"
-msgstr "Y axis"
 
 #: serveur/appli/hub_web_courbes.py
 msgid "Position de la légende"
@@ -1255,20 +3374,8 @@ msgid "{{ c.definition }} — {{ c.traitement }} — {{ c.graphe }}, axe {{ c.ax
 msgstr "{{ c.definition }} — {{ c.traitement }} — {{ c.graphe }}, axis {{ c.axe }}"
 
 #: serveur/appli/hub_web_courbes.py
-msgid "Libellé"
-msgstr "Label"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Grille"
-msgstr "Grid"
-
-#: serveur/appli/hub_web_courbes.py
 msgid "Aligner les zéros"
 msgstr "Align zeros"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Légende"
-msgstr "Legend"
 
 #: serveur/appli/hub_web_courbes.py
 msgid "largeur (cm)"
@@ -1285,10 +3392,6 @@ msgstr "CSV: separator"
 #: serveur/appli/hub_web_courbes.py
 msgid "CSV : décimale"
 msgstr "CSV: decimal mark"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Définition"
-msgstr "Definition"
 
 #: serveur/appli/hub_web_courbes.py
 msgid "Traitement, dans cet ordre"
@@ -1315,20 +3418,8 @@ msgid "Écrire"
 msgstr "Write"
 
 #: serveur/appli/hub_web_courbes.py
-msgid "Sources"
-msgstr "Sources"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Mise en forme"
-msgstr "Formatting"
-
-#: serveur/appli/hub_web_courbes.py
 msgid "lecture…"
 msgstr "reading…"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Nouveau"
-msgstr "New"
 
 #: serveur/appli/hub_web_courbes.py
 msgid "Enregistrer sous"
@@ -1337,10 +3428,6 @@ msgstr "Save as"
 #: serveur/appli/hub_web_courbes.py
 msgid "Vue entière"
 msgstr "Full view"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Figer le zoom"
-msgstr "Freeze zoom"
 
 #: serveur/appli/hub_web_courbes.py
 msgid "Messages"
@@ -1355,10 +3442,6 @@ msgid "{n} courbe ramenée sur l'axe y1."
 msgid_plural "{n} courbes ramenées sur l'axe y1."
 msgstr[0] "{n} curve moved back to axis y1."
 msgstr[1] "{n} curves moved back to axis y1."
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Nature"
-msgstr "Kind"
 
 #: serveur/appli/hub_web_courbes.py
 msgid "Une courbe calculée combine les courbes TELLES QU'ELLES SONT TRACÉES (après leur traitement) ; B est interpolée sur les X de A."
@@ -1385,10 +3468,6 @@ msgid "Remplacer s'il existe (seulement un modèle de courbes)"
 msgstr "Replace if it exists (curve template only)"
 
 #: serveur/appli/hub_web_courbes.py
-msgid "Nouveau graphe"
-msgstr "New plot"
-
-#: serveur/appli/hub_web_courbes.py
 msgid "Retirer le graphe affiché"
 msgstr "Remove the displayed plot"
 
@@ -1399,40 +3478,8 @@ msgstr[0] "Source removed ({n} curve removed)."
 msgstr[1] "Source removed ({n} curves removed)."
 
 #: serveur/appli/hub_web_courbes.py
-msgid "Retirer la source"
-msgstr "Remove the source"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Séparateur"
-msgstr "Separator"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Décimale"
-msgstr "Decimal mark"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Feuille"
-msgstr "Sheet"
-
-#: serveur/appli/hub_web_courbes.py
 msgid "Modifier"
 msgstr "Edit"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Retirer l'axe"
-msgstr "Remove the axis"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Côté"
-msgstr "Side"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Fichier"
-msgstr "File"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Opérateur"
-msgstr "Operator"
 
 #: serveur/appli/hub_web_courbes.py
 msgid "Retirer la moyenne (sinon la raie à 0 Hz écrase le reste)"
@@ -1447,10 +3494,6 @@ msgid "3. remise à zéro"
 msgstr "3. reset to zero"
 
 #: serveur/appli/hub_web_courbes.py
-msgid "valeur absolue"
-msgstr "absolute value"
-
-#: serveur/appli/hub_web_courbes.py
 msgid "4. facteur X"
 msgstr "4. X factor"
 
@@ -1463,28 +3506,12 @@ msgid "tracer"
 msgstr "plot"
 
 #: serveur/appli/hub_web_courbes.py
-msgid "Graphe"
-msgstr "Plot"
-
-#: serveur/appli/hub_web_courbes.py
 msgid "axes du graphe d'origine ; un autre graphe : y1"
 msgstr "axes of the original plot; another plot: y1"
 
 #: serveur/appli/hub_web_courbes.py
-msgid "Trait"
-msgstr "Line"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Épaisseur"
-msgstr "Width"
-
-#: serveur/appli/hub_web_courbes.py
 msgid "Couleur (vide = automatique)"
 msgstr "Colour (empty = automatic)"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Export autonome (données figées)"
-msgstr "Standalone export (frozen data)"
 
 #: serveur/appli/hub_web_courbes.py
 msgid "Exporter"
@@ -1497,20 +3524,8 @@ msgstr[0] "{n} curve removed."
 msgstr[1] "{n} curves removed."
 
 #: serveur/appli/hub_web_courbes.py
-msgid "Grandeur"
-msgstr "Quantity"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Fenêtre"
-msgstr "Window"
-
-#: serveur/appli/hub_web_courbes.py
 msgid "X de début"
 msgstr "Start X"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "début"
-msgstr "start"
 
 #: serveur/appli/hub_web_courbes.py
 msgid "X de fin"
@@ -1519,10 +3534,6 @@ msgstr "End X"
 #: serveur/appli/hub_web_courbes.py
 msgid "fin"
 msgstr "end"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "1. Opération"
-msgstr "1. Operation"
 
 #: serveur/appli/hub_web_courbes.py
 msgid "méthode de dérivée"
@@ -1553,22 +3564,6 @@ msgid "Ces courbes calculées dépendent de {courbe} et seront retirées aussi :
 msgstr "These computed curves depend on {courbe} and will be removed too: {liste}."
 
 #: serveur/appli/hub_web_courbes.py
-msgid "Monter"
-msgstr "Move up"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Descendre"
-msgstr "Move down"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Dupliquer"
-msgstr "Duplicate"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Retirer"
-msgstr "Remove"
-
-#: serveur/appli/hub_web_courbes.py
 msgid "{n} courbe passée, masquée, dans le premier graphe."
 msgid_plural "{n} courbes passées, masquées, dans le premier graphe."
 msgstr[0] "{n} curve moved, hidden, to the first plot."
@@ -1581,26 +3576,6 @@ msgstr "Column {axe}"
 #: serveur/appli/hub_web_courbes.py
 msgid "(vide : nom daté)"
 msgstr "(empty: dated name)"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Courbe A (donne X)"
-msgstr "Curve A (gives X)"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Courbe analysée"
-msgstr "Analysed curve"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Courbe A"
-msgstr "Curve A"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Courbe B (donne Y)"
-msgstr "Curve B (gives Y)"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Courbe B"
-msgstr "Curve B"
 
 #: serveur/appli/hub_web_courbes.py
 msgid "Enregistrer le modèle sous"

@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_langue.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-16 : plus de copie RadEdit) ;
+VERSION : 1.4 (2026-12-16 : interface du bureau ; aucun tr() exécuté à l'import) ;
+          1.3 (2026-12-16 : plus de copie RadEdit) ;
           1.2 (2026-12-16 : expressions JS, listes et messages des courbes) ;
           1.1 (2026-12-16 : gabarits {{ }}, LG8-ok, image serveur, catalogue anglais complet) ; 1.0 (2026-12-16)
 ================================================================================
@@ -28,7 +29,7 @@ import pytest
 from coeur import hub_langue
 from coeur.hub_langue import charger, extraire, fusionner_po, lire_po
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 RACINE = Path(__file__).resolve().parents[1]
 
@@ -439,3 +440,58 @@ def test_message_d_erreur_des_courbes_traduit(tmp_path):
     hub_langue.installer(charger(tmp_path, "simulhub", "en"))
     with pytest.raises(sc.ErreurCourbes, match="is not a number"):
         sc._nombre("abc", "dpi")
+
+
+# --- 1.4 : interface du bureau -------------------------------------------------
+
+def _tr_hors_fonction(source: str) -> list[int]:
+    """Lignes des appels tr()/trn()/trc() exécutés à l'IMPORT du module :
+    au niveau du module ou d'une classe, ou dans la valeur par défaut d'un
+    argument. Ils tourneraient avant l'installation de la langue."""
+    lignes = []
+
+    def visiter(noeud, dans_une_fonction):
+        if isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            for d in getattr(noeud, "decorator_list", []):
+                visiter(d, dans_une_fonction)
+            for d in noeud.args.defaults + [x for x in noeud.args.kw_defaults if x]:
+                visiter(d, dans_une_fonction)
+            for e in (noeud.body if isinstance(noeud.body, list) else [noeud.body]):
+                visiter(e, True)
+            return
+        if (not dans_une_fonction and isinstance(noeud, ast.Call)
+                and isinstance(noeud.func, ast.Name) and noeud.func.id in ("tr", "trn", "trc")):
+            lignes.append(noeud.lineno)
+        for enfant in ast.iter_child_nodes(noeud):
+            visiter(enfant, dans_une_fonction)
+
+    visiter(ast.parse(source), False)
+    return lignes
+
+
+def test_aucun_tr_execute_a_l_import():
+    # G29 de hub_gui : le bureau installe la langue dans principal(), APRÈS
+    # l'import des modules. Une constante écrite tr("…") resterait donc en
+    # français ; elle doit être marquée par marquer() et traduite à l'affichage.
+    assert _tr_hors_fonction('A = tr("x")\ndef f(t=tr("y")):\n    return tr("z")\n') == [1, 2]
+    fautes = {}
+    for dossier in ("coeur", "bureau", "serveur/appli", "vue3d"):
+        for fichier in sorted((RACINE / dossier).glob("*.py")):
+            lignes = _tr_hors_fonction(fichier.read_text(encoding="utf-8"))
+            if lignes:
+                fautes[f"{dossier}/{fichier.name}"] = lignes
+    assert not fautes, f"tr() exécuté à l'import : {fautes}"
+
+
+def test_bureau_tailles_et_avancement_dans_la_langue():
+    pytest.importorskip("PySide6")
+    from bureau.hub_gui_etude import format_taille, libelle_resume
+    from coeur.hub_etat import Resume
+    assert format_taille(2_400_000_000) == "2,4 Go"                       # français
+    hub_langue.installer(charger(RACINE / "langues", "simulhub", "en"))
+    assert format_taille(2_400_000_000) == "2.4 GB"
+    assert format_taille(512) == "512 B"
+    un = Resume(faites=1, total=11, a_refaire=0, en_cours=0)
+    deux = Resume(faites=6, total=11, a_refaire=2, en_cours=0)
+    assert libelle_resume(un) == "1 phase done out of 11"
+    assert libelle_resume(deux) == "6 phases done out of 11 · 2 to redo"

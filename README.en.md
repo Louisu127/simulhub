@@ -1,4 +1,4 @@
-<!-- File version: 1.1 (2026-12-16). Translated from README.md version 1.7. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.2 (2026-12-16). Translated from README.md version 1.8. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -42,7 +42,7 @@ A dynamic simulation is more than a run. It is a crowd of files with almost iden
 
 **On your PC or on a compute server.** On the desktop, SimulHub fits on a portable SSD and runs without administrator rights. In the server version, runs happen on a dedicated machine and you work in the browser, PrePoMax included. Installation is one Portainer stack, and updates arrive on their own.
 
-**Free software.** MIT licence. The code and the interface are in French; the user documentation is also available in English.
+**Free software.** MIT licence. The code is in French; the desktop and server interfaces are available in French and English (Settings, "Interface language", applied at restart), and so is the user documentation.
 
 The repository holds **two applications that share the same core**:
 
@@ -309,7 +309,7 @@ python -m pytest -k courbes      (only part of the suite)
 - `.bat` files use **CRLF** line endings (with LF, a double-click does nothing). `.ps1` files are UTF-8 with BOM.
 - Any naming or pipeline rule goes in the `.ini`, never hard-coded.
 - Errors are always shown to the user, never swallowed.
-- **Displayed texts**: always `tr("…")` (or `trn`, `trc`) from `coeur/hub_langue.py`, with the French text **as a literal**, and `.format()` rather than an f-string (`tr("{n} fichiers").format(n=n)`). Never `tr()` on a stored value (state, key, folder name, RADIOSS keyword). After adding texts: `python outils/langues/maj_catalogues.py simulhub`, then translate the `.po` with Poedit or a text editor. `tests/test_hub_langue.py` fails if a catalogue is not up to date.
+- **Displayed texts**: always `tr("…")` (or `trn`, `trc`) from `coeur/hub_langue.py`, with the French text **as a literal**, and `.format()` rather than an f-string (`tr("{n} fichiers").format(n=n)`). Never run `tr()` at import time (module constant, default value of an argument): the language is not installed yet; mark the constant with `marquer("…")` and write `tr(CONSTANT)  # LG8-ok` where it is displayed. Never `tr()` on a stored value (state, key, folder name, RADIOSS keyword). After adding texts: `python outils/langues/maj_catalogues.py simulhub`, then translate the `.po` with Poedit or a text editor. `tests/test_hub_langue.py` fails if a catalogue is not up to date.
 - **RadEdit** (a "Legacy" tool) has no catalogue: its interface is written directly in English. The texts of its core modules stay in French until they are shared with SimulHub.
 - Each `*.en.md` file names the version of the French file it was translated from. `tests/test_hub_traductions.py` fails when the French file has moved on without its translation.
 
@@ -337,7 +337,8 @@ No licensed third-party software is included: PrePoMax, OpenRADIOSS/OpenCourant,
 ## Translation
 
 - Done: English user documentation (`README.en.md`, server guides, RadEdit documentation).
-- In progress: an English user interface (gettext `.po` catalogue in `langues/`), with French kept as the source language. RadEdit, now a "Legacy" tool, has its interface written directly in English, without a catalogue. The mechanism is in place; the texts are being wrapped module by module. Stored values (phase states, folder names, `.ini` keys, OpenRADIOSS keywords) will never be translated, so existing studies stay readable.
+- Done: an English user interface for the desktop application and the server (gettext `.po` catalogue in `langues/`), with French kept as the source language; another language only needs a new catalogue. RadEdit, now a "Legacy" tool, has its interface written directly in English, without a catalogue.
+- In progress: phase labels from `hub_config.ini` and messages produced by the core still appear in French. Stored values (phase states, folder names, `.ini` keys, OpenRADIOSS keywords) will never be translated, so existing studies stay readable.
 - Not planned: translating the source code and its comments.
 
 ## Glossary

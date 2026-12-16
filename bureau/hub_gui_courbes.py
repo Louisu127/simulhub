@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_courbes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.7
+VERSION : 1.9 (2026-12-16 : interface traduisible (G29 de hub_gui) ; libellés des listes marqués) ; 1.8 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.7
 ================================================================================
 
 ROLE DU MODULE
@@ -254,32 +254,42 @@ from coeur.hub_courbes import (  # noqa: E402
     Table,
     nom_affiche,
 )
+from coeur import hub_langue  # noqa: E402
 from coeur.hub_reglages import lire_preferences  # noqa: E402
 
-__version__ = "1.8"
+from coeur.hub_langue import marquer, tr
+
+__version__ = "1.9"
 
 # Fichier de configuration dont les préférences sont voisines, quand
 # l'assistant est lancé seul (même dossier que ce module, comme hub_gui).
 NOM_CONFIG = "hub_config.ini"
 
 # --- Choix proposés dans les listes ----------------------------------------
-STYLES = (("-", "continu"), ("--", "tirets"), (":", "pointillés"), ("-.", "mixte"))
+# Les textes affichés sont marqués par marquer() (LG8 de hub_langue) et
+# traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
+# l'installation de la langue. Les CODES (premier élément) ne changent pas.
+STYLES = (("-", marquer("continu")), ("--", marquer("tirets")), (":", marquer("pointillés")),
+          ("-.", marquer("mixte")))
 UNITES_TEMPS = ((1.0, "s"), (1e-3, "ms"), (1e-6, "µs"))
 POSITIONS_LEGENDE = (
-    ("best", "dans le cadre, automatique"), ("upper right", "dans le cadre, en haut à droite"),
-    ("upper left", "dans le cadre, en haut à gauche"),
-    ("lower right", "dans le cadre, en bas à droite"),
-    ("lower left", "dans le cadre, en bas à gauche"), ("center right", "dans le cadre, à droite"),
-    ("center left", "dans le cadre, à gauche"), ("upper center", "dans le cadre, en haut"),
-    ("lower center", "dans le cadre, en bas"),
-    ("dehors_dessous", "hors du cadre, sous le graphe"),
-    ("dehors_droite", "hors du cadre, à droite"),
-    ("dehors_gauche", "hors du cadre, à gauche"),
+    ("best", marquer("dans le cadre, automatique")),
+    ("upper right", marquer("dans le cadre, en haut à droite")),
+    ("upper left", marquer("dans le cadre, en haut à gauche")),
+    ("lower right", marquer("dans le cadre, en bas à droite")),
+    ("lower left", marquer("dans le cadre, en bas à gauche")),
+    ("center right", marquer("dans le cadre, à droite")),
+    ("center left", marquer("dans le cadre, à gauche")),
+    ("upper center", marquer("dans le cadre, en haut")),
+    ("lower center", marquer("dans le cadre, en bas")),
+    ("dehors_dessous", marquer("hors du cadre, sous le graphe")),
+    ("dehors_droite", marquer("hors du cadre, à droite")),
+    ("dehors_gauche", marquer("hors du cadre, à gauche")),
 )
-COTES = (("gauche", "à gauche"), ("droite", "à droite"))
-CHOIX_SEPARATEURS = (("auto", None), ("« ; »", ";"), ("« , »", ","),
-                     ("tabulation", "\t"), ("espaces", " "))
-CHOIX_DECIMALES = (("auto", None), ("« . »", "."), ("« , »", ","))
+COTES = (("gauche", marquer("à gauche")), ("droite", marquer("à droite")))
+CHOIX_SEPARATEURS = ((marquer("auto"), None), ("« ; »", ";"), ("« , »", ","),
+                     (marquer("tabulation"), "\t"), (marquer("espaces"), " "))
+CHOIX_DECIMALES = ((marquer("auto"), None), ("« . »", "."), ("« , »", ","))
 SANS_FILTRE = "—"
 
 # Valeur de donnée d'un choix de colonne qui signifie « garder la référence
@@ -290,8 +300,9 @@ GARDER = -2
 # « Graphe » en 1.4.
 (C_VISIBLE, C_ID, C_DEFINITION, C_LIBELLE, C_GRAPHE, C_AXE, C_TRAITEMENT, C_COULEUR,
  C_STYLE, C_EPAISSEUR) = range(10)
-ENTETES_COURBES = ("Tracer", "Id", "Définition", "Libellé", "Graphe", "Axe Y", "Traitement",
-                   "Couleur", "Trait", "Épaisseur")
+ENTETES_COURBES = (marquer("Tracer"), marquer("Id"), marquer("Définition"), marquer("Libellé"),
+                   marquer("Graphe"), marquer("Axe Y"), marquer("Traitement"),
+                   marquer("Couleur"), marquer("Trait"), marquer("Épaisseur"))
 # Texte des courbes d'un autre graphe que le graphe affiché (W14) : la couleur
 # des textes désactivés du thème courant (W17), lue au moment de remplir le
 # tableau pour suivre un changement de thème.
@@ -303,21 +314,21 @@ def gris_autre_graphe() -> str:
 # « Grille » en 1.3).
 A_ID, A_COTE, A_LIBELLE, A_MIN, A_MAX, A_LOG, A_GRILLE = range(7)
 LIBELLES_GRILLES = (
-    (hub_courbes.GRILLE_ALIGNEE, "alignée sur y1"),
-    (hub_courbes.GRILLE_POINTILLES, "pointillés propres"),
-    (hub_courbes.GRILLE_AUCUNE, "aucune"),
+    (hub_courbes.GRILLE_ALIGNEE, marquer("alignée sur y1")),
+    (hub_courbes.GRILLE_POINTILLES, marquer("pointillés propres")),
+    (hub_courbes.GRILLE_AUCUNE, marquer("aucune")),
 )
 
 LIBELLES_NATURES = (
-    (NATURE_COLONNES, "Colonnes d'un fichier"),
-    (NATURE_OPERATION, "Opération entre deux courbes (A op B)"),
-    (NATURE_CROISEE, "Courbe croisée : Y de B en fonction du Y de A"),
-    (NATURE_SPECTRE, "Spectre (FFT) d'une courbe"),
+    (NATURE_COLONNES, marquer("Colonnes d'un fichier")),
+    (NATURE_OPERATION, marquer("Opération entre deux courbes (A op B)")),
+    (NATURE_CROISEE, marquer("Courbe croisée : Y de B en fonction du Y de A")),
+    (NATURE_SPECTRE, marquer("Spectre (FFT) d'une courbe")),
 )
 LIBELLES_OPERATIONS = (
-    (OPERATION_AUCUNE, "aucune"),
-    (OPERATION_DERIVEE, "dérivée par rapport à X"),
-    (OPERATION_INTEGRALE, "intégrale par rapport à X"),
+    (OPERATION_AUCUNE, marquer("aucune")),
+    (OPERATION_DERIVEE, marquer("dérivée par rapport à X")),
+    (OPERATION_INTEGRALE, marquer("intégrale par rapport à X")),
 )
 
 # Colonnes du tableau des sources.
@@ -384,7 +395,7 @@ class TacheLecture(QThread):
             return
         except Exception as erreur:  # noqa: BLE001 — un fil ne doit jamais mourir muet
             self.terminee.emit(self.identifiant, self.jeton, None,
-                               f"Erreur inattendue : {erreur}")
+                               tr("Erreur inattendue : {erreur}").format(erreur=erreur))
             return
         self.terminee.emit(self.identifiant, self.jeton, table, "")
 
@@ -405,7 +416,7 @@ def remplir_choix_colonne(liste: QComboBox, table: Table | None, ref: RefColonne
     liste.addItem(NOM_LIGNE, INDICE_LIGNE)
     if table is None:
         if ref.indice != INDICE_LIGNE:
-            liste.addItem(f"{nom_affiche(ref.nom)} (source non lue)", GARDER)
+            liste.addItem(tr("{nom_affiche} (source non lue)").format(nom_affiche=nom_affiche(ref.nom)), GARDER)
             liste.setCurrentIndex(1)
         return
     for indice, nom in enumerate(table.colonnes):
@@ -417,7 +428,7 @@ def remplir_choix_colonne(liste: QComboBox, table: Table | None, ref: RefColonne
     try:
         indice, _ = hub_courbes.resoudre_colonne(table, ref)
     except hub_courbes.ErreurCourbes:
-        liste.addItem(f"⚠ {nom_affiche(ref.nom)} (introuvable)", GARDER)
+        liste.addItem(tr("⚠ {nom_affiche} (introuvable)").format(nom_affiche=nom_affiche(ref.nom)), GARDER)
         liste.setCurrentIndex(liste.count() - 1)
         return
     liste.setCurrentIndex(liste.findData(indice))
@@ -443,7 +454,7 @@ class DialogueDefinition(QDialog):
 
     def __init__(self, parent, modele: Modele, tables: dict[str, Table], courbe: Courbe) -> None:
         super().__init__(parent)
-        self.setWindowTitle(f"Définition de la courbe {courbe.identifiant}")
+        self.setWindowTitle(tr("Définition de la courbe {identifiant}").format(identifiant=courbe.identifiant))
         self.modele = modele
         self.tables = tables
         self.courbe = courbe
@@ -451,8 +462,8 @@ class DialogueDefinition(QDialog):
 
         self.choix_nature = QComboBox()
         for code, texte in LIBELLES_NATURES:
-            self.choix_nature.addItem(texte, code)
-        formulaire.addRow("Nature", self.choix_nature)
+            self.choix_nature.addItem(tr(texte), code)  # LG8-ok
+        formulaire.addRow(tr("Nature"), self.choix_nature)
 
         # --- colonnes d'un fichier -----------------------------------------
         self.choix_source = QComboBox()
@@ -465,8 +476,8 @@ class DialogueDefinition(QDialog):
             # sur toute la largeur de l'écran.
             liste.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
             liste.setMinimumContentsLength(40)
-        self.lignes_colonnes = [("Fichier", self.choix_source), ("Colonne X", self.choix_x),
-                                ("Colonne Y", self.choix_y)]
+        self.lignes_colonnes = [(tr("Fichier"), self.choix_source), (tr("Colonne X"), self.choix_x),
+                                (tr("Colonne Y"), self.choix_y)]
 
         # --- courbes calculées ---------------------------------------------
         # W10 : ni la courbe elle-même, ni celles qui en dépendent.
@@ -482,24 +493,24 @@ class DialogueDefinition(QDialog):
         self.choix_operateur = QComboBox()
         for code in OPERATEURS:
             self.choix_operateur.addItem(SYMBOLES_OPERATEURS[code], code)
-        self.lignes_calculees = [("Courbe A", self.choix_a), ("Opérateur", self.choix_operateur),
-                                 ("Courbe B", self.choix_b)]
+        self.lignes_calculees = [(tr("Courbe A"), self.choix_a), (tr("Opérateur"), self.choix_operateur),
+                                 (tr("Courbe B"), self.choix_b)]
 
         # --- spectre (VERSION 1.4, T16) --------------------------------------
         self.choix_grandeur = QComboBox()
         for code in hub_courbes.GRANDEURS_FFT:
-            self.choix_grandeur.addItem(hub_courbes.LIBELLES_GRANDEURS[code], code)
+            self.choix_grandeur.addItem(tr(hub_courbes.LIBELLES_GRANDEURS[code]), code)  # LG8-ok
         self.choix_fenetre = QComboBox()
         for code in hub_courbes.FENETRES_FFT:
-            self.choix_fenetre.addItem(hub_courbes.LIBELLES_FENETRES[code], code)
+            self.choix_fenetre.addItem(tr(hub_courbes.LIBELLES_FENETRES[code]), code)  # LG8-ok
         self.choix_fenetre.setToolTip(
-            "Hann : bon choix par défaut.\n"
-            "Rectangulaire : transitoire complet qui part et revient à zéro dans la plage.\n"
-            "Flat top : pour lire une amplitude juste, même entre deux raies.")
+            tr("Hann : bon choix par défaut.\n"
+               "Rectangulaire : transitoire complet qui part et revient à zéro dans la plage.\n"
+               "Flat top : pour lire une amplitude juste, même entre deux raies."))
         self.saisie_debut = QLineEdit()
         self.saisie_fin = QLineEdit()
-        self.saisie_debut.setPlaceholderText("début de la courbe")
-        self.saisie_fin.setPlaceholderText("fin de la courbe")
+        self.saisie_debut.setPlaceholderText(tr("début de la courbe"))
+        self.saisie_fin.setPlaceholderText(tr("fin de la courbe"))
         plage = QWidget()
         rangee = QHBoxLayout(plage)
         rangee.setContentsMargins(0, 0, 0, 0)
@@ -507,9 +518,9 @@ class DialogueDefinition(QDialog):
         rangee.addWidget(self.saisie_debut)
         rangee.addWidget(QLabel("à"))
         rangee.addWidget(self.saisie_fin)
-        plage.setToolTip("Dans l'unité du X de la courbe analysée, telle que tracée\n"
-                         "(après ses facteurs). Vide : toute la courbe.")
-        self.case_moyenne = QCheckBox("retirer la moyenne (sinon la raie à 0 Hz écrase le reste)")
+        plage.setToolTip(tr("Dans l'unité du X de la courbe analysée, telle que tracée\n"
+                            "(après ses facteurs). Vide : toute la courbe."))
+        self.case_moyenne = QCheckBox(tr("retirer la moyenne (sinon la raie à 0 Hz écrase le reste)"))
         self.choix_temps_fft = QComboBox()
         for facteur, texte in UNITES_TEMPS:
             self.choix_temps_fft.addItem(texte, facteur)
@@ -518,9 +529,9 @@ class DialogueDefinition(QDialog):
             self.choix_temps_fft.addItem(f"× {courbe.temps_en_s:g} s", courbe.temps_en_s)
             index = self.choix_temps_fft.count() - 1
         self.choix_temps_fft.setCurrentIndex(index)
-        self.lignes_spectre = [("Grandeur", self.choix_grandeur), ("Fenêtre", self.choix_fenetre),
-                               ("Plage de X", plage), ("", self.case_moyenne),
-                               ("Unité du X analysé", self.choix_temps_fft)]
+        self.lignes_spectre = [(tr("Grandeur"), self.choix_grandeur), (tr("Fenêtre"), self.choix_fenetre),
+                               (tr("Plage de X"), plage), ("", self.case_moyenne),
+                               (tr("Unité du X analysé"), self.choix_temps_fft)]
 
         self.etiquettes = {}
         for libelle, widget in self.lignes_colonnes + self.lignes_calculees + self.lignes_spectre:
@@ -582,25 +593,25 @@ class DialogueDefinition(QDialog):
             widget.setVisible(nature == NATURE_SPECTRE)
             self.etiquettes[widget].setVisible(nature == NATURE_SPECTRE)
         if nature == NATURE_CROISEE:
-            self.etiquettes[self.choix_a].setText("Courbe A (donne X)")
-            self.etiquettes[self.choix_b].setText("Courbe B (donne Y)")
+            self.etiquettes[self.choix_a].setText(tr("Courbe A (donne X)"))
+            self.etiquettes[self.choix_b].setText(tr("Courbe B (donne Y)"))
         elif nature == NATURE_SPECTRE:
-            self.etiquettes[self.choix_a].setText("Courbe analysée")
+            self.etiquettes[self.choix_a].setText(tr("Courbe analysée"))
         else:
-            self.etiquettes[self.choix_a].setText("Courbe A")
-            self.etiquettes[self.choix_b].setText("Courbe B")
+            self.etiquettes[self.choix_a].setText(tr("Courbe A"))
+            self.etiquettes[self.choix_b].setText(tr("Courbe B"))
         if nature == NATURE_SPECTRE:
             self.aide.setText(
-                "Le spectre analyse la courbe TELLE QU'ELLE EST TRACEE (après son traitement).\n"
-                "Résolution : Δf = 1 / durée analysée (4 ms → 250 Hz entre deux raies) ;\n"
-                "elle est écrite dans les messages. Détails : bouton « À propos ».")
+                tr("Le spectre analyse la courbe TELLE QU'ELLE EST TRACEE (après son traitement).\n"
+                   "Résolution : Δf = 1 / durée analysée (4 ms → 250 Hz entre deux raies) ;\n"
+                   "elle est écrite dans les messages. Détails : bouton « À propos »."))
         elif nature == NATURE_COLONNES:
             self.aide.setText("")
         else:
             self.aide.setText(
-                "Une courbe calculée combine les courbes A et B TELLES QU'ELLES SONT\n"
-                "TRACEES (après leur traitement). B est interpolée sur les X de A.\n"
-                "Masquez A et B si seul le résultat doit apparaître.")
+                tr("Une courbe calculée combine les courbes A et B TELLES QU'ELLES SONT\n"
+                   "TRACEES (après leur traitement). B est interpolée sur les X de A.\n"
+                   "Masquez A et B si seul le résultat doit apparaître."))
 
     def _borne(self, saisie: QLineEdit, nom: str) -> float | None:
         texte = saisie.text().strip()
@@ -610,13 +621,13 @@ class DialogueDefinition(QDialog):
             return _nombre_saisi(texte)
         except ValueError:
             raise hub_courbes.ErreurCourbes(
-                f"« {texte} » n'est pas un nombre ({nom} de la plage).") from None
+                tr("« {texte} » n'est pas un nombre ({nom} de la plage).").format(texte=texte, nom=nom)) from None
 
     def _valider(self) -> None:
         try:
             self.lire()
         except hub_courbes.ErreurCourbes as erreur:
-            QMessageBox.warning(self, "Valeur invalide", str(erreur))
+            QMessageBox.warning(self, tr("Valeur invalide"), str(erreur))
             return
         self.accept()
 
@@ -628,10 +639,10 @@ class DialogueDefinition(QDialog):
         """
         nature = self.choix_nature.currentData()
         if nature == NATURE_SPECTRE:
-            debut = self._borne(self.saisie_debut, "début")
+            debut = self._borne(self.saisie_debut, tr("début"))
             fin = self._borne(self.saisie_fin, "fin")
             if debut is not None and fin is not None and not debut < fin:
-                raise hub_courbes.ErreurCourbes("Le début de la plage doit précéder sa fin.")
+                raise hub_courbes.ErreurCourbes(tr("Le début de la plage doit précéder sa fin."))
             return dataclasses.replace(
                 self.courbe, nature=nature, a=self.choix_a.currentData() or "",
                 fft_grandeur=self.choix_grandeur.currentData(),
@@ -657,32 +668,32 @@ class DialogueTraitement(QDialog):
 
     def __init__(self, parent, courbe: Courbe) -> None:
         super().__init__(parent)
-        self.setWindowTitle(f"Traitement de la courbe {courbe.identifiant}")
+        self.setWindowTitle(tr("Traitement de la courbe {identifiant}").format(identifiant=courbe.identifiant))
         self.courbe = courbe
         formulaire = QFormLayout(self)
         ordre = QLabel(
-            "Ordre d'application, toujours le même :\n"
-            "1. opération (dérivée ou intégrale)  2. filtre CFC, puis moyenne glissante\n"
-            "3. remise à zéro, puis valeur absolue  4. facteurs et décalages"
+            tr("Ordre d'application, toujours le même :\n"
+               "1. opération (dérivée ou intégrale)  2. filtre CFC, puis moyenne glissante\n"
+               "3. remise à zéro, puis valeur absolue  4. facteurs et décalages")
         )
         ordre.setProperty("role", "secondaire")
         formulaire.addRow(ordre)
 
         self.choix_operation = QComboBox()
         for code, texte in LIBELLES_OPERATIONS:
-            self.choix_operation.addItem(texte, code)
+            self.choix_operation.addItem(tr(texte), code)  # LG8-ok
         self.choix_operation.setCurrentIndex(max(0, self.choix_operation.findData(courbe.operation)))
-        formulaire.addRow("1. Opération", self.choix_operation)
+        formulaire.addRow(tr("1. Opération"), self.choix_operation)
         self.choix_methode = QComboBox()
         for code in METHODES_DERIVEE:
-            self.choix_methode.addItem(LIBELLES_METHODES[code], code)
+            self.choix_methode.addItem(tr(LIBELLES_METHODES[code]), code)  # LG8-ok
         self.choix_methode.setCurrentIndex(max(0, self.choix_methode.findData(courbe.methode_derivee)))
         self.choix_methode.setToolTip(
-            "Points milieux : (y[k+1] − y[k]) / (x[k+1] − x[k]) au milieu de l'intervalle ;\n"
-            "pour une impulsion, c'est exactement la force moyenne. Un point de moins.\n"
-            "Différences centrées : moyenne sur deux intervalles, pics un peu lissés."
+            tr("Points milieux : (y[k+1] − y[k]) / (x[k+1] − x[k]) au milieu de l'intervalle ;\n"
+               "pour une impulsion, c'est exactement la force moyenne. Un point de moins.\n"
+               "Différences centrées : moyenne sur deux intervalles, pics un peu lissés.")
         )
-        formulaire.addRow("   méthode de dérivée", self.choix_methode)
+        formulaire.addRow(tr("   méthode de dérivée"), self.choix_methode)
 
         self.choix_cfc = QComboBox()
         self.choix_cfc.setEditable(True)
@@ -691,10 +702,10 @@ class DialogueTraitement(QDialog):
             self.choix_cfc.addItem(str(classe))
         self.choix_cfc.setCurrentText(_texte_nombre(courbe.cfc) if courbe.cfc else SANS_FILTRE)
         self.choix_cfc.setToolTip(
-            "Filtre CFC (SAE J211 / ISO 6487) : Butterworth passe-bas à 2 pôles, appliqué\n"
-            "dans les deux sens (4 pôles, phase nulle). La classe n'est pas la coupure :\n"
-            "−3 dB à environ 1,667 × CFC. Détails : bouton « À propos ».")
-        formulaire.addRow("2. Filtre CFC", self.choix_cfc)
+            tr("Filtre CFC (SAE J211 / ISO 6487) : Butterworth passe-bas à 2 pôles, appliqué\n"
+               "dans les deux sens (4 pôles, phase nulle). La classe n'est pas la coupure :\n"
+               "−3 dB à environ 1,667 × CFC. Détails : bouton « À propos »."))
+        formulaire.addRow(tr("2. Filtre CFC"), self.choix_cfc)
         # W16 : le filtre est nommé là où il se choisit.
         self.explication_cfc = QLabel()
         self.explication_cfc.setProperty("role", "secondaire")
@@ -710,25 +721,25 @@ class DialogueTraitement(QDialog):
             self.choix_temps.addItem(f"× {courbe.temps_en_s:g} s", courbe.temps_en_s)
             index = self.choix_temps.count() - 1
         self.choix_temps.setCurrentIndex(index)
-        self.choix_temps.setToolTip("Unité de X, pour le filtre CFC seulement.")
-        formulaire.addRow("   unité de X (filtre)", self.choix_temps)
+        self.choix_temps.setToolTip(tr("Unité de X, pour le filtre CFC seulement."))
+        formulaire.addRow(tr("   unité de X (filtre)"), self.choix_temps)
         self.saisie_moyenne = QSpinBox()
         self.saisie_moyenne.setRange(0, 1_000_000)
         self.saisie_moyenne.setSpecialValueText("aucune")
-        self.saisie_moyenne.setSuffix(" points")
+        self.saisie_moyenne.setSuffix(tr(" points"))
         self.saisie_moyenne.setValue(int(courbe.moyenne_glissante or 0))
-        formulaire.addRow("   moyenne glissante", self.saisie_moyenne)
+        formulaire.addRow(tr("   moyenne glissante"), self.saisie_moyenne)
 
-        self.case_zero = QCheckBox("soustraire la première valeur")
+        self.case_zero = QCheckBox(tr("soustraire la première valeur"))
         self.case_zero.setChecked(courbe.remise_a_zero)
-        self.case_absolue = QCheckBox("valeur absolue")
+        self.case_absolue = QCheckBox(tr("valeur absolue"))
         self.case_absolue.setChecked(courbe.valeur_absolue)
-        formulaire.addRow("3. Remise à zéro", self.case_zero)
+        formulaire.addRow(tr("3. Remise à zéro"), self.case_zero)
         formulaire.addRow("", self.case_absolue)
 
         self.saisies = {}
-        for attribut, libelle in (("facteur_x", "4. Facteur X"), ("decalage_x", "   décalage X"),
-                                  ("facteur_y", "   facteur Y"), ("decalage_y", "   décalage Y")):
+        for attribut, libelle in (("facteur_x", tr("4. Facteur X")), ("decalage_x", tr("   décalage X")),
+                                  ("facteur_y", tr("   facteur Y")), ("decalage_y", tr("   décalage Y"))):
             saisie = QLineEdit(_texte_nombre(getattr(courbe, attribut)))
             self.saisies[attribut] = saisie
             formulaire.addRow(libelle, saisie)
@@ -743,8 +754,8 @@ class DialogueTraitement(QDialog):
             # W15, T16 : opération et filtre supposent un X en temps.
             for widget in (self.choix_operation, self.choix_cfc, self.choix_temps):
                 widget.setEnabled(False)
-            note = QLabel("Spectre : dérivée, intégrale et filtre CFC ne s'appliquent pas\n"
-                          "(filtrez la courbe analysée).")
+            note = QLabel(tr("Spectre : dérivée, intégrale et filtre CFC ne s'appliquent pas\n"
+                             "(filtrez la courbe analysée)."))
             note.setProperty("role", "avertissement")
             formulaire.insertRow(1, note)
         self._montrer()
@@ -757,14 +768,14 @@ class DialogueTraitement(QDialog):
         """Type de filtre et coupure −3 dB de la classe saisie (W16)."""
         texte = self.choix_cfc.currentText().strip()
         if texte in ("", SANS_FILTRE):
-            self.explication_cfc.setText("aucun filtre")
+            self.explication_cfc.setText(tr("aucun filtre"))
             return
         try:
             classe = _nombre_saisi(texte)
         except ValueError:
             classe = -1.0
         if not classe > 0:
-            self.explication_cfc.setText("classe invalide")
+            self.explication_cfc.setText(tr("classe invalide"))
             return
         self.explication_cfc.setText(hub_courbes.description_cfc(classe))
 
@@ -780,7 +791,7 @@ class DialogueTraitement(QDialog):
                 valeurs[attribut] = _nombre_saisi(saisie.text())
             except ValueError:
                 raise hub_courbes.ErreurCourbes(
-                    f"« {saisie.text()} » n'est pas un nombre ({attribut.replace('_', ' ')})."
+                    tr("« {texte} » n'est pas un nombre ({champ}).").format(texte=saisie.text(), champ=attribut.replace('_', ' '))
                 ) from None
         texte_cfc = self.choix_cfc.currentText().strip()
         cfc = None
@@ -790,7 +801,7 @@ class DialogueTraitement(QDialog):
             except ValueError:
                 cfc = -1.0
             if not cfc > 0:
-                raise hub_courbes.ErreurCourbes(f"Classe CFC « {texte_cfc} » invalide.")
+                raise hub_courbes.ErreurCourbes(tr("Classe CFC « {texte_cfc} » invalide.").format(texte_cfc=texte_cfc))
         if self.spectre:
             cfc = None
         return dataclasses.replace(
@@ -805,7 +816,7 @@ class DialogueTraitement(QDialog):
         try:
             self.lire()
         except hub_courbes.ErreurCourbes as erreur:
-            QMessageBox.warning(self, "Valeur invalide", str(erreur))
+            QMessageBox.warning(self, tr("Valeur invalide"), str(erreur))
             return
         self.accept()
 
@@ -815,15 +826,15 @@ class DialoguePreferences(QDialog):
 
     def __init__(self, parent, methode: str) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Préférences du traceur de courbes")
+        self.setWindowTitle(tr("Préférences du traceur de courbes"))
         formulaire = QFormLayout(self)
         self.choix_methode = QComboBox()
         for code in METHODES_DERIVEE:
-            self.choix_methode.addItem(LIBELLES_METHODES[code], code)
+            self.choix_methode.addItem(tr(LIBELLES_METHODES[code]), code)  # LG8-ok
         self.choix_methode.setCurrentIndex(max(0, self.choix_methode.findData(methode)))
-        formulaire.addRow("Méthode de dérivée proposée", self.choix_methode)
-        aide = QLabel("S'applique aux courbes CREEES ensuite. Chaque courbe garde sa\n"
-                      "propre méthode, modifiable dans sa boîte de traitement.")
+        formulaire.addRow(tr("Méthode de dérivée proposée"), self.choix_methode)
+        aide = QLabel(tr("S'applique aux courbes CREEES ensuite. Chaque courbe garde sa\n"
+                         "propre méthode, modifiable dans sa boîte de traitement."))
         aide.setProperty("role", "secondaire")
         formulaire.addRow(aide)
         boutons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -841,13 +852,13 @@ class DialogueAPropos(QDialog):
 
     def __init__(self, parent) -> None:
         super().__init__(parent)
-        self.setWindowTitle("À propos de l'assistant de courbes")
+        self.setWindowTitle(tr("À propos de l'assistant de courbes"))
         self.resize(720, 640)
         colonne = QVBoxLayout(self)
         self.texte = QTextBrowser()
         self.texte.setOpenExternalLinks(False)
         self.texte.setHtml(hub_courbes.texte_methodes()
-                           + f"<p><i>Interface : hub_gui_courbes {__version__}.</i></p>")
+                           + tr("<p><i>Interface : hub_gui_courbes {version}.</i></p>").format(version=__version__))
         colonne.addWidget(self.texte)
         boutons = QDialogButtonBox(QDialogButtonBox.Close)
         boutons.rejected.connect(self.reject)
@@ -927,7 +938,7 @@ class AssistantCourbes(QMainWindow):
     # --- construction ----------------------------------------------------------
 
     def _construire(self) -> None:
-        barre = self.addToolBar("Assistant")
+        barre = self.addToolBar(tr("Assistant"))
         barre.setMovable(False)
 
         def action(texte: str, fonction, raccourci: str = "", aide: str = "") -> QAction:
@@ -940,38 +951,38 @@ class AssistantCourbes(QMainWindow):
             barre.addAction(element)
             return element
 
-        action("Nouveau", self.nouveau, "Ctrl+N")
-        action("Ouvrir un modèle…", self.choisir_modele, "Ctrl+O")
+        action(tr("Nouveau"), self.nouveau, "Ctrl+N")
+        action(tr("Ouvrir un modèle…"), self.choisir_modele, "Ctrl+O")
         self.action_enregistrer = action(
-            "Enregistrer", self.enregistrer, "Ctrl+S",
-            "Enregistrer le modèle de tracé (références aux fichiers, pas les données).")
-        action("Enregistrer sous…", self.enregistrer_sous, "Ctrl+Shift+S")
+            tr("Enregistrer"), self.enregistrer, "Ctrl+S",
+            tr("Enregistrer le modèle de tracé (références aux fichiers, pas les données)."))
+        action(tr("Enregistrer sous…"), self.enregistrer_sous, "Ctrl+Shift+S")
         barre.addSeparator()
-        action("Export autonome…", self.choisir_export_autonome, "",
-               "Modèle + données brutes utilisées + empreinte des sources.\n"
-               "Le fichier se rouvre sans les sources, pour la traçabilité.")
-        action("Image…", self.choisir_export_image, "Ctrl+E",
-               "Exporter le graphique en PNG ou JPEG, à la taille réglée\n"
-               "dans « Mise en forme ».")
-        action("CSV…", self.choisir_export_csv, "",
-               "Exporter les courbes TRACEES (après filtre et facteurs).")
+        action(tr("Export autonome…"), self.choisir_export_autonome, "",
+               tr("Modèle + données brutes utilisées + empreinte des sources.\n"
+                  "Le fichier se rouvre sans les sources, pour la traçabilité."))
+        action(tr("Image…"), self.choisir_export_image, "Ctrl+E",
+               tr("Exporter le graphique en PNG ou JPEG, à la taille réglée\n"
+                  "dans « Mise en forme »."))
+        action(tr("CSV…"), self.choisir_export_csv, "",
+               tr("Exporter les courbes TRACEES (après filtre et facteurs)."))
         barre.addSeparator()
-        self.action_recharger = action("Recharger", self.recharger_tout, "F5",
-                                       "Relire toutes les sources sur le disque.")
-        action("Figer le zoom", self.figer_zoom, "",
-               "Recopier les limites affichées dans les axes du modèle.")
+        self.action_recharger = action(tr("Recharger"), self.recharger_tout, "F5",
+                                       tr("Relire toutes les sources sur le disque."))
+        action(tr("Figer le zoom"), self.figer_zoom, "",
+               tr("Recopier les limites affichées dans les axes du modèle."))
         barre.addSeparator()
-        action("Préférences…", self.choisir_preferences, "",
-               "Méthode de dérivée proposée pour les nouvelles courbes.")
-        action("À propos…", self.ouvrir_a_propos, "F1",
-               "Versions, et description de toutes les méthodes de calcul\n"
-               "(filtre CFC, dérivée, intégrale, moyenne glissante, spectre…).")
+        action(tr("Préférences…"), self.choisir_preferences, "",
+               tr("Méthode de dérivée proposée pour les nouvelles courbes."))
+        action(tr("À propos…"), self.ouvrir_a_propos, "F1",
+               tr("Versions, et description de toutes les méthodes de calcul\n"
+                  "(filtre CFC, dérivée, intégrale, moyenne glissante, spectre…)."))
 
         # --- panneau gauche -----------------------------------------------------
         self.onglets = QTabWidget()
-        self.onglets.addTab(self._onglet_sources(), "Sources")
-        self.onglets.addTab(self._onglet_courbes(), "Courbes")
-        self.onglets.addTab(self._onglet_forme(), "Mise en forme")
+        self.onglets.addTab(self._onglet_sources(), tr("Sources"))
+        self.onglets.addTab(self._onglet_courbes(), tr("Courbes"))
+        self.onglets.addTab(self._onglet_forme(), tr("Mise en forme"))
 
         # --- graphique ----------------------------------------------------------
         self.figure = Figure()
@@ -986,15 +997,15 @@ class AssistantCourbes(QMainWindow):
         self.onglets_graphes.setExpanding(False)
         self.onglets_graphes.currentChanged.connect(self._graphe_choisi)
         rangee_graphes.addWidget(self.onglets_graphes, 1)
-        bouton = QPushButton("Nouveau graphe")
-        bouton.setToolTip("Graphe vide, avec sa propre mise en forme. Les courbes\n"
-                          "y passent par la colonne « Graphe » de l'onglet Courbes.")
+        bouton = QPushButton(tr("Nouveau graphe"))
+        bouton.setToolTip(tr("Graphe vide, avec sa propre mise en forme. Les courbes\n"
+                             "y passent par la colonne « Graphe » de l'onglet Courbes."))
         bouton.clicked.connect(self.ajouter_graphe)
         rangee_graphes.addWidget(bouton)
-        self.bouton_retirer_graphe = QPushButton("Retirer ce graphe")
+        self.bouton_retirer_graphe = QPushButton(tr("Retirer ce graphe"))
         self.bouton_retirer_graphe.setToolTip(
-            "Ses courbes ne sont pas supprimées : elles passent, masquées,\n"
-            "dans le premier graphe restant.")
+            tr("Ses courbes ne sont pas supprimées : elles passent, masquées,\n"
+               "dans le premier graphe restant."))
         self.bouton_retirer_graphe.clicked.connect(self.retirer_graphe)
         rangee_graphes.addWidget(self.bouton_retirer_graphe)
         colonne.addLayout(rangee_graphes)
@@ -1023,32 +1034,32 @@ class AssistantCourbes(QMainWindow):
         pile.addWidget(separateur, 1)
         pile.addWidget(self.zone_messages)
         self.setCentralWidget(central)
-        self.statusBar().showMessage("Ajoutez des fichiers sources, puis des courbes.")
+        self.statusBar().showMessage(tr("Ajoutez des fichiers sources, puis des courbes."))
 
     def _onglet_sources(self) -> QWidget:
         page = QWidget()
         colonne = QVBoxLayout(page)
         self.tableau_sources = QTableWidget(0, 5)
         self.tableau_sources.setHorizontalHeaderLabels(
-            ["Fichier", "Feuille", "Séparateur", "Décimale", "Lecture"])
+            [tr("Fichier"), tr("Feuille"), tr("Séparateur"), tr("Décimale"), tr("Lecture")])
         self.tableau_sources.horizontalHeader().setSectionResizeMode(
             S_ETAT, QHeaderView.Stretch)
         self.tableau_sources.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.tableau_sources.setEditTriggers(QAbstractItemView.NoEditTriggers)
         colonne.addWidget(self.tableau_sources, 1)
         rangee = QHBoxLayout()
-        self.bouton_ajouter_source = QPushButton("Ajouter des fichiers…")
+        self.bouton_ajouter_source = QPushButton(tr("Ajouter des fichiers…"))
         self.bouton_ajouter_source.clicked.connect(self.choisir_sources)
-        self.bouton_retirer_source = QPushButton("Retirer")
+        self.bouton_retirer_source = QPushButton(tr("Retirer"))
         self.bouton_retirer_source.clicked.connect(self.retirer_source_selectionnee)
         rangee.addWidget(self.bouton_ajouter_source)
         rangee.addWidget(self.bouton_retirer_source)
         rangee.addStretch(1)
         colonne.addLayout(rangee)
         aide = QLabel(
-            "La lecture détecte seule le séparateur, la décimale et la ligne\n"
-            "d'en-tête. En cas de doute, imposez-les dans le tableau : la\n"
-            "détection retenue est toujours écrite dans la colonne « Lecture »."
+            tr("La lecture détecte seule le séparateur, la décimale et la ligne\n"
+               "d'en-tête. En cas de doute, imposez-les dans le tableau : la\n"
+               "détection retenue est toujours écrite dans la colonne « Lecture ».")
         )
         aide.setProperty("role", "secondaire")
         colonne.addWidget(aide)
@@ -1058,28 +1069,28 @@ class AssistantCourbes(QMainWindow):
         page = QWidget()
         colonne = QVBoxLayout(page)
         self.tableau_courbes = QTableWidget(0, len(ENTETES_COURBES))
-        self.tableau_courbes.setHorizontalHeaderLabels(list(ENTETES_COURBES))
+        self.tableau_courbes.setHorizontalHeaderLabels([tr(t) for t in ENTETES_COURBES])  # LG8-ok
         self.tableau_courbes.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.tableau_courbes.itemChanged.connect(
             lambda element: self._ligne_modifiee(element.row()))
         self.tableau_courbes.cellDoubleClicked.connect(self._double_clic_courbe)
         entete = self.tableau_courbes.horizontalHeaderItem
-        entete(C_DEFINITION).setToolTip("D'où viennent X et Y. Cliquer pour modifier.")
-        entete(C_TRAITEMENT).setToolTip("Dérivée, intégrale, filtre, facteurs…\n"
-                                        "Cliquer pour modifier.")
-        entete(C_COULEUR).setToolTip("Vide = automatique. Nom ou #rrggbb.\n"
-                                     "Double-clic : choisir une couleur.")
-        entete(C_GRAPHE).setToolTip("Graphe où la courbe apparaît. Les courbes des\n"
-                                    "autres graphes que celui affiché sont en gris.")
+        entete(C_DEFINITION).setToolTip(tr("D'où viennent X et Y. Cliquer pour modifier."))
+        entete(C_TRAITEMENT).setToolTip(tr("Dérivée, intégrale, filtre, facteurs…\n"
+                                           "Cliquer pour modifier."))
+        entete(C_COULEUR).setToolTip(tr("Vide = automatique. Nom ou #rrggbb.\n"
+                                        "Double-clic : choisir une couleur."))
+        entete(C_GRAPHE).setToolTip(tr("Graphe où la courbe apparaît. Les courbes des\n"
+                                       "autres graphes que celui affiché sont en gris."))
         colonne.addWidget(self.tableau_courbes, 1)
         rangee = QHBoxLayout()
-        for texte, fonction in (("Ajouter une courbe", self.ajouter_courbe),
-                                ("Courbe calculée…", self.ajouter_courbe_calculee),
-                                ("Spectre (FFT)…", self.ajouter_spectre),
-                                ("Dupliquer", self.dupliquer_courbe),
-                                ("Retirer", self.retirer_courbe),
-                                ("Monter", lambda: self.deplacer_courbe(-1)),
-                                ("Descendre", lambda: self.deplacer_courbe(1))):
+        for texte, fonction in ((tr("Ajouter une courbe"), self.ajouter_courbe),
+                                (tr("Courbe calculée…"), self.ajouter_courbe_calculee),
+                                (tr("Spectre (FFT)…"), self.ajouter_spectre),
+                                (tr("Dupliquer"), self.dupliquer_courbe),
+                                (tr("Retirer"), self.retirer_courbe),
+                                (tr("Monter"), lambda: self.deplacer_courbe(-1)),
+                                (tr("Descendre"), lambda: self.deplacer_courbe(1))):
             bouton = QPushButton(texte)
             bouton.clicked.connect(fonction)
             rangee.addWidget(bouton)
@@ -1091,16 +1102,16 @@ class AssistantCourbes(QMainWindow):
         interieur = QWidget()
         formulaire = QFormLayout(interieur)
 
-        etiquette = QLabel("Réglages du graphe affiché (onglets au-dessus du tracé).")
+        etiquette = QLabel(tr("Réglages du graphe affiché (onglets au-dessus du tracé)."))
         etiquette.setProperty("role", "secondaire")
         formulaire.addRow(etiquette)
         self.saisie_nom_graphe = QLineEdit()
-        self.saisie_nom_graphe.setPlaceholderText("nom de l'onglet")
-        self.saisie_nom_graphe.setToolTip("Nom de l'onglet, repris dans les noms de fichiers\n"
-                                          "quand on exporte tous les graphes.")
-        formulaire.addRow("Nom du graphe", self.saisie_nom_graphe)
+        self.saisie_nom_graphe.setPlaceholderText(tr("nom de l'onglet"))
+        self.saisie_nom_graphe.setToolTip(tr("Nom de l'onglet, repris dans les noms de fichiers\n"
+                                             "quand on exporte tous les graphes."))
+        formulaire.addRow(tr("Nom du graphe"), self.saisie_nom_graphe)
         self.saisie_titre = QLineEdit()
-        formulaire.addRow("Titre", self.saisie_titre)
+        formulaire.addRow(tr("Titre"), self.saisie_titre)
         self.saisies_axes = {}
         for nom in ("x",):
             libelle = QLineEdit()
@@ -1108,84 +1119,84 @@ class AssistantCourbes(QMainWindow):
             maximum = QLineEdit()
             for champ in (minimum, maximum):
                 champ.setPlaceholderText("auto")
-            log = QCheckBox("échelle logarithmique")
-            formulaire.addRow(f"Libellé de l'axe {nom.upper()}", libelle)
+            log = QCheckBox(tr("échelle logarithmique"))
+            formulaire.addRow(tr("Libellé de l'axe {axe}").format(axe=nom.upper()), libelle)
             bornes = QHBoxLayout()
             bornes.addWidget(QLabel("min"))
             bornes.addWidget(minimum)
             bornes.addWidget(QLabel("max"))
             bornes.addWidget(maximum)
             bornes.addWidget(log)
-            formulaire.addRow(f"Bornes {nom.upper()}", bornes)
+            formulaire.addRow(tr("Bornes {axe}").format(axe=nom.upper()), bornes)
             self.saisies_axes[nom] = (libelle, minimum, maximum, log)
 
-        formulaire.addRow(QLabel("— Axes Y —  (chaque courbe choisit le sien, colonne "
-                                 "« Axe Y » de l'onglet Courbes)"))
+        formulaire.addRow(QLabel(tr("— Axes Y —  (chaque courbe choisit le sien, colonne "
+                                    "« Axe Y » de l'onglet Courbes)")))
         self.tableau_axes = QTableWidget(0, 7)
-        self.tableau_axes.setHorizontalHeaderLabels(["Id", "Côté", "Libellé", "min", "max", "log",
-                                                     "Grille"])
+        self.tableau_axes.setHorizontalHeaderLabels([tr("Id"), tr("Côté"), tr("Libellé"), "min", "max", "log",
+                                                     tr("Grille")])
         self.tableau_axes.horizontalHeaderItem(A_GRILLE).setToolTip(
-            "Axes autres que y1 :\n"
-            "• alignée sur y1 : bornes choisies pour que les graduations tombent sur\n"
-            "  la grille de y1 (impossible si bornes fixées ou échelle log : l'axe\n"
-            "  passe alors en pointillés, et un message le dit) ;\n"
-            "• pointillés propres : sa propre grille, en pointillés fins ;\n"
-            "• aucune.")
+            tr("Axes autres que y1 :\n"
+               "• alignée sur y1 : bornes choisies pour que les graduations tombent sur\n"
+               "  la grille de y1 (impossible si bornes fixées ou échelle log : l'axe\n"
+               "  passe alors en pointillés, et un message le dit) ;\n"
+               "• pointillés propres : sa propre grille, en pointillés fins ;\n"
+               "• aucune."))
         self.tableau_axes.horizontalHeader().setSectionResizeMode(A_LIBELLE, QHeaderView.Stretch)
         self.tableau_axes.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.tableau_axes.setMaximumHeight(150)
         self.tableau_axes.itemChanged.connect(self._axes_y_modifies)
         formulaire.addRow(self.tableau_axes)
         rangee_axes = QHBoxLayout()
-        bouton = QPushButton("Ajouter un axe Y")
+        bouton = QPushButton(tr("Ajouter un axe Y"))
         bouton.clicked.connect(self.ajouter_axe_y)
         rangee_axes.addWidget(bouton)
-        bouton = QPushButton("Retirer l'axe")
+        bouton = QPushButton(tr("Retirer l'axe"))
         bouton.clicked.connect(self.retirer_axe_y)
         rangee_axes.addWidget(bouton)
-        self.case_zeros = QCheckBox("Aligner les zéros des axes alignés")
+        self.case_zeros = QCheckBox(tr("Aligner les zéros des axes alignés"))
         self.case_zeros.setToolTip(
-            "Place le zéro d'un axe aligné à la hauteur du zéro de y1, quand y1\n"
-            "montre son zéro et que les données de l'axe contiennent 0.")
+            tr("Place le zéro d'un axe aligné à la hauteur du zéro de y1, quand y1\n"
+               "montre son zéro et que les données de l'axe contiennent 0."))
         self.case_zeros.toggled.connect(self._forme_modifiee)
         rangee_axes.addWidget(self.case_zeros)
         rangee_axes.addStretch(1)
         formulaire.addRow(rangee_axes)
 
-        self.case_grille = QCheckBox("Grille")
-        self.case_legende = QCheckBox("Légende")
+        self.case_grille = QCheckBox(tr("Grille"))
+        self.case_legende = QCheckBox(tr("Légende"))
         self.choix_position = QComboBox()
         for code, texte in POSITIONS_LEGENDE:
-            self.choix_position.addItem(texte, code)
+            self.choix_position.addItem(tr(texte), code)  # LG8-ok
         ligne_legende = QHBoxLayout()
         ligne_legende.addWidget(self.case_legende)
         ligne_legende.addWidget(self.choix_position)
         formulaire.addRow(self.case_grille)
-        formulaire.addRow("Légende", ligne_legende)
+        formulaire.addRow(tr("Légende"), ligne_legende)
 
-        formulaire.addRow(QLabel("— Export de l'image —"))
+        formulaire.addRow(QLabel(tr("— Export de l'image —")))
         self.saisie_largeur = QDoubleSpinBox()
         self.saisie_largeur.setRange(2.0, 100.0)
-        self.saisie_largeur.setSuffix(" cm")
+        self.saisie_largeur.setSuffix(tr(" cm"))
         self.saisie_hauteur = QDoubleSpinBox()
         self.saisie_hauteur.setRange(2.0, 100.0)
-        self.saisie_hauteur.setSuffix(" cm")
+        self.saisie_hauteur.setSuffix(tr(" cm"))
         self.saisie_dpi = QSpinBox()
         self.saisie_dpi.setRange(50, 1200)
-        self.saisie_dpi.setSuffix(" dpi")
-        formulaire.addRow("Largeur", self.saisie_largeur)
-        formulaire.addRow("Hauteur", self.saisie_hauteur)
-        formulaire.addRow("Résolution", self.saisie_dpi)
+        self.saisie_dpi.setSuffix(tr(" dpi"))
+        formulaire.addRow(tr("Largeur"), self.saisie_largeur)
+        formulaire.addRow(tr("Hauteur"), self.saisie_hauteur)
+        formulaire.addRow(tr("Résolution"), self.saisie_dpi)
 
-        formulaire.addRow(QLabel("— Export CSV —"))
+        formulaire.addRow(QLabel(tr("— Export CSV —")))
         self.choix_csv_separateur = QComboBox()
         for texte, code in (("« ; »", ";"), ("« , »", ","), ("tabulation", "\t")):
             self.choix_csv_separateur.addItem(texte, code)
         self.choix_csv_decimale = QComboBox()
         for texte, code in (("« , »", ","), ("« . »", ".")):
             self.choix_csv_decimale.addItem(texte, code)
-        formulaire.addRow("Séparateur", self.choix_csv_separateur)
-        formulaire.addRow("Décimale", self.choix_csv_decimale)
+        formulaire.addRow(tr("Séparateur"), self.choix_csv_separateur)
+        formulaire.addRow(tr("Décimale"), self.choix_csv_decimale)
 
         # Toute modification relit le formulaire entier : plus simple et plus
         # sûr qu'un gestionnaire par champ, pour une dizaine de champs.
@@ -1209,7 +1220,7 @@ class AssistantCourbes(QMainWindow):
 
     def titre_court(self) -> str:
         """Nom du modèle et marque de modification, pour un sous-onglet (W5)."""
-        nom = self.chemin_modele.name if self.chemin_modele else "Nouveau tracé"
+        nom = self.chemin_modele.name if self.chemin_modele else tr("Nouveau tracé")
         if nom.endswith(".courbes.json"):
             nom = nom[: -len(".courbes.json")]
         return f"{nom}{' *' if self.modifie else ''}"
@@ -1232,9 +1243,9 @@ class AssistantCourbes(QMainWindow):
             action.setShortcutContext(Qt.WidgetWithChildrenShortcut)
 
     def _mettre_titre(self) -> None:
-        nom = self.chemin_modele.name if self.chemin_modele else "nouveau tracé"
-        suffixe = "  (export autonome : données figées)" if self.autonome else ""
-        self.setWindowTitle(f"Assistant de courbes — {nom}{' *' if self.modifie else ''}{suffixe}")
+        nom = self.chemin_modele.name if self.chemin_modele else tr("nouveau tracé")
+        suffixe = tr("  (export autonome : données figées)") if self.autonome else ""
+        self.setWindowTitle(tr("Assistant de courbes — {nom}{etoile}{suffixe}").format(nom=nom, etoile=' *' if self.modifie else '', suffixe=suffixe))
         self.action_enregistrer.setEnabled(not self.autonome)
         self.action_recharger.setEnabled(not self.autonome)
         self.bouton_ajouter_source.setEnabled(not self.autonome)
@@ -1266,8 +1277,8 @@ class AssistantCourbes(QMainWindow):
 
     def choisir_sources(self) -> None:
         chemins, _ = QFileDialog.getOpenFileNames(
-            self, "Fichiers sources", self._dossier_dialogue(),
-            "Tableaux (*.csv *.xlsx);;Tous les fichiers (*.*)")
+            self, tr("Fichiers sources"), self._dossier_dialogue(),
+            tr("Tableaux (*.csv *.xlsx);;Tous les fichiers (*.*)"))
         if chemins:
             self.ajouter_sources([Path(c) for c in chemins])
 
@@ -1277,9 +1288,9 @@ class AssistantCourbes(QMainWindow):
         Aucune courbe n'est créée : choisir quoi tracer revient à l'utilisateur (T2).
         """
         if self.autonome:
-            self._erreur("Export autonome",
-                         "Un export autonome ne relit aucun fichier. Enregistrez-le d'abord "
-                         "comme modèle ordinaire (« Enregistrer sous »).")
+            self._erreur(tr("Export autonome"),
+                         tr("Un export autonome ne relit aucun fichier. Enregistrez-le d'abord "
+                            "comme modèle ordinaire (« Enregistrer sous »)."))
             return []
         identifiants = []
         for chemin in chemins:
@@ -1302,9 +1313,9 @@ class AssistantCourbes(QMainWindow):
                     if c.nature == NATURE_COLONNES and c.source == source.identifiant}
         utilisees = len(directes | self.modele.dependants(directes))
         if utilisees and not self._confirmer(
-                "Retirer la source",
-                f"{utilisees} courbe(s) utilisent {source.chemin.name}, directement ou "
-                f"par une courbe calculée, et seront retirées."):
+                tr("Retirer la source"),
+                tr("{utilisees} courbe(s) utilisent {name}, directement ou "
+                   "par une courbe calculée, et seront retirées.").format(utilisees=utilisees, name=source.chemin.name)):
             return
         self.modele.retirer_source(source.identifiant)
         for dictionnaire in (self.tables, self.erreurs_sources, self._jetons):
@@ -1361,7 +1372,7 @@ class AssistantCourbes(QMainWindow):
         for source in self.modele.sources:
             self.lire_source(source.identifiant)
         self._remplir_sources()
-        self.statusBar().showMessage("Relecture des sources…", 3000)
+        self.statusBar().showMessage(tr("Relecture des sources…"), 3000)
 
     def attendre_lectures(self, delai_ms: int = 20000) -> bool:
         """Attend la fin de toutes les lectures en cours (tests, exports).
@@ -1410,7 +1421,7 @@ class AssistantCourbes(QMainWindow):
         self._surveiller()
         if noms:
             self.statusBar().showMessage(
-                f"Source modifiée sur le disque, relue : {', '.join(noms)}", 8000)
+                tr("Source modifiée sur le disque, relue : {liste}").format(liste=', '.join(noms)), 8000)
 
     def _remplir_sources(self) -> None:
         self._remplissage = True
@@ -1432,7 +1443,7 @@ class AssistantCourbes(QMainWindow):
                         feuille.addItem(nom, nom)
                     feuille.setCurrentIndex(max(0, feuille.findData(table.feuille)))
                 elif xlsx:
-                    feuille.addItem(source.feuille or "(première)", source.feuille)
+                    feuille.addItem(source.feuille or tr("(première)"), source.feuille)
                 else:
                     feuille.addItem("—", None)
                 feuille.setEnabled(xlsx and not self.autonome)
@@ -1444,7 +1455,7 @@ class AssistantCourbes(QMainWindow):
                                                  (S_DECIMALE, CHOIX_DECIMALES, "decimale")):
                     liste = QComboBox()
                     for texte, code in choix:
-                        liste.addItem(texte, code)
+                        liste.addItem(tr(texte), code)  # LG8-ok
                     liste.setCurrentIndex(max(0, liste.findData(getattr(source, attribut))))
                     liste.setEnabled(not self.autonome and not (xlsx and attribut == "separateur"))
                     liste.currentIndexChanged.connect(
@@ -1466,18 +1477,18 @@ class AssistantCourbes(QMainWindow):
 
     def _etat_source(self, identifiant: str) -> str:
         if identifiant in self.en_chargement:
-            return "lecture en cours…"
+            return tr("lecture en cours…")
         if identifiant in self.erreurs_sources:
-            return f"ERREUR : {self.erreurs_sources[identifiant]}"
+            return tr("ERREUR : {erreur}").format(erreur=self.erreurs_sources[identifiant])
         table = self.tables.get(identifiant)
         if table is None:
-            return "non lue"
+            return tr("non lue")
         texte = table.description()
         if self.autonome:
             origine = self.origines.get(identifiant, {})
             empreinte = origine.get("sha256", "")
-            texte += (f" — données intégrées, origine {origine.get('chemin', '?')}"
-                      + (f", SHA-256 {empreinte[:12]}…" if empreinte else ""))
+            texte += (tr(" — données intégrées, origine {chemin}").format(chemin=origine.get('chemin', '?'))
+                      + (tr(", SHA-256 {empreinte}…").format(empreinte=empreinte[:12]) if empreinte else ""))
         return texte
 
     def _lecture_reglee(self, identifiant: str, attribut: str, valeur) -> None:
@@ -1511,7 +1522,7 @@ class AssistantCourbes(QMainWindow):
         modifier : ce n'est pas une interprétation des noms (T2).
         """
         if not self.modele.sources:
-            self._erreur("Aucune source", "Ajoutez d'abord un fichier source.")
+            self._erreur(tr("Aucune source"), tr("Ajoutez d'abord un fichier source."))
             return
         rang = self.tableau_sources.currentRow()
         source = (self.modele.sources[rang] if 0 <= rang < len(self.modele.sources)
@@ -1535,8 +1546,8 @@ class AssistantCourbes(QMainWindow):
         la boîte retire la courbe qui vient d'être créée.
         """
         if not self.modele.courbes:
-            self._erreur("Aucune courbe", "Une courbe calculée combine deux courbes : "
-                                          "ajoutez-en d'abord au moins une.")
+            self._erreur(tr("Aucune courbe"), tr("Une courbe calculée combine deux courbes : "
+                                             "ajoutez-en d'abord au moins une."))
             return
         rang = self.tableau_courbes.currentRow()
         a = self.modele.courbes[rang if 0 <= rang < len(self.modele.courbes) else 0]
@@ -1570,9 +1581,9 @@ class AssistantCourbes(QMainWindow):
         courbe = self.modele.courbes[rang]
         dependants = self.modele.dependants({courbe.identifiant})
         if dependants and not self._confirmer(
-                "Retirer la courbe",
-                f"Ces courbes calculées dépendent de {courbe.identifiant} et seront "
-                f"retirées aussi : {', '.join(sorted(dependants))}."):
+                tr("Retirer la courbe"),
+                tr("Ces courbes calculées dépendent de {identifiant} et seront "
+                   "retirées aussi : {liste}.").format(identifiant=courbe.identifiant, liste=', '.join(sorted(dependants)))):
             return
         self.modele.retirer_courbes({courbe.identifiant})
         self._apres_changement_courbes(min(rang, len(self.modele.courbes) - 1))
@@ -1683,7 +1694,7 @@ class AssistantCourbes(QMainWindow):
 
                 style = QComboBox()
                 for code, texte in STYLES:
-                    style.addItem(texte, code)
+                    style.addItem(tr(texte), code)  # LG8-ok
                 style.setCurrentIndex(max(0, style.findData(courbe.style)))
                 style.currentIndexChanged.connect(lambda _i, r=rang: self._ligne_modifiee(r))
                 tableau.setCellWidget(rang, C_STYLE, style)
@@ -1734,7 +1745,7 @@ class AssistantCourbes(QMainWindow):
             courbe.epaisseur = valeur
         except ValueError:
             self.statusBar().showMessage(
-                f"Épaisseur « {texte} » invalide : valeur précédente conservée.", 6000)
+                tr("Épaisseur « {texte} » invalide : valeur précédente conservée.").format(texte=texte), 6000)
         self._marquer_modifie()
         self._tracer_bientot()
 
@@ -1743,7 +1754,7 @@ class AssistantCourbes(QMainWindow):
             return
         actuelle = self.modele.courbes[rang].couleur
         choix = QColorDialog.getColor(QColor(actuelle) if actuelle else QColor("#1f77b4"),  # H1 : donnée (couleur C0 de matplotlib)
-                                      self, "Couleur de la courbe")
+                                      self, tr("Couleur de la courbe"))
         if choix.isValid():
             self.tableau_courbes.item(rang, C_COULEUR).setText(choix.name())
 
@@ -1788,8 +1799,8 @@ class AssistantCourbes(QMainWindow):
         self._marquer_modifie()
         self.choisir_graphe(graphe.identifiant)
         self.statusBar().showMessage(
-            f"{graphe.nom_affiche} créé : placez-y des courbes par la colonne « Graphe » "
-            f"de l'onglet Courbes, ou créez un spectre.", 8000)
+            tr("{nom_affiche} créé : placez-y des courbes par la colonne « Graphe » "
+               "de l'onglet Courbes, ou créez un spectre.").format(nom_affiche=graphe.nom_affiche), 8000)
         return graphe
 
     def retirer_graphe(self) -> None:
@@ -1800,9 +1811,9 @@ class AssistantCourbes(QMainWindow):
         nombre = len(self.modele.courbes_du_graphe(graphe.identifiant))
         refuge = next(g for g in self.modele.graphes if g is not graphe).nom_affiche
         if nombre and not self._confirmer(
-                "Retirer le graphe",
-                f"{graphe.nom_affiche} contient {nombre} courbe(s). Elles ne seront pas "
-                f"supprimées : elles passeront, masquées, dans « {refuge} »."):
+                tr("Retirer le graphe"),
+                tr("{nom_affiche} contient {nombre} courbe(s). Elles ne seront pas "
+                   "supprimées : elles passeront, masquées, dans « {refuge} ».").format(nom_affiche=graphe.nom_affiche, nombre=nombre, refuge=refuge)):
             return
         self.modele.retirer_graphe(graphe.identifiant)
         self._marquer_modifie()
@@ -1815,8 +1826,8 @@ class AssistantCourbes(QMainWindow):
             if courbes and all(hub_courbes.domaine(self.modele, c.identifiant)
                                == hub_courbes.DOMAINE_FREQUENCE for c in courbes):
                 return graphe, False
-        graphe = self.modele.ajouter_graphe("Spectre")
-        graphe.axe_x.libelle = "Fréquence [Hz]"
+        graphe = self.modele.ajouter_graphe(tr("Spectre"))
+        graphe.axe_x.libelle = tr("Fréquence [Hz]")
         # Un spectre unilatéral commence à 0 Hz : sans borne, matplotlib ajoute
         # une marge et montre des fréquences négatives qui n'existent pas.
         graphe.axe_x.minimum = 0.0
@@ -1826,8 +1837,8 @@ class AssistantCourbes(QMainWindow):
         """Spectre de la courbe sélectionnée (ou de la première), dans un graphe
         de spectres, puis sa boîte de définition (W15)."""
         if not self.modele.courbes:
-            self._erreur("Aucune courbe", "Un spectre analyse une courbe : ajoutez-en "
-                                          "d'abord au moins une.")
+            self._erreur(tr("Aucune courbe"), tr("Un spectre analyse une courbe : ajoutez-en "
+                                             "d'abord au moins une."))
             return
         rang = self.tableau_courbes.currentRow()
         analysee = self.modele.courbes[rang if 0 <= rang < len(self.modele.courbes) else 0]
@@ -1861,10 +1872,12 @@ class AssistantCourbes(QMainWindow):
             self.preferences.definir("courbes_methode_derivee", methode)
             self.preferences.enregistrer()
         except ErreurSimulHub as erreur:
-            self._erreur("Préférences non enregistrées", str(erreur))
+            self._erreur(tr("Préférences non enregistrées"), str(erreur))
             return
         self.statusBar().showMessage(
-            f"Méthode de dérivée proposée : {LIBELLES_METHODES.get(methode, methode)}.", 6000)
+            tr("Méthode de dérivée proposée : {methode}.").format(
+                methode=tr(LIBELLES_METHODES[methode])  # LG8-ok
+                if methode in LIBELLES_METHODES else methode), 6000)
 
     # --- mise en forme ---------------------------------------------------------
 
@@ -1917,7 +1930,7 @@ class AssistantCourbes(QMainWindow):
                     setattr(axe, attribut, _nombre_saisi(texte))
                 except ValueError:
                     self.statusBar().showMessage(
-                        f"Borne {nom.upper()} « {texte} » invalide : ignorée.", 6000)
+                        tr("Borne {axe} « {texte} » invalide : ignorée.").format(axe=nom.upper(), texte=texte), 6000)
             axe.log = log.isChecked()
         m.grille = self.case_grille.isChecked()
         m.aligner_zeros = self.case_zeros.isChecked()
@@ -1949,7 +1962,7 @@ class AssistantCourbes(QMainWindow):
                 tableau.setItem(rang, A_ID, identifiant)
                 cote = QComboBox()
                 for code, texte in COTES:
-                    cote.addItem(texte, code)
+                    cote.addItem(tr(texte), code)  # LG8-ok
                 cote.setCurrentIndex(max(0, cote.findData(axe.cote)))
                 cote.currentIndexChanged.connect(self._axes_y_modifies)
                 tableau.setCellWidget(rang, A_COTE, cote)
@@ -1964,11 +1977,11 @@ class AssistantCourbes(QMainWindow):
                 grille = QComboBox()
                 if axe.identifiant == "y1":
                     # La grille de y1 est la grille principale (case « Grille »).
-                    grille.addItem("grille principale", None)
+                    grille.addItem(tr("grille principale"), None)
                     grille.setEnabled(False)
                 else:
                     for code, texte in LIBELLES_GRILLES:
-                        grille.addItem(texte, code)
+                        grille.addItem(tr(texte), code)  # LG8-ok
                     grille.setCurrentIndex(max(0, grille.findData(axe.grille)))
                     grille.currentIndexChanged.connect(self._axes_y_modifies)
                 tableau.setCellWidget(rang, A_GRILLE, grille)
@@ -1998,7 +2011,7 @@ class AssistantCourbes(QMainWindow):
                     setattr(axe, attribut, _nombre_saisi(texte))
                 except ValueError:
                     self.statusBar().showMessage(
-                        f"Borne de {axe.identifiant} « {texte} » invalide : ignorée.", 6000)
+                        tr("Borne de {identifiant} « {texte} » invalide : ignorée.").format(identifiant=axe.identifiant, texte=texte), 6000)
             element = tableau.item(rang, A_LOG)
             axe.log = element is not None and element.checkState() == Qt.Checked
             grille = tableau.cellWidget(rang, A_GRILLE)
@@ -2011,14 +2024,14 @@ class AssistantCourbes(QMainWindow):
         try:
             axe = self.modele.ajouter_axe_y()
         except ErreurSimulHub as erreur:
-            self._erreur("Axe Y", str(erreur))
+            self._erreur(tr("Axe Y"), str(erreur))
             return
         self._marquer_modifie()
         self._remplir_forme()
         self._remplir_courbes()
         self.statusBar().showMessage(
-            f"Axe {axe.identifiant} ajouté : choisissez-le dans la colonne « Axe Y » "
-            f"des courbes qui doivent l'utiliser.", 8000)
+            tr("Axe {identifiant} ajouté : choisissez-le dans la colonne « Axe Y » "
+               "des courbes qui doivent l'utiliser.").format(identifiant=axe.identifiant), 8000)
 
     def retirer_axe_y(self) -> None:
         rang = self.tableau_axes.currentRow()
@@ -2028,7 +2041,7 @@ class AssistantCourbes(QMainWindow):
         try:
             deplacees = self.modele.retirer_axe_y(axe.identifiant)
         except ErreurSimulHub as erreur:
-            self._erreur("Axe Y", str(erreur))
+            self._erreur(tr("Axe Y"), str(erreur))
             return
         self._marquer_modifie()
         self._remplir_forme()
@@ -2036,7 +2049,7 @@ class AssistantCourbes(QMainWindow):
         self._tracer_bientot()
         if deplacees:
             self.statusBar().showMessage(
-                f"{deplacees} courbe(s) ramenée(s) sur l'axe y1.", 8000)
+                tr("{deplacees} courbe(s) ramenée(s) sur l'axe y1.").format(deplacees=deplacees), 8000)
 
     def figer_zoom(self) -> None:
         """Recopie les limites affichées dans le modèle, axe par axe (W6, W11)."""
@@ -2119,8 +2132,8 @@ class AssistantCourbes(QMainWindow):
 
     def choisir_modele(self) -> None:
         chemin, _ = QFileDialog.getOpenFileName(
-            self, "Ouvrir un modèle de tracé", self._dossier_dialogue(),
-            f"Modèles de courbes (*{hub_courbes.EXTENSION_MODELE});;Tous les fichiers (*.*)")
+            self, tr("Ouvrir un modèle de tracé"), self._dossier_dialogue(),
+            tr("Modèles de courbes (*{EXTENSION_MODELE});;Tous les fichiers (*.*)").format(EXTENSION_MODELE=hub_courbes.EXTENSION_MODELE))
         if chemin:
             self.ouvrir_modele(Path(chemin))
 
@@ -2131,7 +2144,7 @@ class AssistantCourbes(QMainWindow):
         try:
             ouvert = hub_courbes.ouvrir_modele(chemin)
         except ErreurSimulHub as erreur:
-            self._erreur("Ouverture du modèle impossible", str(erreur))
+            self._erreur(tr("Ouverture du modèle impossible"), str(erreur))
             return False
         self._charger(ouvert, Path(chemin))
         return True
@@ -2166,18 +2179,18 @@ class AssistantCourbes(QMainWindow):
         propose = (str(self.chemin_modele) if self.chemin_modele else
                    str(Path(self._dossier_dialogue() or ".") / f"courbes{hub_courbes.EXTENSION_MODELE}"))
         chemin, _ = QFileDialog.getSaveFileName(
-            self, "Enregistrer le modèle de tracé", propose,
-            f"Modèles de courbes (*{hub_courbes.EXTENSION_MODELE})",
+            self, tr("Enregistrer le modèle de tracé"), propose,
+            tr("Modèles de courbes (*{EXTENSION_MODELE})").format(EXTENSION_MODELE=hub_courbes.EXTENSION_MODELE),
             options=QFileDialog.DontConfirmOverwrite)
         if not chemin:
             return False
         destination = self._avec_extension(Path(chemin), hub_courbes.EXTENSION_MODELE)
         remplacer = False
         if destination.exists():
-            if not self._confirmer("Remplacer le modèle ?",
-                                   f"{destination.name} existe déjà. Le remplacer ?\n\n"
-                                   f"Seul un modèle de courbes peut être remplacé ; "
-                                   f"tout autre fichier est protégé."):
+            if not self._confirmer(tr("Remplacer le modèle ?"),
+                                   tr("{name} existe déjà. Le remplacer ?\n\n"
+                                      "Seul un modèle de courbes peut être remplacé ; "
+                                      "tout autre fichier est protégé.").format(name=destination.name)):
                 return False
             remplacer = True
         return self._ecrire_modele(destination, remplacer)
@@ -2198,7 +2211,7 @@ class AssistantCourbes(QMainWindow):
         try:
             ecrit = self.enregistrer_modele_vers(destination, remplacer)
         except ErreurSimulHub as erreur:
-            self._erreur("Modèle non enregistré", str(erreur))
+            self._erreur(tr("Modèle non enregistré"), str(erreur))
             return False
         if self.autonome:
             # Rouvert depuis le disque : il relit désormais les fichiers d'origine.
@@ -2207,7 +2220,7 @@ class AssistantCourbes(QMainWindow):
             self.chemin_modele = ecrit
             self.modifie = False
             self._mettre_titre()
-        self.statusBar().showMessage(f"Modèle enregistré : {ecrit}", 6000)
+        self.statusBar().showMessage(tr("Modèle enregistré : {ecrit}").format(ecrit=ecrit), 6000)
         return True
 
     # --- exports ---------------------------------------------------------------
@@ -2247,22 +2260,22 @@ class AssistantCourbes(QMainWindow):
         if len(self.modele.graphes) < 2:
             return "actif"
         boite = QMessageBox(self)
-        boite.setWindowTitle(f"Exporter {quoi}")
-        boite.setText(f"Exporter {quoi} du graphe affiché, ou de tous les graphes "
-                      f"(un fichier par graphe) ?")
-        actif = boite.addButton("Graphe affiché", QMessageBox.AcceptRole)
-        tous = boite.addButton("Tous les graphes", QMessageBox.AcceptRole)
+        boite.setWindowTitle(tr("Exporter {quoi}").format(quoi=quoi))
+        boite.setText(tr("Exporter {quoi} du graphe affiché, ou de tous les graphes "
+                         "(un fichier par graphe) ?").format(quoi=quoi))
+        actif = boite.addButton(tr("Graphe affiché"), QMessageBox.AcceptRole)
+        tous = boite.addButton(tr("Tous les graphes"), QMessageBox.AcceptRole)
         boite.addButton(QMessageBox.Cancel)
         boite.exec()
         clique = boite.clickedButton()
         return "actif" if clique is actif else "tous" if clique is tous else None
 
     def choisir_export_image(self) -> None:
-        portee = self._choisir_portee("l'image")
+        portee = self._choisir_portee(tr("l'image"))
         if portee is None:
             return
-        choix = self._choisir_destination("Exporter l'image", ".png",
-                                          "Image PNG (*.png);;Image JPEG (*.jpg *.jpeg)")
+        choix = self._choisir_destination(tr("Exporter l'image"), ".png",
+                                          tr("Image PNG (*.png);;Image JPEG (*.jpg *.jpeg)"))
         if choix is None:
             return
         chemin, filtre = choix
@@ -2274,11 +2287,11 @@ class AssistantCourbes(QMainWindow):
             self._executer_export(lambda: self.exporter_image_vers(chemin))
 
     def choisir_export_csv(self) -> None:
-        portee = self._choisir_portee("les courbes en CSV")
+        portee = self._choisir_portee(tr("les courbes en CSV"))
         if portee is None:
             return
-        choix = self._choisir_destination("Exporter les courbes en CSV", ".csv",
-                                          "Fichier CSV (*.csv)")
+        choix = self._choisir_destination(tr("Exporter les courbes en CSV"), ".csv",
+                                          tr("Fichier CSV (*.csv)"))
         if choix is None:
             return
         chemin = self._avec_extension(choix[0], ".csv")
@@ -2290,8 +2303,8 @@ class AssistantCourbes(QMainWindow):
     def choisir_export_autonome(self) -> None:
         horodatage = time.strftime("%Y%m%d_%H%M%S")
         choix = self._choisir_destination(
-            "Export autonome (données figées)", f"_{horodatage}{hub_courbes.EXTENSION_MODELE}",
-            f"Modèles de courbes (*{hub_courbes.EXTENSION_MODELE})")
+            tr("Export autonome (données figées)"), f"_{horodatage}{hub_courbes.EXTENSION_MODELE}",
+            tr("Modèles de courbes (*{EXTENSION_MODELE})").format(EXTENSION_MODELE=hub_courbes.EXTENSION_MODELE))
         if choix is not None:
             chemin = self._avec_extension(choix[0], hub_courbes.EXTENSION_MODELE)
             self._executer_export(lambda: self.exporter_autonome_vers(chemin))
@@ -2300,31 +2313,31 @@ class AssistantCourbes(QMainWindow):
         try:
             ecrit = export()
         except ErreurSimulHub as erreur:
-            self._erreur("Export impossible", str(erreur))
+            self._erreur(tr("Export impossible"), str(erreur))
             return
-        self.statusBar().showMessage(f"Écrit : {ecrit}", 8000)
+        self.statusBar().showMessage(tr("Écrit : {ecrit}").format(ecrit=ecrit), 8000)
 
     def _executer_exports(self, exports) -> None:
         """Comme _executer_export, pour un export qui écrit plusieurs fichiers."""
         try:
             ecrits = exports()
         except ErreurSimulHub as erreur:
-            self._erreur("Export impossible", str(erreur))
+            self._erreur(tr("Export impossible"), str(erreur))
             return
         self.statusBar().showMessage(
-            f"{len(ecrits)} fichier(s) écrit(s) : " + ", ".join(e.name for e in ecrits), 10000)
+            tr("{n} fichier(s) écrit(s) : ").format(n=len(ecrits)) + ", ".join(e.name for e in ecrits), 10000)
 
     def _series_pour_export(self, graphe: Graphe | None = None) -> list[SerieCalculee]:
         """Séries tracées d'un graphe (par défaut, le graphe affiché)."""
         if self.en_chargement:
-            raise hub_courbes.ErreurCourbes("Des sources sont encore en lecture : attendez "
-                                            "la fin avant d'exporter.")
+            raise hub_courbes.ErreurCourbes(tr("Des sources sont encore en lecture : attendez "
+                                               "la fin avant d'exporter."))
         graphe = graphe or self.modele.graphe_actif
         series, _ = self.series()
         series = hub_courbes.series_du_graphe(series, graphe.identifiant)
         if not series:
-            raise hub_courbes.ErreurCourbes(f"Aucune courbe tracée à exporter "
-                                            f"({graphe.nom_affiche}).")
+            raise hub_courbes.ErreurCourbes(tr("Aucune courbe tracée à exporter "
+                                               "({nom_affiche}).").format(nom_affiche=graphe.nom_affiche))
         return series
 
     @staticmethod
@@ -2369,8 +2382,8 @@ class AssistantCourbes(QMainWindow):
             ErreurCourbes : aucun graphe à exporter, nom déjà pris ou en double.
         """
         if self.en_chargement:
-            raise hub_courbes.ErreurCourbes("Des sources sont encore en lecture : attendez "
-                                            "la fin avant d'exporter.")
+            raise hub_courbes.ErreurCourbes(tr("Des sources sont encore en lecture : attendez "
+                                               "la fin avant d'exporter."))
         series, _ = self.series()
         a_ecrire = []
         for graphe in self.modele.graphes:
@@ -2379,18 +2392,18 @@ class AssistantCourbes(QMainWindow):
                 chemin = self.chemin_par_graphe(base, graphe)
                 a_ecrire.append((chemin, fabrique(graphe, du_graphe, chemin)))
         if not a_ecrire:
-            raise hub_courbes.ErreurCourbes("Aucune courbe tracée à exporter.")
+            raise hub_courbes.ErreurCourbes(tr("Aucune courbe tracée à exporter."))
         noms = [c.name.lower() for c, _ in a_ecrire]
         doubles = sorted({n for n in noms if noms.count(n) > 1})
         if doubles:
             raise hub_courbes.ErreurCourbes(
-                f"Deux graphes donnent le même nom de fichier ({', '.join(doubles)}) : "
-                f"renommez l'un d'eux. Rien n'a été écrit.")
+                tr("Deux graphes donnent le même nom de fichier ({liste}) : "
+                   "renommez l'un d'eux. Rien n'a été écrit.").format(liste=', '.join(doubles)))
         pris = [c.name for c, _ in a_ecrire if c.exists()]
         if pris:
             raise hub_courbes.ErreurCourbes(
-                f"Ces fichiers existent déjà : {', '.join(pris)}. Un export ne remplace "
-                f"jamais un fichier ; rien n'a été écrit.")
+                tr("Ces fichiers existent déjà : {liste}. Un export ne remplace "
+                   "jamais un fichier ; rien n'a été écrit.").format(liste=', '.join(pris)))
         return [ecrire_fichier_neuf(chemin, contenu) for chemin, contenu in a_ecrire]
 
     def exporter_images_tous(self, base: Path) -> list[Path]:
@@ -2404,8 +2417,8 @@ class AssistantCourbes(QMainWindow):
     def exporter_autonome_vers(self, chemin: Path) -> Path:
         """Export autonome : modèle + données brutes + empreintes (T9, A2)."""
         if self.en_chargement:
-            raise hub_courbes.ErreurCourbes("Des sources sont encore en lecture : attendez "
-                                            "la fin avant d'exporter.")
+            raise hub_courbes.ErreurCourbes(tr("Des sources sont encore en lecture : attendez "
+                                               "la fin avant d'exporter."))
         contenu = hub_courbes.octets_export_autonome(self.modele, self.tables, Path(chemin))
         return ecrire_fichier_neuf(Path(chemin), contenu)
 
@@ -2419,7 +2432,7 @@ class AssistantCourbes(QMainWindow):
     def _demander_enregistrement(self) -> str:
         """« enregistrer », « abandonner » ou « annuler ». Remplaçable dans les tests."""
         reponse = QMessageBox.question(
-            self, "Modèle modifié", "Enregistrer les modifications du modèle de tracé ?",
+            self, tr("Modèle modifié"), tr("Enregistrer les modifications du modèle de tracé ?"),
             QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel)
         return {QMessageBox.Save: "enregistrer",
                 QMessageBox.Discard: "abandonner"}.get(reponse, "annuler")
@@ -2462,6 +2475,11 @@ class AssistantCourbes(QMainWindow):
 def principal(arguments: list[str]) -> int:
     """Ouvre l'assistant hors de SimulHub : modèles et sources passés en argument."""
     application = QApplication.instance() or QApplication(sys.argv)
+    # G29 de hub_gui : la langue avant toute fenêtre (R6 : préférences par
+    # défaut si le fichier est illisible ; charger() ne lève jamais).
+    from bureau.hub_gui_reglages import DOMAINE_LANGUES, DOSSIER_LANGUES
+    langue = lire_preferences(Path(__file__).resolve().parents[1] / NOM_CONFIG).get("langue")
+    hub_langue.installer(hub_langue.charger(DOSSIER_LANGUES, DOMAINE_LANGUES, langue))
     modeles = [Path(a) for a in arguments if hub_courbes.est_nom_de_modele(Path(a))]
     sources = [Path(a) for a in arguments if not hub_courbes.est_nom_de_modele(Path(a))]
     premier = (sources + modeles)[0] if (sources or modeles) else None

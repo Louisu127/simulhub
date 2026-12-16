@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_theme.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.1
+VERSION : 1.3 (2026-12-16 : libellés des thèmes marqués pour la traduction) ; 1.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.1
 ================================================================================
 
 ROLE DU MODULE
@@ -36,6 +36,7 @@ PLACE DANS L'ARCHITECTURE
     hub_icones.py   dessins Lucide en texte SVG (données pures)
           |
     hub_theme.py    CE MODULE : n'importe RIEN d'autre de SimulHub
+                    (sauf marquer() de coeur.hub_langue, depuis la 1.3)
           |
     hub_gui.py, hub_gui_courbes.py      appliquent le thème, posent icônes
     hub_moniteur.py, hub_notes.py       posent seulement des rôles
@@ -102,16 +103,21 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPalette, QPixmap
 
 from bureau import hub_icones
 
-__version__ = "1.2"
+from coeur.hub_langue import marquer
+
+__version__ = "1.3"
 
 # Les trois choix offerts à l'utilisateur (préférence « theme » de
 # hub_reglages, qui garde sa propre copie de cette liste pour rester sans Qt ;
 # un test vérifie que les deux concordent).
 CHOIX_THEMES = ("systeme", "clair", "sombre")
+# Libellés en français, marqués pour l'extracteur (LG8 de hub_langue) : c'est
+# l'affichage qui les traduit, par tr(LIBELLES_THEMES[choix]). Un tr() ici
+# serait exécuté à l'import, avant que la langue soit installée.
 LIBELLES_THEMES = {
-    "systeme": "Comme Windows",
-    "clair": "Clair",
-    "sombre": "Sombre",
+    "systeme": marquer("Comme Windows"),
+    "clair": marquer("Clair"),
+    "sombre": marquer("Sombre"),
 }
 
 # Identifiants des statuts, recopiés de hub_etat pour que ce module reste une

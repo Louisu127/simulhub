@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_etude.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
+VERSION : 1.2 (2026-12-16 : interface traduisible (G29 de hub_gui) ; tailles et statuts dans la langue en service) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
 ================================================================================
 
 ROLE DU MODULE
@@ -103,9 +103,11 @@ from PySide6.QtWidgets import (
 from bureau import hub_carte
 from bureau import hub_theme
 from coeur.hub_core import PHASE_AUTRES, Configuration, ContenuPhase, Etude, Fichier, Projet, constituer_unites
-from coeur.hub_etat import LIBELLES_STATUTS, Commentaire, EtatEtude, Resume
+from coeur.hub_etat import LIBELLES_STATUTS, Commentaire, EtatEtude, Resume, libelle_statut
 
-__version__ = "1.1"
+from coeur.hub_langue import tr, trc, trn
+
+__version__ = "1.2"
 
 # Rôles de données posés sur les éléments de la liste des études (arbre).
 # « type » vaut "projet" ou "etude" ; « chemin » sert à retrouver la sélection
@@ -134,12 +136,18 @@ def format_taille(octets: int) -> str:
     if octets <= 0:
         return "—"
     valeur = float(octets)
-    for unite in ("o", "ko", "Mo", "Go", "To"):
+    for unite in ("o", "ko", tr("Mo"), tr("Go"), tr("To")):
         decimales = 0 if unite in ("o", "ko") else 1
         # Le seuil tient compte de l'ARRONDI : sans cela 999 999 octets
         # s'afficherait « 1000 ko » au lieu de « 1,0 Mo ».
-        if round(valeur, decimales) < 1000 or unite == "To":
-            return f"{valeur:.{decimales}f} {unite}".replace(".", ",")
+        if round(valeur, decimales) < 1000 or unite == tr("To"):
+            # G29 : unité et séparateur décimal suivent la langue (« 2,4 Go »
+            # en français, « 2.4 GB » en anglais). Le contexte de trc()
+            # distingue cette virgule de toute autre.
+            texte = f"{valeur:.{decimales}f}".replace(".", trc("séparateur décimal", ","))
+            unites = {"o": tr("o"), "ko": tr("ko"), tr("Mo"): tr("Mo"), tr("Go"): tr("Go"),
+                      tr("To"): tr("To")}
+            return f"{texte} {unites[unite]}"
         valeur /= 1000
     return "—"
 
@@ -193,10 +201,10 @@ def _carte(accent: bool = False) -> tuple[QFrame, QVBoxLayout]:
 
 def libelle_resume(resume: Resume) -> str:
     """« 6 phases faites sur 11 », avec le nombre de phases à refaire s'il y en a."""
-    texte = f"{resume.faites} phase{'s' if resume.faites > 1 else ''} faite" \
-            f"{'s' if resume.faites > 1 else ''} sur {resume.total}"
+    texte = trn("{faites} phase faite sur {total}", "{faites} phases faites sur {total}",
+                resume.faites).format(faites=resume.faites, total=resume.total)
     if resume.a_refaire:
-        texte += f" · {resume.a_refaire} à refaire"
+        texte += tr(" · {a_refaire} à refaire").format(a_refaire=resume.a_refaire)
     return texte
 
 
@@ -215,15 +223,15 @@ def decrire_carte(config: Configuration, etat: EtatEtude, par_phase: dict,
     def noeud(phase) -> hub_carte.Noeud:
         statut = etat.statut(phase.identifiant)
         contenu = par_phase.get(phase.identifiant, ContenuPhase())
-        aide = (f"Lit : {len(contenu.entrees) or 'rien'} · "
-                f"produit : {len(contenu.sorties) or 'rien'}")
+        aide = tr("Lit : {lus} · produit : {produits}").format(
+            lus=len(contenu.entrees) or tr("rien"), produits=len(contenu.sorties) or tr("rien"))
         if phase.identifiant == prochaine:
-            aide += "\nProchaine étape suggérée."
+            aide += "\n" + tr("Prochaine étape suggérée.")
         return hub_carte.Noeud(
             identifiant=phase.identifiant,
             libelle=phase.libelle,
             statut=statut,
-            libelle_statut=LIBELLES_STATUTS.get(statut, statut),
+            libelle_statut=libelle_statut(statut),
             suivante=phase.identifiant == prochaine,
             aide=aide,
         )
@@ -272,7 +280,8 @@ class ZoneFichiers(QWidget):
         self.bouton.setArrowType(Qt.RightArrow)
         self.bouton.setProperty("role", "zone")
         self.bouton.setText(
-            f"{intitule} · {len(fichiers)}" if fichiers else f"{intitule} · rien"
+            f"{intitule} · {len(fichiers)}" if fichiers
+            else tr("{intitule} · rien").format(intitule=intitule)
         )
         self.bouton.setEnabled(bool(fichiers))
         self.bouton.toggled.connect(self._basculer)
@@ -325,14 +334,14 @@ class ZoneFichiers(QWidget):
             return
         fichier = self.fichiers[self.liste.row(element)]
         menu = QMenu(self)
-        menu.addAction("Ouvrir avec l'outil par défaut",
+        menu.addAction(tr("Ouvrir avec l'outil par défaut"),
                        lambda: self.fenetre.ouvrir(fichier, None))
-        sous_menu = menu.addMenu("Ouvrir avec…")
+        sous_menu = menu.addMenu(tr("Ouvrir avec…"))
         for outil in self.fenetre.config.outils.values():
             sous_menu.addAction(outil.libelle,
                                 lambda o=outil: self.fenetre.ouvrir(fichier, o))
         menu.addSeparator()
-        menu.addAction("Ouvrir le dossier contenant",
+        menu.addAction(tr("Ouvrir le dossier contenant"),
                        lambda: self.fenetre.ouvrir_dossier_de(fichier.chemin.parent))
 
         # Assistant de courbes (G24). C'est hub_courbes qui dit quel fichier se
@@ -349,14 +358,14 @@ class ZoneFichiers(QWidget):
             if est_nom_de_modele(fichier.chemin):
                 menu.addSeparator()
                 menu.addAction(
-                    "Ouvrir dans l'assistant de courbes",
+                    tr("Ouvrir dans l'assistant de courbes"),
                     lambda: self.fenetre.ouvrir_assistant_courbes(modele=fichier.chemin),
                 )
             elif sources:
                 menu.addSeparator()
-                texte = "Tracer dans l'assistant de courbes"
+                texte = tr("Tracer dans l'assistant de courbes")
                 if len(sources) > 1:
-                    texte += f" ({len(sources)} fichiers)"
+                    texte += tr(" ({n} fichiers)").format(n=len(sources))
                 menu.addAction(
                     texte, lambda s=sources: self.fenetre.ouvrir_assistant_courbes(fichiers=s)
                 )
@@ -387,18 +396,18 @@ class PuceStatut(QToolButton):
         self.setToolButtonStyle(Qt.ToolButtonTextOnly)
         menu = QMenu(self)
         self.actions_statut: dict[str, QAction] = {}
-        for identifiant, texte in LIBELLES_STATUTS.items():
-            action = menu.addAction(texte)
+        for identifiant in LIBELLES_STATUTS:
+            action = menu.addAction(libelle_statut(identifiant))
             action.setCheckable(True)
             action.triggered.connect(lambda _c=False, s=identifiant: self._choisir(s))
             self.actions_statut[identifiant] = action
         self.setMenu(menu)
         self.setEnabled(modifiable)
         self.setToolTip(
-            "Statut déclaré de la phase. Cliquer pour le changer."
+            tr("Statut déclaré de la phase. Cliquer pour le changer.")
             if modifiable else
-            "Le fichier d'état n'est pas exploitable : l'écriture est bloquée "
-            "tant qu'il n'est pas corrigé."
+            tr("Le fichier d'état n'est pas exploitable : l'écriture est bloquée "
+               "tant qu'il n'est pas corrigé.")
         )
         self.afficher(statut)
 
@@ -408,7 +417,7 @@ class PuceStatut(QToolButton):
     def afficher(self, statut: str) -> None:
         """Affiche un statut SANS rien enregistrer."""
         self.setProperty("statut", statut)
-        self.setText(f"{LIBELLES_STATUTS.get(statut, statut)}  ▾")
+        self.setText(f"{libelle_statut(statut)}  ▾")
         for identifiant, action in self.actions_statut.items():
             action.setChecked(identifiant == statut)
         hub_theme.repolir(self)
@@ -442,12 +451,12 @@ class DetailPhase(QWidget):
         colonne.setSpacing(8)
 
         if suivante:
-            colonne.addWidget(_etiquette("PROCHAINE ÉTAPE", "surtitre"))
+            colonne.addWidget(_etiquette(tr("PROCHAINE ÉTAPE"), "surtitre"))
 
         # --- titre, statut, actions --------------------------------------------
         ligne = QHBoxLayout()
         ligne.setSpacing(8)
-        titre = _etiquette(phase.libelle + ("  (itératif)" if phase.iteratif else ""),
+        titre = _etiquette(phase.libelle + (tr("  (itératif)") if phase.iteratif else ""),
                            "titre_phase", retour_ligne=True)
         # Largeur minimale : le titre entier, dans la limite de 360 px. Au-delà
         # (fenêtre étroite, nom très long), il passe à la ligne plutôt que
@@ -475,9 +484,9 @@ class DetailPhase(QWidget):
             if len(possibles) > 1:
                 self.bouton_outil = _bouton_icone(
                     "changer_outil",
-                    f"Changer d'outil pour cette phase (actuel : {outil.libelle}).\n"
-                    "Les outils produisent des formats différents ; changer ne "
-                    "supprime rien.", None)
+                    tr("Changer d'outil pour cette phase (actuel : {libelle}).\n"
+                       "Les outils produisent des formats différents ; changer ne "
+                       "supprime rien.").format(libelle=outil.libelle), None)
                 self.bouton_outil.setPopupMode(QToolButton.InstantPopup)
                 menu = QMenu(self.bouton_outil)
                 for possible in possibles:
@@ -493,15 +502,15 @@ class DetailPhase(QWidget):
         nombre = len(commentaires)
         self.bouton_notes = _bouton_icone(
             "commentaire",
-            (f"Commentaires de cette phase ({nombre}).\nCliquer pour les lire ou en ajouter un."
-             if nombre else "Ajouter un commentaire à cette phase."),
+            (tr("Commentaires de cette phase ({nombre}).\nCliquer pour les lire ou en ajouter un.").format(nombre=nombre)
+             if nombre else tr("Ajouter un commentaire à cette phase.")),
             lambda: fenetre.ouvrir_notes_phase(phase.identifiant),
             texte=str(nombre) if nombre else "")
         ligne.addWidget(self.bouton_notes)
         self.bouton_aval = _bouton_icone(
             "refaire",
-            "Marquer « à refaire » toutes les phases en aval déclarées faites.\n"
-            "La liste est montrée avant tout changement.",
+            tr("Marquer « à refaire » toutes les phases en aval déclarées faites.\n"
+               "La liste est montrée avant tout changement."),
             lambda: fenetre.marquer_aval(phase.identifiant))
         self.bouton_aval.setEnabled(modifiable)
         ligne.addWidget(self.bouton_aval)
@@ -509,24 +518,24 @@ class DetailPhase(QWidget):
 
         # --- description ------------------------------------------------------------
         if outil is not None:
-            description = f"Outil : {outil.libelle}"
+            description = tr("Outil : {libelle}").format(libelle=outil.libelle)
             if outil.sous_dossier_sortie:
-                description += f" · résultats rangés dans {outil.sous_dossier_sortie}"
+                description += tr(" · résultats rangés dans {sous_dossier_sortie}").format(sous_dossier_sortie=outil.sous_dossier_sortie)
         else:
-            description = ("Phase sans outil lancé par SimulHub : on y travaille dans "
-                           "le logiciel concerné, puis on déclare son statut.")
+            description = (tr("Phase sans outil lancé par SimulHub : on y travaille dans "
+                              "le logiciel concerné, puis on déclare son statut."))
         colonne.addWidget(_etiquette(description, "secondaire", retour_ligne=True))
         dernier = apercu_note(commentaires)
         if dernier:
-            note = _etiquette(f"Dernier commentaire : {dernier}", "note", retour_ligne=True)
+            note = _etiquette(tr("Dernier commentaire : {dernier}").format(dernier=dernier), "note", retour_ligne=True)
             note.setTextFormat(Qt.PlainText)
             colonne.addWidget(note)
 
         # --- ce qu'elle lit, ce qu'elle produit (V4, G7) ----------------------------
         grille = QGridLayout()
         grille.setHorizontalSpacing(24)
-        self.zone_entrees = ZoneFichiers(fenetre, "Ce qu'elle lit", contenu.entrees)
-        self.zone_sorties = ZoneFichiers(fenetre, "Ce qu'elle produit", contenu.sorties)
+        self.zone_entrees = ZoneFichiers(fenetre, tr("Ce qu'elle lit"), contenu.entrees)
+        self.zone_sorties = ZoneFichiers(fenetre, tr("Ce qu'elle produit"), contenu.sorties)
         grille.addWidget(self.zone_entrees, 0, 0, Qt.AlignTop)
         grille.addWidget(self.zone_sorties, 0, 1, Qt.AlignTop)
         grille.setColumnStretch(0, 1)
@@ -538,8 +547,8 @@ class DetailPhase(QWidget):
         """Libellé du bouton : le geste et sa portée (G26)."""
         n = len(contenu.entrees)
         if n > 1:
-            return f"Lancer sur les {n} fichiers"
-        return f"Lancer {outil.libelle}"
+            return tr("Lancer sur les {n} fichiers").format(n=n)
+        return tr("Lancer {libelle}").format(libelle=outil.libelle)
 
     @staticmethod
     def _aide(outil, contenu: ContenuPhase) -> str:
@@ -549,29 +558,29 @@ class DetailPhase(QWidget):
         groupe traite toute une série en une fois.
         """
         if not contenu.entrees:
-            return "Aucune entrée : rien à lancer."
+            return tr("Aucune entrée : rien à lancer.")
         try:
             executions = len(constituer_unites(contenu.entrees, outil.entree))
         except ValueError:
             executions = len(contenu.entrees)
         if len(contenu.entrees) == 1:
-            return f"Lancer {outil.libelle} sur {contenu.entrees[0].nom}."
+            return tr("Lancer {libelle} sur {nom}.").format(libelle=outil.libelle, nom=contenu.entrees[0].nom)
         if executions == 1:
-            return (f"Lancer {outil.libelle} sur les {len(contenu.entrees)} fichiers "
-                    f"d'entrée, en une seule conversion.")
-        return (f"Lancer {outil.libelle} sur les {len(contenu.entrees)} fichiers "
-                f"d'entrée, en {executions} exécutions.")
+            return (tr("Lancer {libelle} sur les {n} fichiers "
+                       "d'entrée, en une seule conversion.").format(libelle=outil.libelle, n=len(contenu.entrees)))
+        return (tr("Lancer {libelle} sur les {n} fichiers "
+                   "d'entrée, en {executions} exécutions.").format(libelle=outil.libelle, n=len(contenu.entrees), executions=executions))
 
     def definir_disponibilite(self, disponible: bool) -> None:
         """Active le lancement si l'étude est libre et qu'il y a des entrées (G8)."""
         if self.bouton_lancer is None:
             return
-        a_des_entrees = self._aide_lancer != "Aucune entrée : rien à lancer."
+        a_des_entrees = self._aide_lancer != tr("Aucune entrée : rien à lancer.")
         self.bouton_lancer.setEnabled(disponible and a_des_entrees)
         if a_des_entrees and not disponible:
             self.bouton_lancer.setToolTip(
-                self._aide_lancer + "\n\nIndisponible : un traitement occupe déjà "
-                "cette étude, ou la limite d'études en parallèle est atteinte.")
+                self._aide_lancer + tr("\n\nIndisponible : un traitement occupe déjà "
+                   "cette étude, ou la limite d'études en parallèle est atteinte."))
         else:
             self.bouton_lancer.setToolTip(self._aide_lancer)
 
@@ -621,7 +630,7 @@ class VueEtude(QWidget):
         """Accueil : ce qu'on peut faire, et comment."""
         self.vider()
         self.colonne.addStretch(1)
-        titre = _etiquette("Choisissez une étude", "titre_etude")
+        titre = _etiquette(tr("Choisissez une étude"), "titre_etude")
         titre.setAlignment(Qt.AlignCenter)
         self.colonne.addWidget(titre)
         texte = _etiquette(message, "secondaire", retour_ligne=True)
@@ -632,21 +641,21 @@ class VueEtude(QWidget):
     def afficher_projet(self, projet: Projet) -> None:
         """Un projet n'a pas de pipeline : on montre ses fichiers partagés."""
         self.vider()
-        self.colonne.addWidget(_etiquette("Projet", "secondaire"))
+        self.colonne.addWidget(_etiquette(tr("Projet"), "secondaire"))
         self.colonne.addWidget(_etiquette(projet.nom, "titre_etude"))
         self.colonne.addWidget(_etiquette(
-            f"{len(projet.etudes)} étude(s) · {projet.nombre_fichiers} fichier(s) partagé(s) "
-            f"· {format_taille(projet.taille)}", "secondaire"))
+            tr("{n} étude(s) · {nombre_fichiers} fichier(s) partagé(s) "
+               "· {taille}").format(n=len(projet.etudes), nombre_fichiers=projet.nombre_fichiers, taille=format_taille(projet.taille)), "secondaire"))
         aide = _etiquette(
-            "Pour créer une étude dans ce projet : bouton « Étude » au-dessus de la "
-            "liste. Les fichiers posés à la racine du projet sont partagés entre "
-            "ses études.", "secondaire", retour_ligne=True)
+            tr("Pour créer une étude dans ce projet : bouton « Étude » au-dessus de la "
+               "liste. Les fichiers posés à la racine du projet sont partagés entre "
+               "ses études."), "secondaire", retour_ligne=True)
         self.colonne.addWidget(aide)
         if projet.fichiers:
             cadre, colonne = _carte()
-            colonne.addWidget(_etiquette("Fichiers du projet", "titre"))
+            colonne.addWidget(_etiquette(tr("Fichiers du projet"), "titre"))
             fichiers = sorted(projet.fichiers, key=lambda f: f.nom_affiche.lower())
-            colonne.addWidget(ZoneFichiers(self.fenetre, "Fichiers partagés", fichiers))
+            colonne.addWidget(ZoneFichiers(self.fenetre, tr("Fichiers partagés"), fichiers))
             self.colonne.addWidget(cadre)
         self.colonne.addStretch(1)
 
@@ -670,38 +679,38 @@ class VueEtude(QWidget):
         bloc_titre.addWidget(_etiquette(etude.nom_projet, "secondaire"))
         bloc_titre.addWidget(_etiquette(etude.nom, "titre_etude"))
         meta = _etiquette(
-            f"{etude.nombre_fichiers} fichier(s) · {format_taille(etude.taille)} · "
-            f"{libelle_resume(resume)}", "secondaire", retour_ligne=True)
+            tr("{nombre_fichiers} fichier(s) · {taille} · "
+               "{libelle_resume}").format(nombre_fichiers=etude.nombre_fichiers, taille=format_taille(etude.taille), libelle_resume=libelle_resume(resume)), "secondaire", retour_ligne=True)
         meta.setToolTip(str(etude.chemin))
         bloc_titre.addWidget(meta)
         entete.addLayout(bloc_titre, 1)
 
         nombre_notes = len(etat.commentaires_etude())
         self.bouton_notes_etude = _bouton_icone(
-            "notes", "Notes de l'étude : hypothèses et choix communs à toutes les phases.",
+            "notes", tr("Notes de l'étude : hypothèses et choix communs à toutes les phases."),
             self.fenetre.ouvrir_notes_etude, texte=str(nombre_notes) if nombre_notes else "")
         entete.addWidget(self.bouton_notes_etude, 0, Qt.AlignTop)
         entete.addWidget(_bouton_icone(
-            "importer", "Importer un fichier dans l'étude.\nUn fichier existant n'est "
-            "jamais remplacé.", self.fenetre.importer), 0, Qt.AlignTop)
+            "importer", tr("Importer un fichier dans l'étude.\nUn fichier existant n'est "
+               "jamais remplacé."), self.fenetre.importer), 0, Qt.AlignTop)
         entete.addWidget(_bouton_icone(
-            "dossier_ouvert", "Ouvrir le dossier de l'étude dans l'Explorateur Windows.",
+            "dossier_ouvert", tr("Ouvrir le dossier de l'étude dans l'Explorateur Windows."),
             self.fenetre.ouvrir_dossier_courant), 0, Qt.AlignTop)
         entete.addWidget(_bouton_icone(
-            "exporter", "Exporter toute l'étude dans un fichier .zip.\nRien n'est supprimé.",
+            "exporter", tr("Exporter toute l'étude dans un fichier .zip.\nRien n'est supprimé."),
             self.fenetre.exporter_etude_courante), 0, Qt.AlignTop)
         plus = _bouton_icone(
-            "plus", "Autres actions : restaurer une archive, archiver les fichiers bruts "
-            "déjà convertis.", None)
+            "plus", tr("Autres actions : restaurer une archive, archiver les fichiers bruts "
+               "déjà convertis."), None)
         plus.setPopupMode(QToolButton.InstantPopup)
         menu = QMenu(plus)
-        restaurer = menu.addAction(hub_theme.icone("restaurer"), "Restaurer une archive…",
+        restaurer = menu.addAction(hub_theme.icone("restaurer"), tr("Restaurer une archive…"),
                                    self.fenetre.restaurer_une_archive)
         restaurer.setEnabled(bool(archives))
         menu.addSeparator()
         # G14 : la seule action irréversible, rangée à part, libellé explicite.
         menu.addAction(hub_theme.icone("archiver"),
-                       "Archiver puis supprimer les bruts déjà convertis…",
+                       tr("Archiver puis supprimer les bruts déjà convertis…"),
                        self.fenetre.archiver_les_bruts)
         plus.setMenu(menu)
         entete.addWidget(plus, 0, Qt.AlignTop)
@@ -709,33 +718,34 @@ class VueEtude(QWidget):
 
         dernier = apercu_note(etat.commentaires_etude())
         if dernier:
-            note = _etiquette(f"Note de l'étude : {dernier}", "note", retour_ligne=True)
+            note = _etiquette(tr("Note de l'étude : {dernier}").format(dernier=dernier), "note", retour_ligne=True)
             note.setTextFormat(Qt.PlainText)
             self.colonne.addWidget(note)
 
         # --- signalements (G5, G15) ------------------------------------------------
         if archives:
             self.colonne.addWidget(_encadre(
-                f"{len(archives)} archive(s) dans cette étude. Des fichiers absents de la "
-                f"vue s'y trouvent peut-être : menu ⋯, « Restaurer une archive ».", "info"))
+                tr("{n} archive(s) dans cette étude. Des fichiers absents de la "
+                   "vue s'y trouvent peut-être : menu ⋯, « Restaurer une archive ».").format(n=len(archives)), "info"))
         if not modifiable:
             self.colonne.addWidget(_encadre(etat.message, "erreur"))
         if not a_fichier_depart:
             self.colonne.addWidget(_encadre(
-                "Cette étude ne contient aucun fichier de départ (géométrie ou maillage). "
-                "Utilisez le bouton d'import pour en ajouter un.", "alerte"))
+                tr("Cette étude ne contient aucun fichier de départ (géométrie ou maillage). "
+                   "Utilisez le bouton d'import pour en ajouter un."), "alerte"))
         for message in incoherences:
             self.colonne.addWidget(_encadre(message, "alerte"))
 
         # --- carte du pipeline -------------------------------------------------------
         cadre, colonne = _carte()
         haut = QHBoxLayout()
-        titre_carte = _etiquette("Pipeline", "titre")
-        titre_carte.setToolTip("Cliquer sur une phase pour afficher son détail en dessous.\n"
-                               "Flèches gauche et droite : phase précédente ou suivante.")
+        titre_carte = _etiquette(tr("Pipeline"), "titre")
+        titre_carte.setToolTip(tr("Cliquer sur une phase pour afficher son détail en dessous.\n"
+                                  "Flèches gauche et droite : phase précédente ou suivante."))
         haut.addWidget(titre_carte)
         haut.addSpacing(12)
-        for statut, texte in LIBELLES_STATUTS.items():
+        for statut in LIBELLES_STATUTS:
+            texte = libelle_statut(statut)
             pastille = QLabel()
             pastille.setFixedSize(10, 10)
             pastille.setProperty("role", "pastille")
@@ -778,11 +788,11 @@ class VueEtude(QWidget):
         autres = par_phase.get(PHASE_AUTRES, ContenuPhase())
         if not autres.vide:
             cadre, colonne = _carte()
-            colonne.addWidget(_etiquette("Fichiers hors pipeline", "titre"))
+            colonne.addWidget(_etiquette(tr("Fichiers hors pipeline"), "titre"))
             colonne.addWidget(_etiquette(
-                "Fichiers de l'étude qu'aucune règle du .ini ne range dans une phase.",
+                tr("Fichiers de l'étude qu'aucune règle du .ini ne range dans une phase."),
                 "secondaire", retour_ligne=True))
-            colonne.addWidget(ZoneFichiers(self.fenetre, "Fichiers", autres.tous()))
+            colonne.addWidget(ZoneFichiers(self.fenetre, tr("Fichiers"), autres.tous()))
             self.colonne.addWidget(cadre)
         self.colonne.addStretch(1)
 
@@ -991,8 +1001,8 @@ class BandeauTravaux(QWidget):
                 rangee.addWidget(progression)
                 texte = _etiquette("", "secondaire")
                 rangee.addWidget(texte, 1)
-                voir = QPushButton("Voir la sortie")
-                voir.setToolTip("Afficher la sortie de ce traitement (page Calculs).")
+                voir = QPushButton(tr("Voir la sortie"))
+                voir.setToolTip(tr("Afficher la sortie de ce traitement (page Calculs)."))
                 voir.clicked.connect(lambda _c=False, i=identifiant: self.fenetre.montrer_travail(i))
                 rangee.addWidget(voir)
                 self.colonne.addWidget(ligne)
