@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_service_courbes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-14 : rangé dans serveur/appli/, imports « from coeur import … ») ; avant : 1.0 (2026-12-14) — version serveur, lot 8 (page Courbes)
+VERSION : 1.2 (2026-12-16 : messages et listes de choix traduisibles, tr() de coeur/hub_langue) ;
+          1.1 (2026-12-14 : rangé dans serveur/appli/, imports « from coeur import … ») ; avant : 1.0 (2026-12-14) — version serveur, lot 8 (page Courbes)
 ================================================================================
 
 ROLE DU MODULE
@@ -88,6 +89,7 @@ from coeur import hub_courbes_rendu
 from serveur.appli import hub_service
 from coeur.hub_actions import ecrire_fichier_neuf, remplacer_modele_courbes
 from coeur.hub_core import Configuration
+from coeur.hub_langue import marquer, tr
 from coeur.hub_courbes import (
     INDICE_LIGNE,
     NATURE_COLONNES,
@@ -104,7 +106,7 @@ from coeur.hub_courbes import (
     Table,
 )
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 # Valeur d'un choix de colonne qui veut dire « garder la référence
 # enregistrée » : la table n'est pas lue, ou la colonne n'y est plus (T4).
@@ -119,38 +121,45 @@ DPI_ECRAN = 100
 ZOOM_MIN_PX = 6
 
 # --- Choix proposés par la page (mêmes listes que le bureau) -------------------
-STYLES = (("-", "continu"), ("--", "tirets"), (":", "pointillés"), ("-.", "mixte"))
+STYLES = (("-", marquer("continu")), ("--", marquer("tirets")),
+          (":", marquer("pointillés")), ("-.", marquer("mixte")))
 UNITES_TEMPS = ((1.0, "s"), (1e-3, "ms"), (1e-6, "µs"))
 POSITIONS_LEGENDE = (
-    ("best", "dans le cadre, automatique"), ("upper right", "dans le cadre, en haut à droite"),
-    ("upper left", "dans le cadre, en haut à gauche"),
-    ("lower right", "dans le cadre, en bas à droite"),
-    ("lower left", "dans le cadre, en bas à gauche"), ("center right", "dans le cadre, à droite"),
-    ("center left", "dans le cadre, à gauche"), ("upper center", "dans le cadre, en haut"),
-    ("lower center", "dans le cadre, en bas"),
-    ("dehors_dessous", "hors du cadre, sous le graphe"),
-    ("dehors_droite", "hors du cadre, à droite"),
-    ("dehors_gauche", "hors du cadre, à gauche"),
+    ("best", marquer("dans le cadre, automatique")),
+    ("upper right", marquer("dans le cadre, en haut à droite")),
+    ("upper left", marquer("dans le cadre, en haut à gauche")),
+    ("lower right", marquer("dans le cadre, en bas à droite")),
+    ("lower left", marquer("dans le cadre, en bas à gauche")),
+    ("center right", marquer("dans le cadre, à droite")),
+    ("center left", marquer("dans le cadre, à gauche")),
+    ("upper center", marquer("dans le cadre, en haut")),
+    ("lower center", marquer("dans le cadre, en bas")),
+    ("dehors_dessous", marquer("hors du cadre, sous le graphe")),
+    ("dehors_droite", marquer("hors du cadre, à droite")),
+    ("dehors_gauche", marquer("hors du cadre, à gauche")),
 )
-COTES = (("gauche", "à gauche"), ("droite", "à droite"))
-GRILLES = ((hub_courbes.GRILLE_ALIGNEE, "alignée sur y1"),
-           (hub_courbes.GRILLE_POINTILLES, "pointillés propres"),
-           (hub_courbes.GRILLE_AUCUNE, "aucune"))
-NATURES = ((NATURE_COLONNES, "Colonnes d'un fichier"),
-           (NATURE_OPERATION, "Opération entre deux courbes (A op B)"),
-           (NATURE_CROISEE, "Courbe croisée : Y de B en fonction du Y de A"),
-           (NATURE_SPECTRE, "Spectre (FFT) d'une courbe"))
-OPERATIONS = ((hub_courbes.OPERATION_AUCUNE, "aucune"),
-              (hub_courbes.OPERATION_DERIVEE, "dérivée par rapport à X"),
-              (hub_courbes.OPERATION_INTEGRALE, "intégrale par rapport à X"))
-SEPARATEURS = (("", "auto"), (";", "« ; »"), (",", "« , »"), ("\t", "tabulation"),
-               (" ", "espaces"))
-DECIMALES = (("", "auto"), (".", "« . »"), (",", "« , »"))
+COTES = (("gauche", marquer("à gauche")), ("droite", marquer("à droite")))
+GRILLES = ((hub_courbes.GRILLE_ALIGNEE, marquer("alignée sur y1")),
+           (hub_courbes.GRILLE_POINTILLES, marquer("pointillés propres")),
+           (hub_courbes.GRILLE_AUCUNE, marquer("aucune")))
+NATURES = ((NATURE_COLONNES, marquer("Colonnes d'un fichier")),
+           (NATURE_OPERATION, marquer("Opération entre deux courbes (A op B)")),
+           (NATURE_CROISEE, marquer("Courbe croisée : Y de B en fonction du Y de A")),
+           (NATURE_SPECTRE, marquer("Spectre (FFT) d'une courbe")))
+OPERATIONS = ((hub_courbes.OPERATION_AUCUNE, marquer("aucune")),
+              (hub_courbes.OPERATION_DERIVEE, marquer("dérivée par rapport à X")),
+              (hub_courbes.OPERATION_INTEGRALE, marquer("intégrale par rapport à X")))
+SEPARATEURS = (("", marquer("auto")), (";", "« ; »"), (",", "« , »"),
+               ("\t", marquer("tabulation")),
+               (" ", marquer("espaces")))
+DECIMALES = (("", marquer("auto")), (".", "« . »"), (",", "« , »"))
 
 
 def _items(paires) -> list[dict]:
     """Paires (valeur, texte) -> éléments de liste Vuetify."""
-    return [{"value": v, "title": t} for v, t in paires]
+    # Les textes sont marqués par marquer() (constantes du module) : ils sont
+    # traduits ici, au moment de construire la liste (Z11 de hub_web).
+    return [{"value": v, "title": tr(t)} for v, t in paires]   # LG8-ok
 
 
 def choix() -> dict:
@@ -188,7 +197,8 @@ def _nombre(texte, quoi: str) -> float:
     try:
         return float(str(texte).strip().replace(",", "."))
     except ValueError:
-        raise ErreurCourbes(f"« {texte} » n'est pas un nombre ({quoi}).") from None
+        raise ErreurCourbes(tr("« {texte} » n'est pas un nombre ({quoi}).")
+                            .format(texte=texte, quoi=quoi)) from None
 
 
 def _nombre_ou_rien(texte, quoi: str) -> float | None:
@@ -212,7 +222,8 @@ def nom_de_fichier(nom: str, extension: str) -> str:
     if not nom:
         raise ErreurCourbes("Donnez un nom de fichier.")
     if "/" in nom or "\\" in nom or nom in (".", "..") or nom.startswith(".."):
-        raise ErreurCourbes(f"« {nom} » : un nom de fichier seul, sans dossier.")
+        raise ErreurCourbes(tr("« {nom} » : un nom de fichier seul, sans dossier.")
+                            .format(nom=nom))
     if not nom.lower().endswith(extension.lower()):
         nom += extension
     return nom
@@ -241,7 +252,7 @@ def lire_table(lecture: Lecture) -> tuple[Table | None, str]:
     except ErreurCourbes as erreur:
         return None, str(erreur)
     except OSError as erreur:
-        return None, f"lecture impossible ({erreur})"
+        return None, tr("lecture impossible ({erreur})").format(erreur=erreur)
 
 
 # =============================================================================
@@ -338,7 +349,8 @@ class Atelier:
             self.ouvrir_modele(resolu)
             return "modele"
         if resolu.suffix.lower() not in hub_courbes.EXTENSIONS_SOURCES:
-            raise ErreurCourbes(f"{resolu.name} : ni un modèle de tracé, ni un .csv/.xlsx.")
+            raise ErreurCourbes(tr("{nom} : ni un modèle de tracé, ni un .csv/.xlsx.")
+                                .format(nom=resolu.name))
         self._charger(hub_courbes.ModeleOuvert(modele=Modele()), None)
         self.etude = self.etude_de(resolu)
         self.modele.ajouter_source(resolu)
@@ -416,15 +428,16 @@ class Atelier:
 
     def _exiger_ordinaire(self) -> None:
         if self.autonome:
-            raise ErreurCourbes("Un export autonome ne relit aucun fichier. Enregistrez-le "
-                                "d'abord comme modèle ordinaire (« Enregistrer sous »).")
+            raise ErreurCourbes(tr("Un export autonome ne relit aucun fichier. Enregistrez-le "
+                                   "d'abord comme modèle ordinaire (« Enregistrer sous »)."))
 
     def ajouter_source(self, chemin: str | Path) -> str:
         """Ajoute une source (F2). Aucune courbe n'est créée (T2). Rend son id."""
         self._exiger_ordinaire()
         resolu = hub_service.verifier_chemin(chemin, self.config)
         if resolu.suffix.lower() not in hub_courbes.EXTENSIONS_SOURCES:
-            raise ErreurCourbes(f"{resolu.name} : seuls les .csv et .xlsx sont des sources.")
+            raise ErreurCourbes(tr("{nom} : seuls les .csv et .xlsx sont des sources.")
+                                .format(nom=resolu.name))
         source = self.modele.ajouter_source(resolu)
         if self.etude is None:
             self.etude = self.etude_de(resolu)
@@ -453,7 +466,8 @@ class Atelier:
         """Impose séparateur, décimale ou feuille (T3). Rend vrai s'il faut relire."""
         source = self.modele.source(identifiant)
         if source is None:
-            raise ErreurCourbes(f"Source inconnue : {identifiant}")
+            raise ErreurCourbes(tr("Source inconnue : {identifiant}")
+                                .format(identifiant=identifiant))
         nouveau = (separateur or None, decimale or None, feuille or None)
         if nouveau == (source.separateur, source.decimale, source.feuille):
             return False
@@ -475,11 +489,13 @@ class Atelier:
         if ref.indice == INDICE_LIGNE:
             return INDICE_LIGNE, ""
         if table is None:
-            return GARDER, f"{hub_courbes.nom_affiche(ref.nom)} (source non lue)"
+            return GARDER, tr("{nom} (source non lue)").format(
+                nom=hub_courbes.nom_affiche(ref.nom))
         try:
             indice, _ = hub_courbes.resoudre_colonne(table, ref)
         except ErreurCourbes:
-            return GARDER, f"⚠ {hub_courbes.nom_affiche(ref.nom)} (introuvable)"
+            return GARDER, tr("⚠ {nom} (introuvable)").format(
+                nom=hub_courbes.nom_affiche(ref.nom))
         return indice, ""
 
     @staticmethod
@@ -491,7 +507,8 @@ class Atelier:
         if valeur == INDICE_LIGNE:
             return RefColonne(NOM_LIGNE, INDICE_LIGNE)
         if not 0 <= valeur < len(table.colonnes):
-            raise ErreurCourbes(f"Colonne {valeur + 1} absente de la source.")
+            raise ErreurCourbes(tr("Colonne {numero} absente de la source.")
+                                .format(numero=valeur + 1))
         return RefColonne(table.colonnes[valeur], valeur)
 
     # --- courbes -------------------------------------------------------------
@@ -499,13 +516,14 @@ class Atelier:
     def _courbe(self, identifiant: str) -> Courbe:
         courbe = self.modele.courbe(identifiant)
         if courbe is None:
-            raise ErreurCourbes(f"Courbe inconnue : {identifiant}")
+            raise ErreurCourbes(tr("Courbe inconnue : {identifiant}")
+                                .format(identifiant=identifiant))
         return courbe
 
     def ajouter_courbe(self, source: str = "", methode: str = "milieux") -> str:
         """Courbe « colonnes » sur une source (la première par défaut)."""
         if not self.modele.sources:
-            raise ErreurCourbes("Ajoutez d'abord un fichier source.")
+            raise ErreurCourbes(tr("Ajoutez d'abord un fichier source."))
         cible = self.modele.source(source) or self.modele.sources[0]
         table = self.tables.get(cible.identifiant)
         if table is not None and table.colonnes:
@@ -522,8 +540,8 @@ class Atelier:
     def ajouter_calculee(self, a: str = "", methode: str = "milieux") -> str:
         """Courbe « opération » : A = `a` (ou la première), B = une autre."""
         if not self.modele.courbes:
-            raise ErreurCourbes("Une courbe calculée combine deux courbes : "
-                                "ajoutez-en d'abord au moins une.")
+            raise ErreurCourbes(tr("Une courbe calculée combine deux courbes : "
+                                   "ajoutez-en d'abord au moins une."))
         premiere = self.modele.courbe(a) or self.modele.courbes[0]
         autres = [c for c in self.modele.courbes if c is not premiere]
         b = autres[0] if autres else premiere
@@ -536,7 +554,7 @@ class Atelier:
     def ajouter_spectre(self, a: str = "", methode: str = "milieux") -> str:
         """Spectre d'une courbe, rangé dans un graphe de spectres (W15)."""
         if not self.modele.courbes:
-            raise ErreurCourbes("Un spectre analyse une courbe : ajoutez-en d'abord une.")
+            raise ErreurCourbes(tr("Un spectre analyse une courbe : ajoutez-en d'abord une."))
         analysee = self.modele.courbe(a) or self.modele.courbes[0]
         graphe = None
         for g in self.modele.graphes:
@@ -546,8 +564,8 @@ class Atelier:
                 graphe = g
                 break
         if graphe is None:
-            graphe = self.modele.ajouter_graphe("Spectre")
-            graphe.axe_x.libelle = "Fréquence [Hz]"
+            graphe = self.modele.ajouter_graphe(tr("Spectre"))
+            graphe.axe_x.libelle = tr("Fréquence [Hz]")
             # Un spectre unilatéral commence à 0 Hz (W15).
             graphe.axe_x.minimum = 0.0
         courbe = self.modele.ajouter_courbe(Courbe(
@@ -619,7 +637,9 @@ class Atelier:
             "libelle": c.libelle, "visible": c.visible, "couleur": c.couleur,
             "style": c.style or "-", "epaisseur": _texte_nombre(c.epaisseur),
             "graphe": graphe.identifiant,
-            "axes": [{"value": a.identifiant, "title": f"{a.identifiant} ({a.cote})"}
+            # Côté affiché traduit, valeur enregistrée intacte (LG4).
+            "axes": [{"value": a.identifiant,
+                      "title": f"{a.identifiant} ({tr(dict(COTES).get(a.cote, a.cote))})"}  # LG8-ok
                      for a in graphe.axes_y],
             "axe": c.axe,
             "cfc_description": (hub_courbes.description_cfc(c.cfc) if c.cfc else "aucun filtre"),
@@ -634,7 +654,7 @@ class Atelier:
         ancienne = self._courbe(d.get("identifiant", ""))
         nature = d.get("nature", ancienne.nature)
         if nature not in hub_courbes.NATURES:
-            raise ErreurCourbes(f"Nature inconnue : {nature}")
+            raise ErreurCourbes(tr("Nature inconnue : {nature}").format(nature=nature))
         modifs: dict = {"nature": nature}
         exclues = {ancienne.identifiant} | self.modele.dependants({ancienne.identifiant})
         if nature == NATURE_COLONNES:
@@ -649,64 +669,70 @@ class Atelier:
             for nom in noms:
                 valeur = d.get(nom) or ""
                 if self.modele.courbe(valeur) is None:
-                    raise ErreurCourbes(f"Choisissez la courbe {nom.upper()}.")
+                    raise ErreurCourbes(tr("Choisissez la courbe {lettre}.")
+                                        .format(lettre=nom.upper()))
                 if valeur in exclues:   # W10 : pas de référence circulaire
-                    raise ErreurCourbes(f"La courbe {valeur} dépend de "
-                                        f"{ancienne.identifiant} : référence circulaire.")
+                    raise ErreurCourbes(tr("La courbe {courbe} dépend de {autre} : référence "
+                                           "circulaire.").format(courbe=valeur,
+                                                                 autre=ancienne.identifiant))
                 modifs[nom] = valeur
             if nature == NATURE_OPERATION:
                 if d.get("operateur") not in hub_courbes.OPERATEURS:
-                    raise ErreurCourbes("Opérateur inconnu.")
+                    raise ErreurCourbes(tr("Opérateur inconnu."))
                 modifs["operateur"] = d["operateur"]
         if nature == NATURE_SPECTRE:
-            debut = _nombre_ou_rien(d.get("fft_debut"), "début de la plage")
-            fin = _nombre_ou_rien(d.get("fft_fin"), "fin de la plage")
+            debut = _nombre_ou_rien(d.get("fft_debut"), tr("début de la plage"))
+            fin = _nombre_ou_rien(d.get("fft_fin"), tr("fin de la plage"))
             if debut is not None and fin is not None and not debut < fin:
-                raise ErreurCourbes("Le début de la plage doit précéder sa fin.")
+                raise ErreurCourbes(tr("Le début de la plage doit précéder sa fin."))
             if d.get("fft_grandeur") not in hub_courbes.GRANDEURS_FFT \
                     or d.get("fft_fenetre") not in hub_courbes.FENETRES_FFT:
-                raise ErreurCourbes("Grandeur ou fenêtre du spectre inconnue.")
+                raise ErreurCourbes(tr("Grandeur ou fenêtre du spectre inconnue."))
             modifs.update(fft_grandeur=d["fft_grandeur"], fft_fenetre=d["fft_fenetre"],
                           fft_debut=debut, fft_fin=fin,
                           fft_retrait_moyenne=bool(d.get("fft_retrait_moyenne")))
         # --- traitement (ordre fixe T5) ---
         operation = d.get("operation", OPERATION_AUCUNE)
         if operation not in hub_courbes.OPERATIONS:
-            raise ErreurCourbes(f"Opération inconnue : {operation}")
+            raise ErreurCourbes(tr("Opération inconnue : {operation}").format(operation=operation))
         methode = d.get("methode_derivee", ancienne.methode_derivee)
         if methode not in hub_courbes.METHODES_DERIVEE:
-            raise ErreurCourbes(f"Méthode de dérivée inconnue : {methode}")
+            raise ErreurCourbes(tr("Méthode de dérivée inconnue : {methode}")
+                                .format(methode=methode))
         cfc = _nombre_ou_rien(d.get("cfc"), "classe CFC")
         if cfc is not None and not cfc > 0:
-            raise ErreurCourbes(f"Classe CFC « {d.get('cfc')} » invalide.")
+            raise ErreurCourbes(tr("Classe CFC « {valeur} » invalide.")
+                                .format(valeur=d.get("cfc")))
         if nature == NATURE_SPECTRE:
             # T16 : dérivée, intégrale et CFC supposent un X en temps.
             operation, cfc = OPERATION_AUCUNE, None
-        temps = _nombre(d.get("temps_en_s", ancienne.temps_en_s), "unité de X")
+        temps = _nombre(d.get("temps_en_s", ancienne.temps_en_s), tr("unité de X"))
         if not temps > 0:
-            raise ErreurCourbes("Unité de X invalide.")
+            raise ErreurCourbes(tr("Unité de X invalide."))
         try:
             moyenne = int(d.get("moyenne_glissante") or 0)
         except (TypeError, ValueError):
-            raise ErreurCourbes("Moyenne glissante : nombre entier de points attendu.") from None
+            raise ErreurCourbes(
+                tr("Moyenne glissante : nombre entier de points attendu.")) from None
         if moyenne < 0:
-            raise ErreurCourbes("Moyenne glissante : nombre de points positif attendu.")
+            raise ErreurCourbes(tr("Moyenne glissante : nombre de points positif attendu."))
         modifs.update(operation=operation, methode_derivee=methode, cfc=cfc, temps_en_s=temps,
                       moyenne_glissante=moyenne, remise_a_zero=bool(d.get("remise_a_zero")),
                       valeur_absolue=bool(d.get("valeur_absolue")))
-        for nom, quoi in (("facteur_x", "facteur X"), ("decalage_x", "décalage X"),
-                          ("facteur_y", "facteur Y"), ("decalage_y", "décalage Y")):
+        for nom, quoi in (("facteur_x", tr("facteur X")), ("decalage_x", tr("décalage X")),
+                          ("facteur_y", tr("facteur Y")), ("decalage_y", tr("décalage Y"))):
             modifs[nom] = _nombre(d.get(nom, getattr(ancienne, nom)), quoi)
         # --- apparence ---
         couleur = (d.get("couleur") or "").strip()
         if couleur and not is_color_like(couleur):
-            raise ErreurCourbes(f"Couleur « {couleur} » inconnue (exemple : #1f77b4, red).")
+            raise ErreurCourbes(tr("Couleur « {couleur} » inconnue (exemple : #1f77b4, red).")
+                                .format(couleur=couleur))
         style = d.get("style") or "-"
         if style not in dict(STYLES):
-            raise ErreurCourbes(f"Trait inconnu : {style}")
-        epaisseur = _nombre(d.get("epaisseur", ancienne.epaisseur), "épaisseur")
+            raise ErreurCourbes(tr("Trait inconnu : {style}").format(style=style))
+        epaisseur = _nombre(d.get("epaisseur", ancienne.epaisseur), tr("épaisseur"))
         if not epaisseur > 0:
-            raise ErreurCourbes("L'épaisseur doit être positive.")
+            raise ErreurCourbes(tr("L'épaisseur doit être positive."))
         graphe = self.modele.graphe(d.get("graphe") or ancienne.graphe)
         if graphe is None:
             raise ErreurCourbes("Graphe inconnu.")
@@ -776,27 +802,31 @@ class Atelier:
             if axe is None:
                 continue
             if brut.get("cote") not in dict(COTES):
-                raise ErreurCourbes(f"Côté inconnu pour {axe.identifiant}.")
+                raise ErreurCourbes(tr("Côté inconnu pour {axe}.")
+                                    .format(axe=axe.identifiant))
             if brut.get("grille") not in hub_courbes.GRILLES_AXE:
-                raise ErreurCourbes(f"Grille inconnue pour {axe.identifiant}.")
+                raise ErreurCourbes(tr("Grille inconnue pour {axe}.")
+                                    .format(axe=axe.identifiant))
+            borne = tr("borne de {axe}").format(axe=axe.identifiant)
             axes.append((axe, brut.get("cote"), brut.get("libelle") or "",
-                         _nombre_ou_rien(brut.get("min"), f"borne de {axe.identifiant}"),
-                         _nombre_ou_rien(brut.get("max"), f"borne de {axe.identifiant}"),
+                         _nombre_ou_rien(brut.get("min"), borne),
+                         _nombre_ou_rien(brut.get("max"), borne),
                          bool(brut.get("log")), brut.get("grille")))
         position = d.get("position_legende", g.position_legende)
         if position not in hub_courbes.POSITIONS_LEGENDE:
-            raise ErreurCourbes(f"Position de légende inconnue : {position}")
-        largeur = _nombre(d.get("largeur_cm", g.export.largeur_cm), "largeur")
-        hauteur = _nombre(d.get("hauteur_cm", g.export.hauteur_cm), "hauteur")
-        dpi = int(_nombre(d.get("dpi", g.export.dpi), "résolution"))
+            raise ErreurCourbes(tr("Position de légende inconnue : {position}")
+                                .format(position=position))
+        largeur = _nombre(d.get("largeur_cm", g.export.largeur_cm), tr("largeur"))
+        hauteur = _nombre(d.get("hauteur_cm", g.export.hauteur_cm), tr("hauteur"))
+        dpi = int(_nombre(d.get("dpi", g.export.dpi), tr("résolution")))
         if not (largeur > 0 and hauteur > 0 and dpi > 0):
-            raise ErreurCourbes("Taille et résolution d'export : valeurs positives attendues.")
+            raise ErreurCourbes(tr("Taille et résolution d'export : valeurs positives attendues."))
         separateur = d.get("csv_separateur", g.export.csv_separateur)
         decimale = d.get("csv_decimale", g.export.csv_decimale)
         if separateur not in (";", ",", "\t") or decimale not in (".", ","):
-            raise ErreurCourbes("Séparateur ou décimale du CSV inconnu.")
+            raise ErreurCourbes(tr("Séparateur ou décimale du CSV inconnu."))
         if separateur == decimale:
-            raise ErreurCourbes("Le séparateur du CSV et la décimale doivent différer.")
+            raise ErreurCourbes(tr("Le séparateur du CSV et la décimale doivent différer."))
         # Tout est valide : on applique.
         g.nom = (d.get("nom") or "").strip()
         g.titre = d.get("titre") or ""
@@ -928,8 +958,8 @@ class Atelier:
         """Dossier où vont modèle et exports, contrôlé sous les racines (F2)."""
         dossier = self.dossier or self._dossier_par_defaut()
         if dossier is None:
-            raise ErreurCourbes("Ce tracé n'a pas encore de dossier : ajoutez une source "
-                                "ou ouvrez-le depuis une étude.")
+            raise ErreurCourbes(tr("Ce tracé n'a pas encore de dossier : ajoutez une source "
+                                   "ou ouvrez-le depuis une étude."))
         return hub_service.verifier_chemin(str(dossier), self.config, dossier=True)
 
     def nom_de_base(self) -> str:
@@ -947,7 +977,7 @@ class Atelier:
         """
         if not nom:
             if self.chemin_modele is None or self.autonome:
-                raise ErreurCourbes("Donnez un nom au modèle (« Enregistrer sous »).")
+                raise ErreurCourbes(tr("Donnez un nom au modèle (« Enregistrer sous »)."))
             destination, remplacer = self.chemin_modele, True
             hub_service.verifier_chemin(str(destination.parent), self.config, dossier=True)
         else:
@@ -955,7 +985,7 @@ class Atelier:
                 nom, hub_courbes.EXTENSION_MODELE)
         contenu = hub_courbes.octets_modele(self.modele, destination)
         if destination.exists() and not remplacer:
-            raise ErreurCourbes(f"{destination.name} existe déjà.")
+            raise ErreurCourbes(tr("{nom} existe déjà.").format(nom=destination.name))
         if remplacer:
             ecrit = remplacer_modele_courbes(destination, contenu, hub_courbes.FORMAT_MODELE)
         else:
@@ -971,7 +1001,7 @@ class Atelier:
 
     def _series_du(self, graphe: Graphe) -> list:
         if self.en_lecture:
-            raise ErreurCourbes("Des sources sont encore en lecture : attendez la fin.")
+            raise ErreurCourbes(tr("Des sources sont encore en lecture : attendez la fin."))
         series, _ = self.series()
         return hub_courbes.series_du_graphe(series, graphe.identifiant)
 
@@ -987,28 +1017,31 @@ class Atelier:
             series = self._series_du(graphe)
             if not series:
                 if not tous:
-                    raise ErreurCourbes(f"Aucune courbe tracée à exporter ({graphe.nom_affiche}).")
+                    raise ErreurCourbes(tr("Aucune courbe tracée à exporter ({graphe}).")
+                                        .format(graphe=graphe.nom_affiche))
                 continue
             chemin = hub_courbes_rendu.chemin_par_graphe(base, graphe) if tous else base
             a_ecrire.append((chemin, fabrique(graphe, series)))
         if not a_ecrire:
-            raise ErreurCourbes("Aucune courbe tracée à exporter.")
+            raise ErreurCourbes(tr("Aucune courbe tracée à exporter."))
         noms = [c.name.lower() for c, _ in a_ecrire]
         doubles = sorted({n for n in noms if noms.count(n) > 1})
         if doubles:
-            raise ErreurCourbes(f"Deux graphes donnent le même nom ({', '.join(doubles)}) : "
-                                f"renommez l'un d'eux. Rien n'a été écrit.")
+            raise ErreurCourbes(tr("Deux graphes donnent le même nom ({liste}) : renommez l'un "
+                                   "d'eux. Rien n'a été écrit.")
+                                .format(liste=', '.join(doubles)))
         pris = [c.name for c, _ in a_ecrire if c.exists()]
         if pris:
-            raise ErreurCourbes(f"Ces fichiers existent déjà : {', '.join(pris)}. Un export ne "
-                                f"remplace jamais un fichier ; rien n'a été écrit.")
+            raise ErreurCourbes(tr("Ces fichiers existent déjà : {liste}. Un export ne remplace "
+                                   "jamais un fichier ; rien n'a été écrit.")
+                                .format(liste=', '.join(pris)))
         return [Path(ecrire_fichier_neuf(c, contenu)) for c, contenu in a_ecrire]
 
     def exporter_image(self, nom: str, format_image: str = "png",
                        tous: bool = False) -> list[Path]:
         """Image PNG ou JPEG, à la taille d'export du graphe (W7)."""
         if format_image not in ("png", "jpeg"):
-            raise ErreurCourbes(f"Format d'image inconnu : {format_image}")
+            raise ErreurCourbes(tr("Format d'image inconnu : {format}").format(format=format_image))
         extension = ".png" if format_image == "png" else ".jpg"
         return self._exporter(nom, extension, tous,
                               lambda g, s: hub_courbes_rendu.rendre_image(g, s, format_image))
@@ -1021,7 +1054,7 @@ class Atelier:
     def exporter_autonome(self, nom: str = "") -> Path:
         """Modèle + données brutes + empreintes (T9). Ne remplace rien."""
         if self.en_lecture:
-            raise ErreurCourbes("Des sources sont encore en lecture : attendez la fin.")
+            raise ErreurCourbes(tr("Des sources sont encore en lecture : attendez la fin."))
         nom = nom or f"{self.nom_de_base()}_{time.strftime('%Y%m%d_%H%M%S')}"
         destination = self.dossier_ecriture() / nom_de_fichier(nom, hub_courbes.EXTENSION_MODELE)
         contenu = hub_courbes.octets_export_autonome(self.modele, self.tables, destination)
@@ -1031,16 +1064,17 @@ class Atelier:
 
     def etat_source(self, identifiant: str) -> str:
         if identifiant in self.en_lecture:
-            return "lecture en cours…"
+            return tr("lecture en cours…")
         if identifiant in self.erreurs:
-            return f"ERREUR : {self.erreurs[identifiant]}"
+            return tr("ERREUR : {erreur}").format(erreur=self.erreurs[identifiant])
         table = self.tables.get(identifiant)
         if table is None:
-            return "non lue"
+            return tr("non lue")
         texte = table.description()
         if self.autonome:
             origine = self.origines.get(identifiant, {})
-            texte += f" — données intégrées, origine {origine.get('chemin', '?')}"
+            texte += " — " + tr("données intégrées, origine {chemin}").format(
+                chemin=origine.get("chemin", "?"))
         return texte
 
     def description(self) -> dict:
@@ -1076,7 +1110,7 @@ class Atelier:
                 "couleur": c.couleur,
             })
         return {
-            "titre": (self.chemin_modele.name if self.chemin_modele else "Nouveau tracé")
+            "titre": (self.chemin_modele.name if self.chemin_modele else tr("Nouveau tracé"))
                      + (" *" if self.modifie else ""),
             "chemin_modele": str(self.chemin_modele or ""),
             "dossier": dossier, "autonome": self.autonome, "modifie": self.modifie,
