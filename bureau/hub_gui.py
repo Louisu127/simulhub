@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 6.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 6.1
+VERSION : 6.3 (2026-12-16 : page Vue 3D, G28 ; G16 : cinq pages) ; 6.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 6.1
 ================================================================================
 
 ROLE DU MODULE
@@ -138,8 +138,9 @@ INVARIANTS DE L'INTERFACE
       réécrirait tel quel à l'enregistrement et figerait la lettre du disque
       du jour (voir I17 dans hub_core et R8 dans hub_reglages).
   G16 (RÉÉCRIT EN 6.0) Navigation par le RAIL : quatre pages depuis la 6.1
-      (Études, Calculs, Courbes, Journal), un bouton coché par page,
-      raccourcis Ctrl+1 à Ctrl+4 (Ctrl+K mène aussi à Courbes). Rien ne change de page dans le dos de l'utilisateur : lancer un
+      (Études, Calculs, Courbes, Journal), cinq depuis la 6.3 (Vue 3D, G28,
+      affichée sous Courbes mais 5e dans la pile), un bouton coché par page,
+      raccourcis Ctrl+1 à Ctrl+5 (Ctrl+K mène aussi à Courbes). Rien ne change de page dans le dos de l'utilisateur : lancer un
       calcul NE bascule PAS sur la page Calculs (le bandeau de la page Études
       et le compteur « Calculs · n » du rail le montrent) ; seul « Voir la
       sortie » y mène. Il n'y a plus ni barre d'outils ni menu : chaque
@@ -207,6 +208,14 @@ INVARIANTS DE L'INTERFACE
       reconstruction est différée au tour suivant de la boucle d'événements :
       détruire un widget pendant qu'il traite son propre clic est une cause
       classique de plantage.
+  G28 (VERSION 6.3) La VUE 3D (hub_gui_vue3d) est la 5e page du rail, un
+      sous-onglet par fichier .vtkhdf (choix de Louis, 2026-12-16). La page
+      est construite au démarrage SANS VTK : hub_gui_vue3d n'importe VTK
+      qu'à l'ouverture d'un fichier (U2), SimulHub démarre donc sans VTK. Un
+      outil marqué `interne = vue3d` (I19) s'ouvre dans cette page au lieu
+      de lancer sa commande. Quitter ferme les vues APRÈS les questions de
+      fermeture (rien à enregistrer : une réponse « non » ne doit pas avoir
+      fermé les vues pour rien).
 
 CHANGEMENT DE LA VERSION 6.1 (SimulHub 7.1)
 -------------------------------------------
@@ -317,6 +326,7 @@ from bureau.hub_gui_etude import (
     apercu_note,  # noqa: F401 — réexporté (utilisé par les versions antérieures)
     format_taille,
 )
+from bureau.hub_gui_vue3d import PageVue3D
 from bureau.hub_moniteur import EtatTravail, MoniteurReduit
 from bureau.hub_notes import DialogueNotes, EntreeNote
 
@@ -373,7 +383,7 @@ from coeur.hub_outils import (
     variables_pour_unite,
 )
 
-__version__ = "6.2"
+__version__ = "6.3"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
@@ -623,11 +633,13 @@ class TacheOutil(QThread):
 # =============================================================================
 
 class FenetreSimulHub(QMainWindow):
-    """Fenêtre unique de SimulHub : rail de navigation et quatre pages (G16)."""
+    """Fenêtre unique de SimulHub : rail de navigation et cinq pages (G16)."""
 
     # Pages du rail, dans l'ordre de la pile (G16). La page Courbes s'ajoute
-    # en 6.1 : l'assistant de courbes y vit en sous-onglets (G24).
-    PAGE_ETUDES, PAGE_CALCULS, PAGE_COURBES, PAGE_JOURNAL = range(4)
+    # en 6.1 : l'assistant de courbes y vit en sous-onglets (G24). La page
+    # Vue 3D s'ajoute en 6.3 (G28), À LA FIN de la pile pour ne renuméroter
+    # aucune page existante ; le rail la montre sous Courbes.
+    PAGE_ETUDES, PAGE_CALCULS, PAGE_COURBES, PAGE_JOURNAL, PAGE_VUE3D = range(5)
 
     def __init__(self, config: Configuration) -> None:
         super().__init__()
@@ -702,7 +714,7 @@ class FenetreSimulHub(QMainWindow):
             "préférences, thème et branche principale de la carte.", self.ouvrir_reglages,
             "reglages")
         for numero, page in enumerate((self.PAGE_ETUDES, self.PAGE_CALCULS, self.PAGE_COURBES,
-                                       self.PAGE_JOURNAL), 1):
+                                       self.PAGE_JOURNAL, self.PAGE_VUE3D), 1):
             self._action(f"Page {numero}", f"Ctrl+{numero}", "", lambda p=page: self.montrer_page(p))
 
     def _bouton_rail(self, texte: str, icone: str, aide: str, page: int | None = None,
@@ -757,10 +769,14 @@ class FenetreSimulHub(QMainWindow):
             self.PAGE_JOURNAL: self._bouton_rail(
                 "Journal", "journal", "Anomalies relevées pendant le dernier scan du disque "
                 "(Ctrl+4).", self.PAGE_JOURNAL),
+            self.PAGE_VUE3D: self._bouton_rail(
+                "Vue 3D", "vue3d", "Vue 3D des résultats .vtkhdf : champs, pas de temps, "
+                "érodés, coupe. Un sous-onglet par fichier (Ctrl+5).", self.PAGE_VUE3D),
         }
         colonne_rail.addWidget(self.boutons_pages[self.PAGE_ETUDES], 0, Qt.AlignHCenter)
         colonne_rail.addWidget(self.boutons_pages[self.PAGE_CALCULS], 0, Qt.AlignHCenter)
         colonne_rail.addWidget(self.boutons_pages[self.PAGE_COURBES], 0, Qt.AlignHCenter)
+        colonne_rail.addWidget(self.boutons_pages[self.PAGE_VUE3D], 0, Qt.AlignHCenter)
         colonne_rail.addWidget(self.boutons_pages[self.PAGE_JOURNAL], 0, Qt.AlignHCenter)
         colonne_rail.addStretch(1)
         colonne_rail.addWidget(self._bouton_rail(
@@ -924,6 +940,13 @@ class FenetreSimulHub(QMainWindow):
         colonne_journal.addWidget(self.zone_journal, 1)
         self.pages.addWidget(page_journal)
 
+        # --- page Vue 3D : un sous-onglet par fichier (G28, 6.3) ----------------
+        # Construite sans VTK : il n'est importé qu'à l'ouverture d'un fichier.
+        self.page_vue3d = PageVue3D(
+            dossier_depart=lambda: self.etude_courante.chemin if self.etude_courante else None)
+        self.page_vue3d.nombre_change.connect(lambda _n: self._actualiser_rail())
+        self.pages.addWidget(self.page_vue3d)
+
         self.montrer_page(self.PAGE_ETUDES)
         self.statusBar().showMessage("Prêt.")
 
@@ -949,6 +972,8 @@ class FenetreSimulHub(QMainWindow):
         """Compteurs du rail : travaux actifs, lignes du journal."""
         actifs = len(self.travaux_actifs())
         self.boutons_pages[self.PAGE_CALCULS].setText(f"Calculs · {actifs}" if actifs else "Calculs")
+        vues = self.page_vue3d.nombre() if hasattr(self, "page_vue3d") else 0
+        self.boutons_pages[self.PAGE_VUE3D].setText(f"Vue 3D · {vues}" if vues else "Vue 3D")
         anomalies = len(self.journal)
         self.boutons_pages[self.PAGE_JOURNAL].setText(
             f"Journal · {anomalies}" if anomalies else "Journal")
@@ -2494,6 +2519,9 @@ class FenetreSimulHub(QMainWindow):
         if outil is not None and outil.interne == "courbes":
             self._ouvrir_dans_courbes([fichier.chemin])
             return
+        if outil is not None and outil.interne == "vue3d":               # G28
+            self.ouvrir_vue3d(fichier.chemin)
+            return
         if dossier_etude is None:
             dossier_etude = (
                 self.etude_courante.chemin if self.etude_courante
@@ -2516,6 +2544,17 @@ class FenetreSimulHub(QMainWindow):
         _, objet = self._objet_selectionne()
         if objet is not None:
             self.ouvrir_dossier_de(objet.chemin)
+
+    # --- vue 3D (G28, VERSION 6.3) --------------------------------------------
+
+    def ouvrir_vue3d(self, chemin: Path) -> None:
+        """Ouvre un fichier dans la page Vue 3D et montre la page.
+
+        La page affiche elle-même ses erreurs (VTK absent, fichier illisible) ;
+        on ne change de page que si le fichier s'est ouvert.
+        """
+        if self.page_vue3d.ouvrir(chemin) is not None:
+            self.montrer_page(self.PAGE_VUE3D)
 
     # --- assistant de courbes (G24, VERSION 5.5) ------------------------------
 
@@ -2691,6 +2730,8 @@ class FenetreSimulHub(QMainWindow):
         if self.moniteur is not None:
             moniteur, self.moniteur = self.moniteur, None
             moniteur.close()
+        # G28 : les vues 3D en dernier, une fois la fermeture décidée.
+        self.page_vue3d.fermer_tout()
         evenement.accept()
         # setQuitOnLastWindowClosed(False) est nécessaire au mode réduit (voir
         # principal) : Qt ne quitte donc plus de lui-même quand la dernière

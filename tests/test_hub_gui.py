@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2
+VERSION : 1.3 (2026-12-16 : page Vue 3D, G28 ; G16 à cinq pages) ; 1.2
 ================================================================================
 
 POURQUOI CE FICHIER
@@ -70,7 +70,7 @@ from coeur.hub_core import charger_configuration  # noqa: E402
 from coeur.hub_etat import STATUT_A_REFAIRE, STATUT_FAIT, lire_etat  # noqa: E402
 from coeur.hub_reglages import lire_preferences  # noqa: E402
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 ICI = Path(__file__).resolve().parents[1]
 
@@ -330,9 +330,9 @@ def test_choix_d_outil_memorise(fenetre):
 # =============================================================================
 
 def test_pages_du_rail(fenetre):
-    """G16 (réécrit en 6.0) : trois pages, chacune avec son bouton coché."""
+    """G16 (réécrit en 6.0) : chaque page a son bouton coché ; Vue 3D en 6.3."""
     for page in (fenetre.PAGE_CALCULS, fenetre.PAGE_COURBES, fenetre.PAGE_JOURNAL,
-                 fenetre.PAGE_ETUDES):
+                 fenetre.PAGE_VUE3D, fenetre.PAGE_ETUDES):
         fenetre.montrer_page(page)
         assert fenetre.pages.currentIndex() == page
         assert fenetre.boutons_pages[page].isChecked()
@@ -340,7 +340,15 @@ def test_pages_du_rail(fenetre):
 
 def test_raccourcis_de_la_fenetre(fenetre):
     raccourcis = {a.shortcut().toString() for a in fenetre.actions()}
-    assert {"F5", "Ctrl+M", "Ctrl+K", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4"} <= raccourcis
+    assert {"F5", "Ctrl+M", "Ctrl+K", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4",
+            "Ctrl+5"} <= raccourcis
+
+
+def test_page_vue3d_vide_sans_vtk_au_demarrage(fenetre):
+    """G28 : la page existe dès le démarrage, vide, et la vue 3D n'a rien chargé."""
+    assert fenetre.pages.widget(fenetre.PAGE_VUE3D) is fenetre.page_vue3d
+    assert fenetre.page_vue3d.nombre() == 0
+    assert fenetre.boutons_pages[fenetre.PAGE_VUE3D].text() == "Vue 3D"
 
 
 def test_mode_reduit_masque_sans_fermer(fenetre):
@@ -362,7 +370,7 @@ def test_rail_icones_et_descriptions(fenetre):
     boutons = [b for b in fenetre.rail.findChildren(QToolButton)
                if b.property("role") == "rail_bouton"]
     assert {b.text().split(" ·")[0] for b in boutons} == {
-        "Études", "Calculs", "Courbes", "Journal", "Réduire", "Réglages"}
+        "Études", "Calculs", "Courbes", "Journal", "Vue 3D", "Réduire", "Réglages"}
     for bouton in boutons:
         assert bouton.property(hub_theme.PROPRIETE_ICONE)
         assert bouton.toolTip() and bouton.toolTip() != bouton.text()

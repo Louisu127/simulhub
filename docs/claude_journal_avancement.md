@@ -4,6 +4,46 @@
 
 ---
 
+## 2026-12-16 — Version 7.5 (en cours) : vue 3D intégrée au bureau, lots 1 et 2
+
+### Le besoin
+
+Louis a aimé la vue 3D trame de la version serveur et veut la même chose dans
+SimulHub bureau, avec à terme un pré et post-traitement maison : se passer le
+plus possible de programmes externes (ParaView, puis l'interface de RadEdit,
+gardés en secours). Usage local seulement. Animations de 10 à 500 Mo par pas,
+100 à 400 pas.
+
+### Décisions
+
+- Option A de l'étude : VTK pur dans Qt. Écartées : pyvista (deuxième façon
+  de faire à côté du code serveur), page trame dans QtWebEngine (serveur web
+  local dans l'appli, deux technologies d'interface).
+- Même cœur 3D pour bureau et serveur : nouveau paquet `vue3d/`, pas dans
+  `coeur/` (le cœur reste sans VTK).
+- Vue dans un onglet : 5e page du rail, un sous-onglet par fichier, trois
+  zones (pièces, vue, réglages), agencement réutilisable pour le pré-traitement.
+- Refonte générale de l'interface : étude avec maquettes avant le chantier
+  « cœur RadEdit partagé », pas avant.
+- Étude, feuille de route : `bureau_vue3d/` dans les fichiers du projet.
+
+### Livré
+
+- Lot 1 (PR #2, fusionnée) : `vue3d/hub_vue3d.py` 1.1 (P6, P7 : fenêtre de
+  rendu fournie par l'interface). Deux tests de déploiement périmés réparés.
+- Lot 2 : `hub_vue3d` 1.2 (P8 : seul le champ affiché est lu),
+  `bureau/hub_gui_vue3d.py` 1.0 (U1–U9), `hub_gui` 6.3 (G28), `hub_core` 4.5
+  (outil interne « vue3d »), `hub_config.ini` 4.6 (les .vtkhdf s'ouvrent dans
+  SimulHub), `lancer_vue3d.py`, `Installer_dependances.bat` 1.2 (vtk).
+
+### À vérifier sur le poste réel
+
+Installer vtk, ouvrir un gros .vtkhdf, relever les durées affichées dans
+« Mesure » à l'ouverture et au changement de pas. Elles décident des
+optimisations du lot 4 (peau calculée une fois, lecture en tâche de fond).
+
+---
+
 ## 2026-09-10 — Version 6.2 : mode réduit (hub_moniteur v1.0, hub_gui v5.3)
 
 ### Le besoin
