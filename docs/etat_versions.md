@@ -1,6 +1,6 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.1 (mis à jour le 2026-12-16 : vue 3D de bureau, lot 1 — cœur 3D partagé)**
+**Version de ce fichier : v3.2 (mis à jour le 2026-12-16 : vue 3D de bureau, lot 2 — première vue dans SimulHub)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
@@ -8,6 +8,18 @@ Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `
 
 Version globale : **v7.4.1** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
 SimulHub reste sur son WinPython (`SimulHub\WPy64-313130\python\`). RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+
+### v7.5 en cours — vue 3D dans SimulHub bureau, lot 2 (2026-12-16)
+
+Choix de Louis : la vue dans un onglet. Une 5e page « Vue 3D » dans le rail (sous Courbes), un sous-onglet par fichier, trois zones : pièces, vue, réglages.
+
+- **Nouveau `bureau/hub_gui_vue3d.py` 1.0 (U1–U9)** : page et onglets. Champ, pas de temps (curseur lu au relâchement), érodés, coupe X/Y/Z avec position et côté, pièces masquables, recadrer. Durées de lecture et d'affichage montrées (« Mesure »). VTK importé à l'ouverture d'un fichier seulement.
+- **`hub_gui.py` 6.3** : page Vue 3D (**G28**), raccourci Ctrl+5, compteur « Vue 3D · n » ; **G16** : cinq pages. **`hub_icones.py` 1.1** : icône « vue3d » (Lucide « box », 1.77.0).
+- **`vue3d/hub_vue3d.py` 1.2 (P8)** : seuls le champ affiché et Erosion_status sont lus ; la liste des champs vient des métadonnées du fichier. Profite aussi au serveur à la prochaine étiquette.
+- **`hub_core.py` 4.5** : `OUTILS_INTERNES` accepte « vue3d » (I19).
+- **`hub_config.ini` 4.6** : nouvel `[outil:vue3d]` (`interne = vue3d`), outil par défaut de `[etape:vtkhdf_animation]` ; ParaView reste dans « Ouvrir avec… » et garde les `.vtk`.
+- Nouveau **`lancer_vue3d.py` 1.0** (commande hors de SimulHub). **`Installer_dependances.bat` 1.2** : `vtk>=9.5` et sa vérification.
+- Tests : nouveau `test_hub_gui_vue3d.py` 1.0 (19, zone de rendu factice : le rendu OpenGL se vérifie à la main), `test_hub_vue3d.py` 1.2 (5 tests P8), `test_hub_core.py` 4.5 (2), `test_hub_gui.py` 1.3, `test_hub_config_livre.py` 1.5, `test_hub_paquets.py` 1.1 (lanceur). **856 passés, 4 ignorés** sous Linux (VTK 9.7.2). Rendu réel vérifié sous Xvfb (Mesa) : le modèle s'affiche coloré, érodés masqués. **Pas essayé sous Windows.**
 
 ### v7.5 en cours — vue 3D dans SimulHub bureau, lot 1 (2026-12-16)
 
@@ -273,15 +285,15 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 
 | fichier | version |
 |---|---|
-| `hub_config.ini` | **4.5** (rangement en paquets, 2026-12-14) |
-| `hub_core.py` | **4.4** (I20) |
-| `hub_gui.py` | **6.2** (rangement en paquets, 2026-12-14) |
+| `hub_config.ini` | **4.6** (outil interne « vue3d », 2026-12-16) |
+| `hub_core.py` | **4.5** (I19 : « vue3d ») |
+| `hub_gui.py` | **6.3** (page Vue 3D, G28) |
 | `hub_gui_etude.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `hub_gui_reglages.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `hub_carte.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `hub_gui_courbes.py` | **1.8** (rangement en paquets, 2026-12-14) |
 | `hub_theme.py` | **1.2** (rangement en paquets, 2026-12-14) |
-| `hub_icones.py` | **1.0** (nouveau) |
+| `hub_icones.py` | **1.1** (icône « vue3d ») |
 | `hub_courbes.py` | **1.5** (rangement en paquets, 2026-12-14) |
 | `hub_moniteur.py` | **1.1** |
 | `hub_notes.py` | 1.0 |
@@ -289,24 +301,24 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `hub_actions.py` | **2.8** (rangement en paquets, 2026-12-14) |
 | `hub_etat.py` | **1.4** (rangement en paquets, 2026-12-14) |
 | `hub_reglages.py` | **1.10** (rangement en paquets, 2026-12-14) |
-| `test_hub_core.py` | **4.4** |
+| `test_hub_core.py` | **4.5** |
 | `test_hub_actions.py` | 2.2 |
 | `test_hub_actions_courbes.py` | **1.0** (nouveau) |
 | `test_hub_courbes.py` | **1.4** |
 | `test_hub_gui_courbes.py` | **1.5** |
-| `test_hub_gui.py` | **1.2** |
+| `test_hub_gui.py` | **1.3** |
 | `test_hub_carte.py` | **1.0** (nouveau) |
 | `test_hub_theme.py` | **1.1** |
 | `conftest.py` | **1.0** (nouveau) |
 | `test_hub_etat.py` | **1.3** |
 | `test_hub_outils.py` | **1.3** |
-| `test_hub_config_livre.py` | **1.4** (rangement en paquets, 2026-12-14) |
+| `test_hub_config_livre.py` | **1.5** (vue 3D interne) |
 | `test_hub_moniteur.py` | 1.0 (encodage réparé, contenu inchangé) |
 | `test_hub_notes.py` | 1.0 |
 | `test_hub_reglages.py` | **1.7** |
 | `jeux_essai/courbes/SIR-XT01_Recale1.csv` | jeu d'essai réel (2026-11-18) |
 | `pytest.ini` | **1.1** (rangement en paquets, 2026-12-14) |
-| `Installer_dependances.bat` | **1.1** (matplotlib 3.7 au moins) |
+| `Installer_dependances.bat` | **1.2** (vtk 9.5 au moins) |
 | `Lancer_tests.bat` | **1.1** (rangement en paquets, 2026-12-14) |
 | `Lancer_SimulHub.bat` | **1.1** (`-m bureau.hub_gui`) |
 | `lancer_courbes.py` | **1.0** (nouveau) |
@@ -323,7 +335,9 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `hub_travaux.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `hub_echange.py` | **1.0** (nouveau, serveur) |
 | `hub_service.py` | **1.2** (réglages PrePoMax) |
-| `vue3d/hub_vue3d.py` | **1.1** (paquet commun bureau et serveur, P6–P7) |
+| `vue3d/hub_vue3d.py` | **1.2** (P8 : lecture du seul champ affiché) |
+| `bureau/hub_gui_vue3d.py` | **1.0** (nouveau, page Vue 3D, U1–U9) |
+| `lancer_vue3d.py` | **1.0** (nouveau) |
 | `.gitignore` | **1.0** (nouveau, 7.3.1) |
 | `test_hub_deploiement.py` | **1.2** (aligné sur workflow 1.3 et compose 2.1) |
 | `hub_web.py` | **1.5** (import de `vue3d/`) |
@@ -334,7 +348,8 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `hub_config_serveur.ini` | **1.2** (dossier_prepomax, taille_max_prepomax) |
 | `outils/veilleur/veilleur_outil.py` | **1.1** (rangement en paquets, 2026-12-14) |
 | `test_hub_travaux.py`, `test_hub_echange.py` | **1.0** (nouveaux) |
-| `test_hub_vue3d.py` | **1.1** (P7) |
+| `test_hub_vue3d.py` | **1.2** (P8) |
+| `test_hub_gui_vue3d.py` | **1.0** (nouveau) |
 | `test_hub_service.py` | **1.2** |
 | `test_hub_config_serveur.py` | **1.1** |
 | `jeux_essai/vue3d/Impact.vtkhdf` | jeu d'essai (Kitware, ImpactA048 converti) |
@@ -360,9 +375,9 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 
 ## Invariants en vigueur
 
-I1–I20 (`hub_core`), A1–A9 (`hub_actions`), E1–E9 (`hub_etat`), O1–O7 (`hub_outils`), R1–R9 (`hub_reglages`), G1–G27 (`hub_gui`, G16 réécrit en 6.0), M1–M7 (`hub_moniteur`), N1–N6 (`hub_notes`), T1–T16 (`hub_courbes`), W1–W17 (`hub_gui_courbes`), H1–H7 (`hub_theme`), J1–J4 (`hub_icones`), L1–L6 (`hub_carte`), V1–V6 (`hub_gui_etude`).
+I1–I20 (`hub_core`), A1–A9 (`hub_actions`), E1–E9 (`hub_etat`), O1–O7 (`hub_outils`), R1–R9 (`hub_reglages`), G1–G28 (`hub_gui`, G16 réécrit en 6.0 puis 6.3), M1–M7 (`hub_moniteur`), N1–N6 (`hub_notes`), T1–T16 (`hub_courbes`), W1–W17 (`hub_gui_courbes`), H1–H7 (`hub_theme`), J1–J4 (`hub_icones`), L1–L6 (`hub_carte`), V1–V6 (`hub_gui_etude`), P1–P8 (`vue3d/hub_vue3d`), U1–U9 (`hub_gui_vue3d`).
 
-Nouveaux en v7.5 (vue 3D de bureau, lot 1) : P6–P7 (`vue3d/hub_vue3d`).
+Nouveaux en v7.5 (vue 3D de bureau) : P6–P8 (`vue3d/hub_vue3d`), U1–U9 (`hub_gui_vue3d`), G28 (`hub_gui`) ; G16 réécrit (cinq pages) ; I19 accepte « vue3d ».
 
 Nouveaux en v7.4 (une seule stack) : PX1–PX7 (`hub_service_prepomax`), Z10 (`hub_web`), C4–C5 (image proxy), C6–C7 (`preparer_dossiers.sh`), C8 (compose : dossier de PrePoMax), B10 (`lancer_prepomax.sh`). En v7.3.1 : G1–G3 (workflow `images.yml`).
 

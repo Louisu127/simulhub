@@ -99,6 +99,7 @@ def test_chaque_paquet_a_son_init():
 
 def test_les_lanceurs_designent_des_modules_existants():
     assert "bureau.hub_gui_courbes" in _imports(RACINE / "lancer_courbes.py")
+    assert "bureau.hub_gui_vue3d" in _imports(RACINE / "lancer_vue3d.py")
     bat = (RACINE / "Lancer_SimulHub.bat").read_text(encoding="utf-8")
     assert "-m bureau.hub_gui" in bat and (RACINE / "bureau" / "hub_gui.py").is_file()
     demarrer = (RACINE / "serveur" / "docker" / "simulhub" / "demarrer.sh").read_text(encoding="utf-8")

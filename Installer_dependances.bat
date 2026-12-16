@@ -1,7 +1,7 @@
 @echo off
 rem =============================================================================
 rem SimulHub - installation des dependances
-rem version = 1.1 (2026-11-19)
+rem version = 1.2 (2026-12-16) ; 1.2 : vtk pour la page Vue 3D
 rem =============================================================================
 rem
 rem CONTEXTE POUR REPRISE
@@ -22,9 +22,13 @@ rem             pillow avec lui). 3.7 au moins (1.1) : la legende placee
 rem             hors du cadre utilise la mise en page "constrained" et
 rem             l'emplacement "outside", apparus dans cette version.
 rem openpyxl    assistant de courbes : lecture des classeurs .xlsx.
+rem vtk         page Vue 3D (1.2) : lecture des .vtkhdf et rendu 3D. Gros
+rem             paquet (80 Mo a telecharger, plusieurs centaines de Mo
+rem             installe). 9.5 au moins : version eprouvee par les tests.
 rem
 rem SimulHub demarre sans numpy, matplotlib ni openpyxl (G24) : seul
-rem l'assistant de courbes affiche alors un message.
+rem l'assistant de courbes affiche alors un message. De meme sans vtk (G28) :
+rem seule la page Vue 3D affiche un message.
 rem
 rem Le convertisseur VTKHDF (outils\VTKHDF) a son propre install.bat ; il n'est
 rem pas touche ici.
@@ -52,7 +56,7 @@ echo Interpreteur : "%PYTHON%"
 echo.
 echo === Installation des dependances ===
 "%PYTHON%" -m pip install --no-warn-script-location ^
-    PySide6 pytest pygments numpy "matplotlib>=3.7" openpyxl
+    PySide6 pytest pygments numpy "matplotlib>=3.7" openpyxl "vtk>=9.5"
 if errorlevel 1 echo ECHEC de pip : voir les messages ci-dessus.
 
 echo.
@@ -71,6 +75,8 @@ if errorlevel 1 echo ECHEC : numpy
 if errorlevel 1 echo ECHEC : matplotlib ^(ou sa liaison avec PySide6^)
 "%PYTHON%" -c "import openpyxl; print('openpyxl   OK', openpyxl.__version__)"
 if errorlevel 1 echo ECHEC : openpyxl
+"%PYTHON%" -c "import vtkmodules.vtkIOHDF, vtkmodules.vtkRenderingOpenGL2; from vtkmodules.vtkCommonCore import vtkVersion; print('vtk        OK', vtkVersion.GetVTKVersion())"
+if errorlevel 1 echo ECHEC : vtk
 
 echo.
 echo Termine.

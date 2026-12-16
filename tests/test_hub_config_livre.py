@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_config_livre.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
+VERSION : 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
 ================================================================================
 
 CE QUE CE FICHIER VERIFIE
@@ -36,7 +36,7 @@ import pytest
 from coeur import hub_core
 from coeur.hub_core import charger_configuration, classer
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 INI = Path(__file__).resolve().parents[1] / "hub_config.ini"
 
@@ -102,3 +102,13 @@ def test_openradioss_est_la_branche_principale(config):
 def test_assistant_de_courbes_interne(config):
     """VERSION 4.4 du .ini : l'assistant s'ouvre dans la page Courbes (I19)."""
     assert config.outils["assistant_courbes"].interne == "courbes"
+
+
+def test_vue3d_interne_par_defaut_des_vtkhdf(config):
+    """VERSION 4.6 du .ini : un .vtkhdf s'ouvre dans la page Vue 3D (I19, G28) ;
+    ParaView reste un outil déclaré (« Ouvrir avec… ») et garde les .vtk."""
+    assert config.outils["vue3d"].interne == "vue3d"
+    assert "lancer_vue3d.py" in config.outils["vue3d"].commande
+    assert config.etape("vtkhdf_animation").outil_defaut == "vue3d"
+    assert config.etape("vtk_animation").outil_defaut == "paraview"
+    assert "paraview" in config.outils

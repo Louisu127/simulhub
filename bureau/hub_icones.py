@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_icones.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0
+VERSION : 1.1 (2026-12-16 : icône « vue3d », Lucide « box », même version 1.77.0) ; 1.0
 ================================================================================
 
 ROLE DU MODULE
@@ -89,7 +89,7 @@ LICENCE DES DESSINS (recopiée du paquet lucide-static)
 
 from __future__ import annotations
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 # Version du paquet Lucide d'où viennent les dessins (J1).
 VERSION_LUCIDE = "1.77.0"
@@ -166,6 +166,8 @@ ICONES: dict[str, str] = {
     "theme_sombre": '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
     # Thème du système — Lucide « monitor »
     "theme_systeme": '<rect width="20" height="14" x="2" y="3" rx="2"/> <line x1="8" x2="16" y1="21" y2="21"/> <line x1="12" x2="12" y1="17" y2="21"/>',
+    # Vue 3D des résultats (1.1) — Lucide « box »
+    "vue3d": '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/> <path d="m3.3 7 8.7 5 8.7-5"/> <path d="M12 22V12"/>',
 }
 
 

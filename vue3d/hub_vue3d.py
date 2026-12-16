@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-16) — déplacé dans le paquet commun vue3d/ ;
+VERSION : 1.2 (2026-12-16) — seul le champ affiché est lu (P8) ;
+          1.1 (2026-12-16) — déplacé dans le paquet commun vue3d/ ;
           fenêtre de rendu fournie de l'extérieur (P6, P7).
           1.0 (2026-12-14) — version serveur, lot 6
 ================================================================================
@@ -55,6 +56,13 @@ P7  (1.1) Fenêtre fournie de l'extérieur : le module y AJOUTE son renderer,
     le style d'interaction (ils appartiennent à l'interface qui l'a créée).
     Le module n'appelle jamais Render() : rafraîchir est le travail de
     l'interface, dans son propre fil (le rendu VTK n'est pas sûr entre fils).
+P8  (1.2) Lecture réduite : à chaque pas, seuls le champ choisi et
+    Erosion_status sont lus (sélection de tableaux de vtkHDFReader). Un pas
+    d'animation pèse jusqu'à 500 Mo chez Louis, avec une dizaine de champs :
+    tout lire pour en montrer un coûtait l'essentiel du temps. La LISTE des
+    champs proposés vient donc des métadonnées du fichier (tous les champs
+    de toutes les pièces), jamais des données chargées. Changer de champ
+    relit le pas courant.
 ================================================================================
 """
 
@@ -82,7 +90,7 @@ from vtkmodules.vtkRenderingCore import (
 import vtkmodules.vtkInteractionStyle  # noqa: F401
 import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 CHAMP_EROSION = "Erosion_status"
 AXES = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
@@ -259,7 +267,22 @@ class Vue3D:
         self.champ = None
         self._lire()
 
+    def _selectionner_tableaux(self) -> None:
+        """P8 : n'active que le champ choisi et Erosion_status."""
+        points = self._lecteur.GetPointDataArraySelection()
+        cellules = self._lecteur.GetCellDataArraySelection()
+        points.DisableAllArrays()
+        cellules.DisableAllArrays()
+        # P3 a besoin d'Erosion_status même quand on colore par un autre champ.
+        if cellules.ArrayExists(CHAMP_EROSION):
+            cellules.EnableArray(CHAMP_EROSION)
+        if self.champ is not None:
+            selection = points if self.champ.lieu == POINT else cellules
+            if selection.ArrayExists(self.champ.nom):
+                selection.EnableArray(self.champ.nom)
+
     def _lire(self) -> None:
+        self._selectionner_tableaux()
         if self._lecteur.GetNumberOfSteps() > 1:
             self._lecteur.SetStep(self.pas)
         self._lecteur.Update()
@@ -277,17 +300,20 @@ class Vue3D:
         return len(self.temps)
 
     def champs(self) -> list[Champ]:
-        """Union des champs de toutes les pièces, points d'abord (P2)."""
+        """Union des champs de toutes les pièces, points d'abord (P2).
+
+        Lue dans les métadonnées du fichier (P8) : les données chargées ne
+        contiennent que le champ affiché.
+        """
+        if self._lecteur is None:
+            return []
         vus: dict[str, Champ] = {}
-        for piece in self.pieces:
-            if piece.entree is None:
-                continue
-            for lieu, donnees in ((POINT, piece.entree.GetPointData()),
-                                  (CELLULE, piece.entree.GetCellData())):
-                for i in range(donnees.GetNumberOfArrays()):
-                    nom = donnees.GetArrayName(i)
-                    if nom:
-                        vus.setdefault(f"{lieu}:{nom}", Champ(lieu, nom))
+        for lieu, selection in ((POINT, self._lecteur.GetPointDataArraySelection()),
+                                (CELLULE, self._lecteur.GetCellDataArraySelection())):
+            for i in range(selection.GetNumberOfArrays()):
+                nom = selection.GetArrayName(i)
+                if nom:
+                    vus.setdefault(f"{lieu}:{nom}", Champ(lieu, nom))
         return sorted(vus.values(), key=lambda c: (c.lieu != POINT, c.nom.lower()))
 
     def noms_pieces(self) -> list[str]:
@@ -302,8 +328,17 @@ class Vue3D:
             self._lire()
 
     def choisir_champ(self, cle: str) -> None:
-        """Champ coloré, par sa clé « point:Nom » ; vide = couleur unie."""
-        self.champ = Champ.depuis_cle(cle)
+        """Champ coloré, par sa clé « point:Nom » ; vide = couleur unie.
+
+        Relit le pas courant si le champ change (P8) : seul le champ affiché
+        est en mémoire.
+        """
+        champ = Champ.depuis_cle(cle)
+        if champ == self.champ:
+            return
+        self.champ = champ
+        if self._lecteur is not None:
+            self._lire()
 
     def montrer_piece(self, nom: str, visible: bool) -> None:
         for piece in self.pieces:
