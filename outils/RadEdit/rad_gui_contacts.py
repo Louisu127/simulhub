@@ -147,24 +147,24 @@ from rad_contacts import (
 from rad_unites import lire_begin
 from rad_unites import systeme as systeme_unites
 
-__version__ = "0.3"
+__version__ = "0.4"
 
 COULEUR_PROBLEME = "#B00020"
 
 # Filtre des boîtes de fichiers de l'échange (même format que la bibliothèque).
-FILTRE_ECHANGE = "Recettes de contacts (*.json);;Tous les fichiers (*)"
+FILTRE_ECHANGE = "Contact recipes (*.json);;All files (*)"
 
 # Libellés des actions d'import, dans la boîte d'import (E7).
 LIBELLES_IMPORT = {
-    rk.IMPORT_AJOUTER: "Ajouter",
-    rk.IMPORT_RENOMMER: "Ajouter sous « (importé) »",
-    rk.IMPORT_REMPLACER: "Remplacer l'existante",
-    rk.IMPORT_IGNORER: "Ne pas importer",
+    rk.IMPORT_AJOUTER: "Add",
+    rk.IMPORT_RENOMMER: "Add as “(importé)”",
+    rk.IMPORT_REMPLACER: "Replace the existing one",
+    rk.IMPORT_IGNORER: "Do not import",
 }
 LIBELLES_ETAT = {
     rk.ETAT_NOUVELLE: "nouvelle",
-    rk.ETAT_NOM_PRIS: "nom déjà dans la bibliothèque",
-    rk.ETAT_DOUBLON: "nom en double dans le fichier",
+    rk.ETAT_NOM_PRIS: "name already in the library",
+    rk.ETAT_DOUBLON: "duplicate name in the file",
 }
 
 # Indices des onglets, dans l'ordre de construction.
@@ -251,7 +251,7 @@ class BoiteContacts(QDialog):
         self.modifie = False
         self._chargement = False
 
-        self.setWindowTitle("Bibliothèque de contacts")
+        self.setWindowTitle("Contact library")
         self.resize(1200, 780)
         disposition = QHBoxLayout(self)
 
@@ -260,21 +260,21 @@ class BoiteContacts(QDialog):
         self.liste = QListWidget()
         self.liste.currentItemChanged.connect(self._changer_de_recette)
         gauche.addWidget(self.liste, 1)
-        for libelle, action in (("Nouvelle", self.nouvelle), ("Dupliquer", self.dupliquer),
-                                ("Supprimer", self.supprimer)):
+        for libelle, action in (("New", self.nouvelle), ("Duplicate", self.dupliquer),
+                                ("Delete", self.supprimer)):
             bouton = QPushButton(libelle)
             bouton.clicked.connect(action)
             gauche.addWidget(bouton)
         # Échange (0.2). `lambda` : clicked transmet un booléen qui serait pris
         # pour le chemin.
-        self.bouton_importer = QPushButton("Importer…")
+        self.bouton_importer = QPushButton("Import…")
         self.bouton_importer.setToolTip(
-            "Ajoute les recettes d'un fichier .json (format de rad_contacts.json). "
-            "Rien n'est écrasé sans votre choix ; à enregistrer ensuite.")
+            "Adds the recipes of a .json file (rad_contacts.json format). Nothing is overwritten "
+            "without your choice; save afterwards.")
         self.bouton_importer.clicked.connect(lambda: self.importer())
-        self.bouton_exporter = QPushButton("Exporter…")
+        self.bouton_exporter = QPushButton("Export…")
         self.bouton_exporter.setToolTip(
-            "Écrit les recettes choisies dans un autre fichier .json.")
+            "Writes the chosen recipes to another .json file.")
         self.bouton_exporter.clicked.connect(lambda: self.exporter())
         gauche.addWidget(self.bouton_importer)
         gauche.addWidget(self.bouton_exporter)
@@ -284,22 +284,22 @@ class BoiteContacts(QDialog):
         droite = QVBoxLayout()
         entete = QFormLayout()
         self.nom = QLineEdit()
-        self.nom.setToolTip("Entre dans le titre de chaque carte créée (latin-1, une ligne).")
+        self.nom.setToolTip("Goes into the title of each card created (latin-1, one line).")
         self.categorie = QLineEdit()
-        self.categorie.setPlaceholderText("ex. : balistique")
+        self.categorie.setPlaceholderText("e.g. ballistics")
         self.description = QLineEdit()
-        for libelle, saisie in (("Nom :", self.nom), ("Catégorie :", self.categorie),
-                                ("Description :", self.description)):
+        for libelle, saisie in (("Name:", self.nom), ("Category:", self.categorie),
+                                ("Description:", self.description)):
             saisie.textChanged.connect(self._marquer)
             entete.addRow(libelle, saisie)
         droite.addLayout(entete)
 
         self.onglets = QTabWidget()
-        self.onglets.addTab(self._onglet_roles(), "Rôles")
-        self.onglets.addTab(self._onglet_parametres(), "Paramètres")
-        self.onglets.addTab(self._onglet_groupes(), "Surfaces et groupes")
+        self.onglets.addTab(self._onglet_roles(), "Roles")
+        self.onglets.addTab(self._onglet_parametres(), "Parameters")
+        self.onglets.addTab(self._onglet_groupes(), "Surfaces and groups")
         self.onglets.addTab(self._onglet_interfaces(), "Interfaces")
-        self.onglets.addTab(self._onglet_apercu(), "Aperçu")
+        self.onglets.addTab(self._onglet_apercu(), "Preview")
         self.onglets.currentChanged.connect(self._changer_d_onglet)
         droite.addWidget(self.onglets, 1)
 
@@ -309,10 +309,10 @@ class BoiteContacts(QDialog):
 
         boutons = QHBoxLayout()
         boutons.addStretch(1)
-        self.bouton_enregistrer = QPushButton("Enregistrer")
+        self.bouton_enregistrer = QPushButton("Save")
         self.bouton_enregistrer.clicked.connect(self.enregistrer)
         boutons.addWidget(self.bouton_enregistrer)
-        fermer = QPushButton("Fermer")
+        fermer = QPushButton("Close")
         fermer.clicked.connect(self.close)
         boutons.addWidget(fermer)
         droite.addLayout(boutons)
@@ -322,8 +322,7 @@ class BoiteContacts(QDialog):
             # K4 : le fichier était illisible, rien ne doit l'écraser.
             self.bouton_enregistrer.setEnabled(False)
             self.bouton_importer.setEnabled(False)                     # E6
-            self.bouton_importer.setToolTip("Bibliothèque en lecture seule : "
-                                            "un import ne pourrait pas être enregistré.")
+            self.bouton_importer.setToolTip("Read-only library: an import could not be saved.")
             self.etat.setText(self.bibliotheque.motif)
             self.etat.setStyleSheet(f"color: {COULEUR_PROBLEME};")
 
@@ -348,51 +347,51 @@ class BoiteContacts(QDialog):
         page = QWidget()
         disposition = QVBoxLayout(page)
         aide = QLabel(
-            "Un rôle reçoit une ou plusieurs pièces du deck au moment de l'insertion. "
-            "Le nom interne est fixé à la création ; le libellé se modifie librement."
+            "A role receives one or more parts of the deck at insertion time. The internal name "
+            "is fixed at creation; the label can be changed freely."
         )
         aide.setWordWrap(True)
         disposition.addWidget(aide)
-        self.tableau_roles = _tableau(["Nom interne", "Libellé", "Description"])
+        self.tableau_roles = _tableau(["Internal name", "Label", "Description"])
         self.tableau_roles.itemChanged.connect(self._marquer)
         disposition.addWidget(self.tableau_roles, 1)
-        disposition.addLayout(self._boutons(("Ajouter un rôle…", self.ajouter_role),
-                                            ("Retirer", self.retirer_role)))
+        disposition.addLayout(self._boutons(("Add a role…", self.ajouter_role),
+                                            ("Remove", self.retirer_role)))
         return page
 
     def _onglet_parametres(self) -> QWidget:
         page = QWidget()
         disposition = QVBoxLayout(page)
         aide = QLabel(
-            "Un paramètre porte une unité : RadEdit convertit sa valeur dans les unités "
-            "du deck. Un champ RÉEL ne peut recevoir qu'un paramètre (K3). Un paramètre "
-            "entier est sans dimension (unité « - »)."
+            "A parameter carries a unit: RadEdit converts its value into the deck units. A REAL "
+            "field can only receive a parameter (K3). An integer parameter is dimensionless (unit "
+            "“-”)."
         )
         aide.setWordWrap(True)
         disposition.addWidget(aide)
         self.tableau_parametres = _tableau(
-            ["Nom interne", "Libellé", "Unité", "Type", "Défaut", "Description"])
+            ["Internal name", "Label", "Unit", "Type", "Default", "Description"])
         self.tableau_parametres.itemChanged.connect(self._marquer)
         disposition.addWidget(self.tableau_parametres, 1)
-        disposition.addLayout(self._boutons(("Ajouter un paramètre…", self.ajouter_parametre),
-                                            ("Retirer", self.retirer_parametre)))
+        disposition.addLayout(self._boutons(("Add a parameter…", self.ajouter_parametre),
+                                            ("Remove", self.retirer_parametre)))
         return page
 
     def _onglet_groupes(self) -> QWidget:
         page = QWidget()
         disposition = QVBoxLayout(page)
         aide = QLabel(
-            "Une surface ou un groupe de nœuds par couple (rôle, mot-clé). Il est créé "
-            "une fois à l'insertion et réutilisé par toutes les interfaces qui le citent. "
-            "Pour en changer, le retirer et en ajouter un autre."
+            "One surface or node group per (role, keyword) pair. It is created once at insertion "
+            "and reused by all the interfaces that cite it. To change it, remove it and add "
+            "another one."
         )
         aide.setWordWrap(True)
         disposition.addWidget(aide)
-        self.tableau_groupes = _tableau(["Rôle", "Mot-clé", "Clé"])
+        self.tableau_groupes = _tableau(["Role", "Keyword", "Key"])
         self.tableau_groupes.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         disposition.addWidget(self.tableau_groupes, 1)
-        disposition.addLayout(self._boutons(("Ajouter…", self.ajouter_groupe),
-                                            ("Retirer", self.retirer_groupe)))
+        disposition.addLayout(self._boutons(("Add…", self.ajouter_groupe),
+                                            ("Remove", self.retirer_groupe)))
         return page
 
     def _onglet_interfaces(self) -> QWidget:
@@ -403,9 +402,9 @@ class BoiteContacts(QDialog):
         self.liste_interfaces = QListWidget()
         self.liste_interfaces.currentItemChanged.connect(self._changer_d_interface)
         gauche.addWidget(self.liste_interfaces, 1)
-        for libelle, action in (("Ajouter…", self.ajouter_interface),
-                                ("Renommer…", self.renommer_interface),
-                                ("Retirer", self.retirer_interface)):
+        for libelle, action in (("Add…", self.ajouter_interface),
+                                ("Rename…", self.renommer_interface),
+                                ("Remove", self.retirer_interface)):
             bouton = QPushButton(libelle)
             bouton.clicked.connect(action)
             gauche.addWidget(bouton)
@@ -447,7 +446,7 @@ class BoiteContacts(QDialog):
         self.apercu.setFont(police)
         self.apercu.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         disposition.addWidget(self.apercu, 1)
-        disposition.addLayout(self._boutons(("Actualiser", self.rafraichir_apercu)))
+        disposition.addLayout(self._boutons(("Refresh", self.rafraichir_apercu)))
         return page
 
     # =========================================================================
@@ -494,7 +493,7 @@ class BoiteContacts(QDialog):
             motif = self.relire()
             if motif:
                 # Revenir sur la recette fautive sans perdre la saisie.
-                QMessageBox.warning(self, "Saisie incomplète", motif)
+                QMessageBox.warning(self, "Incomplete entry", motif)
                 self._chargement = True
                 self.liste.setCurrentItem(precedent)
                 self._chargement = False
@@ -520,9 +519,9 @@ class BoiteContacts(QDialog):
         if self.courant is not None and self.relire():
             return
         contact = Contact(
-            nom=self._nom_libre("Nouveau contact"),
+            nom=self._nom_libre("New contact"),
             version_radioss=self.catalogue.version,
-            roles=[Role("role_a", "Rôle A"), Role("role_b", "Rôle B")],
+            roles=[Role("role_a", "Role A"), Role("role_b", "Role B")],
         )
         self.bibliotheque.contacts.append(contact)
         self.modifie = True
@@ -532,7 +531,7 @@ class BoiteContacts(QDialog):
         if self.courant is None or self.relire():
             return
         copie = copy.deepcopy(self.courant)
-        copie.nom = self._nom_libre(self.courant.nom + " (copie)")
+        copie.nom = self._nom_libre(self.courant.nom + " (copy)")
         self.bibliotheque.contacts.append(copie)
         self.modifie = True
         self._remplir_liste(copie.nom)
@@ -541,9 +540,9 @@ class BoiteContacts(QDialog):
         if self.courant is None:
             return
         reponse = QMessageBox.question(
-            self, "Supprimer la recette",
-            f"Supprimer la recette « {self.courant.nom} » ? Elle ne sera retirée du "
-            "fichier qu'à l'enregistrement.",
+            self, "Delete the recipe",
+            f"Delete the recipe “{self.courant.nom}”? It will only be removed from the file when "
+            "saved.",
         )
         if reponse != QMessageBox.StandardButton.Yes:
             return
@@ -668,9 +667,8 @@ class BoiteContacts(QDialog):
             carte = rk.carte_de(self.catalogue, interface.mot_cle)
             if carte is None or carte.famille != "INTER":
                 self.avertissement_interface.setText(
-                    f"« {interface.mot_cle} » est inconnu du catalogue "
-                    f"{self.catalogue.version} : les lignes de cette interface sont "
-                    "conservées telles quelles mais ne peuvent pas être modifiées."
+                    f"“{interface.mot_cle}” is unknown to catalogue {self.catalogue.version}: the "
+                    "lines of this interface are kept as they are but cannot be modified."
                 )
                 self.lignes_orphelines = list(interface.lignes)
                 return
@@ -690,9 +688,9 @@ class BoiteContacts(QDialog):
             messages = [avertissement] if avertissement else []
             if self.lignes_orphelines:
                 messages.append(
-                    f"{len(self.lignes_orphelines)} ligne(s) de cette recette n'existent plus "
-                    f"dans le catalogue {self.catalogue.version} (K2). Elles sont conservées, "
-                    "mais la recette ne pourra pas être insérée."
+                    f"{len(self.lignes_orphelines)} line(s) of this recipe no longer exist in "
+                    f"catalogue {self.catalogue.version} (K2). They are kept, but the recipe "
+                    "cannot be inserted."
                 )
             self.avertissement_interface.setText("\n".join(messages))
             self.disposition_lignes.addStretch(1)
@@ -702,36 +700,36 @@ class BoiteContacts(QDialog):
     def _choix_de_sources(self, champ) -> list[tuple[str, str]]:
         """(libellé, source) proposés pour un champ, selon son type (K3)."""
         contact = self.courant
-        choix = [("Vide (défaut RADIOSS)", "")]
+        choix = [("Empty (RADIOSS default)", "")]
         if champ.nom == CHAMP_RESERVE:
             return choix
         if champ.type == "texte":
-            choix.append(("Titre généré", rk.SOURCE_TITRE))
+            choix.append(("Generated title", rk.SOURCE_TITRE))
             return choix
         if champ.type == "entier":
-            choix.append(("Valeur fixe (entier)", rk.PREFIXE_FIXE))
+            choix.append(("Fixed value (integer)", rk.PREFIXE_FIXE))
             for groupe in contact.groupes:
                 role = contact.role(groupe.role)
                 libelle = role.libelle if role else groupe.role
-                choix.append((f"ID de : {libelle} {groupe.mot_cle}",
+                choix.append((f"ID of: {libelle} {groupe.mot_cle}",
                               rk.PREFIXE_GROUPE + groupe.nom))
         for parametre in contact.parametres:
             if champ.type == "entier" and parametre.type != "entier":
                 continue
-            choix.append((f"Paramètre : {parametre.libelle} [{parametre.unite}]",
+            choix.append((f"Parameter: {parametre.libelle} [{parametre.unite}]",
                           rk.PREFIXE_PARAMETRE + parametre.nom))
         return choix
 
     def _ajouter_ligne(self, numero: int, ligne: LigneContact, gabarit, retenue: bool) -> None:
         """Une ligne de carte : case « retenue » et un tableau de ses champs."""
         noms = ", ".join(c.etiquette or c.nom for c in gabarit.champs)
-        boite = QGroupBox(f"Ligne {numero} : {noms}")
+        boite = QGroupBox(f"Line {numero}: {noms}")
         boite.setCheckable(True)
         boite.setChecked(retenue)
         boite.toggled.connect(self._marquer)
         disposition = QVBoxLayout(boite)
         tableau = QTableWidget(len(gabarit.champs), 4)
-        tableau.setHorizontalHeaderLabels(["Champ", "Type", "Source", "Valeur fixe"])
+        tableau.setHorizontalHeaderLabels(["Field", "Type", "Source", "Fixed value"])
         tableau.verticalHeader().setVisible(False)
         # La colonne Source prend la place restante : ses libellés sont les plus
         # longs (« ID de : Projectile /SURF/PART/EXT »).
@@ -770,7 +768,7 @@ class BoiteContacts(QDialog):
             fixe.textChanged.connect(self._marquer)
             if champ.nom == CHAMP_RESERVE:
                 combo.setEnabled(False)
-                combo.setToolTip("Colonnes réservées vides par le .cfg.")
+                combo.setToolTip("Columns reserved empty by the .cfg.")
             tableau.setCellWidget(rang, 2, combo)
             tableau.setCellWidget(rang, 3, fixe)
             editee.combos.append(combo)
@@ -799,9 +797,9 @@ class BoiteContacts(QDialog):
                 if valeur == rk.PREFIXE_FIXE:
                     texte = fixe.text().strip()
                     if not texte:
-                        return (f"Interface « {interface.nom} », champ "
-                                f"{champ.etiquette or champ.nom} : valeur fixe vide. "
-                                "Choisir « Vide » pour laisser le défaut RADIOSS.")
+                        return (f"Interface “{interface.nom}”, field "
+                                f"{champ.etiquette or champ.nom}: empty fixed value. Choose "
+                                "“Empty” to keep the RADIOSS default.")
                     valeur = rk.PREFIXE_FIXE + texte
                 sources.append(valeur)
             lignes.append(LigneContact(format=editee.candidate.format,
@@ -814,7 +812,7 @@ class BoiteContacts(QDialog):
             return
         motif = self._relire_interface()
         if motif:
-            QMessageBox.warning(self, "Saisie incomplète", motif)
+            QMessageBox.warning(self, "Incomplete entry", motif)
         rang = self.liste_interfaces.row(courant) if courant is not None else -1
         interfaces = self.courant.interfaces
         self.interface_courante = interfaces[rang] if 0 <= rang < len(interfaces) else None
@@ -842,7 +840,7 @@ class BoiteContacts(QDialog):
             try:
                 defaut = float(brut) if brut else None
             except ValueError:
-                return f"Paramètre « {libelle} » : valeur par défaut « {brut} » illisible."
+                return f"Parameter “{libelle}”: unreadable default value “{brut}”."
             parametres.append(ParametreContact(
                 nom=nom, libelle=libelle,
                 unite=self.tableau_parametres.cellWidget(rang, 2).currentText(),
@@ -876,7 +874,7 @@ class BoiteContacts(QDialog):
             return
         motif = self.relire()
         if motif:
-            QMessageBox.warning(self, "Saisie incomplète", motif)
+            QMessageBox.warning(self, "Incomplete entry", motif)
             return
         if indice == ONGLET_INTERFACES:
             # Rôles, paramètres ou groupes ont pu changer : on reconstruit les
@@ -907,16 +905,16 @@ class BoiteContacts(QDialog):
         if not endroits:
             return False
         QMessageBox.warning(
-            self, "Retrait impossible",
-            f"{quoi} est utilisé ici :\n- " + "\n- ".join(endroits[:12])
-            + "\n\nChanger ces sources d'abord.",
+            self, "Cannot remove",
+            f"{quoi} is used here:\n- " + "\n- ".join(endroits[:12])
+            + "\n\nChange these sources first.",
         )
         return True
 
     def ajouter_role(self) -> None:
         if self.courant is None or self.relire():
             return
-        libelle, ok = QInputDialog.getText(self, "Nouveau rôle", "Libellé du rôle :")
+        libelle, ok = QInputDialog.getText(self, "New role", "Role label:")
         if not ok or not libelle.strip():
             return
         nom = _nom_interne_libre(libelle, {r.nom for r in self.courant.roles})
@@ -930,8 +928,8 @@ class BoiteContacts(QDialog):
             return
         role = self.courant.roles[rang]
         groupes = [g.nom for g in self.courant.groupes if g.role == role.nom]
-        if self._refuser_retrait(f"Le rôle « {role.libelle} »",
-                                 [f"groupe {g}" for g in groupes]):
+        if self._refuser_retrait(f"Role “{role.libelle}”",
+                                 [f"group {g}" for g in groupes]):
             return
         del self.courant.roles[rang]
         self.modifie = True
@@ -940,7 +938,7 @@ class BoiteContacts(QDialog):
     def ajouter_parametre(self) -> None:
         if self.courant is None or self.relire():
             return
-        libelle, ok = QInputDialog.getText(self, "Nouveau paramètre", "Libellé du paramètre :")
+        libelle, ok = QInputDialog.getText(self, "New parameter", "Parameter label:")
         if not ok or not libelle.strip():
             return
         nom = _nom_interne_libre(libelle, {p.nom for p in self.courant.parametres})
@@ -953,7 +951,7 @@ class BoiteContacts(QDialog):
         if self.courant is None or rang < 0 or self.relire():
             return
         parametre = self.courant.parametres[rang]
-        if self._refuser_retrait(f"Le paramètre « {parametre.libelle} »",
+        if self._refuser_retrait(f"Parameter “{parametre.libelle}”",
                                  self._utilisations(rk.PREFIXE_PARAMETRE + parametre.nom)):
             return
         del self.courant.parametres[rang]
@@ -965,32 +963,32 @@ class BoiteContacts(QDialog):
         if self.courant is None or self.relire():
             return
         if not self.courant.roles:
-            QMessageBox.information(self, "Aucun rôle", "Déclarer d'abord un rôle.")
+            QMessageBox.information(self, "No role", "Declare a role first.")
             return
         libelles = [r.libelle for r in self.courant.roles]
-        libelle, ok = QInputDialog.getItem(self, "Nouveau groupe", "Rôle :", libelles, 0, False)
+        libelle, ok = QInputDialog.getItem(self, "New group", "Role:", libelles, 0, False)
         if not ok:
             return
         role = self.courant.roles[libelles.index(libelle)]
         mots_cles = list(self.reglages_contacts.mots_cles_groupes)
         mot_cle, ok = QInputDialog.getItem(
-            self, "Nouveau groupe",
-            "Mot-clé (liste de rad_config.ini, [contacts] mots_cles_groupes) :",
+            self, "New group",
+            "Keyword (list from rad_config.ini, [contacts] mots_cles_groupes):",
             mots_cles, 0, False)
         if not ok:
             return
         groupe = GroupeContact(role=role.nom, mot_cle=rk.normaliser_mot_cle(mot_cle))
         if self.courant.groupe(groupe.nom) is not None:
-            QMessageBox.information(self, "Groupe existant",
-                                    f"Le groupe {groupe.nom} existe déjà (K6).")
+            QMessageBox.information(self, "Existing group",
+                                    f"Group {groupe.nom} already exists (K6).")
             return
         carte = rk.carte_de(self.catalogue, groupe.mot_cle)
         try:
             if carte is None:
-                raise rk.ErreurContacts(f"« {groupe.mot_cle} » est inconnu du catalogue.")
+                raise rk.ErreurContacts(f"“{groupe.mot_cle}” is unknown to the catalogue.")
             rk.description_groupe(carte)
         except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Mot-clé inutilisable", str(erreur))
+            QMessageBox.warning(self, "Unusable keyword", str(erreur))
             return
         self.courant.groupes.append(groupe)
         self.modifie = True
@@ -1001,7 +999,7 @@ class BoiteContacts(QDialog):
         if self.courant is None or rang < 0 or self.relire():
             return
         groupe = self.courant.groupes[rang]
-        if self._refuser_retrait(f"Le groupe {groupe.nom}",
+        if self._refuser_retrait(f"Group {groupe.nom}",
                                  self._utilisations(rk.PREFIXE_GROUPE + groupe.nom)):
             return
         del self.courant.groupes[rang]
@@ -1014,21 +1012,21 @@ class BoiteContacts(QDialog):
             return
         alias = rk.alias_d_interfaces(self.catalogue)
         if not alias:
-            QMessageBox.warning(self, "Aucune interface",
-                                "Le catalogue ne décrit aucune carte /INTER.")
+            QMessageBox.warning(self, "No interface",
+                                "The catalogue describes no /INTER card.")
             return
         defaut = alias.index("TYPE19") if "TYPE19" in alias else 0
-        choix, ok = QInputDialog.getItem(self, "Nouvelle interface", "Carte /INTER :",
+        choix, ok = QInputDialog.getItem(self, "New interface", "/INTER card:",
                                          alias, defaut, False)
         if not ok:
             return
-        nom, ok = QInputDialog.getText(self, "Nouvelle interface",
-                                       "Nom (entre dans le titre de la carte) :")
+        nom, ok = QInputDialog.getText(self, "New interface",
+                                       "Name (goes into the card title):")
         nom = nom.strip()
         if not ok or not nom:
             return
         if any(i.nom == nom for i in self.courant.interfaces):
-            QMessageBox.information(self, "Nom pris", f"L'interface « {nom} » existe déjà.")
+            QMessageBox.information(self, "Name taken", f"Interface “{nom}” already exists.")
             return
         mot_cle = f"/INTER/{choix}"
         lignes, _ = rk.lignes_par_defaut(rk.carte_de(self.catalogue, mot_cle))
@@ -1040,13 +1038,13 @@ class BoiteContacts(QDialog):
         interface = self.interface_courante
         if self.courant is None or interface is None or self.relire():
             return
-        nom, ok = QInputDialog.getText(self, "Renommer l'interface", "Nouveau nom :",
+        nom, ok = QInputDialog.getText(self, "Rename the interface", "New name:",
                                        text=interface.nom)
         nom = nom.strip()
         if not ok or not nom or nom == interface.nom:
             return
         if any(i.nom == nom for i in self.courant.interfaces):
-            QMessageBox.information(self, "Nom pris", f"L'interface « {nom} » existe déjà.")
+            QMessageBox.information(self, "Name taken", f"Interface “{nom}” already exists.")
             return
         interface.nom = nom
         self.modifie = True
@@ -1074,19 +1072,19 @@ class BoiteContacts(QDialog):
         if getattr(fenetre, "document", None) is not None:
             try:
                 systeme = lire_begin(fenetre.editeur.texte(), self.catalogue)
-                return systeme, f"Unités du deck : {systeme.libelle} ({systeme.origine})."
+                return systeme, f"Deck units: {systeme.libelle} ({systeme.origine})."
             except ErreurRadEdit:
                 pass
         codes = fenetre.reglages.unites_par_defaut
         if len(codes) == 3:
             try:
                 systeme = systeme_unites(*codes, origine="rad_config.ini")
-                return systeme, (f"Unités de rad_config.ini : {systeme.libelle} "
-                                 "(aucun /BEGIN lisible dans le fichier ouvert).")
+                return systeme, (f"Units of rad_config.ini: {systeme.libelle} (no readable /BEGIN "
+                                 "in the open file).")
             except ErreurRadEdit:
                 pass
-        return None, ("Aucune unité disponible pour l'aperçu : ouvrir un deck avec "
-                      "/BEGIN, ou renseigner unites_par_defaut dans rad_config.ini.")
+        return None, ("No units available for the preview: open a deck with /BEGIN, or fill in "
+                      "unites_par_defaut in rad_config.ini.")
 
     def rafraichir_apercu(self) -> None:
         """Compose la recette avec une affectation fictive et liste ses problèmes."""
@@ -1102,12 +1100,12 @@ class BoiteContacts(QDialog):
         motifs = rk.problemes(self.courant, self.catalogue, self.unites)
         systeme, origine = self.unites_apercu()
         self.origine_apercu.setText(
-            "APERÇU FICTIF : pièces n° 1, 2… par rôle, identifiants à partir des bases "
-            "de rad_config.ini, deck supposé vide. " + origine
+            "MOCK PREVIEW: parts no. 1, 2… per role, identifiers from the bases of rad_config.ini, "
+            "deck assumed empty. " + origine
         )
         if motifs:
             self.problemes.setText(
-                f"{len(motifs)} problème(s) : la recette ne peut pas être insérée.\n- "
+                f"{len(motifs)} problem(s): the recipe cannot be inserted.\n- "
                 + "\n- ".join(motifs))
             return
         if systeme is None:
@@ -1123,8 +1121,8 @@ class BoiteContacts(QDialog):
         manquants = rk.manquants(self.courant, affectation)
         if manquants:
             self.problemes.setText(
-                "Paramètre(s) sans valeur par défaut, laissé(s) blanc(s) : "
-                + ", ".join(manquants) + ". Ils devront être saisis à l'insertion.")
+                "Parameter(s) without a default value, left blank: "
+                + ", ".join(manquants) + ". They will have to be entered at insertion.")
         self.apercu.setPlainText(texte)
 
     # =========================================================================
@@ -1156,11 +1154,11 @@ class BoiteContacts(QDialog):
         """
         motif = self.relire()
         if motif:
-            QMessageBox.warning(self, "Export impossible", motif)
+            QMessageBox.warning(self, "Cannot export", motif)
             return False
         contacts = self.bibliotheque.contacts
         if not contacts:
-            QMessageBox.information(self, "Exporter", "La bibliothèque ne contient aucune recette.")
+            QMessageBox.information(self, "Export", "The library contains no recipe.")
             return False
         if noms is None:
             boite = BoiteExport(self, contacts, self.courant)
@@ -1170,11 +1168,11 @@ class BoiteContacts(QDialog):
         else:
             selection = [c for c in contacts if c.nom in set(noms)]
         if not selection:
-            QMessageBox.information(self, "Exporter", "Aucune recette cochée : rien à exporter.")
+            QMessageBox.information(self, "Export", "No recipe checked: nothing to export.")
             return False
         if chemin is None:
             proposition = str(Path(self._dossier_d_echange()) / "contacts_export.json")
-            brut, _ = QFileDialog.getSaveFileName(self, "Exporter des recettes de contacts",
+            brut, _ = QFileDialog.getSaveFileName(self, "Export contact recipes",
                                                   proposition, FILTRE_ECHANGE)
             if not brut:
                 return False
@@ -1184,11 +1182,11 @@ class BoiteContacts(QDialog):
         try:
             rk.exporter(selection, chemin, chemin_bibliotheque=self.fenetre.chemin_contacts)
         except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Export impossible", str(erreur))
+            QMessageBox.warning(self, "Cannot export", str(erreur))
             return False
-        non_enregistre = " (modifications non enregistrées comprises)" if self.modifie else ""
-        self._signaler(f"{len(selection)} recette(s) exportée(s) dans {Path(chemin).name}"
-                       f"{non_enregistre}.")
+        non_enregistre = " (unsaved changes included)" if self.modifie else ""
+        self._signaler(f"{len(selection)} recipe(s) exported to "
+                       f"{Path(chemin).name}{non_enregistre}.")
         return True
 
     def importer(self, chemin: Path | None = None,
@@ -1206,15 +1204,15 @@ class BoiteContacts(QDialog):
             l'enregistrement reste à faire (E6).
         """
         if self.bibliotheque.lecture_seule:
-            QMessageBox.information(self, "Importer", "Bibliothèque en lecture seule : "
-                                    "un import ne pourrait pas être enregistré (K4).")
+            QMessageBox.information(self, "Import", "Read-only library: an import could not be "
+                                                      "saved (K4).")
             return False
         motif = self.relire()
         if motif:
-            QMessageBox.warning(self, "Import impossible", motif)
+            QMessageBox.warning(self, "Cannot import", motif)
             return False
         if chemin is None:
-            brut, _ = QFileDialog.getOpenFileName(self, "Importer des recettes de contacts",
+            brut, _ = QFileDialog.getOpenFileName(self, "Import contact recipes",
                                                   self._dossier_d_echange(), FILTRE_ECHANGE)
             if not brut:
                 return False
@@ -1222,19 +1220,19 @@ class BoiteContacts(QDialog):
         chemin = Path(chemin)
         if rk.est_la_bibliotheque(chemin, self.fenetre.chemin_contacts):
             QMessageBox.information(
-                self, "Importer",
-                f"« {chemin.name} » est la bibliothèque en service : l'importer dans "
-                "elle-même ne ferait que dupliquer ses recettes.")
+                self, "Import",
+                f"“{chemin.name}” is the library in use: importing it into itself would only "
+                "duplicate its recipes.")
             return False
         try:
             echange = rk.lire_echange(chemin)
         except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Import impossible", str(erreur))
+            QMessageBox.warning(self, "Cannot import", str(erreur))
             return False
         if not echange.contacts:
             QMessageBox.information(
-                self, "Importer",
-                "Aucune recette lisible dans ce fichier."
+                self, "Import",
+                "No readable recipe in this file."
                 + (f"\n{echange.avertissement}" if echange.avertissement else ""))
             return False
 
@@ -1246,17 +1244,17 @@ class BoiteContacts(QDialog):
             boite.appliquer_choix()
         else:
             if len(actions) != len(lignes):
-                raise ValueError(f"{len(actions)} action(s) pour {len(lignes)} recette(s).")
+                raise ValueError(f"{len(actions)} action(s) for {len(lignes)} recipe(s).")
             for ligne, action in zip(lignes, actions):
                 ligne.action = action
         try:
             resultat = rk.appliquer_import(self.bibliotheque.contacts, lignes)
         except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Import impossible", str(erreur))
+            QMessageBox.warning(self, "Cannot import", str(erreur))
             return False
         importees = resultat.ajoutees + resultat.remplacees
         if not importees:
-            self._signaler("Aucune recette importée.")
+            self._signaler("No recipe imported.")
             return False
 
         # La fusion rend des COPIES : la recette courante n'est plus dans la
@@ -1267,19 +1265,19 @@ class BoiteContacts(QDialog):
         self.modifie = True
         self._remplir_liste(importees[0])
 
-        parties = [f"{len(importees)} recette(s) importée(s) de {chemin.name}"]
+        parties = [f"{len(importees)} recipe(s) imported from {chemin.name}"]
         if resultat.renommees:
-            parties.append("renommée(s) : " + ", ".join(
+            parties.append("renamed: " + ", ".join(
                 f"{avant} → {apres}" for avant, apres in resultat.renommees))
         if resultat.remplacees:
-            parties.append("remplacée(s) : " + ", ".join(resultat.remplacees))
+            parties.append("replaced: " + ", ".join(resultat.remplacees))
         if resultat.ignorees:
-            parties.append(f"{resultat.ignorees} ignorée(s)")
+            parties.append(f"{resultat.ignorees} skipped")
         en_defaut = [c.nom for c in resultat.contacts if c.nom in importees
                      and rk.problemes(c, self.catalogue, self.unites)]
         if en_defaut:
-            parties.append("à compléter avant insertion : " + ", ".join(en_defaut))
-        self._signaler(" ; ".join(parties) + ". À enregistrer.", probleme=bool(en_defaut))
+            parties.append("to complete before insertion: " + ", ".join(en_defaut))
+        self._signaler("; ".join(parties) + ". To be saved.", probleme=bool(en_defaut))
         return True
 
     # =========================================================================
@@ -1290,16 +1288,16 @@ class BoiteContacts(QDialog):
         """Relit la fiche, contrôle les noms, écrit la bibliothèque (E4). True si écrit."""
         motif = self.relire()
         if motif:
-            QMessageBox.warning(self, "Enregistrement impossible", motif)
+            QMessageBox.warning(self, "Cannot save", motif)
             return False
         noms = [c.nom for c in self.bibliotheque.contacts]
         vides = [n for n in noms if not n]
         doublons = sorted({n for n in noms if noms.count(n) > 1})
         if vides or doublons:
             QMessageBox.warning(
-                self, "Enregistrement impossible",
-                "Chaque recette doit avoir un nom, différent des autres."
-                + (f"\nEn double : {', '.join(doublons)}" if doublons else ""))
+                self, "Cannot save",
+                "Each recipe must have a name, different from the others."
+                + (f"\nDuplicates: {', '.join(doublons)}" if doublons else ""))
             return False
         self.bibliotheque.contacts.sort(key=lambda c: c.nom.lower())
         if not self.fenetre.enregistrer_contacts(self.bibliotheque):
@@ -1310,11 +1308,11 @@ class BoiteContacts(QDialog):
         if en_defaut:
             self.etat.setStyleSheet(f"color: {COULEUR_PROBLEME};")
             self.etat.setText(
-                "Enregistré. Recette(s) encore incomplète(s), non insérables pour "
-                f"l'instant (voir l'onglet Aperçu) : {', '.join(en_defaut)}.")
+                "Saved. Recipe(s) still incomplete, not insertable for now (see the Preview tab): "
+                f"{', '.join(en_defaut)}.")
         else:
             self.etat.setStyleSheet("")
-            self.etat.setText("Enregistré.")
+            self.etat.setText("Saved.")
         selection = self.courant.nom if self.courant else ""
         self._remplir_liste(selection)
         return True
@@ -1323,8 +1321,8 @@ class BoiteContacts(QDialog):
         """Demande confirmation si des modifications ne sont pas enregistrées."""
         if self.modifie and not self.bibliotheque.lecture_seule:
             reponse = QMessageBox.question(
-                self, "Modifications non enregistrées",
-                "La bibliothèque de contacts a été modifiée. Enregistrer avant de fermer ?",
+                self, "Unsaved changes",
+                "The contact library has been modified. Save before closing?",
                 QMessageBox.StandardButton.Save
                 | QMessageBox.StandardButton.Discard
                 | QMessageBox.StandardButton.Cancel,
@@ -1350,11 +1348,11 @@ class BoiteExport(QDialog):
 
     def __init__(self, parent, contacts: list[Contact], courant: Contact | None):
         super().__init__(parent)
-        self.setWindowTitle("Exporter des recettes")
+        self.setWindowTitle("Export recipes")
         self.resize(480, 420)
         self.contacts = contacts
         disposition = QVBoxLayout(self)
-        disposition.addWidget(QLabel("Recettes à écrire dans le fichier d'échange :"))
+        disposition.addWidget(QLabel("Recipes to write to the exchange file:"))
         self.liste = QListWidget()
         for contact in contacts:
             item = QListWidgetItem(contact.nom + (f"   [{contact.categorie}]"
@@ -1365,8 +1363,8 @@ class BoiteExport(QDialog):
             self.liste.addItem(item)
         disposition.addWidget(self.liste, 1)
         rangee = QHBoxLayout()
-        for libelle, etat in (("Tout cocher", Qt.CheckState.Checked),
-                              ("Tout décocher", Qt.CheckState.Unchecked)):
+        for libelle, etat in (("Check all", Qt.CheckState.Checked),
+                              ("Uncheck all", Qt.CheckState.Unchecked)):
             bouton = QPushButton(libelle)
             bouton.clicked.connect(lambda _c=False, e=etat: self.tout(e))
             rangee.addWidget(bouton)
@@ -1374,7 +1372,7 @@ class BoiteExport(QDialog):
         disposition.addLayout(rangee)
         boutons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok
                                    | QDialogButtonBox.StandardButton.Cancel)
-        boutons.button(QDialogButtonBox.StandardButton.Ok).setText("Exporter…")
+        boutons.button(QDialogButtonBox.StandardButton.Ok).setText("Export…")
         boutons.accepted.connect(self.accept)
         boutons.rejected.connect(self.reject)
         disposition.addWidget(boutons)
@@ -1409,13 +1407,13 @@ class BoiteImport(QDialog):
     def __init__(self, parent, chemin: Path, lignes: list, avertissement: str = ""):
         super().__init__(parent)
         self.lignes = lignes
-        self.setWindowTitle(f"Importer {Path(chemin).name}")
+        self.setWindowTitle(f"Import {Path(chemin).name}")
         self.resize(820, 440)
         disposition = QVBoxLayout(self)
         aide = QLabel(
-            "Les recettes sont ajoutées à la liste de l'éditeur, pas encore au fichier : "
-            "enregistrer ensuite pour les garder. Un nom déjà pris est renommé "
-            "« (importé) », sauf si vous choisissez de remplacer."
+            "The recipes are added to the editor list, not yet to the file: save afterwards to "
+            "keep them. A name already taken is renamed “(importé)”, unless you choose to "
+            "replace."
         )
         aide.setWordWrap(True)
         disposition.addWidget(aide)
@@ -1425,7 +1423,7 @@ class BoiteImport(QDialog):
             alerte.setStyleSheet(f"color: {COULEUR_PROBLEME};")
             disposition.addWidget(alerte)
 
-        self.tableau = _tableau(["Recette", "État", "Problèmes", "Action"])
+        self.tableau = _tableau(["Recipe", "Status", "Problems", "Action"])
         self.tableau.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.combos: list[QComboBox] = []
         for ligne in lignes:
@@ -1449,7 +1447,7 @@ class BoiteImport(QDialog):
 
         boutons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok
                                    | QDialogButtonBox.StandardButton.Cancel)
-        boutons.button(QDialogButtonBox.StandardButton.Ok).setText("Importer")
+        boutons.button(QDialogButtonBox.StandardButton.Ok).setText("Import")
         boutons.accepted.connect(self.accept)
         boutons.rejected.connect(self.reject)
         disposition.addWidget(boutons)
@@ -1508,7 +1506,7 @@ class BoiteInsertionContact(QDialog):
         # encore. `_changer_de_recette` le remet à faux puis rafraîchit.
         self._chargement = True
 
-        self.setWindowTitle("Insérer un contact")
+        self.setWindowTitle("Insert a contact")
         self.resize(1000, 860)
         police = QFont(parent.reglages.police, parent.reglages.taille_police)
         police.setFixedPitch(True)
@@ -1533,7 +1531,7 @@ class BoiteInsertionContact(QDialog):
             motifs = rk.problemes(contact, self.catalogue, self.unites)
             libelle = contact.nom + (f"   [{contact.categorie}]" if contact.categorie else "")
             if motifs:
-                libelle += f"   (incomplète : {len(motifs)} problème(s))"
+                libelle += f"   (incomplete: {len(motifs)} problem(s))"
             self.choix_recette.addItem(libelle, rang)
             if motifs:
                 # Visible mais non choisissable, avec la raison en bulle.
@@ -1542,7 +1540,7 @@ class BoiteInsertionContact(QDialog):
                                                Qt.ItemDataRole.ToolTipRole)
             elif premiere_utilisable < 0:
                 premiere_utilisable = rang
-        formulaire.addRow("Recette :", self.choix_recette)
+        formulaire.addRow("Recipe:", self.choix_recette)
 
         # --- unités du deck (E11) -----------------------------------------
         rangee = QHBoxLayout()
@@ -1555,37 +1553,37 @@ class BoiteInsertionContact(QDialog):
         self.origine_unites = QLabel("")
         self.origine_unites.setWordWrap(True)
         rangee.addWidget(self.origine_unites, 1)
-        formulaire.addRow("Unités du deck (masse, longueur, temps) :", rangee)
+        formulaire.addRow("Deck units (mass, length, time):", rangee)
         disposition.addLayout(formulaire)
         self._lire_unites_du_deck()
 
         # --- pièces par rôle ----------------------------------------------
         self.boite_roles = QGroupBox(
-            f"Pièces de chaque rôle ({len(self.recensement.pieces)} pièce(s) dans le deck)")
+            f"Parts of each role ({len(self.recensement.pieces)} part(s) in the deck)")
         self.disposition_roles = QHBoxLayout(self.boite_roles)
         disposition.addWidget(self.boite_roles, 3)
 
         # --- paramètres et identifiants, côte à côte -----------------------
         bas = QHBoxLayout()
-        self.tableau_parametres = _tableau(["Paramètre", "Valeur", "Unité"])
+        self.tableau_parametres = _tableau(["Parameter", "Value", "Unit"])
         self.tableau_parametres.itemChanged.connect(self.rafraichir)
-        boite_parametres = QGroupBox("Paramètres (valeurs de cette insertion seulement)")
+        boite_parametres = QGroupBox("Parameters (values for this insertion only)")
         QVBoxLayout(boite_parametres).addWidget(self.tableau_parametres)
         bas.addWidget(boite_parametres, 1)
-        self.tableau_ids = _tableau(["Carte", "Identifiant"])
-        boite_ids = QGroupBox("Identifiants (premiers libres au-dessus des bases)")
+        self.tableau_ids = _tableau(["Card", "Identifier"])
+        boite_ids = QGroupBox("Identifiers (first free ones above the bases)")
         QVBoxLayout(boite_ids).addWidget(self.tableau_ids)
         bas.addWidget(boite_ids, 1)
         disposition.addLayout(bas, 2)
 
         disposition.addWidget(self.motifs)
-        disposition.addWidget(QLabel("Aperçu :"))
+        disposition.addWidget(QLabel("Preview:"))
         disposition.addWidget(self.apercu, 3)
 
         boutons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok
                                    | QDialogButtonBox.StandardButton.Cancel)
         self.bouton_inserer = boutons.button(QDialogButtonBox.StandardButton.Ok)
-        self.bouton_inserer.setText("Insérer")
+        self.bouton_inserer.setText("Insert")
         boutons.accepted.connect(self.accept)
         boutons.rejected.connect(self.reject)
         disposition.addWidget(boutons)
@@ -1620,15 +1618,15 @@ class BoiteInsertionContact(QDialog):
                 for saisie, code in zip(self.saisies_unites, defaut):
                     saisie.setText(code)
                 self.origine_unites.setText(
-                    f"Non lues dans le fichier ({erreur}) — unités par défaut de "
-                    "rad_config.ini proposées. À VÉRIFIER.")
+                    f"Not read from the file ({erreur}) — default units of rad_config.ini "
+                    "proposed. TO BE CHECKED.")
             else:
-                self.origine_unites.setText(f"Non lues : {erreur}")
+                self.origine_unites.setText(f"Not read: {erreur}")
             return
         for saisie, code in zip(self.saisies_unites,
                                 (unites.masse, unites.longueur, unites.temps)):
             saisie.setText(code)
-        self.origine_unites.setText(f"Lues dans {unites.origine}.")
+        self.origine_unites.setText(f"Read from {unites.origine}.")
         self.origine_unites.setStyleSheet("color: #5E7A50;")
 
     def systeme_unites(self):
@@ -1636,7 +1634,7 @@ class BoiteInsertionContact(QDialog):
         masse, longueur, temps = (s.text() for s in self.saisies_unites)
         origine = self.origine_unites.text()
         return systeme_unites(masse, longueur, temps,
-                              origine=origine if origine.startswith("Lues") else "hors /BEGIN")
+                              origine=origine if origine.startswith("Read") else "outside /BEGIN")
 
     # -- construction du formulaire selon la recette -------------------------
 
@@ -1679,7 +1677,7 @@ class BoiteInsertionContact(QDialog):
             boite.setToolTip(role.description)
         vertical = QVBoxLayout(boite)
         filtre = QLineEdit()
-        filtre.setPlaceholderText("Filtrer (identifiant ou titre)")
+        filtre.setPlaceholderText("Filter (identifier or title)")
         vertical.addWidget(filtre)
         liste = QListWidget()
         for piece in self.recensement.pieces:
@@ -1787,8 +1785,8 @@ class BoiteInsertionContact(QDialog):
                 valeurs[nom] = _lire_nombre(texte)
             except ValueError:
                 raise rk.ErreurContacts(
-                    f"Paramètre « {self.tableau_parametres.item(rang, 0).text()} » : "
-                    f"« {texte} » n'est pas un nombre.") from None
+                    f"Parameter “{self.tableau_parametres.item(rang, 0).text()}”: “{texte}” is not "
+                    "a number.") from None
         attribution = rk.Attribution(
             groupes={n: s.value() for (g, n), s in self.saisies_ids.items() if g == "groupe"},
             interfaces={n: s.value() for (g, n), s in self.saisies_ids.items()
@@ -1800,13 +1798,13 @@ class BoiteInsertionContact(QDialog):
         """Tout ce qui empêche l'insertion, en une liste (E8, E10, E11)."""
         contact = self.recette()
         if contact is None:
-            return ["Aucune recette utilisable : les recettes grisées ont des problèmes "
-                    "(voir leur bulle d'aide, ou l'onglet Aperçu de l'éditeur)."]
+            return ["No usable recipe: greyed-out recipes have problems (see their tooltip, or the "
+                    "Preview tab of the editor)."]
         motifs: list[str] = []
         try:
             self.systeme_unites()
         except ErreurRadEdit as erreur:
-            motifs.append(f"Unités du deck : {erreur}")
+            motifs.append(f"Deck units: {erreur}")
         try:
             affectation = self.affectation(contact)
         except ErreurRadEdit as erreur:
@@ -1838,7 +1836,7 @@ class BoiteInsertionContact(QDialog):
         contact = self.recette()
         blancs = rk.manquants(contact, self.affectation(contact))
         self.motifs.setText(
-            "Paramètre(s) sans valeur, champ(s) laissé(s) blanc(s) (défaut RADIOSS) : "
+            "Parameter(s) without a value, field(s) left blank (RADIOSS default): "
             + ", ".join(blancs) if blancs else "")
         self.apercu.setPlainText(texte)
         self.bouton_inserer.setEnabled(True)
@@ -1847,6 +1845,6 @@ class BoiteInsertionContact(QDialog):
         try:
             self.texte = self.composer()
         except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Insertion impossible", str(erreur))
+            QMessageBox.warning(self, "Cannot insert", str(erreur))
             return
         super().accept()

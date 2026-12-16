@@ -141,6 +141,13 @@ INVARIANTS
       comprises (la fiche courante est relue d'abord), et refuse la
       bibliothèque elle-même comme cible (M1). Importer la bibliothèque en
       service dans elle-même est refusé : tout reviendrait en double.
+  G20 (0.19) L'INTERFACE EST ÉCRITE EN ANGLAIS, sans mécanisme de traduction
+      (choix de Louis, 2026-12-16 : RadEdit passe « Legacy », son cœur sera
+      partagé avec SimulHub). Les messages qui viennent des modules de cœur
+      (rad_deck, rad_materiaux, rad_contacts…) et les libellés de
+      rad_materiaux_lois.toml restent en français jusqu'à ce partage. Les
+      valeurs enregistrées (« nom (importé) », clés, mots-clés RADIOSS) ne
+      sont jamais traduites.
 
 LIMITES CONNUES
 ---------------
@@ -222,7 +229,7 @@ from rad_gui_contacts import BoiteContacts, BoiteInsertionContact
 from rad_unites import lire_begin
 from rad_unites import systeme as systeme_unites
 
-__version__ = "0.18"
+__version__ = "0.19"
 
 
 # =============================================================================
@@ -703,7 +710,7 @@ class BoiteInsertion(QDialog):
         self.cases: list[QCheckBox] = []
         self.saisies: list[list[QLineEdit]] = []
 
-        self.setWindowTitle("Insérer une carte")
+        self.setWindowTitle("Insert a card")
         self.resize(940, 740)
 
         police = QFont(parent.reglages.police, parent.reglages.taille_police)
@@ -714,27 +721,27 @@ class BoiteInsertion(QDialog):
 
         # --- favoris ---------------------------------------------------------
         rangee_favoris = QHBoxLayout()
-        rangee_favoris.addWidget(QLabel("Favori :"))
+        rangee_favoris.addWidget(QLabel("Favourite:"))
         self.favoris = QComboBox()
         self.favoris.setToolTip(
-            "Cartes enregistrées avec leurs valeurs. Un favori rappelle le "
-            "mot-clé, les lignes cochées et toutes les valeurs saisies."
+            "Cards saved with their values. A favourite recalls the keyword, the checked lines and "
+            "all the values entered."
         )
         self._remplir_favoris()
         self.favoris.activated.connect(self._appliquer_favori)
         rangee_favoris.addWidget(self.favoris, 1)
 
-        bouton_ajouter = QPushButton("Enregistrer comme favori…")
+        bouton_ajouter = QPushButton("Save as favourite…")
         bouton_ajouter.clicked.connect(self._enregistrer_favori)
         rangee_favoris.addWidget(bouton_ajouter)
 
-        self.bouton_retirer = QPushButton("Retirer")
+        self.bouton_retirer = QPushButton("Remove")
         self.bouton_retirer.clicked.connect(self._retirer_favori)
         rangee_favoris.addWidget(self.bouton_retirer)
         disposition.addLayout(rangee_favoris)
 
         haut = QHBoxLayout()
-        haut.addWidget(QLabel("Carte :"))
+        haut.addWidget(QLabel("Card:"))
         self.choix = QComboBox()
         self.choix.setEditable(True)
         self.choix.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
@@ -742,11 +749,11 @@ class BoiteInsertion(QDialog):
         self.choix.currentTextChanged.connect(self._changer_de_carte)
         haut.addWidget(self.choix, 1)
 
-        haut.addWidget(QLabel("Ligne écrite :"))
+        haut.addWidget(QLabel("Written line:"))
         self.mot_cle = QLineEdit()
         self.mot_cle.setToolTip(
-            "Ligne de mot-clé telle qu'elle sera écrite, sous-type et "
-            "identifiant compris. RadEdit ne devine pas l'identifiant."
+            "Keyword line as it will be written, subtype and identifier included. RadEdit does not "
+            "guess the identifier."
         )
         self.mot_cle.textChanged.connect(self._rafraichir_apercu)
         haut.addWidget(self.mot_cle, 1)
@@ -766,13 +773,13 @@ class BoiteInsertion(QDialog):
         disposition.addWidget(defilement, 3)
 
         self.avec_commentaires = QCheckBox(
-            "Écrire les lignes d'en-tête de colonnes (comme HyperCrash)"
+            "Write the column header lines (like HyperCrash)"
         )
         self.avec_commentaires.setChecked(True)
         self.avec_commentaires.stateChanged.connect(self._rafraichir_apercu)
         disposition.addWidget(self.avec_commentaires)
 
-        disposition.addWidget(QLabel("Aperçu :"))
+        disposition.addWidget(QLabel("Preview:"))
         self.apercu = QPlainTextEdit()
         self.apercu.setReadOnly(True)
         self.apercu.setFont(police)
@@ -782,7 +789,7 @@ class BoiteInsertion(QDialog):
         boutons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
-        boutons.button(QDialogButtonBox.StandardButton.Ok).setText("Insérer")
+        boutons.button(QDialogButtonBox.StandardButton.Ok).setText("Insert")
         boutons.accepted.connect(self.accept)
         boutons.rejected.connect(self.reject)
         disposition.addWidget(boutons)
@@ -796,7 +803,7 @@ class BoiteInsertion(QDialog):
         """Recharge la liste déroulante depuis les favoris de la fenêtre."""
         self.favoris.blockSignals(True)
         self.favoris.clear()
-        self.favoris.addItem("— aucun —", None)
+        self.favoris.addItem("— none —", None)
         for favori in self.fenetre.favoris:
             self.favoris.addItem(f"{favori.nom}   ({favori.alias})", favori.nom)
         self.favoris.blockSignals(False)
@@ -824,7 +831,7 @@ class BoiteInsertion(QDialog):
         if indice >= 0:
             self.choix.setCurrentIndex(indice)      # reconstruit le formulaire
         if motif:
-            QMessageBox.warning(self, "Favori non applicable", motif)
+            QMessageBox.warning(self, "Favourite not applicable", motif)
             self.avertissement.setText(motif)
             return
 
@@ -853,15 +860,15 @@ class BoiteInsertion(QDialog):
         alias = self.choix.currentText().strip()
         if not alias or self.catalogue.par_alias(alias) is None:
             QMessageBox.warning(
-                self, "Aucune carte",
-                "Choisissez d'abord une carte à enregistrer.",
+                self, "No card",
+                "First choose a card to save.",
             )
             return
 
         defaut = self._favori_courant().nom if self._favori_courant() else alias
         nom, valide = QInputDialog.getText(
-            self, "Enregistrer comme favori",
-            "Nom du favori (« acier doux », « contact global »…) :",
+            self, "Save as favourite",
+            "Favourite name (“mild steel”, “global contact”…):",
             text=defaut,
         )
         nom = nom.strip()
@@ -895,8 +902,8 @@ class BoiteInsertion(QDialog):
         if favori is None:
             return
         reponse = QMessageBox.question(
-            self, "Retirer ce favori",
-            f"Retirer définitivement « {favori.nom} » ?",
+            self, "Remove this favourite",
+            f"Remove “{favori.nom}” for good?",
         )
         if reponse != QMessageBox.StandardButton.Yes:
             return
@@ -936,7 +943,7 @@ class BoiteInsertion(QDialog):
             groupe = QGroupBox()
             vertical = QVBoxLayout(groupe)
 
-            case = QCheckBox(f"Ligne {indice + 1} — {ligne.gabarit.format}")
+            case = QCheckBox(f"Line {indice + 1} — {ligne.gabarit.format}")
             case.setChecked(True)
             case.stateChanged.connect(self._rafraichir_apercu)
             self.cases.append(case)
@@ -954,7 +961,7 @@ class BoiteInsertion(QDialog):
                 saisie = QLineEdit()
                 saisie.setMaxLength(champ.largeur)     # garde-fou visuel
                 saisie.setPlaceholderText(
-                    f"{champ.type}, {champ.largeur} car. — vide = valeur par défaut"
+                    f"{champ.type}, {champ.largeur} chars — empty = default value"
                 )
                 saisie.textChanged.connect(self._rafraichir_apercu)
                 nom = champ.etiquette or champ.nom or f"col. {champ.debut + 1}"
@@ -1001,14 +1008,14 @@ class BoiteInsertion(QDialog):
     def accept(self) -> None:  # noqa: N802
         if not self.mot_cle.text().strip().startswith("/"):
             QMessageBox.warning(
-                self, "Mot-clé incomplet",
-                "La ligne de mot-clé doit commencer par « / ».",
+                self, "Incomplete keyword",
+                "The keyword line must start with “/”.",
             )
             return
         try:
             self.texte_compose()
         except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Valeur refusée", str(erreur))
+            QMessageBox.warning(self, "Value refused", str(erreur))
             return
         super().accept()
 
@@ -1059,7 +1066,7 @@ class BoiteMateriau(QDialog):
         self.insertion = None
         self.cases_options: dict[str, QCheckBox] = {}
 
-        self.setWindowTitle("Insérer un matériau")
+        self.setWindowTitle("Insert a material")
         self.resize(900, 760)
         police = QFont(parent.reglages.police, parent.reglages.taille_police)
         police.setFixedPitch(True)
@@ -1074,7 +1081,7 @@ class BoiteMateriau(QDialog):
         self.apercu.setFont(police)
         self.apercu.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.avec_commentaires = QCheckBox(
-            "Écrire les lignes d'en-tête de colonnes (comme HyperCrash)"
+            "Write the column header lines (like HyperCrash)"
         )
         self.avec_commentaires.setChecked(True)
         self.choix_loi = QComboBox()
@@ -1089,7 +1096,7 @@ class BoiteMateriau(QDialog):
         for materiau in parent.materiaux:
             self.choix_materiau.addItem(materiau.nom, materiau.nom)
         self.choix_materiau.currentIndexChanged.connect(self._changer_de_materiau)
-        formulaire.addRow("Matériau :", self.choix_materiau)
+        formulaire.addRow("Material:", self.choix_materiau)
 
         self.description = QLabel("")
         self.description.setWordWrap(True)
@@ -1097,21 +1104,20 @@ class BoiteMateriau(QDialog):
         formulaire.addRow("", self.description)
 
         self.choix_loi.currentIndexChanged.connect(self._changer_de_loi)
-        formulaire.addRow("Loi :", self.choix_loi)
+        formulaire.addRow("Law:", self.choix_loi)
 
         # G18 : la viscosité est choisie AVANT la rupture, dans l'ordre où les
         # cartes sont écrites (/MAT, /VISC, /FAIL).
         self.choix_viscosite.setToolTip(
-            "Viscosité additionnelle (/VISC), écrite juste après le /MAT avec le "
-            "même identifiant. LAW42 et LAW62 n'en reçoivent pas : elles ont déjà "
-            "leurs propres termes de Prony."
+            "Additional viscosity (/VISC), written right after the /MAT with the same identifier. "
+            "LAW42 and LAW62 do not get one: they already have their own Prony terms."
         )
         self.choix_viscosite.currentIndexChanged.connect(self._rafraichir_apercu)
-        formulaire.addRow("Viscosité :", self.choix_viscosite)
+        formulaire.addRow("Viscosity:", self.choix_viscosite)
 
         self.choix_rupture.currentIndexChanged.connect(self._changer_de_rupture)
-        formulaire.addRow("Rupture :", self.choix_rupture)
-        formulaire.addRow("Options :", self.zone_options)
+        formulaire.addRow("Failure:", self.choix_rupture)
+        formulaire.addRow("Options:", self.zone_options)
 
         # --- identifiants ---------------------------------------------------
         ids_mat = rad_materiaux.ids_utilises(texte_deck, ("MAT",), avec_type=True)
@@ -1122,11 +1128,11 @@ class BoiteMateriau(QDialog):
         self.id_materiau.setRange(1, 999_999_999)
         self.id_materiau.setValue(rad_materiaux.premier_id_libre(ids_mat))
         self.id_materiau.setToolTip(
-            "Proposé au-dessus du plus grand identifiant /MAT du fichier. "
-            "Le /VISC et le /FAIL reprennent le même identifiant."
+            "Proposed above the largest /MAT identifier of the file. The /VISC and the /FAIL reuse "
+            "the same identifier."
         )
         self.id_materiau.valueChanged.connect(self._rafraichir_apercu)
-        formulaire.addRow("Identifiant du matériau :", self.id_materiau)
+        formulaire.addRow("Material identifier:", self.id_materiau)
 
         self.id_courbe = QSpinBox()
         self.id_courbe.setRange(1, 999_999_999)
@@ -1136,13 +1142,12 @@ class BoiteMateriau(QDialog):
             ids_fct, a_partir_de=self.schema.fonction.premier_id
         ))
         self.id_courbe.setToolTip(
-            "Identifiant de la première /FUNCT générée : au moins "
-            f"{self.schema.fonction.premier_id} (rad_materiaux_lois.toml, "
-            "[fonction] premier_id), et au-dessus du plus grand identifiant de "
-            "fonction ou de table du fichier."
+            f"Identifier of the first generated /FUNCT: at least {self.schema.fonction.premier_id} "
+            "(rad_materiaux_lois.toml, [fonction] premier_id), and above the largest function or "
+            "table identifier of the file."
         )
         self.id_courbe.valueChanged.connect(self._rafraichir_apercu)
-        formulaire.addRow("Première fonction :", self.id_courbe)
+        formulaire.addRow("First function:", self.id_courbe)
 
         # --- unités du deck -------------------------------------------------
         rangee = QHBoxLayout()
@@ -1155,7 +1160,7 @@ class BoiteMateriau(QDialog):
         self.origine_unites = QLabel("")
         self.origine_unites.setWordWrap(True)
         rangee.addWidget(self.origine_unites, 1)
-        formulaire.addRow("Unités du deck (masse, longueur, temps) :", rangee)
+        formulaire.addRow("Deck units (mass, length, time):", rangee)
         self._lire_unites_du_deck()
 
         disposition.addLayout(formulaire)
@@ -1163,13 +1168,13 @@ class BoiteMateriau(QDialog):
         self.avec_commentaires.stateChanged.connect(self._rafraichir_apercu)
         disposition.addWidget(self.avec_commentaires)
 
-        disposition.addWidget(QLabel("Aperçu :"))
+        disposition.addWidget(QLabel("Preview:"))
         disposition.addWidget(self.apercu, 1)
 
         boutons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
-        boutons.button(QDialogButtonBox.StandardButton.Ok).setText("Insérer")
+        boutons.button(QDialogButtonBox.StandardButton.Ok).setText("Insert")
         boutons.accepted.connect(self.accept)
         boutons.rejected.connect(self.reject)
         disposition.addWidget(boutons)
@@ -1205,23 +1210,23 @@ class BoiteMateriau(QDialog):
                 for saisie, code in zip(self.unites, defaut):
                     saisie.setText(code)
                 self.origine_unites.setText(
-                    f"Non lues dans le fichier ({erreur}) — unités par défaut de "
-                    "rad_config.ini proposées. À VÉRIFIER."
+                    f"Not read from the file ({erreur}) — default units of rad_config.ini "
+                    "proposed. TO BE CHECKED."
                 )
             else:
-                self.origine_unites.setText(f"Non lues : {erreur}")
+                self.origine_unites.setText(f"Not read: {erreur}")
             return
         for saisie, code in zip(self.unites, (unites.masse, unites.longueur, unites.temps)):
             saisie.setText(code)
-        self.origine_unites.setText(f"Lues dans {unites.origine}.")
+        self.origine_unites.setText(f"Read from {unites.origine}.")
         self.origine_unites.setStyleSheet("color: #5E7A50;")
 
     def systeme_unites(self):
         """Système d'unités saisi. Lève ErreurUnites s'il est incomplet (U3)."""
         masse, longueur, temps = (s.text() for s in self.unites)
         origine = self.origine_unites.text()
-        if not origine.startswith("Lues"):
-            origine = "hors /BEGIN"
+        if not origine.startswith("Read"):
+            origine = "outside /BEGIN"
         return systeme_unites(masse, longueur, temps, origine=origine)
 
     # -- listes dépendantes --------------------------------------------------
@@ -1234,7 +1239,7 @@ class BoiteMateriau(QDialog):
         self.choix_loi.clear()
         if materiau is not None:
             type_lisible = (self.schema.types[materiau.type].libelle
-                            if materiau.type in self.schema.types else "type non précisé")
+                            if materiau.type in self.schema.types else "type not specified")
             self.description.setText(
                 " — ".join(x for x in (type_lisible, materiau.description) if x)
             )
@@ -1242,7 +1247,7 @@ class BoiteMateriau(QDialog):
             for loi in self.schema.modeles_du_genre("loi", materiau.type):
                 absents = rad_materiaux.manquants(self.schema, materiau, loi)
                 libelle = loi.libelle if not absents else (
-                    f"{loi.libelle}   (manque : {', '.join(absents)})"
+                    f"{loi.libelle}   (missing: {', '.join(absents)})"
                 )
                 self.choix_loi.addItem(libelle, loi.nom)
                 rang = self.choix_loi.count() - 1
@@ -1266,14 +1271,14 @@ class BoiteMateriau(QDialog):
         loi = self.choix_loi.currentData()
         liste.blockSignals(True)
         liste.clear()
-        liste.addItem("Aucune", "")
+        liste.addItem("None", "")
         if materiau is not None:
             for modele in self.schema.modeles_du_genre(genre, materiau.type):
                 absents = rad_materiaux.manquants(self.schema, materiau, modele)
                 if loi not in modele.lois_compatibles:
-                    motif = "ne s'applique pas à cette loi"
+                    motif = "does not apply to this law"
                 elif absents:
-                    motif = "manque : " + ", ".join(absents)
+                    motif = "missing: " + ", ".join(absents)
                 else:
                     motif = ""
                 liste.addItem(modele.libelle + (f"   ({motif})" if motif else ""),
@@ -1312,8 +1317,7 @@ class BoiteMateriau(QDialog):
                 case.setEnabled(disponible)
                 case.setChecked(disponible)
                 if not disponible:
-                    case.setToolTip("Éléments obligatoires non renseignés dans la "
-                                    "bibliothèque pour ce matériau.")
+                    case.setToolTip("Mandatory items not filled in the library for this material.")
                 case.stateChanged.connect(self._rafraichir_apercu)
                 self.cases_options[f"{modele.nom}.{option.nom}"] = case
                 self.zone_options.addWidget(case)
@@ -1327,13 +1331,13 @@ class BoiteMateriau(QDialog):
         """Compose le bloc. Lève ErreurRadEdit si c'est impossible."""
         materiau = self.materiau()
         if materiau is None:
-            raise ErreurMateriaux("La bibliothèque ne contient aucun matériau.")
+            raise ErreurMateriaux("The library contains no material.")
         loi = self.choix_loi.currentData()
         if not loi or not self.choix_loi.model().item(
                 self.choix_loi.currentIndex()).isEnabled():
             raise ErreurMateriaux(
-                "Aucune loi n'est entièrement renseignée pour ce matériau. "
-                "Compléter ses paramètres dans la bibliothèque (menu Carte)."
+                "No law is fully filled in for this material. Complete its parameters in the "
+                "library (Card menu)."
             )
         options = frozenset(n for n, c in self.cases_options.items()
                             if c.isChecked() and c.isEnabled())
@@ -1357,22 +1361,22 @@ class BoiteMateriau(QDialog):
         conflits = rad_materiaux.conflits_d_identifiants(
             self.schema, self.texte_deck, insertion
         )
-        entete = f"# ATTENTION : {conflits}\n" if conflits else ""
+        entete = f"# WARNING: {conflits}\n" if conflits else ""
         self.apercu.setPlainText(entete + insertion.texte)
 
     def accept(self) -> None:  # noqa: N802
         try:
             insertion = self.composer()
         except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Insertion impossible", str(erreur))
+            QMessageBox.warning(self, "Cannot insert", str(erreur))
             return
         conflits = rad_materiaux.conflits_d_identifiants(
             self.schema, self.texte_deck, insertion
         )
         if conflits:
             QMessageBox.warning(
-                self, "Identifiant déjà utilisé",
-                f"Insertion refusée : {conflits}. Le starter refuserait le deck.",
+                self, "Identifier already used",
+                f"Insertion refused: {conflits}. The starter would reject the deck.",
             )
             return
         self.insertion = insertion
@@ -1418,7 +1422,7 @@ class BoiteBibliotheque(QDialog):
         # tableau absent de ce dictionnaire exige toutes ses colonnes.
         self._colonnes_collables: dict[int, tuple[int, ...]] = {}
 
-        self.setWindowTitle("Bibliothèque de matériaux")
+        self.setWindowTitle("Material library")
         self.resize(1180, 740)      # huit onglets visibles sans flèches
         disposition = QHBoxLayout(self)
 
@@ -1427,15 +1431,15 @@ class BoiteBibliotheque(QDialog):
         self.liste = QListWidget()
         self.liste.currentItemChanged.connect(self._changer_de_selection)
         gauche.addWidget(self.liste, 1)
-        for libelle, action in (("Nouveau", self.nouveau), ("Dupliquer", self.dupliquer),
-                                ("Supprimer", self.supprimer)):
+        for libelle, action in (("New", self.nouveau), ("Duplicate", self.dupliquer),
+                                ("Delete", self.supprimer)):
             bouton = QPushButton(libelle)
             bouton.clicked.connect(action)
             gauche.addWidget(bouton)
         # 0.18 (G19) : échange avec d'autres fichiers. Les lambdas évitent que
         # le booléen « checked » de clicked soit pris pour un chemin.
-        for libelle, action in (("Importer…", lambda: self.importer()),
-                                ("Exporter…", lambda: self.exporter())):
+        for libelle, action in (("Import…", lambda: self.importer()),
+                                ("Export…", lambda: self.exporter())):
             bouton = QPushButton(libelle)
             bouton.clicked.connect(action)
             gauche.addWidget(bouton)
@@ -1452,15 +1456,15 @@ class BoiteBibliotheque(QDialog):
                 Qt.ItemDataRole.ToolTipRole,
             )
         self.choix_type.currentIndexChanged.connect(self._changer_de_type)
-        entete.addRow("Type :", self.choix_type)
+        entete.addRow("Type:", self.choix_type)
 
         self.nom = QLineEdit()
-        self.nom.setToolTip("Devient le titre de la carte /MAT (latin-1, une ligne).")
+        self.nom.setToolTip("Becomes the title of the /MAT card (latin-1, one line).")
         self.description = QLineEdit()
         self.source = QLineEdit()
-        self.source.setToolTip("Origine des valeurs. N'est pas écrit dans le deck.")
-        for libelle, saisie in (("Nom :", self.nom), ("Description :", self.description),
-                                ("Source :", self.source)):
+        self.source.setToolTip("Origin of the values. Not written in the deck.")
+        for libelle, saisie in (("Name:", self.nom), ("Description:", self.description),
+                                ("Source:", self.source)):
             saisie.textChanged.connect(self._marquer)
             entete.addRow(libelle, saisie)
         droite.addLayout(entete)
@@ -1476,10 +1480,10 @@ class BoiteBibliotheque(QDialog):
         self.etat = QLabel("")
         self.etat.setWordWrap(True)
         boutons.addWidget(self.etat, 1)
-        self.bouton_enregistrer = QPushButton("Enregistrer")
+        self.bouton_enregistrer = QPushButton("Save")
         self.bouton_enregistrer.clicked.connect(self.enregistrer)
         boutons.addWidget(self.bouton_enregistrer)
-        fermer = QPushButton("Fermer")
+        fermer = QPushButton("Close")
         fermer.clicked.connect(self.close)
         boutons.addWidget(fermer)
         droite.addLayout(boutons)
@@ -1501,10 +1505,10 @@ class BoiteBibliotheque(QDialog):
             saisie.setToolTip(spec.description)
             if spec.valeurs_admises:
                 saisie.setPlaceholderText(
-                    "valeurs : " + ", ".join(str(v) for v in spec.valeurs_admises)
+                    "values: " + ", ".join(str(v) for v in spec.valeurs_admises)
                 )
             else:
-                saisie.setPlaceholderText("vide = non renseigné")
+                saisie.setPlaceholderText("empty = not filled in")
             saisie.textChanged.connect(self._marquer)
             etiquette = QLabel(f"{spec.libelle}  [{spec.unite}]")
             etiquette.setToolTip(spec.description)
@@ -1528,8 +1532,8 @@ class BoiteBibliotheque(QDialog):
                 vertical,
                 f"{spec.libelle}  [{spec.libelle_indice.lower()} : {spec.unite_indice} ; "
                 f"x : {spec.unite_x} ; y : {spec.unite_y}]",
-                spec.description + "  Une ligne par point ; les points de même "
-                f"{spec.libelle_indice.lower()} forment une courbe.",
+                spec.description + "  One line per point; points with the same "
+                                   f"{spec.libelle_indice.lower()} form a curve.",
                 [spec.libelle_indice, "x", "y"],
             )
 
@@ -1539,13 +1543,13 @@ class BoiteBibliotheque(QDialog):
             # rester vide.
             spec = self.schema.series[nom]
             entetes = [
-                f"{c.libelle} [{c.unite}]" + (" (facultatif)" if c.facultative else "")
+                f"{c.libelle} [{c.unite}]" + (" (optional)" if c.facultative else "")
                 for c in spec.colonnes
             ]
             tableau = self._tableau_de_points(
-                vertical, f"{spec.libelle}  — {spec.nombre_max} termes au plus",
-                spec.description + "  Une ligne par terme.", entetes,
-                libelle_ajout="Ajouter un terme", libelle_retrait="Retirer le terme",
+                vertical, f"{spec.libelle}  — {spec.nombre_max} terms at most",
+                spec.description + "  One line per term.", entetes,
+                libelle_ajout="Add a term", libelle_retrait="Remove the term",
             )
             self.tableaux_series[nom] = tableau
             self._colonnes_collables[id(tableau)] = tuple(
@@ -1559,8 +1563,8 @@ class BoiteBibliotheque(QDialog):
         return defilement
 
     def _tableau_de_points(self, vertical, titre: str, aide: str,
-                           colonnes: list[str], libelle_ajout: str = "Ajouter un point",
-                           libelle_retrait: str = "Retirer le point") -> QTableWidget:
+                           colonnes: list[str], libelle_ajout: str = "Add a point",
+                           libelle_retrait: str = "Remove the point") -> QTableWidget:
         """Un tableau de points (ou de termes) avec son titre et ses trois boutons."""
         etiquette = QLabel(titre)
         etiquette.setToolTip(aide)
@@ -1581,7 +1585,7 @@ class BoiteBibliotheque(QDialog):
         for libelle, action in (
             (libelle_ajout, self._ajouter_point),
             (libelle_retrait, self._retirer_point),
-            ("Coller depuis un tableur", self.coller_points),
+            ("Paste from a spreadsheet", self.coller_points),
         ):
             bouton = QPushButton(libelle)
             bouton.clicked.connect(lambda _=False, t=tableau, a=action: a(t))
@@ -1614,7 +1618,7 @@ class BoiteBibliotheque(QDialog):
                 QApplication.clipboard().text(), colonnes
             )
         except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Collage impossible", str(erreur))
+            QMessageBox.warning(self, "Cannot paste", str(erreur))
             return
         self._remplir_tableau(tableau, lignes)
         self._marquer()
@@ -1658,7 +1662,7 @@ class BoiteBibliotheque(QDialog):
         if precedent is not None and self.courant:
             motif = self.relire_formulaire()
             if motif:
-                QMessageBox.warning(self, "Valeur illisible", motif)
+                QMessageBox.warning(self, "Unreadable value", motif)
                 self.liste.blockSignals(True)
                 self.liste.setCurrentItem(precedent)
                 self.liste.blockSignals(False)
@@ -1751,13 +1755,12 @@ class BoiteBibliotheque(QDialog):
         masquees = self._valeurs_masquees(materiau, nouveau)
         if masquees:
             reponse = QMessageBox.question(
-                self, "Changer le type",
-                f"{len(masquees)} valeur(s) déjà saisie(s) n'appartiennent pas au "
-                f"type « {self.choix_type.currentText()} » : "
-                f"{', '.join(masquees[:6])}"
-                f"{'…' if len(masquees) > 6 else ''}.\n\n"
-                "Elles seront masquées, mais CONSERVÉES dans le fichier : "
-                "revenir au type précédent les réaffiche. Continuer ?",
+                self, "Change the type",
+                f"{len(masquees)} value(s) already entered do not belong to type "
+                f"“{self.choix_type.currentText()}”: "
+                f"{', '.join(masquees[:6])}{'…' if len(masquees) > 6 else ''}.\n\nThey will be "
+                "hidden, but KEPT in the file: going back to the previous type shows them again. "
+                "Continue?",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             )
             if reponse != QMessageBox.StandardButton.Yes:
@@ -1780,7 +1783,7 @@ class BoiteBibliotheque(QDialog):
         if motif:
             return motif
         if nom != self.courant and any(m.nom == nom for m in self.materiaux):
-            return f"Un matériau s'appelle déjà « {nom} »."
+            return f"A material is already called “{nom}”."
 
         # Seuls les éléments du type courant sont relus : les autres ne sont
         # pas affichés, donc leurs champs sont vides, et les relire effacerait
@@ -1795,7 +1798,7 @@ class BoiteBibliotheque(QDialog):
             try:
                 nombre = _lire_nombre(saisie.text())
             except ValueError:
-                return f"« {spec.libelle} » : « {saisie.text()} » n'est pas un nombre."
+                return f"“{spec.libelle}”: “{saisie.text()}” is not a number."
             if nombre is None:
                 continue
             motif = rad_materiaux.controler_valeur(self.schema, parametre, nombre)
@@ -1891,9 +1894,9 @@ class BoiteBibliotheque(QDialog):
             try:
                 nombres = [_lire_nombre(t) for t in textes]
             except ValueError:
-                return f"« {libelle} », ligne {rang + 1} : nombre illisible."
+                return f"“{libelle}”, line {rang + 1}: unreadable number."
             if any(n is None for n in nombres):
-                return f"« {libelle} », ligne {rang + 1} : toutes les colonnes sont requises."
+                return f"“{libelle}”, line {rang + 1}: all columns are required."
             points.append(tuple(nombres))
         return points
 
@@ -1920,12 +1923,12 @@ class BoiteBibliotheque(QDialog):
                 try:
                     nombre = _lire_nombre(texte)
                 except ValueError:
-                    return (f"« {spec.libelle} », ligne {rang + 1}, {colonne.libelle} : "
-                            f"« {texte} » n'est pas un nombre.")
+                    return (f"“{spec.libelle}”, line {rang + 1}, {colonne.libelle}: “{texte}” is "
+                            "not a number.")
                 if nombre is None:
                     if not colonne.facultative:
-                        return (f"« {spec.libelle} », ligne {rang + 1} : la colonne "
-                                f"« {colonne.libelle} » est obligatoire.")
+                        return (f"“{spec.libelle}”, line {rang + 1}: column “{colonne.libelle}” is "
+                                "mandatory.")
                     continue
                 terme[colonne.nom] = rad_materiaux.Valeur(nombre, colonne.unite)
             termes.append(terme)
@@ -1947,19 +1950,19 @@ class BoiteBibliotheque(QDialog):
         """Crée un matériau, après avoir demandé son type (G14)."""
         motif = self.relire_formulaire()
         if motif:
-            QMessageBox.warning(self, "Valeur illisible", motif)
+            QMessageBox.warning(self, "Unreadable value", motif)
             return
         types = list(self.schema.types.values())
         libelle, accepte = QInputDialog.getItem(
-            self, "Nouveau matériau",
-            "Type de matériau :\n(il décide des paramètres à saisir et des lois "
-            "proposées à l'insertion)",
+            self, "New material",
+            "Material type:\n(it decides the parameters to enter and the laws proposed at "
+            "insertion)",
             [t.libelle for t in types], 0, False,
         )
         if not accepte:
             return
         type_choisi = next(t.nom for t in types if t.libelle == libelle)
-        materiau = rad_materiaux.Materiau(nom=self._nom_libre("Nouveau matériau"),
+        materiau = rad_materiaux.Materiau(nom=self._nom_libre("New material"),
                                           type=type_choisi)
         self.materiaux = rad_materiaux.ajouter(self.materiaux, materiau)
         self.modifie = True
@@ -1969,11 +1972,11 @@ class BoiteBibliotheque(QDialog):
         motif = self.relire_formulaire()
         if motif or not self.courant:
             if motif:
-                QMessageBox.warning(self, "Valeur illisible", motif)
+                QMessageBox.warning(self, "Unreadable value", motif)
             return
         source = next(m for m in self.materiaux if m.nom == self.courant)
         copie = copy.deepcopy(source)
-        copie.nom = self._nom_libre(source.nom + " copie")
+        copie.nom = self._nom_libre(source.nom + " copy")
         self.materiaux = rad_materiaux.ajouter(self.materiaux, copie)
         self.modifie = True
         self._remplir_liste(copie.nom)
@@ -1982,9 +1985,8 @@ class BoiteBibliotheque(QDialog):
         if not self.courant:
             return
         reponse = QMessageBox.question(
-            self, "Supprimer ce matériau",
-            f"Retirer « {self.courant} » de la bibliothèque ?\n"
-            "(Effectif à l'enregistrement.)",
+            self, "Delete this material",
+            f"Remove “{self.courant}” from the library?\n(Effective when saved.)",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
         if reponse != QMessageBox.StandardButton.Yes:
@@ -2022,10 +2024,10 @@ class BoiteBibliotheque(QDialog):
         # La fiche affichée est relue d'abord : on exporte ce qu'on voit.
         motif = self.relire_formulaire()
         if motif:
-            QMessageBox.warning(self, "Export impossible", motif)
+            QMessageBox.warning(self, "Cannot export", motif)
             return False
         if not self.materiaux:
-            QMessageBox.information(self, "Exporter", "La bibliothèque ne contient aucun matériau.")
+            QMessageBox.information(self, "Export", "The library contains no material.")
             return False
         if noms is None:
             boite = BoiteExportMateriaux(self, self.materiaux, self.courant)
@@ -2036,11 +2038,11 @@ class BoiteBibliotheque(QDialog):
             voulus = set(noms)
             selection = [m for m in self.materiaux if m.nom in voulus]
         if not selection:
-            QMessageBox.information(self, "Exporter", "Aucun matériau coché : rien à exporter.")
+            QMessageBox.information(self, "Export", "No material checked: nothing to export.")
             return False
         if chemin is None:
             proposition = str(Path(self._dossier_d_echange()) / "materiaux_export.json")
-            brut, _ = QFileDialog.getSaveFileName(self, "Exporter des matériaux",
+            brut, _ = QFileDialog.getSaveFileName(self, "Export materials",
                                                   proposition, FILTRE_ECHANGE_MATERIAUX)
             if not brut:
                 return False
@@ -2051,11 +2053,11 @@ class BoiteBibliotheque(QDialog):
             rad_materiaux.exporter(selection, chemin,
                                    chemin_bibliotheque=self.fenetre.chemin_bibliotheque)
         except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Export impossible", str(erreur))
+            QMessageBox.warning(self, "Cannot export", str(erreur))
             return False
-        non_enregistre = " (modifications non enregistrées comprises)" if self.modifie else ""
-        self._signaler(f"{len(selection)} matériau(x) exporté(s) dans {Path(chemin).name}"
-                       f"{non_enregistre}.")
+        non_enregistre = " (unsaved changes included)" if self.modifie else ""
+        self._signaler(f"{len(selection)} material(s) exported to "
+                       f"{Path(chemin).name}{non_enregistre}.")
         return True
 
     def importer(self, chemin: Path | None = None,
@@ -2074,10 +2076,10 @@ class BoiteBibliotheque(QDialog):
         """
         motif = self.relire_formulaire()
         if motif:
-            QMessageBox.warning(self, "Import impossible", motif)
+            QMessageBox.warning(self, "Cannot import", motif)
             return False
         if chemin is None:
-            brut, _ = QFileDialog.getOpenFileName(self, "Importer des matériaux",
+            brut, _ = QFileDialog.getOpenFileName(self, "Import materials",
                                                   self._dossier_d_echange(),
                                                   FILTRE_ECHANGE_MATERIAUX)
             if not brut:
@@ -2086,19 +2088,19 @@ class BoiteBibliotheque(QDialog):
         chemin = Path(chemin)
         if rad_materiaux.est_la_bibliotheque(chemin, self.fenetre.chemin_bibliotheque):
             QMessageBox.information(
-                self, "Importer",
-                "Ce fichier est la bibliothèque en service : l'importer dans "
-                "elle-même ramènerait chaque matériau en double, sous « (importé) ».")
+                self, "Import",
+                "This file is the library in use: importing it into itself would bring every "
+                "material back as a duplicate, under “(importé)”.")
             return False
         try:
             echange = rad_materiaux.lire_echange(self.schema, chemin)
         except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Import impossible", str(erreur))
+            QMessageBox.warning(self, "Cannot import", str(erreur))
             return False
         if not echange.materiaux:
             QMessageBox.information(
-                self, "Importer",
-                f"Aucun matériau lisible dans « {chemin.name} ».\n{echange.avertissement}".strip())
+                self, "Import",
+                f"No readable material in “{chemin.name}”.\n{echange.avertissement}".strip())
             return False
 
         lignes = rad_materiaux.planifier_import(self.materiaux, echange.materiaux)
@@ -2111,18 +2113,18 @@ class BoiteBibliotheque(QDialog):
         # pas montré ici ; les retraits M3 restent signalés dans la ligne
         # d'état, plus bas.
         if len(actions) != len(lignes):
-            raise ValueError(f"{len(actions)} action(s) pour {len(lignes)} matériau(x)")
+            raise ValueError(f"{len(actions)} action(s) for {len(lignes)} material(s)")
         for ligne, action in zip(lignes, actions):
             ligne.action = action
         try:
             resultat = rad_materiaux.appliquer_import(self.materiaux, lignes)
         except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Import impossible", str(erreur))
+            QMessageBox.warning(self, "Cannot import", str(erreur))
             return False
 
         importes = len(resultat.ajoutes) + len(resultat.remplaces)
         if not importes:
-            self._signaler("Import : aucun matériau retenu.")
+            self._signaler("Import: no material kept.")
             return False
         self.materiaux = resultat.materiaux
         self.modifie = True
@@ -2131,17 +2133,17 @@ class BoiteBibliotheque(QDialog):
         dernier = (resultat.ajoutes + resultat.remplaces)[-1]
         self.courant = ""        # la fiche a déjà été relue : ne pas la relire
         self._remplir_liste(dernier)
-        morceaux = [f"{importes} matériau(x) importé(s) depuis {chemin.name}"]
+        morceaux = [f"{importes} material(s) imported from {chemin.name}"]
         if resultat.renommes:
-            morceaux.append(f"{len(resultat.renommes)} renommé(s) « (importé) »")
+            morceaux.append(f"{len(resultat.renommes)} renamed “(importé)”")
         if resultat.remplaces:
-            morceaux.append(f"{len(resultat.remplaces)} remplacé(s)")
+            morceaux.append(f"{len(resultat.remplaces)} replaced")
         if resultat.ignores:
-            morceaux.append(f"{resultat.ignores} ignoré(s)")
-        texte = ", ".join(morceaux) + ". À enregistrer."
+            morceaux.append(f"{resultat.ignores} skipped")
+        texte = ", ".join(morceaux) + ". To be saved."
         if echange.retraits:
-            texte += (f" {len(echange.retraits)} valeur(s) retirée(s) pour unité "
-                      "inconnue ou fausse (M3).")
+            texte += (f" {len(echange.retraits)} value(s) removed for an unknown or wrong unit "
+                      "(M3).")
         self._signaler(texte, probleme=bool(echange.retraits))
         return True
 
@@ -2149,7 +2151,7 @@ class BoiteBibliotheque(QDialog):
         """Relit la fiche courante puis écrit la bibliothèque. True si écrit."""
         motif = self.relire_formulaire()
         if motif:
-            QMessageBox.warning(self, "Enregistrement impossible", motif)
+            QMessageBox.warning(self, "Cannot save", motif)
             return False
         if not self.fenetre.enregistrer_materiaux(self.materiaux):
             return False
@@ -2160,8 +2162,8 @@ class BoiteBibliotheque(QDialog):
         """Demande confirmation si des modifications ne sont pas enregistrées."""
         if self.modifie:
             reponse = QMessageBox.question(
-                self, "Modifications non enregistrées",
-                "La bibliothèque a été modifiée. Enregistrer avant de fermer ?",
+                self, "Unsaved changes",
+                "The library has been modified. Save before closing?",
                 QMessageBox.StandardButton.Save
                 | QMessageBox.StandardButton.Discard
                 | QMessageBox.StandardButton.Cancel,
@@ -2182,19 +2184,19 @@ class BoiteBibliotheque(QDialog):
 # Boîtes de l'échange de matériaux (G19) — 0.18
 # =============================================================================
 
-FILTRE_ECHANGE_MATERIAUX = "Matériaux RadEdit (*.json);;Tous les fichiers (*)"
+FILTRE_ECHANGE_MATERIAUX = "RadEdit materials (*.json);;All files (*)"
 
 LIBELLES_IMPORT = {
-    rad_materiaux.IMPORT_AJOUTER: "Ajouter",
-    rad_materiaux.IMPORT_RENOMMER: "Ajouter sous « (importé) »",
-    rad_materiaux.IMPORT_REMPLACER: "Remplacer l'existant",
-    rad_materiaux.IMPORT_IGNORER: "Ne pas importer",
+    rad_materiaux.IMPORT_AJOUTER: "Add",
+    rad_materiaux.IMPORT_RENOMMER: "Add as “(importé)”",
+    rad_materiaux.IMPORT_REMPLACER: "Replace the existing one",
+    rad_materiaux.IMPORT_IGNORER: "Do not import",
 }
 
 LIBELLES_ETAT = {
-    rad_materiaux.ETAT_NOUVEAU: "Nouveau",
-    rad_materiaux.ETAT_NOM_PRIS: "Nom déjà pris dans la bibliothèque",
-    rad_materiaux.ETAT_DOUBLON: "Nom en double dans le fichier",
+    rad_materiaux.ETAT_NOUVEAU: "New",
+    rad_materiaux.ETAT_NOM_PRIS: "Name already taken in the library",
+    rad_materiaux.ETAT_DOUBLON: "Duplicate name in the file",
 }
 
 
@@ -2203,11 +2205,11 @@ class BoiteExportMateriaux(QDialog):
 
     def __init__(self, parent: QWidget, materiaux: list, courant: str = ""):
         super().__init__(parent)
-        self.setWindowTitle("Exporter des matériaux")
+        self.setWindowTitle("Export materials")
         self.resize(420, 480)
         self._materiaux = list(materiaux)
         disposition = QVBoxLayout(self)
-        disposition.addWidget(QLabel("Matériaux à écrire dans le fichier d'échange :"))
+        disposition.addWidget(QLabel("Materials to write to the exchange file:"))
         self.liste = QListWidget()
         for materiau in self._materiaux:
             item = QListWidgetItem(materiau.nom)
@@ -2218,8 +2220,8 @@ class BoiteExportMateriaux(QDialog):
             self.liste.addItem(item)
         disposition.addWidget(self.liste, 1)
         rangee = QHBoxLayout()
-        for libelle, etat in (("Tout cocher", Qt.CheckState.Checked),
-                              ("Tout décocher", Qt.CheckState.Unchecked)):
+        for libelle, etat in (("Check all", Qt.CheckState.Checked),
+                              ("Uncheck all", Qt.CheckState.Unchecked)):
             bouton = QPushButton(libelle)
             bouton.clicked.connect(lambda _=False, e=etat: self.tout(e))
             rangee.addWidget(bouton)
@@ -2254,7 +2256,7 @@ class BoiteImportMateriaux(QDialog):
 
     def __init__(self, parent: QWidget, lignes: list, avertissement: str = ""):
         super().__init__(parent)
-        self.setWindowTitle("Importer des matériaux")
+        self.setWindowTitle("Import materials")
         self.resize(760, 460)
         self._lignes = lignes
         self.choix: list[QComboBox] = []
@@ -2265,17 +2267,17 @@ class BoiteImportMateriaux(QDialog):
             alerte.setStyleSheet(f"color: {COULEUR_MOTCLE_INCONNU};")
             disposition.addWidget(alerte)
         disposition.addWidget(QLabel(
-            "Les matériaux importés s'ajoutent à la liste de l'éditeur. Rien n'est "
-            "écrit avant « Enregistrer » ; le fichier importé n'est pas modifié."))
+            "Imported materials are added to the editor list. Nothing is written before “Save”; "
+            "the imported file is not modified."))
         self.tableau = QTableWidget(len(lignes), 4)
-        self.tableau.setHorizontalHeaderLabels(["Matériau", "Type", "État", "Action"])
+        self.tableau.setHorizontalHeaderLabels(["Material", "Type", "Status", "Action"])
         self.tableau.verticalHeader().setVisible(False)
         types = parent.schema.types if hasattr(parent, "schema") else {}
         for rang, ligne in enumerate(lignes):
             materiau = ligne.materiau
             for colonne, texte in enumerate((
                 materiau.nom,
-                types[materiau.type].libelle if materiau.type in types else "(sans type)",
+                types[materiau.type].libelle if materiau.type in types else "(no type)",
                 LIBELLES_ETAT.get(ligne.etat, ligne.etat),
             )):
                 item = QTableWidgetItem(texte)
@@ -2292,7 +2294,7 @@ class BoiteImportMateriaux(QDialog):
         disposition.addWidget(self.tableau, 1)
         valider = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok
                                    | QDialogButtonBox.StandardButton.Cancel)
-        valider.button(QDialogButtonBox.StandardButton.Ok).setText("Importer")
+        valider.button(QDialogButtonBox.StandardButton.Ok).setText("Import")
         valider.accepted.connect(self.accept)
         valider.rejected.connect(self.reject)
         disposition.addWidget(valider)
@@ -2332,30 +2334,29 @@ class BoitePreferences(QDialog):
 
     # (valeur dans le .ini, libellé affiché)
     MODES = (
-        ("dossier_cache", "Dans un sous-dossier _radedit (invisible pour SimulHub)"),
-        ("a_cote", "À côté du fichier"),
-        ("effacee_a_la_fermeture", "Dans _radedit, effacée en quittant RadEdit"),
-        ("aucune", "Aucune sauvegarde"),
+        ("dossier_cache", "In a _radedit subfolder (invisible to SimulHub)"),
+        ("a_cote", "Next to the file"),
+        ("effacee_a_la_fermeture", "In _radedit, deleted when RadEdit quits"),
+        ("aucune", "No backup"),
     )
 
     def __init__(self, parent: "Fenetre"):
         super().__init__(parent)
         self.fenetre = parent
         self.reglages = parent.reglages
-        self.setWindowTitle("Préférences")
+        self.setWindowTitle("Preferences")
         self.resize(680, 520)
 
         disposition = QVBoxLayout(self)
         onglets = QTabWidget()
-        onglets.addTab(self._onglet_affichage(), "Affichage")
-        onglets.addTab(self._onglet_analyse(), "Analyse")
-        onglets.addTab(self._onglet_fichiers(), "Fichiers")
-        onglets.addTab(self._onglet_informations(), "Informations")
+        onglets.addTab(self._onglet_affichage(), "Display")
+        onglets.addTab(self._onglet_analyse(), "Analysis")
+        onglets.addTab(self._onglet_fichiers(), "Files")
+        onglets.addTab(self._onglet_informations(), "Information")
         disposition.addWidget(onglets)
 
         self.note = QLabel(
-            "La plupart des réglages ne prennent effet qu'au prochain démarrage "
-            "de RadEdit."
+            "Most settings only take effect at the next start of RadEdit."
         )
         self.note.setWordWrap(True)
         self.note.setStyleSheet("color: #666;")
@@ -2364,7 +2365,7 @@ class BoitePreferences(QDialog):
         boutons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
-        boutons.button(QDialogButtonBox.StandardButton.Ok).setText("Enregistrer")
+        boutons.button(QDialogButtonBox.StandardButton.Ok).setText("Save")
         boutons.accepted.connect(self.accept)
         boutons.rejected.connect(self.reject)
         disposition.addWidget(boutons)
@@ -2377,59 +2378,57 @@ class BoitePreferences(QDialog):
 
         self.police = QLineEdit(self.reglages.police)
         self.police.setToolTip(
-            "Police à CHASSE FIXE obligatoire. Avec une police proportionnelle, "
-            "la règle de colonnes serait fausse."
+            "A MONOSPACED font is mandatory. With a proportional font, the column ruler would be "
+            "wrong."
         )
-        grille.addRow("Police", self.police)
+        grille.addRow("Font", self.police)
 
         self.taille = QSpinBox()
         self.taille.setRange(6, 24)
         self.taille.setValue(self.reglages.taille_police)
-        grille.addRow("Taille", self.taille)
+        grille.addRow("Size", self.taille)
 
         self.colonnes_max = QSpinBox()
         self.colonnes_max.setRange(0, 500)
         self.colonnes_max.setValue(self.reglages.colonnes_max)
         self.colonnes_max.setToolTip(
-            "Colonne au-delà de laquelle une ligne est signalée comme trop "
-            "longue. 0 pour désactiver.\n"
-            "Mesuré sur les decks de test d'OpenRADIOSS : 3 lignes sur 111 046 "
-            "dépassent 100 colonnes."
+            "Column beyond which a line is reported as too long. 0 to disable.\nMeasured on the "
+            "OpenRADIOSS test decks: 3 lines out of 111,046 exceed 100 columns."
         )
-        grille.addRow("Colonne limite", self.colonnes_max)
+        grille.addRow("Column limit", self.colonnes_max)
 
         self.grille_colonnes = QSpinBox()
         self.grille_colonnes.setRange(0, 100)
         self.grille_colonnes.setValue(self.reglages.grille_colonnes)
         self.grille_colonnes.setToolTip(
-            "Trait vertical toutes les N colonnes. Les champs RADIOSS font 10 "
-            "ou 20 caractères. 0 pour n'avoir que la colonne limite."
+            "Vertical line every N columns. RADIOSS fields are 10 or 20 characters wide. 0 to keep "
+            "only the column limit."
         )
-        grille.addRow("Grille tous les", self.grille_colonnes)
+        grille.addRow("Grid every", self.grille_colonnes)
 
         self.pas_regle = QSpinBox()
         self.pas_regle.setRange(1, 100)
         self.pas_regle.setValue(self.reglages.pas_regle)
         self.pas_regle.setToolTip(
-            "Pas des repères de la règle quand la carte n'est pas décrite."
+            "Step of the ruler marks when the card is not described."
         )
-        grille.addRow("Règle de secours", self.pas_regle)
+        grille.addRow("Fallback ruler", self.pas_regle)
 
         self.afficher_fins_de_ligne = QCheckBox(
-            "Afficher les fins de ligne (CR, LF)"
+            "Show line endings (CR, LF)"
         )
         self.afficher_fins_de_ligne.setChecked(self.reglages.afficher_fins_de_ligne)
         self.afficher_fins_de_ligne.setToolTip(
-            "L'affichage devient exactement ce que contient le fichier.\n"
-            "Utile quand le starter refuse un deck sans raison visible."
+            "The display becomes exactly what the file contains.\nUseful when the starter rejects "
+            "a deck for no visible reason."
         )
         grille.addRow("", self.afficher_fins_de_ligne)
 
-        self.afficher_espaces = QCheckBox("Afficher les espaces")
+        self.afficher_espaces = QCheckBox("Show spaces")
         self.afficher_espaces.setChecked(self.reglages.afficher_espaces)
         grille.addRow("", self.afficher_espaces)
 
-        self.repli_actif = QCheckBox("Autoriser le repli des cartes")
+        self.repli_actif = QCheckBox("Allow folding of cards")
         self.repli_actif.setChecked(self.reglages.repli_actif)
         grille.addRow("", self.repli_actif)
 
@@ -2437,22 +2436,21 @@ class BoitePreferences(QDialog):
         self.repli_auto.setRange(0, 100000)
         self.repli_auto.setValue(self.reglages.repli_auto)
         self.repli_auto.setToolTip(
-            "Une carte de plus de N lignes est repliée dès l'ouverture. C'est "
-            "ce qui rend un deck lisible d'un coup d'œil. 0 pour ne rien "
-            "replier."
+            "A card longer than N lines is folded on opening. This is what makes a deck readable "
+            "at a glance. 0 to fold nothing."
         )
-        grille.addRow("Replier au-delà de", self.repli_auto)
+        grille.addRow("Fold beyond", self.repli_auto)
         return page
 
     def _onglet_analyse(self) -> QWidget:
         page = QWidget()
         grille = QFormLayout(page)
 
-        self.analyse_en_fond = QCheckBox("Analyser dans un fil séparé")
+        self.analyse_en_fond = QCheckBox("Analyse in a separate thread")
         self.analyse_en_fond.setChecked(self.reglages.analyse_en_fond)
         self.analyse_en_fond.setToolTip(
-            "Décoché, l'analyse fige la fenêtre le temps du calcul. À ne "
-            "décocher que pour diagnostiquer un problème."
+            "Unchecked, the analysis freezes the window while it runs. Uncheck only to diagnose "
+            "a problem."
         )
         grille.addRow("", self.analyse_en_fond)
 
@@ -2462,30 +2460,28 @@ class BoitePreferences(QDialog):
         self.delai.setSuffix(" ms")
         self.delai.setValue(self.reglages.delai_reanalyse)
         self.delai.setToolTip(
-            "Temps d'inactivité avant qu'une modification déclenche une "
-            "nouvelle analyse."
+            "Idle time before a change triggers a new analysis."
         )
-        grille.addRow("Délai de réanalyse", self.delai)
+        grille.addRow("Reanalysis delay", self.delai)
 
         self.seuil_analyse = QSpinBox()
         self.seuil_analyse.setRange(0, 10_000_000)
         self.seuil_analyse.setSingleStep(10000)
-        self.seuil_analyse.setSuffix(" lignes")
+        self.seuil_analyse.setSuffix(" lines")
         self.seuil_analyse.setValue(self.reglages.seuil_analyse)
         self.seuil_analyse.setToolTip(
-            "Au-delà de ce nombre de lignes, seuls les mots-clés sont analysés "
-            "(six fois plus rapide). Le plan et le repli restent disponibles, "
-            "la règle de colonnes retombe au pas fixe. 0 pour toujours faire "
-            "l'analyse complète."
+            "Beyond this number of lines, only the keywords are analysed (six times faster). The "
+            "outline and folding remain available, the column ruler falls back to the fixed step. "
+            "0 to always do the full analysis."
         )
-        grille.addRow("Analyse rapide au-delà de", self.seuil_analyse)
+        grille.addRow("Quick analysis beyond", self.seuil_analyse)
         return page
 
     def _onglet_fichiers(self) -> QWidget:
         page = QWidget()
         vertical = QVBoxLayout(page)
 
-        vertical.addWidget(QLabel("Sauvegarde avant chaque enregistrement :"))
+        vertical.addWidget(QLabel("Backup before each save:"))
         self.mode_sauvegarde = QComboBox()
         for valeur, libelle in self.MODES:
             self.mode_sauvegarde.addItem(libelle, valeur)
@@ -2494,12 +2490,10 @@ class BoitePreferences(QDialog):
         vertical.addWidget(self.mode_sauvegarde)
 
         avertissement = QLabel(
-            "Une seule génération est conservée, écrasée à chaque "
-            "enregistrement.\n\n"
-            "La sauvegarde sert surtout quand le problème se découvre APRÈS "
-            "coup : le starter refuse le deck alors que RadEdit est déjà fermé. "
-            "L'effacement à la fermeture supprime le filet précisément à ce "
-            "moment-là."
+            "A single generation is kept, overwritten at each save.\n\nThe backup is mostly "
+            "useful when the problem shows up AFTERWARDS: the starter rejects the deck once "
+            "RadEdit is already closed. Deleting it on closing removes the safety net precisely "
+            "at that moment."
         )
         avertissement.setWordWrap(True)
         avertissement.setStyleSheet("color: #666;")
@@ -2517,11 +2511,11 @@ class BoitePreferences(QDialog):
         page = QWidget()
         grille = QFormLayout(page)
         for libelle, valeur in (
-            ("Fichier de configuration", str(self.reglages.chemin_ini)),
-            ("Version RADIOSS ciblée", self.reglages.version_radioss),
-            ("Descriptions lues dans", str(self.reglages.cfg_radioss)),
-            ("Mots-clés au catalogue", str(self.fenetre.catalogue.alias_connus)),
-            ("Favoris enregistrés", str(len(self.fenetre.favoris))),
+            ("Configuration file", str(self.reglages.chemin_ini)),
+            ("Target RADIOSS version", self.reglages.version_radioss),
+            ("Descriptions read from", str(self.reglages.cfg_radioss)),
+            ("Keywords in the catalogue", str(self.fenetre.catalogue.alias_connus)),
+            ("Saved favourites", str(len(self.fenetre.favoris))),
         ):
             champ = QLineEdit(valeur)
             champ.setReadOnly(True)
@@ -2529,10 +2523,9 @@ class BoitePreferences(QDialog):
             grille.addRow(libelle, champ)
 
         note = QLabel(
-            "La chaîne des versions RADIOSS et la table des cartes moteur "
-            "s'éditent dans rad_config.ini, où elles sont expliquées. L'ordre "
-            "des versions y est notamment piégeux : il ne doit jamais être "
-            "trié."
+            "The chain of RADIOSS versions and the table of engine cards are edited in "
+            "rad_config.ini, where they are explained. The order of the versions is tricky there: "
+            "it must never be sorted."
         )
         note.setWordWrap(True)
         note.setStyleSheet("color: #666;")
@@ -2565,7 +2558,7 @@ class BoitePreferences(QDialog):
         try:
             definir_valeurs(self.reglages.chemin_ini, modifications)
         except ErreurReglages as erreur:
-            QMessageBox.critical(self, "Enregistrement impossible", str(erreur))
+            QMessageBox.critical(self, "Cannot save", str(erreur))
             return
         super().accept()
 
@@ -2613,8 +2606,7 @@ class Fenetre(QMainWindow):
             )
         except ErreurRadEdit as erreur:
             avertissement_materiaux = (
-                f"{erreur}\n\nLa bibliothèque de matériaux est désactivée ; le reste "
-                "de RadEdit fonctionne normalement."
+                f"{erreur}\n\nThe material library is disabled; the rest of RadEdit works normally."
             )
 
         # Bibliothèque de contacts (G15) : jamais bloquante. `motif_contacts`
@@ -2627,8 +2619,8 @@ class Fenetre(QMainWindow):
             self.motif_contacts = reglages.motif_contacts
         elif self.schema is None:
             self.motif_contacts = (
-                "Le schéma des matériaux est invalide : sa table d'unités sert aussi "
-                "aux contacts. Voir le message affiché au démarrage."
+                "The material schema is invalid: its unit table is also used by contacts. See the "
+                "message shown at startup."
             )
         else:
             self.chemin_contacts = (reglages.contacts.bibliotheque
@@ -2650,7 +2642,7 @@ class Fenetre(QMainWindow):
 
         # --- panneau de gauche : plan du fichier ---------------------------
         self.filtre = QLineEdit()
-        self.filtre.setPlaceholderText("Filtrer le plan (ex. : MAT)")
+        self.filtre.setPlaceholderText("Filter the outline (e.g. MAT)")
         self.filtre.textChanged.connect(self._appliquer_filtre)
 
         self.plan = QTreeWidget()
@@ -2661,9 +2653,9 @@ class Fenetre(QMainWindow):
         self.plan.itemDoubleClicked.connect(self._replier_depuis_le_plan)
 
         boutons_repli = QHBoxLayout()
-        bouton_replier = QPushButton("Tout replier")
+        bouton_replier = QPushButton("Fold all")
         bouton_replier.clicked.connect(self.tout_replier)
-        bouton_deplier = QPushButton("Tout déplier")
+        bouton_deplier = QPushButton("Unfold all")
         bouton_deplier.clicked.connect(self.tout_deplier)
         boutons_repli.addWidget(bouton_replier)
         boutons_repli.addWidget(bouton_deplier)
@@ -2674,7 +2666,7 @@ class Fenetre(QMainWindow):
         disposition_gauche.addWidget(self.filtre)
         disposition_gauche.addWidget(self.plan)
         disposition_gauche.addLayout(boutons_repli)
-        self.bouton_inserer = QPushButton("Insérer une carte…")
+        self.bouton_inserer = QPushButton("Insert a card…")
         self.bouton_inserer.clicked.connect(self.inserer_carte)
         disposition_gauche.addWidget(self.bouton_inserer)
 
@@ -2713,64 +2705,62 @@ class Fenetre(QMainWindow):
 
         self._rafraichir_titre()
         self.statusBar().showMessage(
-            f"Catalogue {reglages.version_radioss} : "
-            f"{catalogue.alias_connus} mots-clés connus"
-            + (f", {len(self.favoris)} favori(s)" if self.favoris else "")
-            + (f", {len(self.materiaux)} matériau(x)" if self.materiaux else "")
+            f"Catalogue {reglages.version_radioss}: {catalogue.alias_connus} known keywords"
+            + (f", {len(self.favoris)} favourite(s)" if self.favoris else "")
+            + (f", {len(self.materiaux)} material(s)" if self.materiaux else "")
         )
         if avertissement_favoris:
             # V4 : la perte des favoris n'empêche pas RadEdit de démarrer, mais
             # elle ne doit pas passer inaperçue.
-            QMessageBox.warning(self, "Favoris", avertissement_favoris)
+            QMessageBox.warning(self, "Favourites", avertissement_favoris)
         if avertissement_materiaux:
-            QMessageBox.warning(self, "Bibliothèque de matériaux", avertissement_materiaux)
+            QMessageBox.warning(self, "Material library", avertissement_materiaux)
         if avertissement_contacts:
-            QMessageBox.warning(self, "Bibliothèque de contacts", avertissement_contacts)
+            QMessageBox.warning(self, "Contact library", avertissement_contacts)
 
     # -- construction ------------------------------------------------------
 
     def _construire_menu(self) -> None:
-        menu_fichier = self.menuBar().addMenu("&Fichier")
-        ouvrir = QAction("&Ouvrir…", self)
+        menu_fichier = self.menuBar().addMenu("&File")
+        ouvrir = QAction("&Open…", self)
         ouvrir.setShortcut("Ctrl+O")
         ouvrir.triggered.connect(self.demander_fichier)
         menu_fichier.addAction(ouvrir)
 
-        self.action_enregistrer = QAction("&Enregistrer", self)
+        self.action_enregistrer = QAction("&Save", self)
         self.action_enregistrer.setShortcut("Ctrl+S")
         self.action_enregistrer.triggered.connect(self.enregistrer)
         menu_fichier.addAction(self.action_enregistrer)
 
         menu_fichier.addSeparator()
-        quitter = QAction("&Quitter", self)
+        quitter = QAction("&Quit", self)
         quitter.setShortcut("Ctrl+Q")
         quitter.triggered.connect(self.close)
         menu_fichier.addAction(quitter)
 
-        menu_carte = self.menuBar().addMenu("&Carte")
-        inserer = QAction("&Insérer une carte…", self)
+        menu_carte = self.menuBar().addMenu("&Card")
+        inserer = QAction("&Insert a card…", self)
         inserer.setShortcut("Ctrl+I")
         inserer.triggered.connect(self.inserer_carte)
         menu_carte.addAction(inserer)
 
         menu_carte.addSeparator()
-        self.action_materiau = QAction("Insérer un &matériau…", self)
+        self.action_materiau = QAction("Insert a &material…", self)
         self.action_materiau.setShortcut("Ctrl+Shift+I")
         self.action_materiau.triggered.connect(self.inserer_materiau)
         menu_carte.addAction(self.action_materiau)
-        self.action_bibliotheque = QAction("&Bibliothèque de matériaux…", self)
+        self.action_bibliotheque = QAction("Material &library…", self)
         self.action_bibliotheque.triggered.connect(self.ouvrir_bibliotheque)
         menu_carte.addAction(self.action_bibliotheque)
         if self.schema is None:                              # G11
             for action in (self.action_materiau, self.action_bibliotheque):
                 action.setEnabled(False)
-                action.setToolTip("Schéma des matériaux invalide : voir le message "
-                                  "affiché au démarrage.")
+                action.setToolTip("Invalid material schema: see the message shown at startup.")
 
         menu_carte.addSeparator()
-        self.action_contacts = QAction("Bibliothèque de &contacts…", self)
+        self.action_contacts = QAction("&Contact library…", self)
         self.action_contacts.triggered.connect(self.ouvrir_contacts)
-        self.action_inserer_contact = QAction("Insérer un con&tact…", self)
+        self.action_inserer_contact = QAction("Insert a con&tact…", self)
         self.action_inserer_contact.setShortcut("Ctrl+Shift+K")
         self.action_inserer_contact.triggered.connect(self.inserer_contact)
         menu_carte.addAction(self.action_inserer_contact)
@@ -2780,47 +2770,46 @@ class Fenetre(QMainWindow):
                 action.setEnabled(False)
                 action.setToolTip(self.motif_contacts)
 
-        menu_affichage = self.menuBar().addMenu("&Affichage")
-        rafraichir = QAction("&Réanalyser le fichier", self)
+        menu_affichage = self.menuBar().addMenu("&View")
+        rafraichir = QAction("&Reanalyse the file", self)
         rafraichir.setShortcut("F5")
         rafraichir.triggered.connect(self._reanalyser)
         menu_affichage.addAction(rafraichir)
         menu_affichage.addSeparator()
-        replier = QAction("Replier / déplier la carte courante", self)
+        replier = QAction("Fold / unfold the current card", self)
         replier.setShortcut("Ctrl+M")
         replier.triggered.connect(self._basculer_repli_courant)
         menu_affichage.addAction(replier)
-        tout_replier = QAction("Tout replier", self)
+        tout_replier = QAction("Fold all", self)
         tout_replier.triggered.connect(self.tout_replier)
         menu_affichage.addAction(tout_replier)
-        tout_deplier = QAction("Tout déplier", self)
+        tout_deplier = QAction("Unfold all", self)
         tout_deplier.triggered.connect(self.tout_deplier)
         menu_affichage.addAction(tout_deplier)
 
         menu_affichage.addSeparator()
-        preferences = QAction("&Préférences…", self)
+        preferences = QAction("&Preferences…", self)
         preferences.triggered.connect(self.ouvrir_preferences)
         menu_affichage.addAction(preferences)
 
-        aide = self.menuBar().addMenu("&Aide")
-        a_propos = QAction("À propos", self)
+        aide = self.menuBar().addMenu("&Help")
+        a_propos = QAction("About", self)
         a_propos.triggered.connect(self._a_propos)
         aide.addAction(a_propos)
 
     def _a_propos(self) -> None:
         QMessageBox.information(
             self, "RadEdit",
-            f"RadEdit {__version__} — éditeur spécialisé pour les fichiers .rad\n\n"
-            f"Version RADIOSS ciblée : {self.reglages.version_radioss}\n"
-            f"Mots-clés connus : {self.catalogue.alias_connus}\n"
-            f"Descriptions lues dans : {self.reglages.cfg_radioss}\n\n"
-            "Composant d'édition : Scintilla, via pyside6-scintilla.",
+            f"RadEdit {__version__} — specialised editor for .rad files\n\nTarget RADIOSS "
+            f"version: {self.reglages.version_radioss}\nKnown keywords: "
+            f"{self.catalogue.alias_connus}\nDescriptions read from: "
+            f"{self.reglages.cfg_radioss}\n\nEditing component: Scintilla, via pyside6-scintilla.",
         )
 
     def _rafraichir_titre(self) -> None:
-        nom = self.document.chemin.name if self.document else "(aucun fichier)"
+        nom = self.document.chemin.name if self.document else "(no file)"
         etoile = " *" if self.editeur.modify() else ""
-        perime = "   [analyse en cours…]" if self.analyse_perimee else ""
+        perime = "   [analysing…]" if self.analyse_perimee else ""
         self.setWindowTitle(f"RadEdit — {nom}{etoile}{perime}")
 
     # -- ouverture et enregistrement ---------------------------------------
@@ -2831,8 +2820,8 @@ class Fenetre(QMainWindow):
             return
         depart = str(self.document.chemin.parent) if self.document else ""
         chemin, _ = QFileDialog.getOpenFileName(
-            self, "Ouvrir un fichier RADIOSS", depart,
-            "Fichiers RADIOSS (*.rad *.inc);;Tous les fichiers (*)",
+            self, "Open a RADIOSS file", depart,
+            "RADIOSS files (*.rad *.inc);;All files (*)",
         )
         if chemin:
             self.ouvrir(Path(chemin))
@@ -2842,7 +2831,7 @@ class Fenetre(QMainWindow):
         try:
             document = lire(chemin)
         except ErreurRadEdit as erreur:                     # G3
-            QMessageBox.critical(self, "Ouverture impossible", str(erreur))
+            QMessageBox.critical(self, "Cannot open", str(erreur))
             return
 
         self.document = document
@@ -2867,12 +2856,11 @@ class Fenetre(QMainWindow):
             # G8 : prévenir tôt, pas au moment d'enregistrer.
             forme = "Windows" if document.fin_de_ligne == "\r\n" else "Unix"
             QMessageBox.warning(
-                self, "Fins de ligne mélangées",
-                "Ce fichier mélange des fins de ligne Windows et Unix, ce qui "
-                "arrive quand plusieurs outils l'ont édité tour à tour.\n\n"
-                "Si vous l'enregistrez, RadEdit uniformisera tout le fichier sur "
-                f"la forme majoritaire ({forme}). C'est la seule modification "
-                "que RadEdit fait sans demande explicite.",
+                self, "Mixed line endings",
+                "This file mixes Windows and Unix line endings, which happens when several tools "
+                "have edited it in turn.\n\nIf you save it, RadEdit will make the whole file use "
+                f"the majority form ({forme}). This is the only change RadEdit makes without an "
+                "explicit request.",
             )
 
     def enregistrer(self) -> bool:
@@ -2882,23 +2870,23 @@ class Fenetre(QMainWindow):
         le fichier entier, y compris les blocs repliés (G7).
         """
         if self.document is None:
-            QMessageBox.information(self, "Rien à enregistrer", "Aucun fichier ouvert.")
+            QMessageBox.information(self, "Nothing to save", "No file open.")
             return False
         try:
             sauvegarde = ecrire(self.document, self.editeur.texte(),
                                 mode=self.reglages.mode_sauvegarde)
         except ErreurRadEdit as erreur:                     # G3
-            QMessageBox.critical(self, "Enregistrement impossible", str(erreur))
+            QMessageBox.critical(self, "Cannot save", str(erreur))
             return False
 
         self.editeur.setSavePoint()
         self._rafraichir_titre()
         if sauvegarde is None:
-            self.statusBar().showMessage("Enregistré (sans sauvegarde).", 8000)
+            self.statusBar().showMessage("Saved (no backup).", 8000)
         else:
             self._sauvegardes_de_la_session.add(sauvegarde)
             self.statusBar().showMessage(
-                f"Enregistré. État précédent conservé dans « {sauvegarde.name} ».",
+                f"Saved. Previous state kept in “{sauvegarde.name}”.",
                 8000,
             )
         return True
@@ -2908,8 +2896,8 @@ class Fenetre(QMainWindow):
         if not self.editeur.modify():
             return True
         reponse = QMessageBox.question(
-            self, "Modifications non enregistrées",
-            "Le fichier a été modifié. Enregistrer avant de continuer ?",
+            self, "Unsaved changes",
+            "The file has been modified. Save before continuing?",
             QMessageBox.StandardButton.Save
             | QMessageBox.StandardButton.Discard
             | QMessageBox.StandardButton.Cancel,
@@ -2959,9 +2947,9 @@ class Fenetre(QMainWindow):
         if boite.exec() != QDialog.DialogCode.Accepted:
             return
         QMessageBox.information(
-            self, "Préférences enregistrées",
-            "Les réglages ont été écrits dans rad_config.ini.\n\n"
-            "Ils prendront effet au prochain démarrage de RadEdit.",
+            self, "Preferences saved",
+            "The settings were written to rad_config.ini.\n\nThey will take effect at the next "
+            "start of RadEdit.",
         )
 
     def enregistrer_favori(self, favori: Favori) -> bool:
@@ -2970,10 +2958,10 @@ class Fenetre(QMainWindow):
             nouveaux = rad_favoris.ajouter(self.favoris, favori)
             rad_favoris.enregistrer(nouveaux)
         except ErreurRadEdit as erreur:
-            QMessageBox.critical(self, "Favori non enregistré", str(erreur))
+            QMessageBox.critical(self, "Favourite not saved", str(erreur))
             return False
         self.favoris = nouveaux
-        self.statusBar().showMessage(f"Favori « {favori.nom} » enregistré.", 5000)
+        self.statusBar().showMessage(f"Favourite “{favori.nom}” saved.", 5000)
         return True
 
     def retirer_favori(self, nom: str) -> bool:
@@ -2982,10 +2970,10 @@ class Fenetre(QMainWindow):
             nouveaux = rad_favoris.retirer(self.favoris, nom)
             rad_favoris.enregistrer(nouveaux)
         except ErreurRadEdit as erreur:
-            QMessageBox.critical(self, "Favori non retiré", str(erreur))
+            QMessageBox.critical(self, "Favourite not removed", str(erreur))
             return False
         self.favoris = nouveaux
-        self.statusBar().showMessage(f"Favori « {nom} » retiré.", 5000)
+        self.statusBar().showMessage(f"Favourite “{nom}” removed.", 5000)
         return True
 
     # -- insertion ---------------------------------------------------------
@@ -2997,8 +2985,8 @@ class Fenetre(QMainWindow):
         """
         if self.document is None:
             QMessageBox.information(
-                self, "Aucun fichier",
-                "Ouvrir un fichier avant d'y insérer une carte.",
+                self, "No file",
+                "Open a file before inserting a card into it.",
             )
             return
 
@@ -3008,7 +2996,7 @@ class Fenetre(QMainWindow):
         try:
             texte = boite.texte_compose()
         except ErreurRadEdit as erreur:                     # G3
-            QMessageBox.critical(self, "Insertion impossible", str(erreur))
+            QMessageBox.critical(self, "Cannot insert", str(erreur))
             return
 
         self.poser_bloc(texte)
@@ -3055,15 +3043,14 @@ class Fenetre(QMainWindow):
             return
         if self.document is None:
             QMessageBox.information(
-                self, "Aucun fichier",
-                "Ouvrir un fichier avant d'y insérer un matériau.",
+                self, "No file",
+                "Open a file before inserting a material into it.",
             )
             return
         if not self.materiaux:
             QMessageBox.information(
-                self, "Bibliothèque vide",
-                "La bibliothèque ne contient aucun matériau. L'ouvrir depuis le "
-                "menu Carte pour en créer un.",
+                self, "Empty library",
+                "The library contains no material. Open it from the Card menu to create one.",
             )
             return
         boite = BoiteMateriau(self, self.editeur.texte())
@@ -3071,8 +3058,8 @@ class Fenetre(QMainWindow):
             return
         ligne = self.poser_bloc(boite.insertion.texte)
         self.statusBar().showMessage(
-            f"Matériau inséré ligne {ligne + 1} (identifiant "
-            f"{boite.insertion.id_materiau}).", 8000,
+            f"Material inserted at line {ligne + 1} "
+            f"(identifier {boite.insertion.id_materiau}).", 8000,
         )
 
     def ouvrir_bibliotheque(self) -> None:
@@ -3086,55 +3073,54 @@ class Fenetre(QMainWindow):
         try:
             rad_materiaux.enregistrer_bibliotheque(materiaux, self.chemin_bibliotheque)
         except ErreurRadEdit as erreur:
-            QMessageBox.critical(self, "Bibliothèque non enregistrée", str(erreur))
+            QMessageBox.critical(self, "Library not saved", str(erreur))
             return False
         self.materiaux = copy.deepcopy(materiaux)
         self.statusBar().showMessage(
-            f"Bibliothèque enregistrée : {len(materiaux)} matériau(x), "
-            f"{self.chemin_bibliotheque.name}.", 6000,
+            f"Library saved: {len(materiaux)} material(s), {self.chemin_bibliotheque.name}.", 6000,
         )
         return True
 
     def ouvrir_contacts(self) -> None:
         """Ouvre l'éditeur de recettes de contact (G15)."""
         if self.motif_contacts:
-            QMessageBox.information(self, "Bibliothèque de contacts", self.motif_contacts)
+            QMessageBox.information(self, "Contact library", self.motif_contacts)
             return
         BoiteContacts(self).exec()
 
     def inserer_contact(self) -> None:
         """Ouvre l'assistant d'insertion de contact et pose le bloc obtenu (G16)."""
         if self.motif_contacts:
-            QMessageBox.information(self, "Insérer un contact", self.motif_contacts)
+            QMessageBox.information(self, "Insert a contact", self.motif_contacts)
             return
         if self.document is None:
-            QMessageBox.information(self, "Aucun fichier",
-                                    "Ouvrir un fichier avant d'y insérer un contact.")
+            QMessageBox.information(self, "No file",
+                                    "Open a file before inserting a contact into it.")
             return
         if not self.bibliotheque_contacts.contacts:
             QMessageBox.information(
-                self, "Bibliothèque vide",
-                "La bibliothèque de contacts ne contient aucune recette. L'ouvrir "
-                "depuis le menu Carte pour en créer ou en importer une.")
+                self, "Empty library",
+                "The contact library contains no recipe. Open it from the Card menu to create or "
+                "import one.")
             return
         boite = BoiteInsertionContact(self, self.editeur.texte())
         if boite.exec() != QDialog.DialogCode.Accepted or boite.texte is None:
             return
         ligne = self.poser_bloc(boite.texte)
         self.statusBar().showMessage(
-            f"Contact « {boite.recette().nom} » inséré ligne {ligne + 1}.", 8000)
+            f"Contact “{boite.recette().nom}” inserted at line {ligne + 1}.", 8000)
 
     def enregistrer_contacts(self, bibliotheque) -> bool:
         """Écrit la bibliothèque de contacts (K1) et remplace la copie en mémoire (G3)."""
         try:
             rad_contacts.enregistrer(bibliotheque, self.chemin_contacts)
         except ErreurRadEdit as erreur:
-            QMessageBox.critical(self, "Bibliothèque de contacts non enregistrée", str(erreur))
+            QMessageBox.critical(self, "Contact library not saved", str(erreur))
             return False
         self.bibliotheque_contacts = copy.deepcopy(bibliotheque)
         self.statusBar().showMessage(
-            f"Bibliothèque de contacts enregistrée : {len(bibliotheque.contacts)} "
-            f"recette(s), {self.chemin_contacts.name}.", 6000,
+            f"Contact library saved: {len(bibliotheque.contacts)} recipe(s), "
+            f"{self.chemin_contacts.name}.", 6000,
         )
         return True
 
@@ -3208,8 +3194,8 @@ class Fenetre(QMainWindow):
                 replies += 1
         if replies:
             self.statusBar().showMessage(
-                f"{replies} carte(s) repliée(s) automatiquement "
-                f"(plus de {seuil} lignes). Ctrl+M pour déplier celle du curseur."
+                f"{replies} card(s) folded automatically (more than {seuil} lines). Ctrl+M to "
+                "unfold the one at the cursor."
             )
 
     # -- plan --------------------------------------------------------------
@@ -3242,10 +3228,10 @@ class Fenetre(QMainWindow):
                     if not bloc.reconnu:
                         enfant.setForeground(0, QColor(COULEUR_MOTCLE_INCONNU))
                         enfant.setToolTip(
-                            0, "Mot-clé absent du catalogue de cette version"
+                            0, "Keyword missing from the catalogue of this version"
                         )
                     elif bloc.carte is not None and not bloc.carte.decrite:
-                        enfant.setToolTip(0, "Carte reconnue, mise en page non décrite")
+                        enfant.setToolTip(0, "Card recognised, layout not described")
                     parent.addChild(enfant)
                 self.plan.addTopLevelItem(parent)
                 parent.setExpanded(famille in depliees or not depliees)
@@ -3375,14 +3361,13 @@ class Fenetre(QMainWindow):
         self._colorier()
 
         inconnus = sum(1 for b in deck.blocs if not b.reconnu)
-        message = f"{len(deck.blocs)} cartes"
+        message = f"{len(deck.blocs)} cards"
         if inconnus:
-            message += f", dont {inconnus} non reconnue(s) — en rouge dans le texte"
+            message += f", of which {inconnus} not recognised — in red in the text"
         seuil = self.reglages.seuil_analyse
         if seuil and self.editeur.lineCount() > seuil:
             message += (
-                f" ; au-delà de {seuil} lignes : mots-clés analysés, "
-                "règle de colonnes au pas fixe"
+                f"; beyond {seuil} lines: keywords analysed, column ruler at fixed step"
             )
         self.statusBar().showMessage(message)
         self._rafraichir_titre()
@@ -3435,7 +3420,7 @@ class Fenetre(QMainWindow):
         self._surligner_champ()
 
         if self.deck is None:
-            self.etat_carte.setText("Fichier non analysé")
+            self.etat_carte.setText("File not analysed")
             self.etat_champ.setText("")
             return
 
@@ -3444,12 +3429,12 @@ class Fenetre(QMainWindow):
 
         bloc = self.deck.bloc_de(numero)
         if bloc is None:
-            self.etat_carte.setText("Hors de toute carte")
+            self.etat_carte.setText("Outside any card")
             self.etat_champ.setText("")
             return
 
         if not bloc.reconnu:
-            self.etat_carte.setText(f"{bloc.mot_cle} — mot-clé inconnu du catalogue")
+            self.etat_carte.setText(f"{bloc.mot_cle} — keyword unknown to the catalogue")
             self.etat_champ.setText("")
             return
 
@@ -3463,8 +3448,8 @@ class Fenetre(QMainWindow):
         limite = self.reglages.colonnes_max
         if ligne and limite and len(ligne.texte.rstrip()) > limite:
             self.etat_champ.setText(
-                f"ligne de {len(ligne.texte.rstrip())} caractères — au-delà de "
-                f"{limite} colonnes, le starter lira cette ligne tronquée"
+                f"line of {len(ligne.texte.rstrip())} characters — beyond {limite} columns, the "
+                "starter will read this line truncated"
             )
             return
 
@@ -3473,21 +3458,21 @@ class Fenetre(QMainWindow):
             # G5 : on dit pourquoi, on n'invente rien.
             if ligne and ligne.genre == "donnees":
                 self.etat_champ.setText(
-                    f"colonne {colonne + 1} — mise en page non reconnue"
+                    f"column {colonne + 1} — layout not recognised"
                 )
             else:
-                self.etat_champ.setText(f"colonne {colonne + 1}")
+                self.etat_champ.setText(f"column {colonne + 1}")
             return
 
         champ = appariement.champ_a(colonne)
         if champ is None:
-            self.etat_champ.setText(f"colonne {colonne + 1} — hors des champs")
+            self.etat_champ.setText(f"column {colonne + 1} — outside the fields")
             return
 
         nom = champ.etiquette or champ.nom or "?"
-        texte = f"{nom} — {champ.type}, colonnes {champ.debut + 1} à {champ.fin}"
+        texte = f"{nom} — {champ.type}, columns {champ.debut + 1} to {champ.fin}"
         if appariement.ambigu:
-            texte += "  (plusieurs mises en page possibles)"
+            texte += "  (several layouts possible)"
         self.etat_champ.setText(texte)
 
     def _surligner_champ(self) -> None:
@@ -3542,7 +3527,7 @@ def demarrer(argv: list[str] | None = None) -> int:
             cartes_moteur=reglages.cartes_moteur,
         )
     except ErreurRadEdit as erreur:
-        QMessageBox.critical(None, "RadEdit ne peut pas démarrer", str(erreur))
+        QMessageBox.critical(None, "RadEdit cannot start", str(erreur))
         return 1
 
     fenetre = Fenetre(reglages, catalogue)

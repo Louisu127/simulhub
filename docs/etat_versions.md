@@ -1,6 +1,6 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.6 (mis à jour le 2026-12-16 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
+**Version de ce fichier : v3.8 (mis à jour le 2026-12-16 : RadEdit en anglais, plus de copie du module de langue ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
@@ -8,6 +8,15 @@ Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `
 
 Version globale : **v7.4.1** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
 SimulHub reste sur son WinPython (`SimulHub\WPy64-313130\python\`). RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+
+### v7.5 en cours — traduction : RadEdit en anglais (2026-12-16)
+
+Décision de Louis : RadEdit passe « Legacy » (son cœur sera partagé), pas de traduction multiple, interface directement en anglais. Détail dans `outils/RadEdit/etat_versions.md` (RadEdit 0.24).
+
+- **`hub_langue.py` 1.2** : plus de « CODE COMMUN » à recopier, RadEdit n'a plus de copie (`rad_langue.py` retiré).
+- **`outils/langues/maj_catalogues.py` 1.1** : domaine « radedit » retiré.
+- **`README.md` 1.7** (et `README.en.md` 1.1) : règle « RadEdit n'a pas de catalogue » dans « Conventions ».
+- Tests : `test_hub_langue.py` 1.3 (le test de copie identique devient « RadEdit n'a plus de mécanisme de traduction »).
 
 ### v7.5 en cours — traduction, lot 1 : appli web du serveur (2026-12-16)
 
@@ -367,6 +376,9 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `serveur/appli/__init__.py` | **1.1** (vue 3D partie dans `vue3d/`) |
 | `vue3d/__init__.py` | **1.0** (nouveau, 7.5) |
 | `test_hub_paquets.py` | **1.1** (paquet `vue3d/`) |
+| `coeur/hub_langue.py` | **1.2** (plus de copie RadEdit) |
+| `outils/langues/maj_catalogues.py` | **1.1** (domaine radedit retiré) |
+| `test_hub_langue.py` | **1.3** |
 | `SimulHub.exe` | version exécutable de `Lancer_SimulHub.bat` (fournie par Louis, sans numéro) |
 | `SimulHub.ico` | logo de SimulHub (fourni par Louis), icône de la fenêtre depuis `hub_gui.py` 5.6 |
 | `contexte_projet.md` | version 6.2 du document (encodage réparé ; ne décrit ni la v6.3 ni la v6.4) |

@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 1.6 (2026-12-16), pour SimulHub 7.5 en cours ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
+<!-- Version de ce fichier : 1.7 (2026-12-16), pour SimulHub 7.5 en cours ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
 
 *[English version](README.en.md)*
@@ -302,7 +302,8 @@ python -m pytest -k courbes      (une partie seulement)
 - Fichiers `.bat` en fins de ligne **CRLF** (en LF, un double-clic ne fait rien). Fichiers `.ps1` en UTF-8 avec BOM.
 - Toute règle de nommage ou de pipeline va dans le `.ini`, jamais en dur dans le code.
 - Les erreurs sont toujours montrées à l'utilisateur, jamais avalées.
-- **Textes affichés** : toujours `tr("…")` (ou `trn`, `trc`) de `coeur/hub_langue.py`, avec le texte français **en littéral**, et `.format()` plutôt qu'une f-string (`tr("{n} fichiers").format(n=n)`). Jamais `tr()` sur une valeur enregistrée (statut, clé, nom de dossier, mot-clé RADIOSS). Après avoir ajouté des textes : `python outils/langues/maj_catalogues.py simulhub` (ou `radedit`), puis traduire le `.po` avec Poedit ou un éditeur. `tests/test_hub_langue.py` échoue si un catalogue n'est pas à jour.
+- **Textes affichés** : toujours `tr("…")` (ou `trn`, `trc`) de `coeur/hub_langue.py`, avec le texte français **en littéral**, et `.format()` plutôt qu'une f-string (`tr("{n} fichiers").format(n=n)`). Jamais `tr()` sur une valeur enregistrée (statut, clé, nom de dossier, mot-clé RADIOSS). Après avoir ajouté des textes : `python outils/langues/maj_catalogues.py simulhub`, puis traduire le `.po` avec Poedit ou un éditeur. `tests/test_hub_langue.py` échoue si un catalogue n'est pas à jour.
+- **RadEdit** (outil « Legacy ») n'a pas de catalogue : son interface est écrite directement en anglais. Les textes de ses modules de cœur restent en français jusqu'à leur partage avec SimulHub.
 - Chaque fichier `*.en.md` indique la version du fichier français qu'il traduit. `tests/test_hub_traductions.py` échoue quand le fichier français a avancé sans sa traduction : mettre à jour l'anglais (ou au moins sa ligne de version) dans le même envoi.
 
 ### Ce qui n'est jamais dans le dépôt

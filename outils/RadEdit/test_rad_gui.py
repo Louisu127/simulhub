@@ -43,7 +43,7 @@ rester testable sur une machine sans interface graphique.
 from __future__ import annotations
 
 # Version de ce fichier de tests.
-__version__ = "0.15"
+__version__ = "0.16"
 
 import os
 from pathlib import Path
@@ -271,7 +271,7 @@ def test_champ_sous_le_curseur_identifie(fenetre, tmp_path):
     editeur.gotoPos(editeur.findColumn(2, 25))
     fenetre._curseur_deplace()
     assert "Nu" in fenetre.etat_champ.text()
-    assert "21 à 40" in fenetre.etat_champ.text()
+    assert "21 to 40" in fenetre.etat_champ.text()
 
 
 def test_curseur_hors_de_toute_carte(fenetre, tmp_path):
@@ -279,7 +279,7 @@ def test_curseur_hors_de_toute_carte(fenetre, tmp_path):
     poser(fenetre, tmp_path)
     fenetre.editeur.gotoLine(0)             # la ligne de commentaire initiale
     fenetre._curseur_deplace()
-    assert "Hors de toute carte" in fenetre.etat_carte.text()
+    assert "Outside any card" in fenetre.etat_carte.text()
 
 
 # =============================================================================
@@ -839,7 +839,7 @@ def test_loi_non_renseignee_grisee(fenetre_materiaux, tmp_path):
     try:
         rang = boite.choix_loi.findData("johnson_cook_traction")
         assert not boite.choix_loi.model().item(rang).isEnabled()
-        assert "manque" in boite.choix_loi.itemText(rang)
+        assert "missing" in boite.choix_loi.itemText(rang)
         # La première loi entièrement renseignée est présélectionnée.
         assert boite.choix_loi.currentData() == "elastique"
     finally:
@@ -872,7 +872,7 @@ def test_identifiant_deja_utilise_refuse(fenetre_materiaux, tmp_path):
     boite = rad_gui.BoiteMateriau(fenetre_materiaux, fenetre_materiaux.editeur.texte())
     try:
         boite.id_materiau.setValue(4)
-        assert "ATTENTION" in boite.apercu.toPlainText()
+        assert "WARNING" in boite.apercu.toPlainText()
         boite.accept()
         assert boite.insertion is None               # refusé
     finally:
@@ -884,7 +884,7 @@ def test_deck_sans_begin_exige_les_unites(fenetre_materiaux, tmp_path):
     poser(fenetre_materiaux, tmp_path, "/NODE\n         1          0.\n")
     boite = rad_gui.BoiteMateriau(fenetre_materiaux, fenetre_materiaux.editeur.texte())
     try:
-        assert "Non lues" in boite.origine_unites.text()
+        assert "Not read" in boite.origine_unites.text()
         assert boite.apercu.toPlainText().startswith("[")
         boite.accept()
         assert boite.insertion is None
@@ -938,7 +938,7 @@ def test_editeur_valeur_illisible_bloque_l_enregistrement(fenetre_materiaux):
     boite = rad_gui.BoiteBibliotheque(fenetre_materiaux)
     try:
         boite.saisies["module_young"].setText("deux cent dix")
-        assert "n'est pas un nombre" in boite.relire_formulaire()
+        assert "is not a number" in boite.relire_formulaire()
         assert not boite.enregistrer()
     finally:
         boite.modifie = False
@@ -960,9 +960,9 @@ def test_editeur_renommage_sans_doublon(fenetre_materiaux):
     boite = rad_gui.BoiteBibliotheque(fenetre_materiaux)
     try:
         boite.dupliquer()
-        assert boite.courant == "S355 essai copie"
+        assert boite.courant == "S355 essai copy"
         boite.nom.setText("S355 essai")                 # nom déjà pris
-        assert "déjà" in boite.relire_formulaire()
+        assert "already" in boite.relire_formulaire()
         boite.nom.setText("S355 bis")
         assert boite.relire_formulaire() == ""
         assert sorted(m.nom for m in boite.materiaux) == ["S355 bis", "S355 essai"]
@@ -1071,7 +1071,7 @@ def test_ligne_incomplete_refusee(fenetre_materiaux):
         tableau = boite.tableaux_faisceaux["l36_courbes"]
         boite._ajouter_point(tableau)
         tableau.setItem(0, 0, rad_gui.QTableWidgetItem("0"))
-        assert "colonnes sont requises" in boite.relire_formulaire()
+        assert "all columns are required" in boite.relire_formulaire()
     finally:
         boite.modifie = False
         boite.close()
@@ -1157,7 +1157,7 @@ def test_unites_par_defaut_proposees_sans_begin(fenetre_mg_mm_s, tmp_path):
     try:
         boite.choix_loi.setCurrentIndex(boite.choix_loi.findData("johnson_cook"))
         assert [s.text() for s in boite.unites] == ["Mg", "mm", "s"]
-        assert "À VÉRIFIER" in boite.origine_unites.text()
+        assert "TO BE CHECKED" in boite.origine_unites.text()
         assert "rad_config.ini" in boite.origine_unites.text()
         assert "210000." in boite.apercu.toPlainText()      # E en MPa
         boite.accept()
@@ -1177,7 +1177,7 @@ def test_le_begin_du_fichier_prime_sur_le_defaut(fenetre_mg_mm_s, tmp_path):
     try:
         boite.choix_loi.setCurrentIndex(boite.choix_loi.findData("johnson_cook"))
         assert [s.text() for s in boite.unites] == ["g", "mm", "ms"]
-        assert boite.origine_unites.text().startswith("Lues dans /BEGIN")
+        assert boite.origine_unites.text().startswith("Read from /BEGIN")
         apercu = boite.apercu.toPlainText()
         assert "210000." in apercu                          # MPa aussi en g-mm-ms
         assert "0.001" in apercu                             # 1 /s vaut 0,001 /ms
@@ -1246,8 +1246,8 @@ def test_changement_de_type_conserve_les_valeurs_masquees(fenetre_materiaux, mon
     boite = rad_gui.BoiteBibliotheque(fenetre_materiaux)
     try:
         boite.choix_type.setCurrentIndex(boite.choix_type.findData("elastomere"))
-        assert questions and "18 valeur(s)" in questions[0]
-        assert "CONSERVÉES" in questions[0]
+        assert questions and "18 value(s)" in questions[0]
+        assert "KEPT" in questions[0]
         assert boite.saisies["masse_volumique"].text() == "7850"   # groupe commun
         assert boite.enregistrer()
     finally:

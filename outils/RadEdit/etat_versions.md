@@ -1,12 +1,22 @@
 # RadEdit — État des versions
 
-**Version de ce fichier : v1.10 (mis à jour le 2026-12-16 : socle de traduction de l'interface ; v1.9 : documentation en anglais)**
+**Version de ce fichier : v1.11 (mis à jour le 2026-12-16 : interface en anglais, 0.24 ; v1.10 : socle de traduction de l'interface ; v1.9 : documentation en anglais)**
 Source : v1.7 du 2026-11-16, plus la livraison 0.23 (RadEdit web pour la version serveur de SimulHub).
 Ce fichier est la référence des versions par fichier.
 
 ## État courant
 
-Version globale : **v0.23** : RadEdit web ajouté, RadEdit de bureau inchangé.
+Version globale : **v0.24** : interface écrite en anglais (0.23 : RadEdit web ajouté).
+
+### v0.24 — interface en anglais (2026-12-16)
+
+Décision de Louis (2026-12-16) : RadEdit passe « Legacy », son cœur sera partagé avec SimulHub ; pas de traduction multiple, l'interface passe directement en anglais. Les modules de cœur gardent leurs messages en français jusqu'au partage.
+
+- **`rad_gui.py` 0.19 (G20)**, **`rad_gui_contacts.py` 0.4**, **`rad_web.py` 0.2** : menus, boutons, boîtes de dialogue, bulles d'aide et messages en anglais. Les valeurs enregistrées ne changent pas (« nom (importé) », clés, mots-clés RADIOSS).
+- **Retirés** : `rad_langue.py`, `test_rad_langue.py`, `langues/` (copie du module de langue de SimulHub et catalogue vide, plus utiles).
+- **`README.md` 0.24** et **`README.en.md` 1.1** : paragraphe « Interface en anglais » ; le README cite encore les anciens libellés français.
+- Tests : `test_rad_gui.py` 0.16, `test_rad_gui_contacts.py` 0.4, `test_rad_gui_echange.py` 0.2, `test_rad_gui_series.py` 0.2 (textes attendus en anglais). Suite chez Claude, sous Linux, avec PySide6 6.11 et pyside6-scintilla 5.6.3.7 (versions figées de `Installer_dependances.bat`) : **731 passés, 3 ignorés**, comme avant la traduction.
+
 
 ### v0.23 — RadEdit web (2026-12-14, livré avec SimulHub 7.2)
 
@@ -44,10 +54,10 @@ Choix validés : courbes de LAW70 stockées dans la bibliothèque (faisceaux, Fs
 | fichier | version |
 |---|---|
 | `rad_session.py` | **0.1** (nouveau, web) |
-| `rad_web.py` | **0.1** (nouveau, web) |
+| `rad_web.py` | **0.2** (textes en anglais) |
 | `test_rad_session.py` | **0.1** (nouveau) |
-| `rad_gui.py` | **0.18** (G19 : boutons Importer… / Exporter… de l'éditeur de bibliothèque, `BoiteImportMateriaux`, `BoiteExportMateriaux`, ligne d'état) |
-| `rad_gui_contacts.py` | 0.3 |
+| `rad_gui.py` | **0.19** (G20 : interface écrite en anglais) |
+| `rad_gui_contacts.py` | **0.4** (textes en anglais) |
 | `rad_contacts.py` | 0.3 |
 | `rad_contacts.json` | format 1 (inchangé) |
 | `rad_contacts_format.md` | 1.0 (`RadEdit/rad_contacts_format.md` dans le projet) |
@@ -66,19 +76,17 @@ Choix validés : courbes de LAW70 stockées dans la bibliothèque (faisceaux, Fs
 | `rad_favoris.py` | 0.1 |
 | `rad_reglages.py` | 0.1 |
 | `rad_rapport.py` | 0.2 |
-| `README.md` | **0.22** |
-| `rad_langue.py` | **1.0** (nouveau : copie de `coeur/hub_langue.py` de SimulHub, LG1–LG8 ; RadEdit reste autonome) |
-| `langues/en/LC_MESSAGES/radedit.po` | nouveau, vide (aucun texte encore traduit) ; mis à jour par `outils/langues/maj_catalogues.py radedit` de SimulHub |
-| `test_rad_langue.py` | **1.0** (nouveau, 3 tests) |
-| `README.en.md` | **1.0** (nouveau : traduction anglaise de `README.md` 0.22, contrôlée par `tests/test_hub_traductions.py` de SimulHub) |
+| `README.md` | **0.24** (interface en anglais) |
+| `rad_langue.py`, `test_rad_langue.py`, `langues/` | **retirés en 0.24** (interface écrite en anglais) |
+| `README.en.md` | **1.1** (traduction de `README.md` 0.24, contrôlée par `tests/test_hub_traductions.py` de SimulHub) |
 | `rad_materiaux_format.en.md` | **1.0** (nouveau : traduction de `rad_materiaux_format.md` 1.0) |
 | `rad_contacts_format.en.md` | **1.0** (nouveau : traduction de `rad_contacts_format.md` 1.0) |
 | `test_rad_installation.py` | 0.1 (`claude/test_rad_installation.py` dans le projet) |
 | `test_rad_contacts.py` | 0.3 |
-| `test_rad_gui_contacts.py` | 0.3 |
-| `test_rad_gui.py` | 0.15 |
-| `test_rad_gui_series.py` | 0.1 (`claude/test_rad_gui_series.py` dans le projet) |
-| `test_rad_gui_echange.py` | **0.1** (nouveau, 12 tests : import et export depuis l'éditeur ; `claude/test_rad_gui_echange.py` dans le projet) |
+| `test_rad_gui_contacts.py` | **0.4** |
+| `test_rad_gui.py` | **0.16** |
+| `test_rad_gui_series.py` | **0.2** |
+| `test_rad_gui_echange.py` | **0.2** |
 | `test_rad_materiaux.py` | **0.7** (25 tests de plus : export, lecture d'échange, unités, plan et fusion d'import, exemple du document de format) |
 | `test_rad_insertion.py` | 0.3 |
 | `test_rad_config.py` | 0.12 |

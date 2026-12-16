@@ -2,7 +2,8 @@
 """
 ================================================================================
 RadEdit — rad_web.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.1 (2026-12-14) — RadEdit web, premier pas (lot 7 du serveur)
+VERSION : 0.2 (2026-12-16 : textes affichés en anglais, voir G20 de rad_gui) ;
+          0.1 (2026-12-14) — RadEdit web, premier pas (lot 7 du serveur)
 ================================================================================
 
 ROLE DU MODULE
@@ -55,7 +56,7 @@ from trame.widgets import vuetify3 as v3
 import rad_fichier
 import rad_session
 
-__version__ = "0.1"
+__version__ = "0.2"
 
 RACINE = os.environ.get("RADEDIT_RACINE", "/etudes")
 EXTENSIONS = tuple(e.strip() for e in os.environ.get("RADEDIT_EXTENSIONS", ".rad").split(",")
@@ -102,7 +103,7 @@ def _protege(fonction):
             _dire(str(erreur), "error")
         except Exception as erreur:   # noqa: BLE001 — H7
             traceback.print_exc()
-            _dire(f"Erreur inattendue ({erreur.__class__.__name__}) : {erreur}", "error")
+            _dire(f"Unexpected error ({erreur.__class__.__name__}): {erreur}", "error")
     enveloppe.__name__ = fonction.__name__
     return enveloppe
 
@@ -118,8 +119,8 @@ def _afficher(session: rad_session.Session) -> None:
     state.sommaire = [{"ligne": e.ligne, "mot": e.mot_cle, "libelle": e.libelle}
                       for e in session.entrees]
     fin = "Windows (CRLF)" if doc.fin_de_ligne == "\r\n" else "Unix (LF)"
-    state.infos = f"{doc.nombre_de_lignes} lignes · fins de ligne {fin}" + (
-        " · MÉLANGE de fins de ligne : elles seront uniformisées à l'enregistrement"
+    state.infos = f"{doc.nombre_de_lignes} lines · {fin} line endings" + (
+        " · MIXED line endings: they will be made uniform when saved"
         if doc.melange else "")
 
 
@@ -141,7 +142,7 @@ def ouvrir_depuis_adresse(recherche: str) -> None:
     if chemin:
         ouvrir(chemin)
     elif ctx.session is None:
-        _dire("Ouvrez RadEdit depuis SimulHub (bouton RadEdit sur un .rad).", "info")
+        _dire("Open RadEdit from SimulHub (RadEdit button on a .rad file).", "info")
 
 
 @_protege
@@ -158,13 +159,13 @@ def enregistrer(texte: str, forcer: bool = False) -> None:
     state.dlg_conflit = False
     state.modifie = False
     doc = ctx.session.document
-    state.infos = f"{doc.nombre_de_lignes} lignes · fins de ligne " + (
+    state.infos = f"{doc.nombre_de_lignes} lines · line endings " + (
         "Windows (CRLF)" if doc.fin_de_ligne == "\r\n" else "Unix (LF)")
     state.sommaire = [{"ligne": e.ligne, "mot": e.mot_cle, "libelle": e.libelle}
                       for e in ctx.session.entrees]
-    _dire(f"{state.nom} enregistré" + (f" (copie de l'ancienne version : "
-                                       f"{sauvegarde.parent.name}/{sauvegarde.name})"
-                                       if sauvegarde else "") + ".", "success")
+    _dire(f"{state.nom} saved" + (" (copy of the previous version: "
+                                  f"{sauvegarde.parent.name}/{sauvegarde.name})"
+                                  if sauvegarde else "") + ".", "success")
 
 
 @_protege
@@ -172,7 +173,7 @@ def recharger() -> None:
     if ctx.session is not None:
         _afficher(rad_session.ouvrir(ctx.session.chemin, RACINE, EXTENSIONS))
         state.dlg_conflit = False
-        _dire("Deck relu depuis le disque.", "info")
+        _dire("Deck reloaded from disk.", "info")
 
 
 # Expression JS qui lit le texte dans l'éditeur (H5).
@@ -189,17 +190,17 @@ with SinglePageWithDrawerLayout(server, theme=("'dark'",)) as mise_en_page:
         html.Span("{{ nom }}{{ modifie ? ' *' : '' }}", classes="ml-4 text-subtitle-1")
         html.Span("{{ infos }}", classes="ml-4 text-caption")
         v3.VSpacer()
-        v3.VBtn("Relire", prepend_icon="mdi-refresh", variant="text", click=recharger,
+        v3.VBtn("Reload", prepend_icon="mdi-refresh", variant="text", click=recharger,
                 disabled=("!chemin",))
-        v3.VBtn("Enregistrer", prepend_icon="mdi-content-save", color="primary",
+        v3.VBtn("Save", prepend_icon="mdi-content-save", color="primary",
                 variant=("modifie ? 'flat' : 'text'",), disabled=("!chemin",),
                 click=(enregistrer, f"[{TEXTE_EDITEUR}]"))
 
     with mise_en_page.drawer as tiroir:
         tiroir.width = 320
-        v3.VTextField(v_model=("filtre",), label="Filtrer les mots-clés", density="compact",
+        v3.VTextField(v_model=("filtre",), label="Filter keywords", density="compact",
                       hide_details=True, clearable=True, classes="ma-2")
-        html.Div("Sommaire à la dernière lecture ou au dernier enregistrement.",
+        html.Div("Outline as of the last load or save.",
                  classes="text-caption mx-2 mb-1")
         # Défilement virtuel : un deck réel compte des dizaines de milliers de
         # mots-clés (/NODE...), qu'une liste ordinaire mettrait des secondes à
@@ -209,7 +210,7 @@ with SinglePageWithDrawerLayout(server, theme=("'dark'",)) as mise_en_page:
                        "x.libelle.toLowerCase().includes(filtre.toLowerCase()))",),
                 item_height=40, style="height:calc(100vh - 190px)"):
             with v3.Template(v_slot_default="{ item: e }"):
-                v3.VListItem(title=("e.libelle",), subtitle=("'ligne ' + e.ligne",),
+                v3.VListItem(title=("e.libelle",), subtitle=("'line ' + e.ligne",),
                              density="compact", click=ALLER_A)
 
     with mise_en_page.content:
@@ -224,25 +225,25 @@ with SinglePageWithDrawerLayout(server, theme=("'dark'",)) as mise_en_page:
 
         with v3.VDialog(v_model=("dlg_conflit",), max_width=560):
             with v3.VCard():
-                v3.VCardTitle("Le fichier a changé sur le disque")
-                v3.VCardText("Il a été modifié depuis son ouverture. Relire perd vos "
-                             "modifications ; remplacer efface celles faites ailleurs.")
+                v3.VCardTitle("The file has changed on disk")
+                v3.VCardText("It was modified since it was opened. Reloading loses your changes; "
+                             "replacing erases those made elsewhere.")
                 with v3.VCardActions():
                     v3.VSpacer()
-                    v3.VBtn("Annuler", click="dlg_conflit = false")
-                    v3.VBtn("Relire", click=recharger)
-                    v3.VBtn("Remplacer par ma version", color="error",
+                    v3.VBtn("Cancel", click="dlg_conflit = false")
+                    v3.VBtn("Reload", click=recharger)
+                    v3.VBtn("Replace with my version", color="error",
                             click=(enregistrer, f"[{TEXTE_EDITEUR}, true]"))
 
         with v3.VDialog(v_model=("dlg_abandon",), max_width=560):
             with v3.VCard():
-                v3.VCardTitle("Modifications non enregistrées")
-                v3.VCardText("{{ nom }} a des modifications non enregistrées. "
-                             "Ouvrir un autre fichier les abandonnerait.")
+                v3.VCardTitle("Unsaved changes")
+                v3.VCardText("{{ nom }} has unsaved changes. Opening another file would discard "
+                             "them.")
                 with v3.VCardActions():
                     v3.VSpacer()
-                    v3.VBtn("Garder ce fichier", click="dlg_abandon = false")
-                    v3.VBtn("Abandonner et ouvrir", color="error",
+                    v3.VBtn("Keep this file", click="dlg_abandon = false")
+                    v3.VBtn("Discard and open", color="error",
                             click=(ouvrir, "[chemin_en_attente, true]"))
 
         with v3.VSnackbar(v_model=("message_visible",), color=("message_couleur",),

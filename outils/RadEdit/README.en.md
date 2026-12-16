@@ -1,12 +1,13 @@
-<!-- File version: 1.0 (2026-12-16). Translated from README.md version 0.22. When the French README changes, update this file and the version above (tests/test_hub_traductions.py at the SimulHub root checks it). -->
-# RadEdit 0.22
+<!-- File version: 1.1 (2026-12-16). Translated from README.md version 0.24. When the French README changes, update this file and the version above (tests/test_hub_traductions.py at the SimulHub root checks it). -->
+# RadEdit 0.24
 
 *[Version française](README.md)*
 
-> **Language note.** RadEdit is developed in French: its interface, code,
-> comments and configuration keys are in French. Menu and button names are
-> quoted in French as they appear on screen, followed by an English
-> translation in parentheses.
+> **Language note.** RadEdit is developed in French: its code, comments and
+> configuration keys are in French. Since 0.24 its menus, buttons and messages
+> are written in English. This README still quotes the former French names,
+> followed by an English translation in parentheses; the on-screen wording
+> may differ slightly.
 
 A dedicated editor for OpenRADIOSS `.rad` files.
 
@@ -22,6 +23,13 @@ the material library **LAW70** (tabulated foam), **LAW62**
 (visco-hyperelastic) and the additional viscosities **/VISC/PRONY** and
 **/VISC/LPRONY**. Version 0.22 can **import** and **export** materials, like
 contact recipes (see `rad_materiaux_format.en.md`).
+
+**English interface (0.24).** RadEdit becomes a "Legacy" tool: its core will
+be shared with SimulHub. Until then, its menus, buttons and messages are
+written directly in English, without a translation catalogue. This README
+still quotes the former French labels. Messages coming from the core modules
+(analysis, materials, contacts) and the labels of `rad_materiaux_lois.toml`
+stay in French for now.
 
 ---
 

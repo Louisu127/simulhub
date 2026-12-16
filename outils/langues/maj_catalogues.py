@@ -2,14 +2,13 @@
 """
 ================================================================================
 SimulHub — outils/langues/maj_catalogues.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-16)
+VERSION : 1.1 (2026-12-16 : domaine « radedit » retiré, l'interface de RadEdit est écrite en anglais) ; 1.0 (2026-12-16)
 ================================================================================
 
-Outil de DÉVELOPPEMENT (jamais appelé par SimulHub ni RadEdit) : met à jour les
+Outil de DÉVELOPPEMENT (jamais appelé par SimulHub) : met à jour les
 catalogues .po à partir du code.
 
     python outils/langues/maj_catalogues.py simulhub        (depuis la racine)
-    python outils/langues/maj_catalogues.py radedit
     python outils/langues/maj_catalogues.py simulhub --verifier
 
 Pour chaque langue qui a déjà un catalogue (et « en » s'il n'y en a aucun),
@@ -38,7 +37,7 @@ sys.path.insert(0, str(RACINE))
 
 from coeur import hub_langue  # noqa: E402
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 # Ce que chaque domaine traduit : dossiers lus, fichiers écartés, catalogues.
 DOMAINES = {
@@ -46,14 +45,10 @@ DOMAINES = {
         "sources": ["coeur", "bureau", "serveur/appli", "vue3d"],
         "langues": RACINE / "langues",
     },
-    "radedit": {
-        "sources": ["outils/RadEdit"],
-        "langues": RACINE / "outils" / "RadEdit" / "langues",
-    },
 }
 
 # Le module de langue lui-même cite tr() dans ses exemples : pas de phrases à y prendre.
-ECARTES = {"hub_langue.py", "rad_langue.py"}
+ECARTES = {"hub_langue.py"}
 
 
 def fichiers_sources(domaine: str) -> list[Path]:

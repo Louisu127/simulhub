@@ -3,7 +3,7 @@
 CONTEXTE POUR REPRISE DU CODE — TESTS DE rad_gui.py 0.17 (séries, viscosité)
 ================================================================================
 
-Version de ce fichier : 0.1 (2026-11-16), livrée avec rad_gui.py 0.17.
+Version de ce fichier : 0.2 (2026-12-16 : textes attendus en anglais) ; 0.1 (2026-11-16), livrée avec rad_gui.py 0.17.
 
 Ce qui est testé : les deux ajouts de l'interface pour LAW62 et les /VISC.
   - G17 : un tableau par série dans l'éditeur de bibliothèque (affichage,
@@ -28,7 +28,7 @@ seul endroit où ils sont définis.
 
 from __future__ import annotations
 
-__version__ = "0.1"
+__version__ = "0.2"
 
 import os
 from types import SimpleNamespace
@@ -152,7 +152,7 @@ def test_viscosite_sans_termes_grisee_avec_la_raison(parent):
         boite.choix_loi.setCurrentIndex(boite.choix_loi.findData("law70"))
         rang = boite.choix_viscosite.findData("visc_lprony_instantane")
         assert not boite.choix_viscosite.model().item(rang).isEnabled()
-        assert "manque" in boite.choix_viscosite.itemText(rang)
+        assert "missing" in boite.choix_viscosite.itemText(rang)
     finally:
         boite.close()
 
@@ -166,7 +166,7 @@ def test_aucune_viscosite_pour_law62(parent):
         modele = boite.choix_viscosite.model()
         assert all(not modele.item(i).isEnabled()
                    for i in range(1, boite.choix_viscosite.count()))
-        assert "ne s'applique pas" in boite.choix_viscosite.itemText(1)
+        assert "does not apply" in boite.choix_viscosite.itemText(1)
     finally:
         boite.close()
 
@@ -182,7 +182,7 @@ def test_serie_affichee_une_ligne_par_terme(parent):
         assert tableau.rowCount() == 2
         assert tableau.item(0, 1).text() == "1e-05"           # tau_1 en s
         assert tableau.item(0, 2).text() == ""                # K_1 facultatif, vide
-        assert "facultatif" in tableau.horizontalHeaderItem(2).text()
+        assert "optional" in tableau.horizontalHeaderItem(2).text()
     finally:
         boite.modifie = False
         boite.close()
@@ -211,7 +211,7 @@ def test_serie_colonne_obligatoire_vide_refusee(parent):
         tableau = boite.tableaux_series["vp_termes"]
         tableau.setItem(1, 1, QTableWidgetItem(""))           # tau_2 effacé
         motif = boite.relire_formulaire()
-        assert "tau_i" in motif and "obligatoire" in motif
+        assert "tau_i" in motif and "mandatory" in motif
     finally:
         boite.modifie = False
         boite.close()
