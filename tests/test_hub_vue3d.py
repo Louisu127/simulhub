@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-16 : lecture réduite, P8) ; 1.1 (2026-12-16 : module dans vue3d/ ; fenêtre fournie, P6–P7) ; 1.0 (2026-12-14)
+VERSION : 1.3 (2026-12-16 : incrustations, temps affiché, capture, P9–P11) ; 1.2 (2026-12-16 : lecture réduite, P8) ; 1.1 (2026-12-16 : module dans vue3d/ ; fenêtre fournie, P6–P7) ; 1.0 (2026-12-14)
 ================================================================================
 Tests du pipeline des vues 3D (P1–P5) sur un vrai fichier du convertisseur
 Kitware (jeux_essai/vue3d/Impact.vtkhdf, voir son LISEZMOI). Aucun rendu
@@ -21,7 +21,7 @@ vtk = pytest.importorskip("vtkmodules.vtkIOHDF")
 
 from vue3d import hub_vue3d as v  # noqa: E402
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 FICHIER = Path(__file__).resolve().parents[1] / "jeux_essai" / "vue3d" / "Impact.vtkhdf"
 
@@ -267,3 +267,114 @@ def test_champ_inconnu_ne_casse_rien(vue_neuve):
     vue_neuve.mettre_a_jour()
     for piece in vue_neuve.pieces:
         assert not piece.mapper.GetScalarVisibility()
+
+
+# --- VERSION 1.3 : temps affiché (P9), incrustations (P10), capture (P11) -----------
+
+@pytest.fixture
+def vue_incrustee():
+    if not FICHIER.is_file():
+        pytest.skip("jeu d'essai absent")
+    vue = v.Vue3D(incrustations=True)
+    vue.ouvrir(FICHIER)
+    return vue
+
+
+def test_temps_affiche_decale_et_mis_a_l_echelle(vue_neuve):
+    """P9 : comme Temporal Shift Scale ; le pas lu ne change pas."""
+    brut = vue_neuve.temps[1]
+    vue_neuve.choisir_pas(1)
+    vue_neuve.regler_temps(origine=brut / 2, echelle=1000, unite="ms")
+    assert vue_neuve.temps_affiche() == pytest.approx((brut - brut / 2) * 1000)
+    assert vue_neuve.texte_du_temps().endswith(" ms")
+    assert vue_neuve.pas == 1 and vue_neuve.temps[1] == brut
+
+
+def test_temps_affiche_d_un_autre_pas_borne(vue_neuve):
+    """Cas limite : un pas hors série est ramené dans la série."""
+    assert vue_neuve.temps_affiche(99) == vue_neuve.temps_affiche(vue_neuve.nombre_de_pas - 1)
+    assert vue_neuve.temps_affiche(-5) == vue_neuve.temps_affiche(0)
+
+
+@pytest.mark.parametrize("echelle", [0, float("nan"), float("inf")])
+def test_echelle_de_temps_invalide_refusee(vue_neuve, echelle):
+    """P9, cas limite : tous les pas afficheraient la même valeur."""
+    with pytest.raises(v.ErreurVue3D):
+        vue_neuve.regler_temps(echelle=echelle)
+    assert vue_neuve.echelle_temps == 1.0                  # réglage précédent gardé
+
+
+def test_sans_incrustations_par_defaut(vue_neuve):
+    """P10 : le serveur (défaut) n'a ni barre ni texte dans sa scène."""
+    vue_neuve.choisir_champ("point:Velocity")
+    vue_neuve.mettre_a_jour()
+    assert vue_neuve.barre is None and vue_neuve.texte is None
+    props = vue_neuve.renderer.GetViewProps()
+    assert not any(props.GetItemAsObject(i).IsA("vtkActor2D")
+                   for i in range(props.GetNumberOfItems()))
+
+
+def test_incrustations_suivent_le_champ_et_le_temps(vue_incrustee):
+    vue = vue_incrustee
+    vue.mettre_a_jour()
+    assert not vue.barre.GetVisibility()                   # pas de champ : pas de barre
+    vue.choisir_champ("point:Velocity")
+    vue.regler_temps(echelle=1000, unite="ms")
+    vue.mettre_a_jour()
+    assert vue.barre.GetVisibility() and vue.barre.GetTitle() == "Velocity"
+    texte = vue.texte.GetInput()
+    assert "Impact" in texte and "Velocity" in texte and texte.endswith("ms")
+
+
+def test_incrustations_masquables(vue_incrustee):
+    vue_incrustee.choisir_champ("point:Velocity")
+    vue_incrustee.montrer_incrustations = False
+    vue_incrustee.mettre_a_jour()
+    assert not vue_incrustee.barre.GetVisibility() and not vue_incrustee.texte.GetVisibility()
+
+
+def _rendu_possible(vue) -> bool:
+    """Le rendu hors écran marche-t-il ici ? (sinon les captures sont ignorées)."""
+    try:
+        vue.fenetre.SetSize(64, 48)
+        return vue.capture().mean() > 0
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def test_capture_dimensions_paires_et_agrandissement(vue_incrustee):
+    """P11 : RGB, lignes de haut en bas, dimensions paires."""
+    vue = vue_incrustee
+    vue.choisir_champ("point:Velocity")
+    vue.mettre_a_jour()
+    vue.recadrer()
+    if not _rendu_possible(vue):
+        pytest.skip("pas de rendu OpenGL hors écran sur cette machine")
+    vue.fenetre.SetSize(201, 151)
+    image = vue.capture()
+    assert image.shape == (150, 200, 3) and image.dtype.name == "uint8"
+    assert vue.capture(2).shape == (302, 402, 3)               # 2 x (151, 201), déjà pairs
+    assert vue.texte.GetTextProperty().GetFontSize() == 16     # taille rendue après x2
+
+
+def test_capture_facteur_invalide(vue_incrustee):
+    """Cas limite P11."""
+    with pytest.raises(v.ErreurVue3D):
+        vue_incrustee.capture(0)
+
+
+def test_png_en_memoire(vue_incrustee):
+    """P11 : des octets PNG, aucun fichier écrit."""
+    vue = vue_incrustee
+    vue.mettre_a_jour()
+    if not _rendu_possible(vue):
+        pytest.skip("pas de rendu OpenGL hors écran sur cette machine")
+    donnees = vue.png()
+    assert donnees[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_resume_contient_le_temps_affiche(vue_neuve):
+    vue_neuve.regler_temps(echelle=2, unite="u")
+    resume = vue_neuve.resume()
+    assert resume["temps_affiche"] == pytest.approx(resume["temps"] * 2)
+    assert resume["texte_temps"].endswith(" u")

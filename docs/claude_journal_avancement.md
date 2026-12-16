@@ -36,9 +36,19 @@ gardés en secours). Usage local seulement. Animations de 10 à 500 Mo par pas,
   (outil interne « vue3d »), `hub_config.ini` 4.6 (les .vtkhdf s'ouvrent dans
   SimulHub), `lancer_vue3d.py`, `Installer_dependances.bat` 1.2 (vtk).
 
+### Lot 3 (même jour)
+
+Louis ne pouvant pas encore essayer sous Windows, le lot 3 est fait sans ses
+mesures. Vidéos présentables : rendu image par image, encodage par Qt
+Multimedia (livré avec PySide6, aucune dépendance de plus), écriture par
+`ecrire_fichier_neuf` (jamais d'écrasement). Échelle figée, temps affiché
+décalé et mis à l'échelle, titre et barre d'échelle incrustés, lecture animée.
+`hub_vue3d` 1.3 (P9–P11), `hub_gui_vue3d` 1.1 (U10–U13).
+
 ### À vérifier sur le poste réel
 
-Installer vtk, ouvrir un gros .vtkhdf, relever les durées affichées dans
+Codec obtenu sous Windows (H.264 espéré, MPEG-4 sinon) et lecture de la vidéo
+dans PowerPoint. Installer vtk, ouvrir un gros .vtkhdf, relever les durées affichées dans
 « Mesure » à l'ouverture et au changement de pas. Elles décident des
 optimisations du lot 4 (peau calculée une fois, lecture en tâche de fond).
 
