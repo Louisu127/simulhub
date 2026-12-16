@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_outils.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 3.4 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 3.3
+VERSION : 3.5 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 3.4 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 3.3
 ================================================================================
 
 ROLE DU MODULE
@@ -150,7 +150,9 @@ from coeur.hub_core import (
     Unite,
 )
 
-__version__ = "3.4"
+from coeur.hub_langue import tr
+
+__version__ = "3.5"
 
 
 class ErreurOutil(ErreurSimulHub):
@@ -290,7 +292,7 @@ def decouper(commande: str) -> list[str]:
     """
     morceaux = shlex.split(commande, posix=(os.name != "nt"))
     if not morceaux:
-        raise ErreurOutil(f"Commande vide après résolution : « {commande} »")
+        raise ErreurOutil(tr("Commande vide après résolution : « {commande} »").format(commande=commande))
     # shlex conserve les guillemets sous Windows (posix=False) ; on les retire
     # nous-mêmes, car subprocess reçoit déjà les arguments séparés.
     return [m.strip('"') for m in morceaux]
@@ -307,13 +309,13 @@ def _verifier_executable(arguments: list[str]) -> None:
     if chemin.is_absolute():
         if not chemin.is_file():
             raise ErreurOutil(
-                f"Programme introuvable :\n{programme}\n\n"
-                f"Vérifiez le chemin dans hub_config.ini."
+                tr("Programme introuvable :\n{programme}\n\n"
+                   "Vérifiez le chemin dans hub_config.ini.").format(programme=programme)
             )
     elif shutil.which(programme) is None:
         raise ErreurOutil(
-            f"Programme « {programme} » introuvable dans le PATH.\n\n"
-            f"Indiquez son chemin complet dans hub_config.ini."
+            tr("Programme « {programme} » introuvable dans le PATH.\n\n"
+               "Indiquez son chemin complet dans hub_config.ini.").format(programme=programme)
         )
 
 
@@ -367,7 +369,7 @@ def _lancer_detache(arguments: list[str], dossier_travail: Path | None,
     try:
         subprocess.Popen(arguments, **options)  # noqa: S603 — arguments contrôlés, shell=False
     except OSError as erreur:
-        raise ErreurOutil(f"Lancement impossible :\n{' '.join(arguments)}\n\n{erreur}") from erreur
+        raise ErreurOutil(tr("Lancement impossible :\n{liste}\n\n{erreur}").format(liste=' '.join(arguments), erreur=erreur)) from erreur
 
 
 class Execution:
@@ -474,7 +476,7 @@ def lancer_et_suivre(arguments: list[str],
             flux_sortie = open(fichier_sortie, "wb")  # noqa: SIM115 — fermé en finally
         except OSError as erreur:
             raise ErreurOutil(
-                f"Écriture impossible dans {fichier_sortie} ({erreur})"
+                tr("Écriture impossible dans {fichier_sortie} ({erreur})").format(fichier_sortie=fichier_sortie, erreur=erreur)
             ) from erreur
 
     try:
@@ -494,7 +496,7 @@ def lancer_et_suivre(arguments: list[str],
             )
         except OSError as erreur:
             raise ErreurOutil(
-                f"Lancement impossible :\n{' '.join(arguments)}\n\n{erreur}"
+                tr("Lancement impossible :\n{liste}\n\n{erreur}").format(liste=' '.join(arguments), erreur=erreur)
             ) from erreur
 
         execution._associer(processus)
@@ -526,7 +528,7 @@ def ouvrir_avec_systeme(chemin: Path) -> None:
         else:
             subprocess.Popen(["xdg-open", str(chemin)])
     except OSError as erreur:
-        raise ErreurOutil(f"Ouverture impossible :\n{chemin}\n\n{erreur}") from erreur
+        raise ErreurOutil(tr("Ouverture impossible :\n{chemin}\n\n{erreur}").format(chemin=chemin, erreur=erreur)) from erreur
 
 
 def ouvrir_dossier(dossier: Path) -> None:
@@ -559,13 +561,13 @@ def ouvrir_fichier(fichier: Fichier, outil: Outil | None, dossier_etude: Path,
     """
     if not fichier.chemin.exists():
         raise ErreurOutil(
-            f"Le fichier n'existe plus :\n{fichier.chemin}\n\n"
-            f"Rafraîchissez la liste (F5)."
+            tr("Le fichier n'existe plus :\n{chemin}\n\n"
+               "Rafraîchissez la liste (F5).").format(chemin=fichier.chemin)
         )
 
     if outil is None or outil.identifiant == OUTIL_SYSTEME:
         ouvrir_avec_systeme(fichier.chemin)
-        return f"(système) {fichier.nom}"
+        return tr("(système) {nom}").format(nom=fichier.nom)
 
     commande = resoudre(outil.commande, variables_pour(fichier, dossier_etude, config))
     arguments = decouper(commande)

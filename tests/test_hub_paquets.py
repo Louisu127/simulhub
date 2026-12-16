@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_paquets.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-16 : paquet commun vue3d/) ; 1.0 (2026-12-14)
+VERSION : 1.2 (2026-12-16 : seule exception coeur.hub_langue pour vue3d/ ; image
+          prepomax complète pour hub_echange) ; 1.1 (2026-12-16 : paquet commun vue3d/) ; 1.0 (2026-12-14)
 ================================================================================
 
 Vérifie les règles du rangement en paquets (dépôt réorganisé le 2026-12-14) :
@@ -10,6 +11,11 @@ Vérifie les règles du rangement en paquets (dépôt réorganisé le 2026-12-14
   - serveur/appli/ n'importe jamais bureau/ (pas de Qt dans l'image serveur) ;
   - (1.1) vue3d/ n'importe ni Qt, ni trame, ni bureau/, ni serveur/, et coeur/
     n'importe jamais vue3d/ (le cœur reste sans VTK) ;
+  - (1.2) seule exception : vue3d/ peut importer coeur.hub_langue (traduction
+    des messages ; module de bibliothèque standard seule, lié à aucune
+    interface) ;
+  - (1.2) l'image prepomax copie tous les modules de coeur/ dont dépend
+    hub_echange (le veilleur y tourne sans le reste de SimulHub) ;
   - plus aucun « import hub_x » à plat dans les paquets et les tests : un
     oubli marcherait par hasard sur un poste et casserait ailleurs ;
   - les lanceurs (lancer_courbes.py, Lancer_SimulHub.bat, demarrer.sh)
@@ -26,7 +32,7 @@ from pathlib import Path
 
 import pytest
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 RACINE = Path(__file__).resolve().parents[1]
 PAQUETS = {"coeur": RACINE / "coeur", "bureau": RACINE / "bureau",
@@ -68,7 +74,10 @@ def test_le_serveur_n_importe_pas_le_bureau(fichier):
 def test_vue3d_n_importe_que_vtk(fichier):
     """P6 de hub_vue3d : commun aux deux interfaces, donc lié à aucune."""
     interdits = ("PySide6", "PyQt5", "PyQt6", "trame", "bureau", "serveur", "coeur")
-    fautifs = {n for n in _imports(fichier) if n.split(".")[0] in interdits}
+    permis = {"coeur.hub_langue", "coeur.hub_langue.tr", "coeur.hub_langue.trn",
+              "coeur.hub_langue.trc", "coeur.hub_langue.marquer"}
+    fautifs = {n for n in _imports(fichier)
+               if n.split(".")[0] in interdits and n not in permis}
     assert not fautifs, f"{fichier.name} importe {sorted(fautifs)}"
 
 
@@ -76,6 +85,19 @@ def test_vue3d_copiee_dans_l_image_serveur():
     """Sans cette ligne, la page Vue 3D du serveur casserait à l'ouverture."""
     docker = (RACINE / "serveur" / "docker" / "simulhub" / "Dockerfile").read_text(encoding="utf-8")
     assert "COPY vue3d ./vue3d" in docker
+
+
+def test_image_prepomax_copie_les_dependances_de_hub_echange():
+    """Le veilleur de l'image prepomax importe hub_echange sans le reste de
+    SimulHub : chaque module de coeur/ qu'il importe doit être copié aussi,
+    sinon le veilleur s'arrête au démarrage (ImportError)."""
+    docker = (RACINE / "serveur" / "docker" / "prepomax" / "Dockerfile").read_text(encoding="utf-8")
+    copies = " ".join(l for l in docker.splitlines() if l.startswith("COPY") and "/opt/veilleur/coeur/" in l)
+    besoins = {"coeur/hub_echange.py"}
+    besoins |= {n.replace(".", "/") + ".py" for n in _imports(RACINE / "coeur" / "hub_echange.py")
+                if n.startswith("coeur.") and (RACINE / (n.replace(".", "/") + ".py")).exists()}
+    manquants = sorted(b for b in besoins if b not in copies)
+    assert not manquants, f"à copier dans l'image prepomax : {manquants}"
 
 
 def test_le_bureau_n_importe_pas_le_serveur():

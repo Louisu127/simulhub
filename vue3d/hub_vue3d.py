@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-16) — incrustations (barre d'échelle, titre, temps),
+VERSION : 1.4 (2026-12-16 : messages affichés traduisibles par tr() (coeur.hub_langue)) ; 1.3 (2026-12-16) — incrustations (barre d'échelle, titre, temps),
           temps affiché décalé et mis à l'échelle, capture d'image (P9–P11) ;
           1.2 (2026-12-16) — seul le champ affiché est lu (P8) ;
           1.1 (2026-12-16) — déplacé dans le paquet commun vue3d/ ;
@@ -53,6 +53,8 @@ P5  L'échelle de couleur est commune à toutes les pièces visibles, calculée
     plage figée est donnée.
 P6  (1.1) N'importe ni Qt, ni trame, ni bureau/, ni serveur/ : seulement VTK
     et numpy. C'est ce qui permet de servir aux deux interfaces.
+    (1.4) Seule exception : coeur.hub_langue (tr), pour traduire les messages ;
+    ce module n'utilise que la bibliothèque standard.
 P7  (1.1) Fenêtre fournie de l'extérieur : le module y AJOUTE son renderer,
     ne crée ni fenêtre ni interacteur, ne change ni le rendu hors écran ni
     le style d'interaction (ils appartiennent à l'interface qui l'a créée).
@@ -112,7 +114,9 @@ import vtkmodules.vtkRenderingFreeType  # noqa: F401
 import vtkmodules.vtkInteractionStyle  # noqa: F401
 import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 
-__version__ = "1.3"
+from coeur.hub_langue import tr
+
+__version__ = "1.4"
 
 CHAMP_EROSION = "Erosion_status"
 AXES = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
@@ -315,10 +319,10 @@ class Vue3D:
         """
         chemin = Path(chemin)
         if not chemin.is_file():
-            raise ErreurVue3D(f"Fichier introuvable : {chemin}")
+            raise ErreurVue3D(tr("Fichier introuvable : {chemin}").format(chemin=chemin))
         lecteur = vtkHDFReader()
         if not lecteur.CanReadFile(str(chemin)):
-            raise ErreurVue3D(f"{chemin.name} n'est pas un fichier VTKHDF lisible.")
+            raise ErreurVue3D(tr("{fichier} n'est pas un fichier VTKHDF lisible.").format(fichier=chemin.name))
         lecteur.SetFileName(str(chemin))
         lecteur.UpdateInformation()
         info = lecteur.GetOutputInformation(0)
@@ -419,9 +423,9 @@ class Vue3D:
         """
         origine, echelle = float(origine), float(echelle)
         if not np.isfinite(origine):
-            raise ErreurVue3D("L'origine du temps doit être un nombre.")
+            raise ErreurVue3D(tr("L'origine du temps doit être un nombre."))
         if not np.isfinite(echelle) or echelle == 0.0:
-            raise ErreurVue3D("L'échelle du temps doit être un nombre non nul.")
+            raise ErreurVue3D(tr("L'échelle du temps doit être un nombre non nul."))
         self.origine_temps, self.echelle_temps = origine, echelle
         self.unite_temps = (unite or "").strip()
 
@@ -510,7 +514,7 @@ class Vue3D:
             self.barre.SetTitle(self.champ.nom)
         lignes = [self.titre] if self.titre else []
         if self.champ is not None:
-            lieu = "nœuds" if self.champ.lieu == POINT else "éléments"
+            lieu = tr("nœuds") if self.champ.lieu == POINT else tr("éléments")
             lignes.append(f"{self.champ.nom} ({lieu})")
         lignes.append(self.texte_du_temps())
         self.texte.SetInput("\n".join(lignes))
@@ -533,10 +537,10 @@ class Vue3D:
         """
         facteur = int(facteur)
         if facteur < 1:
-            raise ErreurVue3D("Le facteur d'agrandissement doit valoir 1 ou plus.")
+            raise ErreurVue3D(tr("Le facteur d'agrandissement doit valoir 1 ou plus."))
         largeur, hauteur = self.fenetre.GetSize()
         if largeur <= 0 or hauteur <= 0:
-            raise ErreurVue3D("La vue n'a pas encore de taille : rien à capturer.")
+            raise ErreurVue3D(tr("La vue n'a pas encore de taille : rien à capturer."))
         # Le texte incrusté a une taille fixe en pixels : sans agrandissement,
         # il deviendrait minuscule sur une capture x2 (la barre, elle, suit).
         taille_texte = self.texte.GetTextProperty().GetFontSize() if self.texte else 0
@@ -615,8 +619,8 @@ class Vue3D:
             "temps": self.temps[self.pas] if self.temps else 0.0,
             "temps_affiche": self.temps_affiche(),
             "texte_temps": self.texte_du_temps(),
-            "champs": [{"title": c.cle.replace("point:", "Nœuds : ").replace(
-                "cellule:", "Éléments : "), "value": c.cle} for c in self.champs()],
+            "champs": [{"title": c.cle.replace("point:", tr("Nœuds : ")).replace(
+                "cellule:", tr("Éléments : ")), "value": c.cle} for c in self.champs()],
             "champ": self.champ.cle if self.champ else "",
             "pieces": [{"nom": p.nom, "visible": p.visible} for p in self.pieces],
             "plage": list(self.plage),
@@ -626,13 +630,13 @@ class Vue3D:
 def _partitions(sortie) -> list[tuple[str, object]]:
     """(nom, UnstructuredGrid) pour chaque partition non vide du fichier."""
     if sortie is None:
-        raise ErreurVue3D("Le fichier ne contient aucune donnée.")
+        raise ErreurVue3D(tr("Le fichier ne contient aucune donnée."))
     if not sortie.IsA("vtkPartitionedDataSetCollection"):
         # Fichier d'une seule pièce (UnstructuredGrid simple).
-        return [("modèle", sortie)]
+        return [(tr("modèle"), sortie)]
     blocs = []
     for i in range(sortie.GetNumberOfPartitionedDataSets()):
-        nom = f"pièce {i + 1}"
+        nom = tr("pièce {numero}").format(numero=i + 1)
         meta = sortie.GetMetaData(i) if sortie.HasMetaData(i) else None
         if meta is not None and meta.Has(vtkCompositeDataSet.NAME()):
             nom = meta.Get(vtkCompositeDataSet.NAME())

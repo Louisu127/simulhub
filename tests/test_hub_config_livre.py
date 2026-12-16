@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_config_livre.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-16 : racine de l'étude exemple, .ini 4.7) ; 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
+VERSION : 1.7 (2026-12-16 : libellés anglais des deux .ini livrés, I21, .ini 4.8) ; 1.6 (2026-12-16 : racine de l'étude exemple, .ini 4.7) ; 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
 ================================================================================
 
 CE QUE CE FICHIER VERIFIE
@@ -36,7 +36,7 @@ import pytest
 from coeur import hub_core
 from coeur.hub_core import charger_configuration, classer
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 INI = Path(__file__).resolve().parents[1] / "hub_config.ini"
 
@@ -112,6 +112,25 @@ def test_vue3d_interne_par_defaut_des_vtkhdf(config):
     assert config.etape("vtkhdf_animation").outil_defaut == "vue3d"
     assert config.etape("vtk_animation").outil_defaut == "paraview"
     assert "paraview" in config.outils
+
+
+@pytest.mark.parametrize("nom", ["hub_config.ini", "hub_config_serveur.ini"])
+def test_chaque_libelle_a_sa_traduction_anglaise(nom, monkeypatch):
+    """I21 : les deux .ini livrés donnent un libellé anglais à chaque section
+    affichée, et une table anglaise à chaque table de codes de retour. Un
+    oubli ne casserait rien (le français s'affiche) mais se verrait à l'écran."""
+    import configparser
+    lecteur = configparser.ConfigParser(interpolation=None)
+    lecteur.optionxform = str
+    lecteur.read(INI.parent / nom, encoding="utf-8")
+    oublis = [s for s in lecteur.sections()
+              if ("libelle" in lecteur[s] and not lecteur[s].get("libelle_en", "").strip())
+              or ("codes_retour" in lecteur[s] and "codes_retour_en" not in lecteur[s])]
+    assert not oublis, f"{nom} : sans traduction anglaise : {oublis}"
+    monkeypatch.setattr(hub_core, "_ANTISLASH_REFUSE", False)   # .ini de bureau, I20
+    anglais = charger_configuration(INI.parent / nom, langue="en")
+    francais = charger_configuration(INI.parent / nom, langue="fr")
+    assert [p.identifiant for p in anglais.phases] == [p.identifiant for p in francais.phases]
 
 
 def test_racine_de_l_etude_exemple(config):

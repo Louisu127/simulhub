@@ -1,4 +1,4 @@
-<!-- File version: 1.2 (2026-12-16). Translated from README.md version 1.8. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.3 (2026-12-16). Translated from README.md version 1.9. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -310,6 +310,7 @@ python -m pytest -k courbes      (only part of the suite)
 - Any naming or pipeline rule goes in the `.ini`, never hard-coded.
 - Errors are always shown to the user, never swallowed.
 - **Displayed texts**: always `tr("…")` (or `trn`, `trc`) from `coeur/hub_langue.py`, with the French text **as a literal**, and `.format()` rather than an f-string (`tr("{n} fichiers").format(n=n)`). Never run `tr()` at import time (module constant, default value of an argument): the language is not installed yet; mark the constant with `marquer("…")` and write `tr(CONSTANT)  # LG8-ok` where it is displayed. Never `tr()` on a stored value (state, key, folder name, RADIOSS keyword). After adding texts: `python outils/langues/maj_catalogues.py simulhub`, then translate the `.po` with Poedit or a text editor. `tests/test_hub_langue.py` fails if a catalogue is not up to date.
+- **`.ini` labels**: every `libelle` of a branch, phase, step or tool has its `libelle_en` (and every `codes_retour` its `codes_retour_en`). Another language adds `libelle_<code>`; a missing or empty key shows the French text. Section identifiers are never translated (I21 in `hub_core`). `tests/test_hub_config_livre.py` fails if a shipped label has no English translation.
 - **RadEdit** (a "Legacy" tool) has no catalogue: its interface is written directly in English. The texts of its core modules stay in French until they are shared with SimulHub.
 - Each `*.en.md` file names the version of the French file it was translated from. `tests/test_hub_traductions.py` fails when the French file has moved on without its translation.
 
@@ -338,7 +339,7 @@ No licensed third-party software is included: PrePoMax, OpenRADIOSS/OpenCourant,
 
 - Done: English user documentation (`README.en.md`, server guides, RadEdit documentation).
 - Done: an English user interface for the desktop application and the server (gettext `.po` catalogue in `langues/`), with French kept as the source language; another language only needs a new catalogue. RadEdit, now a "Legacy" tool, has its interface written directly in English, without a catalogue.
-- In progress: phase labels from `hub_config.ini` and messages produced by the core still appear in French. Stored values (phase states, folder names, `.ini` keys, OpenRADIOSS keywords) will never be translated, so existing studies stay readable.
+- Done: phase, branch and tool labels from `hub_config.ini` (`libelle_en` keys) and the messages produced by the core (errors, anomalies, chart methods page, 3D view). Stored values (phase states, folder names, `.ini` keys, OpenRADIOSS keywords) will never be translated, so existing studies stay readable.
 - Not planned: translating the source code and its comments.
 
 ## Glossary

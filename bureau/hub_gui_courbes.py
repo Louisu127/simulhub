@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_courbes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.9 (2026-12-16 : interface traduisible (G29 de hub_gui) ; libellés des listes marqués) ; 1.8 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.7
+VERSION : 1.10 (2026-12-16 : « N° de ligne » traduit à l'affichage) ; 1.9 (2026-12-16 : interface traduisible (G29 de hub_gui) ; libellés des listes marqués) ; 1.8 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.7
 ================================================================================
 
 ROLE DU MODULE
@@ -259,7 +259,7 @@ from coeur.hub_reglages import lire_preferences  # noqa: E402
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.9"
+__version__ = "1.10"
 
 # Fichier de configuration dont les préférences sont voisines, quand
 # l'assistant est lancé seul (même dossier que ce module, comme hub_gui).
@@ -413,7 +413,7 @@ def remplir_choix_colonne(liste: QComboBox, table: Table | None, ref: RefColonne
     nom complet reste en infobulle.
     """
     liste.clear()
-    liste.addItem(NOM_LIGNE, INDICE_LIGNE)
+    liste.addItem(tr(NOM_LIGNE), INDICE_LIGNE)  # LG8-ok : nom stocké en français
     if table is None:
         if ref.indice != INDICE_LIGNE:
             liste.addItem(tr("{nom_affiche} (source non lue)").format(nom_affiche=nom_affiche(ref.nom)), GARDER)

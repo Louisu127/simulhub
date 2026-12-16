@@ -2,8 +2,15 @@
 """
 ================================================================================
 SimulHub — hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.5
+VERSION : 4.6
 ================================================================================
+
+CE QUI CHANGE EN VERSION 4.6 — LIBELLÉS ET MESSAGES TRADUISIBLES (2026-12-16)
+------------------------------------------------------------------------------
+Clé optionnelle `libelle_<langue>` dans les sections du .ini (I21), et
+messages du cœur (erreurs de configuration, anomalies du scan) passés par
+tr() de coeur/hub_langue. charger_configuration() prend la langue en
+argument (par défaut, celle en service).
 
 CE QUI CHANGE EN VERSION 4.5 — OUTIL INTERNE « vue3d » (2026-12-16)
 -------------------------------------------------------------------
@@ -246,6 +253,15 @@ INVARIANTS METIER
       erreur (arbre vide, I10). Le contrôle dépend de _ANTISLASH_REFUSE,
       calculé une fois depuis os.name ; les tests le forcent dans les deux
       sens pour valoir sur les deux systèmes.
+  I21 (VERSION 4.6) LIBELLÉS TRADUITS. Toute section qui porte un `libelle`
+      (branche, phase, étape, outil) peut porter `libelle_<code>` (ex.
+      `libelle_en`) : chargé quand la langue en service est <code>, sinon
+      `libelle`. De même `codes_retour_<code>` pour un outil (il remplace
+      alors toute la table). Une clé absente ou vide n'est pas une erreur : le libellé
+      français s'affiche. Seul l'AFFICHAGE change : identifiants, références
+      croisées et état des études restent les mêmes quelle que soit la
+      langue (LG4 de hub_langue). La langue est lue au CHARGEMENT : une
+      configuration chargée ne change pas de langue en cours de route.
   I13 (NOUVEAU) Le cœur ne connaît QUE les faits observés sur le disque. Il
       ignore tout de l'avancement déclaré par l'utilisateur, qui est du ressort
       exclusif de hub_etat.py. C'est ce qui permet à l'interface de montrer les
@@ -268,18 +284,21 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
-__version__ = "4.5"
+from coeur import hub_langue
+from coeur.hub_langue import marquer, tr
+
+__version__ = "4.6"
 
 # Identifiant de l'étape fourre-tout (invariant I6). Le préfixe « _ » évite
 # toute collision avec un identifiant défini par l'utilisateur.
 ETAPE_NON_CLASSE = "_non_classe"
-LIBELLE_NON_CLASSE = "Fichiers non classés"
+LIBELLE_NON_CLASSE = marquer("Fichiers non classés")   # traduit à l'affichage
 
 # Pseudo-phase fourre-tout (invariant I8) : reçoit les fichiers dont l'étape ne
 # déclare aucune phase (notes, rapports) et ceux qui ne sont pas classés du
 # tout. Elle n'est jamais déclarée dans le .ini.
 PHASE_AUTRES = "_autres"
-LIBELLE_AUTRES = "Autres fichiers"
+LIBELLE_AUTRES = marquer("Autres fichiers")
 
 # Identifiant d'outil réservé : au lieu d'une commande, il demande au système
 # d'ouvrir le fichier avec l'application qui lui est associée. Défini ici et non
@@ -672,7 +691,7 @@ class Unite:
         """Texte à afficher pour cette exécution."""
         if len(self.fichiers) == 1:
             return self.principal.nom_affiche
-        return f"{self.base} ({len(self.fichiers)} fichiers)"
+        return tr("{base} ({n} fichiers)").format(base=self.base, n=len(self.fichiers))
 
 
 def constituer_unites(entrees: Iterable[Fichier],
@@ -706,7 +725,7 @@ def constituer_unites(entrees: Iterable[Fichier],
     calculs. La clé de groupe est donc (dossier, base), pas la base seule.
     """
     if mode not in ENTREES_VALIDES:
-        raise ValueError(f"Mode d'entrée inconnu : « {mode} ».")
+        raise ValueError(tr("Mode d'entrée inconnu : « {mode} ».").format(mode=mode))
 
     fichiers = list(entrees)
     if mode == ENTREE_FICHIER:
@@ -939,7 +958,7 @@ class Configuration:
     def libelle_etape(self, identifiant: str) -> str:
         """Libellé affichable d'une étape, y compris l'étape fourre-tout."""
         if identifiant == ETAPE_NON_CLASSE:
-            return LIBELLE_NON_CLASSE
+            return tr(LIBELLE_NON_CLASSE)  # LG8-ok
         etape = self.etape(identifiant)
         return etape.libelle if etape else identifiant
 
@@ -997,7 +1016,7 @@ class Configuration:
     def libelle_phase(self, identifiant: str) -> str:
         """Libellé affichable d'une phase, y compris la pseudo-phase fourre-tout."""
         if identifiant == PHASE_AUTRES:
-            return LIBELLE_AUTRES
+            return tr(LIBELLE_AUTRES)  # LG8-ok
         phase = self.phase(identifiant)
         return phase.libelle if phase else identifiant
 
@@ -1114,7 +1133,21 @@ def _en_liste(valeur: str | None) -> list[str]:
     return [element.strip() for element in valeur.split(",") if element.strip()]
 
 
-def _lire_branches(lecteur: configparser.ConfigParser) -> list[Branche]:
+def _libelle(bloc: configparser.SectionProxy, identifiant: str, langue: str) -> str:
+    """Libellé affiché d'une section du .ini dans la langue demandée (I21).
+
+    `libelle_<langue>` s'il est écrit et non vide, sinon `libelle`, sinon
+    l'identifiant. Le français est la langue source : pour « fr », seule la
+    clé `libelle` compte.
+    """
+    if langue and langue != hub_langue.LANGUE_SOURCE:
+        traduit = bloc.get(f"libelle_{langue}", "").strip()
+        if traduit:
+            return traduit
+    return bloc.get("libelle", identifiant).strip()
+
+
+def _lire_branches(lecteur: configparser.ConfigParser, langue: str) -> list[Branche]:
     """Construit les branches déclarées, triées par ordre d'affichage.
 
     Aucune branche n'est une configuration valide : le pipeline est alors
@@ -1128,13 +1161,13 @@ def _lire_branches(lecteur: configparser.ConfigParser) -> list[Branche]:
             continue
         identifiant = section.split(":", 1)[1].strip()
         if identifiant in identifiants:
-            raise ErreurConfiguration(f"Branche déclarée deux fois : « {identifiant} ».")
+            raise ErreurConfiguration(tr("Branche déclarée deux fois : « {identifiant} ».").format(identifiant=identifiant))
         identifiants.add(identifiant)
         bloc = lecteur[section]
         branches.append(
             Branche(
                 identifiant=identifiant,
-                libelle=bloc.get("libelle", identifiant).strip(),
+                libelle=_libelle(bloc, identifiant, langue),
                 tronc=_en_booleen(bloc.get("tronc", "non")),
                 ordre=int(bloc.get("ordre", "100")),
                 principale=_en_booleen(bloc.get("principale", "non")),
@@ -1146,8 +1179,8 @@ def _lire_branches(lecteur: configparser.ConfigParser) -> list[Branche]:
     troncs = [b.identifiant for b in branches if b.tronc]
     if len(troncs) > 1:
         raise ErreurConfiguration(
-            f"Plusieurs branches marquées « tronc = oui » : {', '.join(sorted(troncs))}. "
-            f"Une seule branche peut être le tronc commun."
+            tr("Plusieurs branches marquées « tronc = oui » : {liste}. "
+               "Une seule branche peut être le tronc commun.").format(liste=', '.join(sorted(troncs)))
         )
 
     # I18 : une seule branche principale, et jamais le tronc. Deux branches
@@ -1156,15 +1189,15 @@ def _lire_branches(lecteur: configparser.ConfigParser) -> list[Branche]:
     principales = [b.identifiant for b in branches if b.principale]
     if len(principales) > 1:
         raise ErreurConfiguration(
-            f"Plusieurs branches marquées « principale = oui » : "
-            f"{', '.join(sorted(principales))}. Une seule est possible."
+            tr("Plusieurs branches marquées « principale = oui » : "
+               "{liste}. Une seule est possible.").format(liste=', '.join(sorted(principales)))
         )
     for branche in branches:
         if branche.principale and branche.tronc:
             raise ErreurConfiguration(
-                f"La branche « {branche.identifiant} » est à la fois le tronc et la "
-                f"branche principale : retirez « principale = oui », le tronc est "
-                f"toujours dessiné en tête de la ligne principale."
+                tr("La branche « {identifiant} » est à la fois le tronc et la "
+                   "branche principale : retirez « principale = oui », le tronc est "
+                   "toujours dessiné en tête de la ligne principale.").format(identifiant=branche.identifiant)
             )
 
     branches.sort(key=lambda b: (b.ordre, b.identifiant))
@@ -1172,7 +1205,7 @@ def _lire_branches(lecteur: configparser.ConfigParser) -> list[Branche]:
 
 
 def _lire_phases(lecteur: configparser.ConfigParser,
-                 branches: list[Branche]) -> list[Phase]:
+                 branches: list[Branche], langue: str) -> list[Phase]:
     """Construit les phases déclarées, triées par branche puis par ordre.
 
     Une phase qui référence une branche inexistante est refusée AU CHARGEMENT :
@@ -1188,19 +1221,19 @@ def _lire_phases(lecteur: configparser.ConfigParser,
             continue
         identifiant = section.split(":", 1)[1].strip()
         if identifiant in identifiants:
-            raise ErreurConfiguration(f"Phase déclarée deux fois : « {identifiant} ».")
+            raise ErreurConfiguration(tr("Phase déclarée deux fois : « {identifiant} ».").format(identifiant=identifiant))
         if identifiant.startswith("_"):
             raise ErreurConfiguration(
-                f"[{section}] : le préfixe « _ » est réservé aux pseudo-phases "
-                f"internes de SimulHub."
+                tr("[{section}] : le préfixe « _ » est réservé aux pseudo-phases "
+                   "internes de SimulHub.").format(section=section)
             )
         identifiants.add(identifiant)
         bloc = lecteur[section]
         identifiant_branche = bloc.get("branche", "").strip()
         if identifiant_branche not in connues:
             raise ErreurConfiguration(
-                f"[{section}] référence la branche « {identifiant_branche} », "
-                f"qui n'est déclarée nulle part."
+                tr("[{section}] référence la branche « {identifiant_branche} », "
+                   "qui n'est déclarée nulle part.").format(section=section, identifiant_branche=identifiant_branche)
             )
         # I15 : ces trois clés ont déménagé dans [outil:...] en version 4.0.
         # On REFUSE au chargement au lieu de les ignorer. Ignorées, une phase
@@ -1209,12 +1242,12 @@ def _lire_phases(lecteur: configparser.ConfigParser,
         for ancienne in ("redirection", "sous_dossier_sortie", "parallelisable"):
             if bloc.get(ancienne) is not None:
                 raise ErreurConfiguration(
-                    f"[{section}] : la clé « {ancienne} » a été déplacée dans la "
-                    f"section [outil:...] en version 4.0, car elle décrit le "
-                    f"comportement de l'outil et non le déroulé du travail.\n"
-                    f"Déplacez-la vers [outil:{bloc.get('outil', '?').strip()}]. "
-                    f"« redirection » s'y appelle maintenant « sortie = flux » "
-                    f"plus « extension_sortie »."
+                    tr("[{section}] : la clé « {ancienne} » a été déplacée dans la "
+                       "section [outil:...] en version 4.0, car elle décrit le "
+                       "comportement de l'outil et non le déroulé du travail.\n"
+                       "Déplacez-la vers [outil:{outil}]. "
+                       "« redirection » s'y appelle maintenant « sortie = flux » "
+                       "plus « extension_sortie ».").format(section=section, ancienne=ancienne, outil=bloc.get('outil', '?').strip())
                 )
 
         outil_defaut = bloc.get("outil", "").strip()
@@ -1228,16 +1261,16 @@ def _lire_phases(lecteur: configparser.ConfigParser,
             outils_possibles.insert(0, outil_defaut)
         if outils_possibles and not outil_defaut:
             raise ErreurConfiguration(
-                f"[{section}] : « outils » est déclaré sans « outil ». "
-                f"La clé « outil » désigne le choix par défaut et reste "
-                f"obligatoire : sans elle, une préférence absente ou périmée "
-                f"ne saurait sur quoi retomber."
+                tr("[{section}] : « outils » est déclaré sans « outil ». "
+                   "La clé « outil » désigne le choix par défaut et reste "
+                   "obligatoire : sans elle, une préférence absente ou périmée "
+                   "ne saurait sur quoi retomber.").format(section=section)
             )
 
         phases.append(
             Phase(
                 identifiant=identifiant,
-                libelle=bloc.get("libelle", identifiant).strip(),
+                libelle=_libelle(bloc, identifiant, langue),
                 branche=identifiant_branche,
                 ordre=int(bloc.get("ordre", "100")),
                 iteratif=_en_booleen(bloc.get("iteratif", "non")),
@@ -1287,21 +1320,21 @@ def _lire_codes_retour(brut: str | None, origine: str) -> dict[int, str]:
             continue
         if "=" not in ligne:
             raise ErreurConfiguration(
-                f"[{origine}] : codes_retour, ligne « {ligne} » : "
-                f"format attendu « code = explication »."
+                tr("[{origine}] : codes_retour, ligne « {ligne} » : "
+                   "format attendu « code = explication ».").format(origine=origine, ligne=ligne)
             )
         gauche, droite = ligne.split("=", 1)
         try:
             code = int(gauche.strip())
         except ValueError as erreur:
             raise ErreurConfiguration(
-                f"[{origine}] : codes_retour, « {gauche.strip()} » n'est pas "
-                f"un nombre entier."
+                tr("[{origine}] : codes_retour, « {code} » n'est pas "
+                   "un nombre entier.").format(origine=origine, code=gauche.strip())
             ) from erreur
         if code == 0:
             raise ErreurConfiguration(
-                f"[{origine}] : codes_retour ne doit pas déclarer le code 0, "
-                f"qui est le succès."
+                tr("[{origine}] : codes_retour ne doit pas déclarer le code 0, "
+                   "qui est le succès.").format(origine=origine)
             )
         table[code] = droite.strip()
     return table
@@ -1331,10 +1364,10 @@ def _substituer(valeur: str, connues: dict[str, str], origine: str) -> str:
     if restant is not None:
         disponibles = ", ".join("{" + c + "}" for c in connues)
         raise ErreurConfiguration(
-            f"[{origine}] : la variable « {{{restant.group(1)}}} » n'est pas définie. "
-            f"Ici, les variables disponibles sont : {disponibles}. "
-            f"Dans une section [environnement:...], une variable peut en outre "
-            f"réutiliser une variable déclarée PLUS HAUT dans la même section."
+            tr("[{origine}] : la variable « {{{variable}}} » n'est pas définie. "
+               "Ici, les variables disponibles sont : {disponibles}. "
+               "Dans une section [environnement:...], une variable peut en outre "
+               "réutiliser une variable déclarée PLUS HAUT dans la même section.").format(origine=origine, variable=restant.group(1), disponibles=disponibles)
         )
     return resultat
 
@@ -1393,24 +1426,24 @@ def _resoudre_chemin(brut: str, connues: dict[str, str], origine: str,
     """
     valeur = _substituer(brut, connues, origine).strip()
     if not valeur:
-        raise ErreurConfiguration(f"[{origine}] : chemin vide après substitution.")
+        raise ErreurConfiguration(tr("[{origine}] : chemin vide après substitution.").format(origine=origine))
     if _LECTEUR_SANS_RACINE.match(valeur):
         raise ErreurConfiguration(
-            f"[{origine}] : « {valeur} » porte une lettre de lecteur mais pas "
-            f"de racine. Sous Windows, cela désigne le dossier courant de ce "
-            f"lecteur et non sa racine. Écrivez « {valeur[:2]}\\{valeur[2:]} » "
-            f"— avec {{disque}}, l'antislash reste à écrire : "
-            f"{{disque}}\\Documents\\Simulations."
+            tr("[{origine}] : « {valeur} » porte une lettre de lecteur mais pas "
+               "de racine. Sous Windows, cela désigne le dossier courant de ce "
+               "lecteur et non sa racine. Écrivez « {lecteur}\\{reste} » "
+               "— avec {{disque}}, l'antislash reste à écrire : "
+               "{{disque}}\\Documents\\Simulations.").format(origine=origine, valeur=valeur, lecteur=valeur[:2], reste=valeur[2:])
         )
     if _ANTISLASH_REFUSE and "\\" in valeur:
         # I20 : sous Linux, l'antislash ferait partie du NOM du dossier. Le chemin
         # serait introuvable et l'arbre resterait vide sans erreur (I10).
         raise ErreurConfiguration(
-            f"[{origine}] : « {valeur} » contient un antislash. Sur ce système "
-            f"(Linux), l'antislash n'est pas un séparateur de dossiers : ce "
-            f"chemin serait introuvable et l'arbre des études resterait vide "
-            f"sans autre message. Écrivez le chemin avec « / », par exemple "
-            f"« /etudes ». {{disque}} est vide hors Windows."
+            tr("[{origine}] : « {valeur} » contient un antislash. Sur ce système "
+               "(Linux), l'antislash n'est pas un séparateur de dossiers : ce "
+               "chemin serait introuvable et l'arbre des études resterait vide "
+               "sans autre message. Écrivez le chemin avec « / », par exemple "
+               "« /etudes ». {{disque}} est vide hors Windows.").format(origine=origine, valeur=valeur)
         )
     chemin = Path(valeur).expanduser()
     if not chemin.is_absolute():
@@ -1445,7 +1478,7 @@ def _lire_environnements(lecteur: configparser.ConfigParser,
         identifiant = section.split(":", 1)[1].strip()
         if identifiant in environnements:
             raise ErreurConfiguration(
-                f"Environnement déclaré deux fois : « {identifiant} »."
+                tr("Environnement déclaré deux fois : « {identifiant} ».").format(identifiant=identifiant)
             )
 
         # {outils}, {simulhub} et {disque} sont disponibles d'emblée (I17) ;
@@ -1474,8 +1507,12 @@ def _lire_environnements(lecteur: configparser.ConfigParser,
     return environnements
 
 
-def charger_configuration(chemin_ini: str | Path) -> Configuration:
+def charger_configuration(chemin_ini: str | Path, langue: str | None = None) -> Configuration:
     """Lit et valide hub_config.ini.
+
+    `langue` choisit les libellés affichés (I21) : par défaut, la langue en
+    service (hub_langue.langue_courante()), d'où l'obligation d'installer la
+    langue AVANT de charger la configuration.
 
     Lève ErreurConfiguration en cas de fichier absent, de section mal formée,
     d'expression régulière invalide, ou de référence croisée cassée (une étape
@@ -1483,9 +1520,11 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
     un outil inconnu). On préfère échouer bruyamment au démarrage plutôt que de
     découvrir une règle cassée au milieu d'un scan.
     """
+    if langue is None:
+        langue = hub_langue.langue_courante()
     chemin_ini = Path(chemin_ini).expanduser().resolve()
     if not chemin_ini.is_file():
-        raise ErreurConfiguration(f"Fichier de configuration introuvable : {chemin_ini}")
+        raise ErreurConfiguration(tr("Fichier de configuration introuvable : {chemin_ini}").format(chemin_ini=chemin_ini))
 
     # interpolation=None est indispensable : les motifs contiennent des « % »
     # (quantificateurs, classes) et des accolades que configparser tenterait
@@ -1495,9 +1534,9 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
     try:
         lu = lecteur.read(chemin_ini, encoding="utf-8")
     except configparser.Error as erreur:
-        raise ErreurConfiguration(f"Configuration illisible : {erreur}") from erreur
+        raise ErreurConfiguration(tr("Configuration illisible : {erreur}").format(erreur=erreur)) from erreur
     if not lu:
-        raise ErreurConfiguration(f"Configuration illisible : {chemin_ini}")
+        raise ErreurConfiguration(tr("Configuration illisible : {chemin_ini}").format(chemin_ini=chemin_ini))
 
     # --- section [general] ---------------------------------------------------
     general = lecteur["general"] if lecteur.has_section("general") else {}
@@ -1525,9 +1564,9 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
     fichier_etat = etat.get("fichier", "etat.json").strip()
     if prefixe_ignore and not dossier_etat.startswith(prefixe_ignore):
         raise ErreurConfiguration(
-            f"[etat] dossier = « {dossier_etat} » ne commence pas par le préfixe "
-            f"d'exclusion « {prefixe_ignore} » : les fichiers d'état "
-            f"apparaîtraient comme des fichiers d'étude."
+            tr("[etat] dossier = « {dossier_etat} » ne commence pas par le préfixe "
+               "d'exclusion « {prefixe_ignore} » : les fichiers d'état "
+               "apparaîtraient comme des fichiers d'étude.").format(dossier_etat=dossier_etat, prefixe_ignore=prefixe_ignore)
         )
 
     # --- section [interface] -------------------------------------------------
@@ -1563,8 +1602,8 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
                 racines_brutes.append(valeur)
 
     # --- sections [branche:...] et [phase:...] -------------------------------
-    branches = _lire_branches(lecteur)
-    phases = _lire_phases(lecteur, branches)
+    branches = _lire_branches(lecteur, langue)
+    phases = _lire_phases(lecteur, branches, langue)
     phases_connues = {p.identifiant for p in phases}
 
     # --- sections [etape:xxx] ------------------------------------------------
@@ -1576,14 +1615,14 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
         bloc = lecteur[section]
         motif = bloc.get("motif", "").strip()
         if not motif:
-            raise ErreurConfiguration(f"[{section}] : champ « motif » manquant.")
+            raise ErreurConfiguration(tr("[{section}] : champ « motif » manquant.").format(section=section))
         try:
             # re.IGNORECASE : Windows ne distingue pas la casse des extensions,
             # et on rencontre aussi bien .RAD que .rad selon les outils.
             regex = re.compile(motif, re.IGNORECASE)
         except re.error as erreur:
             raise ErreurConfiguration(
-                f"[{section}] : expression régulière invalide « {motif} » ({erreur})."
+                tr("[{section}] : expression régulière invalide « {motif} » ({erreur}).").format(section=section, motif=motif, erreur=erreur)
             ) from erreur
 
         # I8 : entrées et sorties sont déclarées séparément, pour qu'une phase
@@ -1596,19 +1635,19 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
             for identifiant_phase in liste:
                 if identifiant_phase not in phases_connues:
                     raise ErreurConfiguration(
-                        f"[{section}] : {role} référence la phase "
-                        f"« {identifiant_phase} », qui n'est déclarée nulle part."
+                        tr("[{section}] : {role} référence la phase "
+                           "« {identifiant_phase} », qui n'est déclarée nulle part.").format(section=section, role=role, identifiant_phase=identifiant_phase)
                     )
         masquer = _en_booleen(bloc.get("masquer_en_sortie", "non"))
         if masquer and not sorties_etape:
             raise ErreurConfiguration(
-                f"[{section}] : masquer_en_sortie n'a de sens qu'avec sortie_de."
+                tr("[{section}] : masquer_en_sortie n'a de sens qu'avec sortie_de.").format(section=section)
             )
 
         etapes.append(
             Etape(
                 identifiant=identifiant,
-                libelle=bloc.get("libelle", identifiant).strip(),
+                libelle=_libelle(bloc, identifiant, langue),
                 motif=motif,
                 regex=regex,
                 ordre=int(bloc.get("ordre", "100")),
@@ -1620,7 +1659,7 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
             )
         )
     if not etapes:
-        raise ErreurConfiguration("Aucune section [etape:...] dans la configuration.")
+        raise ErreurConfiguration(tr("Aucune section [etape:...] dans la configuration."))
 
     # Tri unique et central : partout ailleurs, on suppose la liste déjà
     # ordonnée (I5). Le second critère (identifiant) rend le tri déterministe
@@ -1641,24 +1680,24 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
         bloc = lecteur[section]
         commande = bloc.get("commande", "").strip()
         if not commande:
-            raise ErreurConfiguration(f"[{section}] : champ « commande » manquant.")
+            raise ErreurConfiguration(tr("[{section}] : champ « commande » manquant.").format(section=section))
         nom_environnement = bloc.get("environnement", "").strip()
         if nom_environnement and nom_environnement not in environnements:
             raise ErreurConfiguration(
-                f"[{section}] référence l'environnement « {nom_environnement} », "
-                f"qui n'est déclaré nulle part."
+                tr("[{section}] référence l'environnement « {nom_environnement} », "
+                   "qui n'est déclaré nulle part.").format(section=section, nom_environnement=nom_environnement)
             )
         mode_entree = bloc.get("entree", ENTREE_FICHIER).strip().lower()
         if mode_entree not in ENTREES_VALIDES:
             raise ErreurConfiguration(
-                f"[{section}] : entree = « {mode_entree} » inconnu. "
-                f"Valeurs acceptées : {', '.join(ENTREES_VALIDES)}."
+                tr("[{section}] : entree = « {mode_entree} » inconnu. "
+                   "Valeurs acceptées : {liste}.").format(section=section, mode_entree=mode_entree, liste=', '.join(ENTREES_VALIDES))
             )
         mode_sortie = bloc.get("sortie", SORTIE_FICHIER).strip().lower()
         if mode_sortie not in SORTIES_VALIDES:
             raise ErreurConfiguration(
-                f"[{section}] : sortie = « {mode_sortie} » inconnu. "
-                f"Valeurs acceptées : {', '.join(SORTIES_VALIDES)}."
+                tr("[{section}] : sortie = « {mode_sortie} » inconnu. "
+                   "Valeurs acceptées : {liste}.").format(section=section, mode_sortie=mode_sortie, liste=', '.join(SORTIES_VALIDES))
             )
         extension = bloc.get("extension_sortie", "").strip()
         # Les deux contrôles vont dans les deux sens : une extension manquante
@@ -1666,18 +1705,18 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
         # croire qu'on a réglé quelque chose qui ne sera jamais lu.
         if mode_sortie in SORTIES_NOMMEES and not extension:
             raise ErreurConfiguration(
-                f"[{section}] : sortie = {mode_sortie} demande « extension_sortie », "
-                f"puisque c'est SimulHub qui nomme le fichier produit."
+                tr("[{section}] : sortie = {mode_sortie} demande « extension_sortie », "
+                   "puisque c'est SimulHub qui nomme le fichier produit.").format(section=section, mode_sortie=mode_sortie)
             )
         if mode_sortie == SORTIE_FICHIER and extension:
             raise ErreurConfiguration(
-                f"[{section}] : « extension_sortie » n'a pas de sens avec "
-                f"sortie = {SORTIE_FICHIER}, où l'outil nomme son fichier lui-même."
+                tr("[{section}] : « extension_sortie » n'a pas de sens avec "
+                   "sortie = {mode}, où l'outil nomme son fichier lui-même.").format(section=section, mode=SORTIE_FICHIER)
             )
         if extension and not extension.startswith("."):
             raise ErreurConfiguration(
-                f"[{section}] : extension_sortie = « {extension} » doit commencer "
-                f"par un point."
+                tr("[{section}] : extension_sortie = « {extension} » doit commencer "
+                   "par un point.").format(section=section, extension=extension)
             )
         # Une commande en mode « argument » qui n'utilise aucune des variables
         # de sortie écrirait n'importe où : on le refuse au chargement plutôt
@@ -1687,10 +1726,10 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
             for marque in ("{sortie}", "{dossier_sortie}", "{nom_sortie}")
         ):
             raise ErreurConfiguration(
-                f"[{section}] : sortie = {SORTIE_ARGUMENT} demande que la commande "
-                f"utilise {{sortie}}, ou {{dossier_sortie}} et {{nom_sortie}}. "
-                f"Sans quoi le chemin calculé par SimulHub ne parviendrait pas "
-                f"à l'outil."
+                tr("[{section}] : sortie = {mode} demande que la commande "
+                   "utilise {{sortie}}, ou {{dossier_sortie}} et {{nom_sortie}}. "
+                   "Sans quoi le chemin calculé par SimulHub ne parviendrait pas "
+                   "à l'outil.").format(section=section, mode=SORTIE_ARGUMENT)
             )
 
         # I19 : un outil interne inconnu est refusé, jamais remplacé en
@@ -1698,13 +1737,13 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
         interne = bloc.get("interne", "").strip()
         if interne and interne not in OUTILS_INTERNES:
             raise ErreurConfiguration(
-                f"[{section}] : interne = « {interne} » inconnu. Valeurs acceptées : "
-                f"{', '.join(OUTILS_INTERNES)}."
+                tr("[{section}] : interne = « {interne} » inconnu. Valeurs acceptées : "
+                   "{liste}.").format(section=section, interne=interne, liste=', '.join(OUTILS_INTERNES))
             )
 
         outils[identifiant] = Outil(
             identifiant=identifiant,
-            libelle=bloc.get("libelle", identifiant).strip(),
+            libelle=_libelle(bloc, identifiant, langue),
             commande=commande,
             environnement=nom_environnement,
             option_ecrasement=bloc.get("option_ecrasement", "").strip(),
@@ -1713,7 +1752,11 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
             extension_sortie=extension,
             sous_dossier_sortie=bloc.get("sous_dossier_sortie", "").strip(),
             parallelisable=_en_booleen(bloc.get("parallelisable", "non")),
-            codes_retour=_lire_codes_retour(bloc.get("codes_retour"), section),
+            # I21 : `codes_retour_<langue>` remplace la table ENTIÈRE quand il
+            # est écrit (pas de mélange de deux langues dans les messages).
+            codes_retour=_lire_codes_retour(
+                (bloc.get(f"codes_retour_{langue}") if langue != hub_langue.LANGUE_SOURCE
+                 else None) or bloc.get("codes_retour"), section),
             interne=interne,
         )
 
@@ -1725,13 +1768,13 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
         for suivante in phase.enchainer:
             if suivante not in connues_phases:
                 raise ErreurConfiguration(
-                    f"[phase:{phase.identifiant}] : enchainer référence la phase "
-                    f"« {suivante} », qui n'est déclarée nulle part."
+                    tr("[phase:{identifiant}] : enchainer référence la phase "
+                       "« {suivante} », qui n'est déclarée nulle part.").format(identifiant=phase.identifiant, suivante=suivante)
                 )
             if suivante == phase.identifiant:
                 raise ErreurConfiguration(
-                    f"[phase:{phase.identifiant}] : une phase ne peut pas "
-                    f"s'enchaîner à elle-même."
+                    tr("[phase:{identifiant}] : une phase ne peut pas "
+                       "s'enchaîner à elle-même.").format(identifiant=phase.identifiant)
                 )
     for phase in phases:
         # `outils` contient déjà `outil` (mis en tête à la lecture), donc ce
@@ -1739,8 +1782,8 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
         for identifiant_outil in phase.outils:
             if identifiant_outil not in outils:
                 raise ErreurConfiguration(
-                    f"[phase:{phase.identifiant}] référence l'outil "
-                    f"« {identifiant_outil} », qui n'est déclaré nulle part."
+                    tr("[phase:{identifiant}] référence l'outil "
+                       "« {identifiant_outil} », qui n'est déclaré nulle part.").format(identifiant=phase.identifiant, identifiant_outil=identifiant_outil)
                 )
         # Deux outils interchangeables doivent rester interchangeables : si
         # l'un range ses sorties dans resultats/vtk et l'autre nulle part,
@@ -1756,11 +1799,11 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
             ]
             if sans_rangement and len(sans_rangement) != len(phase.outils):
                 raise ErreurConfiguration(
-                    f"[phase:{phase.identifiant}] : les outils "
-                    f"{', '.join(phase.outils)} sont interchangeables, mais "
-                    f"{', '.join(sans_rangement)} ne déclare(nt) pas de "
-                    f"« sous_dossier_sortie » alors que les autres si. "
-                    f"Changer d'outil déplacerait les résultats sans prévenir."
+                    tr("[phase:{identifiant}] : les outils "
+                       "{liste} sont interchangeables, mais "
+                       "{sans_rangement} ne déclare(nt) pas de "
+                       "« sous_dossier_sortie » alors que les autres si. "
+                       "Changer d'outil déplacerait les résultats sans prévenir.").format(identifiant=phase.identifiant, liste=', '.join(phase.outils), sans_rangement=', '.join(sans_rangement))
                 )
 
     # Vérification croisée : une étape ne doit pas référencer un outil absent.
@@ -1770,8 +1813,8 @@ def charger_configuration(chemin_ini: str | Path) -> Configuration:
                 and etape.outil_defaut != OUTIL_SYSTEME
                 and etape.outil_defaut not in outils):
             raise ErreurConfiguration(
-                f"[etape:{etape.identifiant}] référence l'outil « {etape.outil_defaut} », "
-                f"qui n'est déclaré nulle part."
+                tr("[etape:{identifiant}] référence l'outil « {outil_defaut} », "
+                   "qui n'est déclaré nulle part.").format(identifiant=etape.identifiant, outil_defaut=etape.outil_defaut)
             )
 
     return Configuration(
@@ -1847,9 +1890,9 @@ def _lister_dossier(dossier: Path, journal: list[str]) -> tuple[list[Path], list
                     elif entree.is_file(follow_symlinks=False):
                         fichiers.append(Path(entree.path))
                 except OSError as erreur:
-                    journal.append(f"Entrée ignorée : {entree.path} ({erreur})")
+                    journal.append(tr("Entrée ignorée : {entree} ({erreur})").format(entree=entree.path, erreur=erreur))
     except OSError as erreur:
-        journal.append(f"Dossier illisible : {dossier} ({erreur})")
+        journal.append(tr("Dossier illisible : {dossier} ({erreur})").format(dossier=dossier, erreur=erreur))
     return sous_dossiers, fichiers
 
 
@@ -1884,7 +1927,7 @@ def _classer_dans(porteur: _PorteurDeFichiers, chemins: Iterable[Path],
         except OSError as erreur:
             # Cas courant : fichier en cours d'écriture par le moteur, ou
             # supprimé entre le scandir et le stat.
-            journal.append(f"Fichier ignoré : {chemin} ({erreur})")
+            journal.append(tr("Fichier ignoré : {chemin} ({erreur})").format(chemin=chemin, erreur=erreur))
             continue
         # Sous-dossier relatif, en séparateurs « / » pour rester lisible et
         # identique quel que soit le système.
@@ -1931,7 +1974,7 @@ def _construire_etude(dossier: Path, nom_projet: str, config: Configuration,
             # Signalé plutôt que silencieux : sans ce message, des fichiers
             # réels seraient absents de l'interface sans qu'on sache pourquoi.
             journal.append(
-                f"Profondeur maximale atteinte, sous-dossiers non explorés : {courant}"
+                tr("Profondeur maximale atteinte, sous-dossiers non explorés : {courant}").format(courant=courant)
             )
     return etude
 
@@ -1976,7 +2019,7 @@ def scanner(config: Configuration,
     for racine in config.racines:
         racine = racine.expanduser()
         if not racine.is_dir():
-            journal.append(f"Racine introuvable, ignorée : {racine}")
+            journal.append(tr("Racine introuvable, ignorée : {racine}").format(racine=racine))
             continue
         racine = racine.resolve()  # I12
 
@@ -1985,7 +2028,7 @@ def scanner(config: Configuration,
         # I4 : un fichier posé à la racine n'appartient à aucun projet. On ne
         # lui invente pas un propriétaire, on le signale.
         for chemin in fichiers:
-            journal.append(f"Fichier hors projet, ignoré : {chemin}")
+            journal.append(tr("Fichier hors projet, ignoré : {chemin}").format(chemin=chemin))
 
         for sous_dossier in sorted(sous_dossiers):
             if _est_ignore(sous_dossier, config):

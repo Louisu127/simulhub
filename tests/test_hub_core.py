@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
+VERSION : 4.6 (2026-12-16 : libellés traduits, I21) ; 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
 ================================================================================
 
 ROLE DU MODULE
@@ -1349,3 +1349,79 @@ def test_outil_interne_inconnu_refuse(tmp_path):
     ini = INI_MINIMAL + "\n[outil:essai]\nlibelle = Essai\ncommande = essai.exe\ninterne = courbe\n"
     with pytest.raises(ErreurConfiguration):
         config_pour(tmp_path, tmp_path / "simu", ini)
+
+
+# =============================================================================
+# VERSION 4.6 — libellés traduits (I21)
+# =============================================================================
+
+INI_LANGUES = INI_MINIMAL.replace(
+    "[phase:p_depart]\nlibelle = Géométrie\n",
+    "[phase:p_depart]\nlibelle = Géométrie\nlibelle_en = Geometry\n",
+).replace(
+    "[branche:tronc]\nlibelle = Modélisation\n",
+    "[branche:tronc]\nlibelle = Modélisation\nlibelle_en = Modelling\nlibelle_de =\n",
+)
+
+
+def test_libelle_dans_la_langue_demandee(tmp_path):
+    chemin = ecrire_ini(tmp_path, tmp_path / "simu", INI_LANGUES)
+    anglais = charger_configuration(chemin, langue="en")
+    assert anglais.libelle_phase("p_depart") == "Geometry"
+    assert anglais.branche("tronc").libelle == "Modelling"
+    # Une section sans libelle_en garde son libellé français.
+    assert anglais.libelle_phase("p_modele") == "Modèle"
+    # Le français ne lit que « libelle ».
+    assert charger_configuration(chemin, langue="fr").libelle_phase("p_depart") == "Géométrie"
+
+
+def test_libelle_traduit_ne_change_pas_les_identifiants(tmp_path):
+    """LG4 : seul l'affichage change ; les études référencent les identifiants."""
+    chemin = ecrire_ini(tmp_path, tmp_path / "simu", INI_LANGUES)
+    fr = charger_configuration(chemin, langue="fr")
+    en = charger_configuration(chemin, langue="en")
+    assert [p.identifiant for p in fr.phases] == [p.identifiant for p in en.phases]
+    assert [b.identifiant for b in fr.branches] == [b.identifiant for b in en.branches]
+
+
+def test_libelle_traduit_vide_ou_langue_absente(tmp_path):
+    """Cas limite : « libelle_de = » vide, ou une langue sans aucune clé,
+    retombent sur le français sans erreur."""
+    chemin = ecrire_ini(tmp_path, tmp_path / "simu", INI_LANGUES)
+    assert charger_configuration(chemin, langue="de").branche("tronc").libelle == "Modélisation"
+    assert charger_configuration(chemin, langue="it").libelle_phase("p_depart") == "Géométrie"
+
+
+def test_langue_par_defaut_celle_en_service(tmp_path):
+    from coeur import hub_langue
+    chemin = ecrire_ini(tmp_path, tmp_path / "simu", INI_LANGUES)
+    assert charger_configuration(chemin).libelle_phase("p_depart") == "Géométrie"
+    hub_langue.installer(hub_langue.Catalogue("en"))
+    try:
+        assert charger_configuration(chemin).libelle_phase("p_depart") == "Geometry"
+    finally:
+        hub_langue.installer(hub_langue.Catalogue())
+
+
+def test_codes_retour_traduits(tmp_path):
+    ini = INI_ENV.replace(
+        "environnement = radioss",
+        "environnement = radioss\ncodes_retour =\n    20 = Convertisseur absent\n"
+        "codes_retour_en =\n    20 = Converter missing",
+    )
+    chemin = ecrire_ini(tmp_path, tmp_path / "simu", ini)
+    assert charger_configuration(chemin, langue="en").outils["radioss"].message_du_code(20) \
+        == "Converter missing"
+    assert charger_configuration(chemin, langue="fr").outils["radioss"].message_du_code(20) \
+        == "Convertisseur absent"
+
+
+def test_codes_retour_traduits_valides_comme_les_autres(tmp_path):
+    """Cas limite : la table anglaise est contrôlée comme la française (pas de code 0)."""
+    ini = INI_ENV.replace(
+        "environnement = radioss",
+        "environnement = radioss\ncodes_retour_en =\n    0 = All good",
+    )
+    chemin = ecrire_ini(tmp_path, tmp_path / "simu", ini)
+    with pytest.raises(ErreurConfiguration):
+        charger_configuration(chemin, langue="en")

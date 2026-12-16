@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_courbes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-16 : libellés des méthodes, grandeurs et fenêtres marqués pour la traduction) ;
+VERSION : 1.7 (2026-12-16 : messages, résumés et page « À propos » (texte_methodes,
+          un bloc HTML par phrase) traduisibles par tr() ; « N° de ligne » et les
+          noms de colonnes stockés restent en français) ; 1.6 (2026-12-16 : libellés des méthodes, grandeurs et fenêtres marqués pour la traduction) ;
           1.5 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.4
 ================================================================================
 
@@ -216,9 +218,9 @@ from pathlib import Path
 import numpy as np
 
 from coeur.hub_core import ErreurSimulHub
-from coeur.hub_langue import marquer
+from coeur.hub_langue import marquer, tr
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 # --- Format des modèles (T8) ---------------------------------------------------
 FORMAT_MODELE = "simulhub-courbes"
@@ -291,14 +293,16 @@ EXTENSIONS_SOURCES = (".csv", ".xlsx")
 # Pseudo-colonne « numéro de ligne » : utile pour une source à une seule
 # colonne, ou pour voir un signal sans sa base de temps.
 INDICE_LIGNE = -1
-NOM_LIGNE = "N° de ligne"
+# Nom STOCKÉ dans les modèles (RefColonne) : jamais traduit à l'écriture,
+# seulement à l'affichage, par tr(NOM_LIGNE) (nom_colonne et les listes).
+NOM_LIGNE = marquer("N° de ligne")
 
 # Séparateurs reconnus, dans l'ordre de PREFERENCE en cas d'égalité de score.
 # « » (espace) signifie : une suite quelconque de blancs, comme dans les
 # fichiers à colonnes alignées.
 SEPARATEURS = (";", "\t", ",", " ")
-LIBELLES_SEPARATEURS = {";": "« ; »", "\t": "tabulation", ",": "« , »",
-                        " ": "espaces"}
+LIBELLES_SEPARATEURS = {";": "« ; »", "\t": marquer("tabulation"), ",": "« , »",
+                        " ": marquer("espaces")}
 
 # Ecart relatif admis entre le plus petit et le plus grand pas de temps avant
 # rééchantillonnage (T6). 1 % couvre l'arrondi d'un temps imprimé avec quatre
@@ -403,7 +407,7 @@ def empreinte_fichier(chemin: Path) -> dict:
                 calcul.update(bloc)
         info = chemin.stat()
     except OSError as erreur:
-        raise ErreurCourbes(f"Lecture impossible : {chemin} ({erreur})") from erreur
+        raise ErreurCourbes(tr("Lecture impossible : {chemin} ({erreur})").format(chemin=chemin, erreur=erreur)) from erreur
     return {
         "taille": info.st_size,
         "date_modification": datetime.fromtimestamp(info.st_mtime).isoformat(
@@ -446,19 +450,20 @@ class Table:
 
     def description(self) -> str:
         """Résumé d'une ligne, affiché à côté de la source dans l'assistant."""
-        morceaux = [f"{self.nombre_lignes} lignes", f"{len(self.colonnes)} colonnes"]
+        morceaux = [tr("{nombre_lignes} lignes").format(nombre_lignes=self.nombre_lignes), tr("{n} colonnes").format(n=len(self.colonnes))]
         if self.feuille:
-            morceaux.append(f"feuille « {self.feuille} »")
+            morceaux.append(tr("feuille « {feuille} »").format(feuille=self.feuille))
         if self.separateur is not None:
-            morceaux.append(f"séparateur {LIBELLES_SEPARATEURS[self.separateur]}")
+            morceaux.append(tr("séparateur {separateur}").format(
+                separateur=tr(LIBELLES_SEPARATEURS[self.separateur])))  # LG8-ok
         if not self.integree:
-            morceaux.append(f"décimale « {self.decimale} »")
+            morceaux.append(tr("décimale « {decimale} »").format(decimale=self.decimale))
         if self.ligne_entete is None and not self.integree:
-            morceaux.append("sans en-tête")
+            morceaux.append(tr("sans en-tête"))
         if self.lignes_ignorees:
-            morceaux.append(f"{self.lignes_ignorees} ligne(s) écartée(s)")
+            morceaux.append(tr("{lignes_ignorees} ligne(s) écartée(s)").format(lignes_ignorees=self.lignes_ignorees))
         if self.cellules_illisibles:
-            morceaux.append(f"{self.cellules_illisibles} cellule(s) illisible(s)")
+            morceaux.append(tr("{cellules_illisibles} cellule(s) illisible(s)").format(cellules_illisibles=self.cellules_illisibles))
         return ", ".join(morceaux)
 
 
@@ -529,7 +534,7 @@ def _construire_table(chemin: Path, lignes: list[tuple[int, list]], decimale: st
             debut = rang
             break
     if debut is None:
-        raise ErreurCourbes(f"Aucune ligne de valeurs numériques trouvée dans {chemin.name}.")
+        raise ErreurCourbes(tr("Aucune ligne de valeurs numériques trouvée dans {fichier}.").format(fichier=chemin.name))
 
     donnees = lignes[debut:]
     if largeur is None:
@@ -585,15 +590,15 @@ def _construire_table(chemin: Path, lignes: list[tuple[int, list]], decimale: st
             and colonnes[-1] == f"Colonne {largeur}"):
         tableau = tableau[:, :-1]
         colonnes = colonnes[:-1]
-        avertissements.append("Dernière colonne vide retirée (séparateur en fin de ligne).")
+        avertissements.append(tr("Dernière colonne vide retirée (séparateur en fin de ligne)."))
 
     if ignorees:
         avertissements.append(
-            f"{ignorees} ligne(s) écartée(s) : largeur différente ou aucun nombre."
+            tr("{ignorees} ligne(s) écartée(s) : largeur différente ou aucun nombre.").format(ignorees=ignorees)
         )
     if illisibles:
         avertissements.append(
-            f"{illisibles} cellule(s) non numériques remplacées par des vides."
+            tr("{illisibles} cellule(s) non numériques remplacées par des vides.").format(illisibles=illisibles)
         )
     return {
         "colonnes": colonnes,
@@ -687,16 +692,17 @@ def _detecter_forme(lignes: list[str], separateur: str | None,
     avertissements = []
     if meilleur[0] <= 0.5:
         avertissements.append(
-            "Forme du fichier difficile à reconnaître : vérifiez le séparateur "
-            "et la décimale."
+            tr("Forme du fichier difficile à reconnaître : vérifiez le séparateur "
+               "et la décimale.")
         )
     for autre in candidats[1:]:
         if meilleur[0] - autre[0] > 0.02:
             break
         if autre[1] != meilleur[1]:
             avertissements.append(
-                f"Séparateur incertain entre {LIBELLES_SEPARATEURS.get(meilleur[1], 'aucun')} "
-                f"et {LIBELLES_SEPARATEURS.get(autre[1], 'aucun')} : vérifiez le choix."
+                tr("Séparateur incertain entre {premier} et {second} : vérifiez le choix.").format(
+                    premier=tr(LIBELLES_SEPARATEURS.get(meilleur[1], marquer("aucun"))),  # LG8-ok
+                    second=tr(LIBELLES_SEPARATEURS.get(autre[1], marquer("aucun"))))  # LG8-ok
             )
             break
     return meilleur[1], meilleur[2], avertissements
@@ -707,12 +713,12 @@ def _lire_csv(chemin: Path, separateur: str | None, decimale: str | None) -> Tab
     try:
         octets = chemin.read_bytes()
     except OSError as erreur:
-        raise ErreurCourbes(f"Lecture impossible : {chemin} ({erreur})") from erreur
+        raise ErreurCourbes(tr("Lecture impossible : {chemin} ({erreur})").format(chemin=chemin, erreur=erreur)) from erreur
     texte, encodage = _decoder(octets)
     numerotees = [(numero, ligne) for numero, ligne in
                   enumerate(texte.splitlines(), start=1) if ligne.strip()]
     if not numerotees:
-        raise ErreurCourbes(f"Le fichier est vide : {chemin.name}")
+        raise ErreurCourbes(tr("Le fichier est vide : {fichier}").format(fichier=chemin.name))
 
     sep, dec, avertissements = _detecter_forme(
         [ligne for _, ligne in numerotees], separateur, decimale)
@@ -725,7 +731,7 @@ def _lire_csv(chemin: Path, separateur: str | None, decimale: str | None) -> Tab
     champs["avertissements"] = avertissements + champs["avertissements"]
     if encodage != "utf-8":
         champs["avertissements"].append(
-            f"Fichier lu en {encodage} (il n'est pas en UTF-8)."
+            tr("Fichier lu en {encodage} (il n'est pas en UTF-8).").format(encodage=encodage)
         )
     return Table(chemin=chemin, encodage=encodage, separateur=sep, decimale=dec,
                  **champs)
@@ -747,22 +753,22 @@ def _lire_xlsx(chemin: Path, feuille: str | None, decimale: str | None) -> Table
         import openpyxl  # import local : seul le xlsx en a besoin
     except ImportError as erreur:
         raise ErreurCourbes(
-            "Lecture des .xlsx impossible : la bibliothèque openpyxl n'est pas "
-            "installée (voir Installer_dependances.bat)."
+            tr("Lecture des .xlsx impossible : la bibliothèque openpyxl n'est pas "
+               "installée (voir Installer_dependances.bat).")
         ) from erreur
     try:
         classeur = openpyxl.load_workbook(chemin, read_only=True, data_only=True)
     except Exception as erreur:  # noqa: BLE001 — openpyxl lève des types variés
-        raise ErreurCourbes(f"Classeur illisible : {chemin.name} ({erreur})") from erreur
+        raise ErreurCourbes(tr("Classeur illisible : {fichier} ({erreur})").format(fichier=chemin.name, erreur=erreur)) from erreur
     try:
         feuilles = list(classeur.sheetnames)
         if not feuilles:
-            raise ErreurCourbes(f"Le classeur ne contient aucune feuille : {chemin.name}")
+            raise ErreurCourbes(tr("Le classeur ne contient aucune feuille : {fichier}").format(fichier=chemin.name))
         nom = feuille if feuille is not None else feuilles[0]
         if nom not in feuilles:
             raise ErreurCourbes(
-                f"Feuille « {nom} » absente de {chemin.name}. "
-                f"Feuilles présentes : {', '.join(feuilles)}."
+                tr("Feuille « {nom} » absente de {fichier}. "
+                   "Feuilles présentes : {liste}.").format(nom=nom, fichier=chemin.name, liste=', '.join(feuilles))
             )
         lignes = []
         dates = 0
@@ -783,7 +789,7 @@ def _lire_xlsx(chemin: Path, feuille: str | None, decimale: str | None) -> Table
         classeur.close()
 
     if not lignes:
-        raise ErreurCourbes(f"La feuille « {nom} » est vide.")
+        raise ErreurCourbes(tr("La feuille « {nom} » est vide.").format(nom=nom))
     # Dans un xlsx, les nombres sont le plus souvent de vrais nombres : la
     # décimale ne sert qu'aux nombres saisis comme texte. Point par défaut,
     # virgule si elle reconnaît davantage de cellules.
@@ -795,7 +801,7 @@ def _lire_xlsx(chemin: Path, feuille: str | None, decimale: str | None) -> Table
     champs = _construire_table(chemin, lignes, decimale, None)
     if dates:
         champs["avertissements"].append(
-            f"{dates} cellule(s) de date ou d'heure non converties (laissées vides)."
+            tr("{dates} cellule(s) de date ou d'heure non converties (laissées vides).").format(dates=dates)
         )
     return Table(chemin=chemin, feuille=nom, feuilles=feuilles, encodage="xlsx",
                  separateur=None, decimale=decimale, **champs)
@@ -821,14 +827,14 @@ def lire_source(chemin: Path, feuille: str | None = None,
     """
     chemin = Path(chemin)
     if not chemin.is_file():
-        raise ErreurCourbes(f"Fichier introuvable : {chemin}")
+        raise ErreurCourbes(tr("Fichier introuvable : {chemin}").format(chemin=chemin))
     suffixe = chemin.suffix.lower()
     if suffixe == ".xlsx":
         return _lire_xlsx(chemin, feuille, decimale)
     if suffixe == ".xls":
         raise ErreurCourbes(
-            "Le format .xls (Excel 97-2003) n'est pas pris en charge : "
-            "enregistrez le classeur en .xlsx."
+            tr("Le format .xls (Excel 97-2003) n'est pas pris en charge : "
+               "enregistrez le classeur en .xlsx.")
         )
     # Tout le reste est lu comme du texte à colonnes : .csv, mais aussi un .txt
     # ou un .dat ouvert volontairement par l'utilisateur.
@@ -981,7 +987,7 @@ class Graphe:
         if self.nom.strip():
             return self.nom.strip()
         chiffres = self.identifiant[1:] if self.identifiant.startswith("g") else self.identifiant
-        return f"Graphe {chiffres}"
+        return tr("Graphe {numero}").format(numero=chiffres)
 
     @property
     def axe_y(self) -> AxeY:
@@ -999,7 +1005,7 @@ class Graphe:
                 décalées se chevauchent et le graphe devient illisible.
         """
         if len(self.axes_y) >= MAX_AXES_Y:
-            raise ErreurCourbes(f"{MAX_AXES_Y} axes Y au plus.")
+            raise ErreurCourbes(tr("{maximum} axes Y au plus.").format(maximum=MAX_AXES_Y))
         rang = 1
         pris = {a.identifiant for a in self.axes_y}
         while f"y{rang}" in pris:
@@ -1090,9 +1096,9 @@ class Modele:
             ErreurCourbes : dernier graphe, ou graphe inconnu.
         """
         if self.graphe(identifiant) is None:
-            raise ErreurCourbes(f"Graphe « {identifiant} » inconnu.")
+            raise ErreurCourbes(tr("Graphe « {identifiant} » inconnu.").format(identifiant=identifiant))
         if len(self.graphes) == 1:
-            raise ErreurCourbes("Le modèle garde toujours au moins un graphe.")
+            raise ErreurCourbes(tr("Le modèle garde toujours au moins un graphe."))
         self.graphes = [g for g in self.graphes if g.identifiant != identifiant]
         refuge = self.graphes[0].identifiant
         deplacees = 0
@@ -1117,7 +1123,7 @@ class Modele:
         """
         graphe = self.graphe(identifiant)
         if graphe is None:
-            raise ErreurCourbes(f"Graphe « {identifiant} » inconnu.")
+            raise ErreurCourbes(tr("Graphe « {identifiant} » inconnu.").format(identifiant=identifiant))
         courbe.graphe = identifiant
         if graphe.axe(courbe.axe) is None:
             courbe.axe = AXE_PRINCIPAL
@@ -1147,9 +1153,9 @@ class Modele:
         """
         graphe = self.graphe_actif
         if identifiant == AXE_PRINCIPAL:
-            raise ErreurCourbes("L'axe Y principal (y1) ne peut pas être retiré.")
+            raise ErreurCourbes(tr("L'axe Y principal (y1) ne peut pas être retiré."))
         if graphe.axe(identifiant) is None:
-            raise ErreurCourbes(f"Axe Y « {identifiant} » inconnu.")
+            raise ErreurCourbes(tr("Axe Y « {identifiant} » inconnu.").format(identifiant=identifiant))
         deplacees = 0
         for courbe in self.courbes_du_graphe(graphe.identifiant):
             if courbe.axe == identifiant:
@@ -1261,16 +1267,16 @@ def resoudre_colonne(table: Table, ref: RefColonne) -> tuple[int, str]:
     positions = [rang for rang, nom in enumerate(table.colonnes) if nom == ref.nom]
     if len(positions) == 1:
         return positions[0], (
-            f"La colonne « {ref.nom} » a changé de place dans {table.chemin.name} "
-            f"(colonne {ref.indice + 1} → {positions[0] + 1})."
+            tr("La colonne « {nom} » a changé de place dans {fichier} "
+               "(colonne {numero} → {nouveau}).").format(nom=ref.nom, fichier=table.chemin.name, numero=ref.indice + 1, nouveau=positions[0] + 1)
         )
     if not positions:
         raise ErreurCourbes(
-            f"Colonne « {ref.nom} » introuvable dans {table.chemin.name}."
+            tr("Colonne « {nom} » introuvable dans {fichier}.").format(nom=ref.nom, fichier=table.chemin.name)
         )
     raise ErreurCourbes(
-        f"Plusieurs colonnes s'appellent « {ref.nom} » dans {table.chemin.name} "
-        f"et la position enregistrée ({ref.indice + 1}) ne correspond à aucune."
+        tr("Plusieurs colonnes s'appellent « {nom} » dans {fichier} "
+           "et la position enregistrée ({numero}) ne correspond à aucune.").format(nom=ref.nom, fichier=table.chemin.name, numero=ref.indice + 1)
     )
 
 
@@ -1284,7 +1290,7 @@ def valeurs_colonne(table: Table, indice: int) -> np.ndarray:
 def nom_colonne(table: Table | None, ref: RefColonne) -> str:
     """Nom affichable d'une colonne, même si la table n'est pas chargée."""
     if ref.indice == INDICE_LIGNE:
-        return NOM_LIGNE
+        return tr(NOM_LIGNE)  # LG8-ok : nom stocké en français, traduit ici
     return ref.nom
 
 
@@ -1319,8 +1325,8 @@ def description_cfc(cfc: float, courte: bool = False) -> str:
     """
     coupure = f"−3 dB ≈ {frequence_coupure_cfc(cfc):.4g} Hz"
     if courte:
-        return f"Butterworth passe-bas, {coupure}"
-    return f"Butterworth passe-bas, 4 pôles (2 pôles en aller-retour), phase nulle, {coupure}"
+        return tr("Butterworth passe-bas, {coupure}").format(coupure=coupure)
+    return tr("Butterworth passe-bas, 4 pôles (2 pôles en aller-retour), phase nulle, {coupure}").format(coupure=coupure)
 
 
 def coefficients_cfc(cfc: float, pas: float) -> tuple[float, float, float, float, float]:
@@ -1386,39 +1392,39 @@ def filtrer_cfc(temps: np.ndarray, valeurs: np.ndarray, cfc: float,
             strictement croissant, ou échantillonnage trop lâche.
     """
     if cfc is None or not cfc > 0:
-        raise ErreurCourbes(f"Classe CFC invalide : {cfc}")
+        raise ErreurCourbes(tr("Classe CFC invalide : {cfc}").format(cfc=cfc))
     if not temps_en_s > 0:
-        raise ErreurCourbes(f"Facteur de conversion du temps invalide : {temps_en_s}")
+        raise ErreurCourbes(tr("Facteur de conversion du temps invalide : {temps_en_s}").format(temps_en_s=temps_en_s))
     if len(temps) < 3:
-        raise ErreurCourbes("Le filtre CFC demande au moins trois points.")
+        raise ErreurCourbes(tr("Le filtre CFC demande au moins trois points."))
     secondes = np.asarray(temps, dtype=float) * temps_en_s
     signal = np.asarray(valeurs, dtype=float)
     ecarts = np.diff(secondes)
     if np.any(ecarts <= 0):
         raise ErreurCourbes(
-            "Filtre CFC impossible : la colonne X n'est pas strictement croissante. "
-            "Le filtre a besoin d'une base de temps."
+            tr("Filtre CFC impossible : la colonne X n'est pas strictement croissante. "
+               "Le filtre a besoin d'une base de temps.")
         )
     avertissements = []
     secondes, signal, pas, reechantillonne = _a_pas_constant(secondes, signal)
     if reechantillonne:
         avertissements.append(
-            f"Pas de temps irrégulier : signal rééchantillonné à pas constant "
-            f"({pas:.4g} s, {len(secondes)} points) avant le filtre CFC {cfc:g}. "
-            f"C'est l'usage pour une sortie TH, dont les dates sont celles du "
-            f"premier cycle après chaque date demandée."
+            tr("Pas de temps irrégulier : signal rééchantillonné à pas constant "
+               "({pas:.4g} s, {n} points) avant le filtre CFC {cfc:g}. "
+               "C'est l'usage pour une sortie TH, dont les dates sont celles du "
+               "premier cycle après chaque date demandée.").format(pas=pas, n=len(secondes), cfc=cfc)
         )
     frequence = 1.0 / pas
     limite = 4.155 * cfc        # wd·T/2 doit rester sous π/2 (T6)
     if frequence <= limite:
         raise ErreurCourbes(
-            f"Filtre CFC {cfc:g} impossible : échantillonnage à {frequence:.4g} Hz, "
-            f"il faut plus de {limite:.4g} Hz. Vérifiez l'unité de temps choisie."
+            tr("Filtre CFC {cfc:g} impossible : échantillonnage à {frequence:.4g} Hz, "
+               "il faut plus de {limite:.4g} Hz. Vérifiez l'unité de temps choisie.").format(cfc=cfc, frequence=frequence, limite=limite)
         )
     if frequence < 10.0 * cfc:
         avertissements.append(
-            f"Échantillonnage faible pour un CFC {cfc:g} ({frequence:.4g} Hz) : "
-            f"on recommande habituellement au moins 10 fois la classe."
+            tr("Échantillonnage faible pour un CFC {cfc:g} ({frequence:.4g} Hz) : "
+               "on recommande habituellement au moins 10 fois la classe.").format(cfc=cfc, frequence=frequence)
         )
     coefficients = coefficients_cfc(cfc, pas)
     aller = _une_passe(signal.tolist(), coefficients)
@@ -1474,7 +1480,7 @@ def fenetre_ponderation(nom: str, nombre: int) -> np.ndarray:
         a = (0.21557895, 0.41663158, 0.277263158, 0.083578947, 0.006947368)
         return (a[0] - a[1] * np.cos(phase) + a[2] * np.cos(2 * phase)
                 - a[3] * np.cos(3 * phase) + a[4] * np.cos(4 * phase))
-    raise ErreurCourbes(f"Fenêtre de pondération inconnue : « {nom} ».")
+    raise ErreurCourbes(tr("Fenêtre de pondération inconnue : « {nom} ».").format(nom=nom))
 
 
 def spectre(x: np.ndarray, y: np.ndarray, grandeur: str = GRANDEUR_AMPLITUDE,
@@ -1499,13 +1505,13 @@ def spectre(x: np.ndarray, y: np.ndarray, grandeur: str = GRANDEUR_AMPLITUDE,
             POINTS_MIN_SPECTRE points, X non strictement croissant.
     """
     if grandeur not in GRANDEURS_FFT:
-        raise ErreurCourbes(f"Grandeur de spectre inconnue : « {grandeur} ».")
+        raise ErreurCourbes(tr("Grandeur de spectre inconnue : « {grandeur} ».").format(grandeur=grandeur))
     if fenetre not in FENETRES_FFT:
-        raise ErreurCourbes(f"Fenêtre de pondération inconnue : « {fenetre} ».")
+        raise ErreurCourbes(tr("Fenêtre de pondération inconnue : « {fenetre} ».").format(fenetre=fenetre))
     if not temps_en_s > 0:
-        raise ErreurCourbes(f"Facteur de conversion du temps invalide : {temps_en_s}")
+        raise ErreurCourbes(tr("Facteur de conversion du temps invalide : {temps_en_s}").format(temps_en_s=temps_en_s))
     if debut is not None and fin is not None and not debut < fin:
-        raise ErreurCourbes(f"Plage du spectre vide ou inversée ({debut:g} → {fin:g}).")
+        raise ErreurCourbes(tr("Plage du spectre vide ou inversée ({debut:g} → {fin:g}).").format(debut=debut, fin=fin))
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
     garde = np.isfinite(x) & np.isfinite(y)
@@ -1515,12 +1521,12 @@ def spectre(x: np.ndarray, y: np.ndarray, grandeur: str = GRANDEUR_AMPLITUDE,
         garde &= x <= fin
     x, y = x[garde], y[garde]
     if len(x) < POINTS_MIN_SPECTRE:
-        raise ErreurCourbes(f"{len(x)} point(s) dans la plage analysée : il en faut au "
-                            f"moins {POINTS_MIN_SPECTRE} pour un spectre.")
+        raise ErreurCourbes(tr("{n} point(s) dans la plage analysée : il en faut au "
+                               "moins {minimum} pour un spectre.").format(n=len(x), minimum=POINTS_MIN_SPECTRE))
     secondes = x * temps_en_s
     if np.any(np.diff(secondes) <= 0):
-        raise ErreurCourbes("Spectre impossible : le X de la courbe analysée n'est pas "
-                            "strictement croissant (il faut une base de temps).")
+        raise ErreurCourbes(tr("Spectre impossible : le X de la courbe analysée n'est pas "
+                               "strictement croissant (il faut une base de temps)."))
     messages = []
     secondes, signal, pas, reechantillonne = _a_pas_constant(secondes, y)
     nombre = len(signal)
@@ -1540,12 +1546,14 @@ def spectre(x: np.ndarray, y: np.ndarray, grandeur: str = GRANDEUR_AMPLITUDE,
     else:
         valeurs = double * np.abs(transformee) ** 2 / (float(np.sum(poids ** 2)) / pas)
     messages.append(
-        f"spectre sur {nombre} points ({nombre * pas:.4g} s) : résolution "
-        f"Δf = {1.0 / (nombre * pas):.4g} Hz, jusqu'à {0.5 / pas:.4g} Hz."
+        tr("spectre sur {nombre} points ({duree:.4g} s) : résolution "
+           "Δf = {resolution:.4g} Hz, jusqu'à {maximum:.4g} Hz.").format(
+            nombre=nombre, duree=nombre * pas, resolution=1.0 / (nombre * pas),
+            maximum=0.5 / pas)
     )
     if reechantillonne:
-        messages.append(f"pas de temps irrégulier : signal rééchantillonné à pas constant "
-                        f"({pas:.4g} s) avant la FFT.")
+        messages.append(tr("pas de temps irrégulier : signal rééchantillonné à pas constant "
+                           "({pas:.4g} s) avant la FFT.").format(pas=pas))
     return frequences, valeurs, messages
 
 
@@ -1567,12 +1575,12 @@ def deriver(x: np.ndarray, y: np.ndarray, methode: str = "milieux") -> tuple[np.
             en arrière n'a pas de sens, et diviserait par zéro).
     """
     if methode not in METHODES_DERIVEE:
-        raise ErreurCourbes(f"Méthode de dérivée inconnue : « {methode} ».")
+        raise ErreurCourbes(tr("Méthode de dérivée inconnue : « {methode} ».").format(methode=methode))
     if len(x) < 2:
-        raise ErreurCourbes("La dérivée demande au moins deux points.")
+        raise ErreurCourbes(tr("La dérivée demande au moins deux points."))
     ecarts = np.diff(x)
     if np.any(ecarts <= 0):
-        raise ErreurCourbes("Dérivée impossible : X n'est pas strictement croissant.")
+        raise ErreurCourbes(tr("Dérivée impossible : X n'est pas strictement croissant."))
     if methode == "milieux":
         return (x[1:] + x[:-1]) / 2.0, np.diff(y) / ecarts
     return np.array(x, dtype=float), np.gradient(y, x)
@@ -1586,7 +1594,7 @@ def integrer(x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     travail.
     """
     if len(x) < 2:
-        raise ErreurCourbes("L'intégrale demande au moins deux points.")
+        raise ErreurCourbes(tr("L'intégrale demande au moins deux points."))
     aires = (y[1:] + y[:-1]) / 2.0 * np.diff(x)
     return np.array(x, dtype=float), np.concatenate(([0.0], np.cumsum(aires)))
 
@@ -1600,7 +1608,7 @@ def moyenne_glissante(x: np.ndarray, y: np.ndarray, points: int) -> tuple[np.nda
     """
     if points > len(y):
         raise ErreurCourbes(
-            f"Moyenne glissante sur {points} points pour une série de {len(y)} points."
+            tr("Moyenne glissante sur {points} points pour une série de {n} points.").format(points=points, n=len(y))
         )
     noyau = np.ones(points) / points
     return np.convolve(x, noyau, mode="valid"), np.convolve(y, noyau, mode="valid")
@@ -1619,7 +1627,7 @@ def appliquer_traitement(x: np.ndarray, y: np.ndarray,
     elif courbe.operation == OPERATION_INTEGRALE:
         x, y = integrer(x, y)
     elif courbe.operation != OPERATION_AUCUNE:
-        raise ErreurCourbes(f"Opération inconnue : « {courbe.operation} ».")
+        raise ErreurCourbes(tr("Opération inconnue : « {operation} ».").format(operation=courbe.operation))
     if courbe.cfc:
         x, y, messages = filtrer_cfc(x, y, courbe.cfc, courbe.temps_en_s)
         avertissements.extend(messages)
@@ -1644,7 +1652,9 @@ def libelle_par_defaut(courbe: Courbe, table: Table | None, source: SourceModele
     libelles = libelles or {}
     if courbe.nature == NATURE_SPECTRE:
         a = libelles.get(courbe.a, courbe.a)
-        return f"{'DSP' if courbe.fft_grandeur == GRANDEUR_DSP else 'Spectre'} de {a}"
+        if courbe.fft_grandeur == GRANDEUR_DSP:
+            return tr("DSP de {courbe}").format(courbe=a)
+        return tr("Spectre de {courbe}").format(courbe=a)
     if courbe.nature == NATURE_OPERATION:
         a, b = libelles.get(courbe.a, courbe.a), libelles.get(courbe.b, courbe.b)
         return f"{a} {SYMBOLES_OPERATEURS.get(courbe.operateur, courbe.operateur)} {b}"
@@ -1785,9 +1795,9 @@ def calculer_courbe(courbe: Courbe, table: Table, rang: int = 0,
     gardes = np.isfinite(x) & np.isfinite(y)
     ecartes = int(len(x) - gardes.sum())
     if gardes.sum() < 2:
-        raise ErreurCourbes("Moins de deux points ont une valeur en X et en Y.")
+        raise ErreurCourbes(tr("Moins de deux points ont une valeur en X et en Y."))
     if ecartes:
-        avertissements.append(f"{ecartes} point(s) sans valeur en X ou en Y écartés.")
+        avertissements.append(tr("{ecartes} point(s) sans valeur en X ou en Y écartés.").format(ecartes=ecartes))
     x, y, messages = appliquer_traitement(x[gardes], y[gardes], courbe)
     avertissements.extend(messages)
     return _serie(courbe, x, y, rang, libelle_par_defaut(courbe, table, source),
@@ -1802,9 +1812,9 @@ def analyser_spectre(courbe: Courbe, serie_a: SerieCalculee, rang: int = 0) -> S
             impossible (voir spectre()).
     """
     if courbe.operation != OPERATION_AUCUNE or courbe.cfc:
-        raise ErreurCourbes("dérivée, intégrale et filtre CFC supposent un X en temps : "
-                            "ils ne s'appliquent pas à un spectre. Filtrez la courbe "
-                            "analysée, ou retirez-les du traitement.")
+        raise ErreurCourbes(tr("dérivée, intégrale et filtre CFC supposent un X en temps : "
+                               "ils ne s'appliquent pas à un spectre. Filtrez la courbe "
+                               "analysée, ou retirez-les du traitement."))
     f, v, messages = spectre(serie_a.x, serie_a.y, courbe.fft_grandeur, courbe.fft_fenetre,
                              courbe.fft_debut, courbe.fft_fin, courbe.fft_retrait_moyenne,
                              courbe.temps_en_s)
@@ -1829,26 +1839,26 @@ def combiner(courbe: Courbe, serie_a: SerieCalculee, serie_b: SerieCalculee,
     avertissements = []
     if np.any(np.diff(serie_b.x) <= 0):
         raise ErreurCourbes(
-            f"les X de « {serie_b.libelle} » ne sont pas strictement croissants : "
-            f"impossible de l'interpoler."
+            tr("les X de « {libelle} » ne sont pas strictement croissants : "
+               "impossible de l'interpoler.").format(libelle=serie_b.libelle)
         )
     dans = (serie_a.x >= serie_b.x[0]) & (serie_a.x <= serie_b.x[-1])
     hors = int(len(serie_a.x) - dans.sum())
     if dans.sum() < 2:
         raise ErreurCourbes(
-            f"« {serie_a.libelle} » et « {serie_b.libelle} » n'ont pas de plage de X commune."
+            tr("« {libelle} » et « {libelle2} » n'ont pas de plage de X commune.").format(libelle=serie_a.libelle, libelle2=serie_b.libelle)
         )
     if hors:
         avertissements.append(
-            f"{hors} point(s) de « {serie_a.libelle} » hors de l'étendue de "
-            f"« {serie_b.libelle} » écartés."
+            tr("{hors} point(s) de « {libelle} » hors de l'étendue de "
+               "« {libelle2} » écartés.").format(hors=hors, libelle=serie_a.libelle, libelle2=serie_b.libelle)
         )
     if courbe_a is not None and courbe_b is not None and (
             courbe_a.facteur_x != courbe_b.facteur_x
             or courbe_a.decalage_x != courbe_b.decalage_x):
         avertissements.append(
-            f"« {serie_a.libelle} » et « {serie_b.libelle} » n'ont pas les mêmes facteur "
-            f"et décalage sur X : vérifiez que leurs X sont dans la même unité."
+            tr("« {libelle} » et « {libelle2} » n'ont pas les mêmes facteur "
+               "et décalage sur X : vérifiez que leurs X sont dans la même unité.").format(libelle=serie_a.libelle, libelle2=serie_b.libelle)
         )
     xa, ya = serie_a.x[dans], serie_a.y[dans]
     yb = np.interp(xa, serie_b.x, serie_b.y)
@@ -1865,18 +1875,18 @@ def combiner(courbe: Courbe, serie_a: SerieCalculee, serie_b: SerieCalculee,
         elif courbe.operateur == "/":
             nuls = yb == 0
             if nuls.any():
-                avertissements.append(f"{int(nuls.sum())} point(s) écartés : division par zéro.")
+                avertissements.append(tr("{n} point(s) écartés : division par zéro.").format(n=int(nuls.sum())))
             with np.errstate(divide="ignore", invalid="ignore"):
                 y = ya / np.where(nuls, np.nan, yb)
             garder = ~nuls
             xa, y = xa[garder], y[garder]
             if len(y) < 2:
-                raise ErreurCourbes("moins de deux points après les divisions par zéro.")
+                raise ErreurCourbes(tr("moins de deux points après les divisions par zéro."))
         else:
-            raise ErreurCourbes(f"Opérateur inconnu : « {courbe.operateur} ».")
+            raise ErreurCourbes(tr("Opérateur inconnu : « {operateur} ».").format(operateur=courbe.operateur))
         x = xa
     else:
-        raise ErreurCourbes(f"Nature de courbe inconnue pour une combinaison : « {courbe.nature} ».")
+        raise ErreurCourbes(tr("Nature de courbe inconnue pour une combinaison : « {nature} ».").format(nature=courbe.nature))
 
     x, y, messages = appliquer_traitement(x, y, courbe)
     avertissements.extend(messages)
@@ -1909,9 +1919,9 @@ class _Calcul:
             raise deja
         courbe = self.modele.courbe(identifiant)
         if courbe is None:
-            raise ErreurCourbes(f"courbe « {identifiant} » inconnue.")
+            raise ErreurCourbes(tr("courbe « {identifiant} » inconnue.").format(identifiant=identifiant))
         if identifiant in self.en_cours:
-            raise ErreurCourbes(f"référence circulaire autour de « {identifiant} ».")
+            raise ErreurCourbes(tr("référence circulaire autour de « {identifiant} ».").format(identifiant=identifiant))
         self.en_cours.add(identifiant)
         try:
             resultat = self._calculer(courbe)
@@ -1928,35 +1938,35 @@ class _Calcul:
         if courbe.nature == NATURE_COLONNES:
             source = self.modele.source(courbe.source)
             if source is None:
-                raise ErreurCourbes(f"source « {courbe.source} » inconnue.")
+                raise ErreurCourbes(tr("source « {source} » inconnue.").format(source=courbe.source))
             table = self.tables.get(courbe.source)
             if table is None:
-                raise ErreurCourbes(f"{source.chemin.name} n'est pas chargé.")
+                raise ErreurCourbes(tr("{fichier} n'est pas chargé.").format(fichier=source.chemin.name))
             return calculer_courbe(courbe, table, rang, source)
         if courbe.nature == NATURE_SPECTRE:
             if not courbe.a:
-                raise ErreurCourbes("courbe analysée à choisir.")
+                raise ErreurCourbes(tr("courbe analysée à choisir."))
             try:
                 serie_a = self.serie(courbe.a)
             except ErreurCourbes as erreur:
-                raise ErreurCourbes(f"courbe analysée ({courbe.a}) : {erreur}") from erreur
+                raise ErreurCourbes(tr("courbe analysée ({a}) : {erreur}").format(a=courbe.a, erreur=erreur)) from erreur
             return analyser_spectre(courbe, serie_a, rang)
         if courbe.nature in (NATURE_OPERATION, NATURE_CROISEE):
             if not courbe.a or not courbe.b:
-                raise ErreurCourbes("courbes A et B à choisir.")
+                raise ErreurCourbes(tr("courbes A et B à choisir."))
             domaines = {domaine(self.modele, courbe.a), domaine(self.modele, courbe.b)}
             if DOMAINE_FREQUENCE in domaines and len(domaines) > 1:
-                raise ErreurCourbes("l'une des courbes A et B est un spectre (X en Hz), "
-                                    "l'autre non : leurs X n'ont rien de commun (T16).")
+                raise ErreurCourbes(tr("l'une des courbes A et B est un spectre (X en Hz), "
+                                       "l'autre non : leurs X n'ont rien de commun (T16)."))
             series = []
             for nom, ident in (("A", courbe.a), ("B", courbe.b)):
                 try:
                     series.append(self.serie(ident))
                 except ErreurCourbes as erreur:
-                    raise ErreurCourbes(f"courbe {nom} ({ident}) : {erreur}") from erreur
+                    raise ErreurCourbes(tr("courbe {nom} ({ident}) : {erreur}").format(nom=nom, ident=ident, erreur=erreur)) from erreur
             return combiner(courbe, series[0], series[1],
                             self.modele.courbe(courbe.a), self.modele.courbe(courbe.b), rang)
-        raise ErreurCourbes(f"nature de courbe inconnue : « {courbe.nature} ».")
+        raise ErreurCourbes(tr("nature de courbe inconnue : « {nature} ».").format(nature=courbe.nature))
 
 
 DOMAINE_TEMPS = "temps"           # X d'une colonne de fichier (en général le temps)
@@ -2007,11 +2017,11 @@ def calculer(modele: Modele, tables: dict[str, Table]) -> tuple[list[SerieCalcul
         if not courbe.visible:
             continue
         prefixe = f"[{noms.get(courbe.graphe, courbe.graphe)}] " if plusieurs else ""
-        nom = courbe.libelle or f"courbe {courbe.identifiant or rang + 1}"
+        nom = courbe.libelle or tr("courbe {numero}").format(numero=courbe.identifiant or rang + 1)
         try:
             serie = calcul.serie(courbe.identifiant)
         except ErreurCourbes as erreur:
-            messages.append(f"{prefixe}« {nom} » non tracée : {erreur}")
+            messages.append(tr("{prefixe}« {nom} » non tracée : {erreur}").format(prefixe=prefixe, nom=nom, erreur=erreur))
             continue
         messages.extend(f"{prefixe}« {serie.libelle} » : {m}" for m in serie.avertissements)
         series.append(serie)
@@ -2021,9 +2031,9 @@ def calculer(modele: Modele, tables: dict[str, Table]) -> tuple[list[SerieCalcul
         domaines = {domaine(modele, s.identifiant) for s in series
                     if s.graphe == graphe.identifiant}
         if DOMAINE_FREQUENCE in domaines and len(domaines) > 1:
-            messages.append(f"{graphe.nom_affiche} : spectres (X en Hz) et courbes en "
-                            f"fonction d'une autre grandeur sur le même axe X. Placez les "
-                            f"spectres dans un graphe à part.")
+            messages.append(tr("{graphe} : spectres (X en Hz) et courbes en "
+                               "fonction d'une autre grandeur sur le même axe X. Placez les "
+                               "spectres dans un graphe à part.").format(graphe=graphe.nom_affiche))
     return series, messages
 
 
@@ -2041,12 +2051,15 @@ def resume_definition(courbe: Courbe, modele: Modele) -> str:
     if courbe.nature == NATURE_SPECTRE:
         plage = ""
         if courbe.fft_debut is not None or courbe.fft_fin is not None:
-            debut = "début" if courbe.fft_debut is None else f"{courbe.fft_debut:g}"
-            fin = "fin" if courbe.fft_fin is None else f"{courbe.fft_fin:g}"
-            plage = f", X de {debut} à {fin}"
-        quoi = "DSP" if courbe.fft_grandeur == GRANDEUR_DSP else "spectre"
-        return (f"{quoi} de {courbe.a or '?'} "
-                f"({LIBELLES_FENETRES.get(courbe.fft_fenetre, courbe.fft_fenetre)}{plage})")
+            debut = tr("début") if courbe.fft_debut is None else f"{courbe.fft_debut:g}"
+            fin = tr("fin") if courbe.fft_fin is None else f"{courbe.fft_fin:g}"
+            plage = tr(", X de {debut} à {fin}").format(debut=debut, fin=fin)
+        fenetre = tr(LIBELLES_FENETRES.get(courbe.fft_fenetre, courbe.fft_fenetre))  # LG8-ok
+        if courbe.fft_grandeur == GRANDEUR_DSP:
+            modele_texte = tr("DSP de {courbe} ({fenetre}{plage})")
+        else:
+            modele_texte = tr("spectre de {courbe} ({fenetre}{plage})")
+        return modele_texte.format(courbe=courbe.a or "?", fenetre=fenetre, plage=plage)
     if courbe.nature == NATURE_OPERATION:
         return (f"{courbe.a or '?'} {SYMBOLES_OPERATEURS.get(courbe.operateur, '?')} "
                 f"{courbe.b or '?'}")
@@ -2062,17 +2075,18 @@ def resume_traitement(courbe: Courbe) -> str:
     """Chaîne de traitement dans l'ordre où elle s'applique (T5), ou « — »."""
     etapes = []
     if courbe.operation == OPERATION_DERIVEE:
-        etapes.append(f"dérivée ({LIBELLES_METHODES.get(courbe.methode_derivee, courbe.methode_derivee)})")
+        methode = tr(LIBELLES_METHODES.get(courbe.methode_derivee, courbe.methode_derivee))  # LG8-ok
+        etapes.append(tr("dérivée ({methode})").format(methode=methode))
     elif courbe.operation == OPERATION_INTEGRALE:
-        etapes.append("intégrale")
+        etapes.append(tr("intégrale"))
     if courbe.cfc:
-        etapes.append(f"CFC {courbe.cfc:g} ({description_cfc(courbe.cfc, courte=True)})")
+        etapes.append(tr("CFC {cfc:g} ({description_cfc})").format(cfc=courbe.cfc, description_cfc=description_cfc(courbe.cfc, courte=True)))
     if courbe.moyenne_glissante and courbe.moyenne_glissante > 1:
-        etapes.append(f"moyenne sur {courbe.moyenne_glissante} pts")
+        etapes.append(tr("moyenne sur {n} pts").format(n=courbe.moyenne_glissante))
     if courbe.remise_a_zero:
-        etapes.append("remise à zéro")
+        etapes.append(tr("remise à zéro"))
     if courbe.valeur_absolue:
-        etapes.append("valeur absolue")
+        etapes.append(tr("valeur absolue"))
     for axe, facteur, decalage in (("X", courbe.facteur_x, courbe.decalage_x),
                                    ("Y", courbe.facteur_y, courbe.decalage_y)):
         if facteur != 1.0:
@@ -2088,98 +2102,95 @@ def texte_methodes() -> str:
     Le texte vit ICI, à côté des formules qu'il décrit : une modification
     d'une méthode sans mise à jour de son texte se voit dans le même fichier.
     Les valeurs chiffrées (coupures CFC) sont calculées, pas recopiées.
+    (1.7) Un bloc HTML par phrase du catalogue de traduction : un
+    paragraphe modifié ne fait retraduire que lui.
     """
     lignes_cfc = "".join(
-        f"<tr><td>CFC {c}</td><td>{frequence_coupure_cfc(c):.4g} Hz</td></tr>"
+        "<tr><td>CFC {c}</td><td>{f:.4g} Hz</td></tr>".format(c=c, f=frequence_coupure_cfc(c))
         for c in CFC_COURANTES)
-    return f"""
-<h2>Assistant de courbes — méthodes de calcul</h2>
-<p>Module de calcul : hub_courbes {__version__}, format de modèle {VERSION_FORMAT}.</p>
-
-<h3>Ordre du traitement d'une courbe (toujours le même)</h3>
-<ol>
+    blocs = [
+        tr("<h2>Assistant de courbes — méthodes de calcul</h2>"),
+        tr("<p>Module de calcul : hub_courbes {version}, format de modèle "
+           "{format}.</p>").format(version=__version__, format=VERSION_FORMAT),
+        tr("<h3>Ordre du traitement d'une courbe (toujours le même)</h3>"),
+        tr("""<ol>
 <li>points sans valeur en X ou en Y écartés ;</li>
 <li>opération : dérivée <i>ou</i> intégrale par rapport à X ;</li>
 <li>filtre CFC, puis moyenne glissante ;</li>
 <li>remise à zéro (soustraire la première valeur), puis valeur absolue ;</li>
 <li>facteurs et décalages, en dernier.</li>
-</ol>
-<p>L'ordre n'est pas réglable : dériver après un facteur sur X (ms → s)
+</ol>"""),
+        tr("""<p>L'ordre n'est pas réglable : dériver après un facteur sur X (ms → s)
 fausserait le résultat d'un facteur 1000 sans message. Filtrer après la
-dérivée est voulu : on filtre la force obtenue, pas l'impulsion.</p>
-
-<h3>Filtre CFC (SAE J211-1, annexe C ; ISO 6487)</h3>
-<p><b>Filtre de Butterworth passe-bas</b>, à 2 pôles, discrétisé par la
+dérivée est voulu : on filtre la force obtenue, pas l'impulsion.</p>"""),
+        tr("<h3>Filtre CFC (SAE J211-1, annexe C ; ISO 6487)</h3>"),
+        tr("""<p><b>Filtre de Butterworth passe-bas</b>, à 2 pôles, discrétisé par la
 transformation bilinéaire (fréquence pré-déformée par tan(ω<sub>d</sub>·T/2),
 ω<sub>d</sub> = 2π × CFC × 2,0775). Il est appliqué <b>deux fois</b>, une
 fois dans chaque sens : ordre 4 au total (environ −24 dB par octave au-delà de
-la coupure) et <b>déphasage nul</b> (un pic reste à sa date).</p>
-<p>La classe CFC n'est pas la fréquence de coupure. Coupure à −3 dB du filtre
-complet ≈ {FACTEUR_COUPURE_CFC:.4f} × CFC ; à la fréquence CFC, le gain est
-d'environ −0,45 dB.</p>
-<table border="1" cellspacing="0" cellpadding="3">
-<tr><th>Classe</th><th>−3 dB à</th></tr>{lignes_cfc}</table>
-<p>Pas de temps : un pas irrégulier (écart &gt; {TOLERANCE_PAS:.0%}) est
+la coupure) et <b>déphasage nul</b> (un pic reste à sa date).</p>"""),
+        tr("""<p>La classe CFC n'est pas la fréquence de coupure. Coupure à −3 dB du filtre
+complet ≈ {facteur} × CFC ; à la fréquence CFC, le gain est
+d'environ −0,45 dB.</p>""").format(facteur=f"{FACTEUR_COUPURE_CFC:.4f}"),
+        tr("""<table border="1" cellspacing="0" cellpadding="3">
+<tr><th>Classe</th><th>−3 dB à</th></tr>{lignes}</table>""").format(lignes=lignes_cfc),
+        tr("""<p>Pas de temps : un pas irrégulier (écart &gt; {tolerance}) est
 rendu constant par interpolation linéaire, et un message le dit. Au moins
 10 × CFC d'échantillonnage est conseillé (message en dessous) ; sous
 4,155 × CFC, le filtre est refusé. Le filtre démarre sur la première valeur :
-exact pour un signal qui part de zéro, à lire avec prudence sinon.</p>
-
-<h3>Dérivée</h3>
-<ul>
+exact pour un signal qui part de zéro, à lire avec prudence sinon.</p>""").format(
+            tolerance=f"{TOLERANCE_PAS:.0%}"),
+        tr("<h3>Dérivée</h3>"),
+        tr("""<ul>
 <li><b>points milieux</b> : (y<sub>k+1</sub> − y<sub>k</sub>) /
 (x<sub>k+1</sub> − x<sub>k</sub>), placée au milieu de l'intervalle. Pour une
 impulsion, c'est exactement la force moyenne sur l'intervalle. Un point de
 moins.</li>
 <li><b>différences centrées</b> (numpy.gradient) : ordre 2 à l'intérieur,
 ordre 1 aux bords ; même nombre de points, pics un peu lissés.</li>
-</ul>
-<p>Les deux tiennent compte d'un pas irrégulier. X doit être strictement
-croissant.</p>
-
-<h3>Intégrale</h3>
-<p>Cumulée, par la méthode des trapèzes, nulle au premier point. X n'a pas
+</ul>"""),
+        tr("""<p>Les deux tiennent compte d'un pas irrégulier. X doit être strictement
+croissant.</p>"""),
+        tr("<h3>Intégrale</h3>"),
+        tr("""<p>Cumulée, par la méthode des trapèzes, nulle au premier point. X n'a pas
 besoin d'être croissant : sur une courbe croisée (force en fonction d'un
-déplacement), c'est l'intégrale le long du chemin, donc le travail.</p>
-
-<h3>Moyenne glissante</h3>
-<p>Centrée, sur N points ; seules les fenêtres complètes sont gardées (la
-série perd N − 1 points, aux deux bords). X subit la même moyenne.</p>
-
-<h3>Courbes calculées</h3>
-<p>Une opération (A + B, A − B, A × B, A ÷ B) ou une courbe croisée (Y de B en
+déplacement), c'est l'intégrale le long du chemin, donc le travail.</p>"""),
+        tr("<h3>Moyenne glissante</h3>"),
+        tr("""<p>Centrée, sur N points ; seules les fenêtres complètes sont gardées (la
+série perd N − 1 points, aux deux bords). X subit la même moyenne.</p>"""),
+        tr("<h3>Courbes calculées</h3>"),
+        tr("""<p>Une opération (A + B, A − B, A × B, A ÷ B) ou une courbe croisée (Y de B en
 fonction du Y de A) combine les courbes <b>telles qu'elles sont tracées</b>.
 B est interpolée linéairement sur les X de A ; les points hors de l'étendue de
-B sont écartés, et c'est dit.</p>
-
-<h3>Spectre (FFT)</h3>
-<p>Analyse la courbe A <b>telle qu'elle est tracée</b>. Etapes : plage de X
+B sont écartés, et c'est dit.</p>"""),
+        tr("<h3>Spectre (FFT)</h3>"),
+        tr("""<p>Analyse la courbe A <b>telle qu'elle est tracée</b>. Etapes : plage de X
 retenue ; pas de temps rendu constant si besoin (signalé) ; retrait de la
 moyenne (option) ; fenêtre de pondération périodique (rectangulaire, Hann,
-Hamming, flat top) ; FFT réelle. X en hertz, d'après l'unité de temps choisie.</p>
-<ul>
+Hamming, flat top) ; FFT réelle. X en hertz, d'après l'unité de temps choisie.</p>"""),
+        tr("""<ul>
 <li><b>Amplitude</b> : 2·|X(f)| / Σw, unilatérale (sans le facteur 2 à 0 Hz
 et à la fréquence de Nyquist). Une sinusoïde d'amplitude A, centrée sur une
 raie, donne A quelle que soit la fenêtre ; entre deux raies, seule la flat top
 reste juste en amplitude (les autres sous-estiment, jusqu'à −15 % pour Hann).</li>
 <li><b>Densité spectrale de puissance</b> : 2·|X(f)|² / (f<sub>e</sub>·Σw²),
 en unité²/Hz. La somme des raies × Δf redonne la variance du signal.</li>
-</ul>
-<p><b>Résolution</b> : Δf = 1 / durée analysée (N points au pas Δt :
+</ul>"""),
+        tr("""<p><b>Résolution</b> : Δf = 1 / durée analysée (N points au pas Δt :
 1 / (N·Δt)). Un signal de 4 ms ne sépare pas deux fréquences à moins de
 250 Hz l'une de l'autre, quels que soient les réglages. Δf est toujours écrit
 dans les messages. Fenêtres : Hann est un bon choix par défaut ; rectangulaire
 pour un transitoire complet qui part et revient à zéro dans la plage ; flat
-top pour lire une amplitude.</p>
-<p>Un spectre refuse dérivée, intégrale et filtre CFC dans son propre
-traitement (ils supposent un X en temps) : filtrez la courbe analysée.</p>
-
-<h3>Axes Y alignés</h3>
-<p>Un axe Y « aligné sur y1 » reçoit autant de graduations que y1, aux mêmes
+top pour lire une amplitude.</p>"""),
+        tr("""<p>Un spectre refuse dérivée, intégrale et filtre CFC dans son propre
+traitement (ils supposent un X en temps) : filtrez la courbe analysée.</p>"""),
+        tr("<h3>Axes Y alignés</h3>"),
+        tr("""<p>Un axe Y « aligné sur y1 » reçoit autant de graduations que y1, aux mêmes
 hauteurs, avec un pas rond (1, 2, 2,5 ou 5 × 10<sup>n</sup>), le plus petit
 qui contient ses données. Bornes fixées ou échelle logarithmique : l'axe passe
-en pointillés, avec un message.</p>
-"""
+en pointillés, avec un message.</p>"""),
+    ]
+    return "\n" + "\n".join(blocs) + "\n"
 
 
 # =============================================================================
@@ -2312,7 +2323,7 @@ class _Lecteur:
 
     def __init__(self, objet: dict, ou: str) -> None:
         if not isinstance(objet, dict):
-            raise ErreurCourbes(f"Modèle invalide : {ou} devrait être un objet.")
+            raise ErreurCourbes(tr("Modèle invalide : {ou} devrait être un objet.").format(ou=ou))
         self.objet = objet
         self.ou = ou
 
@@ -2322,25 +2333,25 @@ class _Lecteur:
     def texte(self, cle: str, defaut: str = "") -> str:
         valeur = self._brut(cle, defaut)
         if not isinstance(valeur, str):
-            raise ErreurCourbes(f"Modèle invalide : {self.ou}.{cle} devrait être un texte.")
+            raise ErreurCourbes(tr("Modèle invalide : {ou}.{cle} devrait être un texte.").format(ou=self.ou, cle=cle))
         return valeur
 
     def texte_ou_rien(self, cle: str) -> str | None:
         valeur = self._brut(cle, None)
         if valeur is not None and not isinstance(valeur, str):
-            raise ErreurCourbes(f"Modèle invalide : {self.ou}.{cle} devrait être un texte.")
+            raise ErreurCourbes(tr("Modèle invalide : {ou}.{cle} devrait être un texte.").format(ou=self.ou, cle=cle))
         return valeur
 
     def booleen(self, cle: str, defaut: bool) -> bool:
         valeur = self._brut(cle, defaut)
         if not isinstance(valeur, bool):
-            raise ErreurCourbes(f"Modèle invalide : {self.ou}.{cle} devrait valoir true ou false.")
+            raise ErreurCourbes(tr("Modèle invalide : {ou}.{cle} devrait valoir true ou false.").format(ou=self.ou, cle=cle))
         return valeur
 
     def nombre(self, cle: str, defaut: float) -> float:
         valeur = self._brut(cle, defaut)
         if isinstance(valeur, bool) or not isinstance(valeur, (int, float)):
-            raise ErreurCourbes(f"Modèle invalide : {self.ou}.{cle} devrait être un nombre.")
+            raise ErreurCourbes(tr("Modèle invalide : {ou}.{cle} devrait être un nombre.").format(ou=self.ou, cle=cle))
         return float(valeur)
 
     def nombre_ou_rien(self, cle: str) -> float | None:
@@ -2352,7 +2363,7 @@ class _Lecteur:
     def entier(self, cle: str, defaut: int) -> int:
         valeur = self._brut(cle, defaut)
         if isinstance(valeur, bool) or not isinstance(valeur, int):
-            raise ErreurCourbes(f"Modèle invalide : {self.ou}.{cle} devrait être un entier.")
+            raise ErreurCourbes(tr("Modèle invalide : {ou}.{cle} devrait être un entier.").format(ou=self.ou, cle=cle))
         return valeur
 
     def sous(self, cle: str) -> "_Lecteur":
@@ -2361,7 +2372,7 @@ class _Lecteur:
     def liste(self, cle: str) -> list:
         valeur = self._brut(cle, [])
         if not isinstance(valeur, list):
-            raise ErreurCourbes(f"Modèle invalide : {self.ou}.{cle} devrait être une liste.")
+            raise ErreurCourbes(tr("Modèle invalide : {ou}.{cle} devrait être une liste.").format(ou=self.ou, cle=cle))
         return valeur
 
 
@@ -2388,7 +2399,7 @@ def ouvrir_modele(chemin: Path) -> ModeleOuvert:
     try:
         texte = chemin.read_text(encoding="utf-8-sig")
     except (OSError, UnicodeDecodeError) as erreur:
-        raise ErreurCourbes(f"Modèle illisible : {chemin} ({erreur})") from erreur
+        raise ErreurCourbes(tr("Modèle illisible : {chemin} ({erreur})").format(chemin=chemin, erreur=erreur)) from erreur
     return texte_vers_modele(texte, chemin.parent)
 
 
@@ -2412,19 +2423,19 @@ def _lire_axes_y(racine: _Lecteur) -> list[AxeY]:
                    cote=lecteur.texte("cote", "gauche"),
                    grille=lecteur.texte("grille", GRILLE_ALIGNEE))
         if axe.grille not in GRILLES_AXE:
-            raise ErreurCourbes(f"Modèle invalide : grille « {axe.grille} » inconnue "
-                                f"(axes_y[{rang}]).")
+            raise ErreurCourbes(tr("Modèle invalide : grille « {grille} » inconnue "
+                                   "(axes_y[{rang}]).").format(grille=axe.grille, rang=rang))
         if not axe.identifiant or any(a.identifiant == axe.identifiant for a in axes):
-            raise ErreurCourbes(f"Modèle invalide : identifiant d'axe Y vide ou répété "
-                                f"(axes_y[{rang}]).")
+            raise ErreurCourbes(tr("Modèle invalide : identifiant d'axe Y vide ou répété "
+                                   "(axes_y[{rang}]).").format(rang=rang))
         if axe.cote not in COTES:
-            raise ErreurCourbes(f"Modèle invalide : côté « {axe.cote} » inconnu "
-                                f"(axes_y[{rang}]).")
+            raise ErreurCourbes(tr("Modèle invalide : côté « {cote} » inconnu "
+                                   "(axes_y[{rang}]).").format(cote=axe.cote, rang=rang))
         axes.append(axe)
     if not axes or axes[0].identifiant != AXE_PRINCIPAL:
-        raise ErreurCourbes(f"Modèle invalide : le premier axe Y doit être « {AXE_PRINCIPAL} ».")
+        raise ErreurCourbes(tr("Modèle invalide : le premier axe Y doit être « {axe} ».").format(axe=AXE_PRINCIPAL))
     if len(axes) > MAX_AXES_Y:
-        raise ErreurCourbes(f"Modèle invalide : {MAX_AXES_Y} axes Y au plus.")
+        raise ErreurCourbes(tr("Modèle invalide : {maximum} axes Y au plus.").format(maximum=MAX_AXES_Y))
     return axes
 
 
@@ -2451,7 +2462,7 @@ def _lire_graphe(lecteur: _Lecteur, identifiant_defaut: str) -> Graphe:
     )
     if graphe.position_legende not in POSITIONS_LEGENDE:
         raise ErreurCourbes(
-            f"Modèle invalide : position de légende « {graphe.position_legende} » inconnue."
+            tr("Modèle invalide : position de légende « {position_legende} » inconnue.").format(position_legende=graphe.position_legende)
         )
     return graphe
 
@@ -2487,18 +2498,18 @@ def texte_vers_modele(texte: str, dossier_modele: Path | None) -> ModeleOuvert:
     try:
         objet = json.loads(texte)
     except ValueError as erreur:
-        raise ErreurCourbes(f"Le fichier n'est pas un JSON valide ({erreur}).") from erreur
+        raise ErreurCourbes(tr("Le fichier n'est pas un JSON valide ({erreur}).").format(erreur=erreur)) from erreur
     if not isinstance(objet, dict) or objet.get("format") != FORMAT_MODELE:
         raise ErreurCourbes(
-            "Ce fichier n'est pas un modèle de courbes SimulHub "
-            f"(signature « {FORMAT_MODELE} » absente)."
+            tr("Ce fichier n'est pas un modèle de courbes SimulHub "
+               "(signature « {FORMAT_MODELE} » absente).").format(FORMAT_MODELE=FORMAT_MODELE)
         )
     racine = _Lecteur(objet, "modèle")
     version = racine.entier("version_format", 0)
     if version > VERSION_FORMAT:
         raise ErreurCourbes(
-            f"Modèle écrit par une version plus récente de SimulHub (format {version}, "
-            f"celui-ci lit jusqu'au format {VERSION_FORMAT})."
+            tr("Modèle écrit par une version plus récente de SimulHub (format {version}, "
+               "celui-ci lit jusqu'au format {VERSION_FORMAT}).").format(version=version, VERSION_FORMAT=VERSION_FORMAT)
         )
 
     if "graphes" in objet:
@@ -2507,11 +2518,11 @@ def texte_vers_modele(texte: str, dossier_modele: Path | None) -> ModeleOuvert:
             graphe = _lire_graphe(_Lecteur(brut, f"graphes[{rang}]"), GRAPHE_PRINCIPAL)
             if not graphe.identifiant or any(g.identifiant == graphe.identifiant
                                              for g in graphes):
-                raise ErreurCourbes(f"Modèle invalide : identifiant de graphe vide ou "
-                                    f"répété (graphes[{rang}]).")
+                raise ErreurCourbes(tr("Modèle invalide : identifiant de graphe vide ou "
+                                       "répété (graphes[{rang}]).").format(rang=rang))
             graphes.append(graphe)
         if not graphes:
-            raise ErreurCourbes("Modèle invalide : aucun graphe.")
+            raise ErreurCourbes(tr("Modèle invalide : aucun graphe."))
     else:
         # Formats 1 à 4 : la mise en forme est à la racine ; c'est le graphe g1.
         graphes = [_lire_graphe(racine, GRAPHE_PRINCIPAL)]
@@ -2522,8 +2533,8 @@ def texte_vers_modele(texte: str, dossier_modele: Path | None) -> ModeleOuvert:
         lecteur = _Lecteur(brut, f"sources[{rang}]")
         identifiant = lecteur.texte("id")
         if not identifiant or modele.source(identifiant) is not None:
-            raise ErreurCourbes(f"Modèle invalide : identifiant de source vide ou répété "
-                                f"(sources[{rang}]).")
+            raise ErreurCourbes(tr("Modèle invalide : identifiant de source vide ou répété "
+                                   "(sources[{rang}]).").format(rang=rang))
         modele.sources.append(SourceModele(
             identifiant=identifiant,
             chemin=_chemin_depuis_modele(lecteur.texte("chemin"), dossier_modele),
@@ -2560,19 +2571,19 @@ def texte_vers_modele(texte: str, dossier_modele: Path | None) -> ModeleOuvert:
         )
         graphe_courbe = modele.graphe(courbe.graphe)
         if graphe_courbe is None:
-            raise ErreurCourbes(f"Modèle invalide : la courbe {rang + 1} désigne un graphe "
-                                f"inconnu (« {courbe.graphe} »).")
+            raise ErreurCourbes(tr("Modèle invalide : la courbe {numero} désigne un graphe "
+                                   "inconnu (« {graphe} »).").format(numero=rang + 1, graphe=courbe.graphe))
         if graphe_courbe.axe(courbe.axe) is None:
-            raise ErreurCourbes(f"Modèle invalide : la courbe {rang + 1} désigne un axe Y "
-                                f"inconnu de son graphe (« {courbe.axe} »).")
+            raise ErreurCourbes(tr("Modèle invalide : la courbe {numero} désigne un axe Y "
+                                   "inconnu de son graphe (« {axe} »).").format(numero=rang + 1, axe=courbe.axe))
         if nature == NATURE_COLONNES:
             courbe.source = lecteur.texte("source")
             courbe.x = _lire_ref(lecteur.sous("x"))
             courbe.y = _lire_ref(lecteur.sous("y"))
             if modele.source(courbe.source) is None:
                 raise ErreurCourbes(
-                    f"Modèle invalide : la courbe {rang + 1} désigne une source inconnue "
-                    f"(« {courbe.source} »)."
+                    tr("Modèle invalide : la courbe {numero} désigne une source inconnue "
+                       "(« {source} »).").format(numero=rang + 1, source=courbe.source)
                 )
         elif nature == NATURE_SPECTRE:
             courbe.a = lecteur.texte("a")
@@ -2582,35 +2593,35 @@ def texte_vers_modele(texte: str, dossier_modele: Path | None) -> ModeleOuvert:
             courbe.fft_fin = lecteur.nombre_ou_rien("fft_fin")
             courbe.fft_retrait_moyenne = lecteur.booleen("fft_retrait_moyenne", True)
             if courbe.fft_grandeur not in GRANDEURS_FFT:
-                raise ErreurCourbes(f"Modèle invalide : grandeur de spectre "
-                                    f"« {courbe.fft_grandeur} » inconnue (courbe {rang + 1}).")
+                raise ErreurCourbes(tr("Modèle invalide : grandeur de spectre "
+                                       "« {fft_grandeur} » inconnue (courbe {numero}).").format(fft_grandeur=courbe.fft_grandeur, numero=rang + 1))
             if courbe.fft_fenetre not in FENETRES_FFT:
-                raise ErreurCourbes(f"Modèle invalide : fenêtre « {courbe.fft_fenetre} » "
-                                    f"inconnue (courbe {rang + 1}).")
+                raise ErreurCourbes(tr("Modèle invalide : fenêtre « {fft_fenetre} » "
+                                       "inconnue (courbe {numero}).").format(fft_fenetre=courbe.fft_fenetre, numero=rang + 1))
         elif nature in (NATURE_OPERATION, NATURE_CROISEE):
             courbe.a = lecteur.texte("a")
             courbe.b = lecteur.texte("b")
             courbe.operateur = lecteur.texte("operateur", "+")
             if nature == NATURE_OPERATION and courbe.operateur not in OPERATEURS:
                 raise ErreurCourbes(
-                    f"Modèle invalide : opérateur « {courbe.operateur} » inconnu "
-                    f"(courbe {rang + 1})."
+                    tr("Modèle invalide : opérateur « {operateur} » inconnu "
+                       "(courbe {numero}).").format(operateur=courbe.operateur, numero=rang + 1)
                 )
         else:
-            raise ErreurCourbes(f"Modèle invalide : nature « {nature} » inconnue "
-                                f"(courbe {rang + 1}).")
+            raise ErreurCourbes(tr("Modèle invalide : nature « {nature} » inconnue "
+                                   "(courbe {numero}).").format(nature=nature, numero=rang + 1))
         if courbe.operation not in OPERATIONS:
-            raise ErreurCourbes(f"Modèle invalide : opération « {courbe.operation} » "
-                                f"inconnue (courbe {rang + 1}).")
+            raise ErreurCourbes(tr("Modèle invalide : opération « {operation} » "
+                                   "inconnue (courbe {numero}).").format(operation=courbe.operation, numero=rang + 1))
         if courbe.methode_derivee not in METHODES_DERIVEE:
-            raise ErreurCourbes(f"Modèle invalide : méthode de dérivée "
-                                f"« {courbe.methode_derivee} » inconnue (courbe {rang + 1}).")
+            raise ErreurCourbes(tr("Modèle invalide : méthode de dérivée "
+                                   "« {methode_derivee} » inconnue (courbe {numero}).").format(methode_derivee=courbe.methode_derivee, numero=rang + 1))
         if courbe.moyenne_glissante < 0:
-            raise ErreurCourbes(f"Modèle invalide : moyenne glissante négative "
-                                f"(courbe {rang + 1}).")
+            raise ErreurCourbes(tr("Modèle invalide : moyenne glissante négative "
+                                   "(courbe {numero}).").format(numero=rang + 1))
         if courbe.identifiant and modele.courbe(courbe.identifiant) is not None:
-            raise ErreurCourbes(f"Modèle invalide : identifiant de courbe « {courbe.identifiant} » "
-                                f"répété.")
+            raise ErreurCourbes(tr("Modèle invalide : identifiant de courbe « {identifiant} » "
+                                   "répété.").format(identifiant=courbe.identifiant))
         modele.courbes.append(courbe)
     modele.attribuer_identifiants()
     # Les références se vérifient une fois toutes les courbes lues : une courbe
@@ -2620,8 +2631,8 @@ def texte_vers_modele(texte: str, dossier_modele: Path | None) -> ModeleOuvert:
         for ident in courbe.references():
             if modele.courbe(ident) is None:
                 raise ErreurCourbes(
-                    f"Modèle invalide : la courbe « {courbe.identifiant} » désigne une "
-                    f"courbe inconnue (« {ident} »)."
+                    tr("Modèle invalide : la courbe « {identifiant} » désigne une "
+                       "courbe inconnue (« {ident} »).").format(identifiant=courbe.identifiant, ident=ident)
                 )
 
     ouvert = ModeleOuvert(modele=modele)
@@ -2645,13 +2656,13 @@ def _lire_donnees_integrees(lecteur: _Lecteur, modele: Modele, ouvert: ModeleOuv
                 series.append([math.nan if v is None else float(v) for v in valeurs])
             except (TypeError, ValueError) as erreur:
                 raise ErreurCourbes(
-                    f"Modèle invalide : valeurs non numériques dans {colonne.ou}."
+                    tr("Modèle invalide : valeurs non numériques dans {ou}.").format(ou=colonne.ou)
                 ) from erreur
         longueurs = {len(s) for s in series}
         if len(longueurs) > 1:
             raise ErreurCourbes(
-                f"Modèle invalide : colonnes de longueurs différentes pour la source "
-                f"« {source.identifiant} »."
+                tr("Modèle invalide : colonnes de longueurs différentes pour la source "
+                   "« {identifiant} ».").format(identifiant=source.identifiant)
             )
         nombre = longueurs.pop() if longueurs else 0
         tableau = (np.array(series, dtype=float).T if series
@@ -2690,7 +2701,7 @@ def export_autonome_vers_texte(modele: Modele, tables: dict[str, Table],
             continue
         table = tables.get(source.identifiant)
         if table is None:
-            raise ErreurCourbes(f"Export impossible : {source.chemin.name} n'est pas chargé.")
+            raise ErreurCourbes(tr("Export impossible : {fichier} n'est pas chargé.").format(fichier=source.chemin.name))
         utilises: dict[int, int] = {}       # indice dans la table -> indice exporté
         references = {}
         for rang, courbe in courbes:
@@ -2757,11 +2768,11 @@ def octets_csv(series: list[SerieCalculee], separateur: str = ";",
         ErreurCourbes : aucune série, ou séparateur et décimale identiques.
     """
     if not series:
-        raise ErreurCourbes("Aucune courbe tracée à exporter.")
+        raise ErreurCourbes(tr("Aucune courbe tracée à exporter."))
     if separateur == decimale:
-        raise ErreurCourbes("Le séparateur et la décimale du CSV doivent être différents.")
+        raise ErreurCourbes(tr("Le séparateur et la décimale du CSV doivent être différents."))
     if separateur not in (";", ",", "\t") or decimale not in (".", ","):
-        raise ErreurCourbes("Séparateur ou décimale du CSV non pris en charge.")
+        raise ErreurCourbes(tr("Séparateur ou décimale du CSV non pris en charge."))
 
     def texte(valeur: float) -> str:
         if not math.isfinite(valeur):

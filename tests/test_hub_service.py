@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_service.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-14) — 1.1 : .ini livré en 1.1 (page Courbes) ; 1.2 : .ini 1.2, réglages PrePoMax
+VERSION : 1.3 (2026-12-16 : .ini serveur 1.3, libellés anglais) ; 1.2 (2026-12-14) — 1.1 : .ini livré en 1.1 (page Courbes) ; 1.2 : .ini 1.2, réglages PrePoMax
 ================================================================================
 Tests de hub_service (S1–S5) sur une copie du hub_config_serveur.ini LIVRE,
 dont seuls les chemins sont redirigés vers tmp_path : le pipeline testé est
@@ -24,7 +24,7 @@ from coeur import hub_echange
 from serveur.appli import hub_service as s
 from coeur.hub_core import charger_configuration
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 INI_LIVRE = Path(__file__).resolve().parents[1] / "hub_config_serveur.ini"
 
@@ -310,7 +310,7 @@ def test_version_ini(tmp_path):
     assert s.version_ini(a) == "1.0" and s.version_ini(tmp_path / "absent") == ""
     assert s.avertissement_version_ini(a, a) == ""
     assert "1.1" in s.avertissement_version_ini(a, b)
-    assert s.version_ini(INI_LIVRE) == "1.2"
+    assert s.version_ini(INI_LIVRE) == "1.3"
 
 
 def test_reglages_prepomax(tmp_path):
