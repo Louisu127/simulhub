@@ -1,6 +1,6 @@
 # RadEdit — État des versions
 
-**Version de ce fichier : v1.9 (mis à jour le 2026-12-16 : documentation en anglais)**
+**Version de ce fichier : v1.10 (mis à jour le 2026-12-16 : socle de traduction de l'interface ; v1.9 : documentation en anglais)**
 Source : v1.7 du 2026-11-16, plus la livraison 0.23 (RadEdit web pour la version serveur de SimulHub).
 Ce fichier est la référence des versions par fichier.
 
@@ -67,6 +67,9 @@ Choix validés : courbes de LAW70 stockées dans la bibliothèque (faisceaux, Fs
 | `rad_reglages.py` | 0.1 |
 | `rad_rapport.py` | 0.2 |
 | `README.md` | **0.22** |
+| `rad_langue.py` | **1.0** (nouveau : copie de `coeur/hub_langue.py` de SimulHub, LG1–LG8 ; RadEdit reste autonome) |
+| `langues/en/LC_MESSAGES/radedit.po` | nouveau, vide (aucun texte encore traduit) ; mis à jour par `outils/langues/maj_catalogues.py radedit` de SimulHub |
+| `test_rad_langue.py` | **1.0** (nouveau, 3 tests) |
 | `README.en.md` | **1.0** (nouveau : traduction anglaise de `README.md` 0.22, contrôlée par `tests/test_hub_traductions.py` de SimulHub) |
 | `rad_materiaux_format.en.md` | **1.0** (nouveau : traduction de `rad_materiaux_format.md` 1.0) |
 | `rad_contacts_format.en.md` | **1.0** (nouveau : traduction de `rad_contacts_format.md` 1.0) |
