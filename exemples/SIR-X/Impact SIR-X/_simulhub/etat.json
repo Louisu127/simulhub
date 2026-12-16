@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "etude": "Impact SIR-X",
+  "phases": {
+    "rad": {
+      "statut": "fait",
+      "date": "2026-11-16T09:42:30",
+      "note": ""
+    },
+    "starter": {
+      "statut": "fait",
+      "date": "2026-11-17T14:49:19",
+      "note": ""
+    },
+    "moteur": {
+      "statut": "fait",
+      "date": "2026-11-16T16:19:34",
+      "note": ""
+    },
+    "conversion_animations": {
+      "statut": "fait",
+      "date": "2026-11-16T16:22:52",
+      "note": ""
+    },
+    "conversion_courbes": {
+      "statut": "fait",
+      "date": "2026-11-16T16:22:53",
+      "note": ""
+    },
+    "exploitation_rad": {
+      "statut": "en_cours",
+      "date": "2026-11-21T12:01:00",
+      "note": ""
+    },
+    "export_inp": {
+      "statut": "fait",
+      "date": "2026-12-16T19:59:00",
+      "note": ""
+    },
+    "modele": {
+      "statut": "fait",
+      "date": "2026-12-16T19:59:01",
+      "note": ""
+    },
+    "depart": {
+      "statut": "fait",
+      "date": "2026-12-16T19:59:03",
+      "note": ""
+    }
+  },
+  "commentaires_etude": [
+    {
+      "date": "2026-11-16T09:53:55",
+      "texte": "étude de validation du modèle d'un projectil SIR-X (loi comportement matériaux), à comparer avec la norme OTAN AEP-103.\n2 étapes : \nLoi 70 - Loi mousse tabulée\nLoi 62 - Loi Hyperfoam"
+    }
+  ]
+}

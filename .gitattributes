@@ -1,0 +1,7 @@
+# SimulHub — .gitattributes — version 1.0 (2026-12-16)
+# Données réelles de simulation : Git ne doit JAMAIS toucher à leurs fins de
+# ligne. Les listings et decks OpenRADIOSS sont en CRLF (produits sous
+# Windows) ; un poste réglé avec core.autocrlf les convertirait, et les jeux
+# d'essai ne seraient plus les fichiers réels qu'ils prétendent être.
+exemples/** -text
+jeux_essai/** -text
