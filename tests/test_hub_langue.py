@@ -2,12 +2,13 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_langue.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-16 : expressions JS, listes et messages des courbes) ;
+VERSION : 1.3 (2026-12-16 : plus de copie RadEdit) ;
+          1.2 (2026-12-16 : expressions JS, listes et messages des courbes) ;
           1.1 (2026-12-16 : gabarits {{ }}, LG8-ok, image serveur, catalogue anglais complet) ; 1.0 (2026-12-16)
 ================================================================================
 
-Tests du socle de traduction : coeur/hub_langue.py (LG1–LG8), sa copie
-outils/RadEdit/rad_langue.py, la préférence « langue » de hub_reglages et
+Tests du socle de traduction : coeur/hub_langue.py (LG1–LG8), la préférence
+« langue » de hub_reglages et
 l'outil outils/langues/maj_catalogues.py.
 
 Chaque test écrit ses catalogues dans un dossier temporaire (tmp_path) :
@@ -27,7 +28,7 @@ import pytest
 from coeur import hub_langue
 from coeur.hub_langue import charger, extraire, fusionner_po, lire_po
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 RACINE = Path(__file__).resolve().parents[1]
 
@@ -300,24 +301,15 @@ def charger_texte(texte: str) -> hub_langue.Catalogue:
         return charger(Path(d), "simulhub", "en")
 
 
-# --- Copie RadEdit, préférence, outil -------------------------------------------
+# --- RadEdit, préférence, outil -------------------------------------------------
 
-def _code_commun(chemin: Path) -> str:
-    texte = chemin.read_text(encoding="utf-8")
-    return texte[texte.index("# ============================ CODE COMMUN"):]
-
-
-def test_la_copie_radedit_est_identique():
-    assert _code_commun(RACINE / "coeur" / "hub_langue.py") == _code_commun(
-        RACINE / "outils" / "RadEdit" / "rad_langue.py"), \
-        "rad_langue.py doit reprendre à l'identique le CODE COMMUN de hub_langue.py"
-
-
-def test_la_copie_radedit_n_importe_rien_de_simulhub():
-    arbre = ast.parse((RACINE / "outils" / "RadEdit" / "rad_langue.py").read_text(encoding="utf-8"))
-    modules = {n.module for n in ast.walk(arbre) if isinstance(n, ast.ImportFrom)}
-    modules |= {a.name for n in ast.walk(arbre) if isinstance(n, ast.Import) for a in n.names}
-    assert not {m for m in modules if m and m.split(".")[0] in ("coeur", "bureau", "serveur")}
+def test_radedit_n_a_plus_de_mecanisme_de_traduction():
+    # 1.3 : l'interface de RadEdit (« Legacy ») est écrite en anglais (choix de
+    # Louis, 2026-12-16). Plus de copie du module ni de catalogue à tenir à jour.
+    radedit = RACINE / "outils" / "RadEdit"
+    assert not (radedit / "rad_langue.py").exists()
+    assert not (radedit / "langues").exists()
+    assert "radedit" not in _outil().DOMAINES
 
 
 def test_hub_langue_n_importe_que_la_bibliotheque_standard():
@@ -349,14 +341,14 @@ def _outil():
     return module
 
 
-@pytest.mark.parametrize("domaine", ["simulhub", "radedit"])
+@pytest.mark.parametrize("domaine", ["simulhub"])
 def test_catalogues_livres_a_jour(domaine):
     # Échoue quand le code a de nouveaux tr() sans que le .po ait été mis à
     # jour : lancer « python outils/langues/maj_catalogues.py <domaine> ».
     assert _outil().main([domaine, "--verifier"]) == 0
 
 
-@pytest.mark.parametrize("domaine", ["simulhub", "radedit"])
+@pytest.mark.parametrize("domaine", ["simulhub"])
 def test_catalogues_livres_se_chargent_sans_message(domaine):
     dossier = _outil().DOMAINES[domaine]["langues"]
     for langue in hub_langue.langues_disponibles(dossier, domaine):

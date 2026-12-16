@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — coeur/hub_langue.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-16 : NOMS_LANGUES ; LG6 contrôle aussi les expressions {{ … }} des pages web) ; 1.0 (2026-12-16)
+VERSION : 1.2 (2026-12-16 : plus de copie dans RadEdit, son interface est écrite en anglais) ;
+          1.1 (2026-12-16 : NOMS_LANGUES ; LG6 contrôle aussi les expressions {{ … }} des pages web) ; 1.0 (2026-12-16)
 ================================================================================
 
 RÔLE
@@ -21,14 +22,14 @@ PLACE DANS L'ARCHITECTURE
 -------------------------
 Module du cœur : utilisé par bureau/ (Qt), serveur/appli/ (trame) et vue3d/.
 C'est pour cela que QTranslator n'est pas employé : le cœur n'importe pas Qt
-et le serveur n'en a pas. RadEdit, autonome, en a une COPIE (rad_langue.py) :
-tout ce qui suit la ligne « CODE COMMUN » doit rester identique dans les deux
-fichiers (tests/test_hub_langue.py le vérifie).
+et le serveur n'en a pas. RadEdit n'en a plus de copie depuis la 1.2 : il
+passe « Legacy » et son interface est écrite directement en anglais (choix de
+Louis, 2026-12-16) ; son cœur, une fois partagé avec SimulHub, passera par ce
+module.
 
 Rangement des catalogues (convention gettext, lue par Poedit) :
     <dossier des langues>/<code>/LC_MESSAGES/<domaine>.po
     SimulHub : langues/en/LC_MESSAGES/simulhub.po   (racine du dépôt)
-    RadEdit  : outils/RadEdit/langues/en/LC_MESSAGES/radedit.po
 L'emplacement fait partie du logiciel (comme les icônes), pas des études :
 il n'est donc pas réglable dans hub_config.ini.
 
@@ -76,10 +77,6 @@ INVARIANTS
 ================================================================================
 """
 
-# ============================ CODE COMMUN ============================
-# Tout ce qui suit est identique dans coeur/hub_langue.py (SimulHub) et dans
-# outils/RadEdit/rad_langue.py (RadEdit). Corriger les deux ensemble.
-
 from __future__ import annotations
 
 import ast
@@ -92,7 +89,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 LANGUE_SOURCE = "fr"
 

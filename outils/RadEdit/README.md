@@ -1,5 +1,5 @@
-<!-- Version de ce fichier : 0.22 (2026-11-16) -->
-# RadEdit 0.22
+<!-- Version de ce fichier : 0.24 (2026-12-16) ; 0.22 (2026-11-16) -->
+# RadEdit 0.24
 
 Éditeur spécialisé pour les fichiers `.rad` d'OpenRADIOSS.
 
@@ -16,6 +16,13 @@ ouvert (`Ctrl+Shift+K`). La 0.21 ajoute à la bibliothèque de matériaux
 viscosités additionnelles **/VISC/PRONY** et **/VISC/LPRONY**. La 0.22 permet
 d'**importer** et d'**exporter** des matériaux, comme les recettes de contact
 (voir `rad_materiaux_format.md`).
+
+**Interface en anglais (0.24).** RadEdit passe « Legacy » : son cœur sera
+partagé avec SimulHub. En attendant, ses menus, boutons et messages sont
+écrits directement en anglais, sans catalogue de traduction. Ce README cite
+encore les anciens libellés français. Les messages qui viennent des modules
+de cœur (analyse, matériaux, contacts) et les libellés de
+`rad_materiaux_lois.toml` restent en français pour l'instant.
 
 ---
 

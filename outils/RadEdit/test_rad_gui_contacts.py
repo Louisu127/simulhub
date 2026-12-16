@@ -35,7 +35,7 @@ lancer RadEdit pour les vérifier.
 
 from __future__ import annotations
 
-__version__ = "0.3"
+__version__ = "0.4"
 
 import copy
 import json
@@ -185,7 +185,7 @@ def test_valeur_fixe_vide_bloque_la_relecture(fenetre):
     boite = BoiteContacts(fenetre)
     ligne_surfaces = boite.lignes_editees[1]
     ligne_surfaces.fixes[7].setText("")                    # Idel, valeur fixe « 2 »
-    assert "valeur fixe vide" in boite.relire()
+    assert "empty fixed value" in boite.relire()
 
 
 def test_decocher_une_ligne_la_retire(fenetre):
@@ -203,7 +203,7 @@ def test_ligne_disparue_du_catalogue_conservee(application, tmp_path):
     fen = _fenetre(application, tmp_path, contacts=[contact])
     try:
         boite = BoiteContacts(fen)
-        assert "n'existent plus" in boite.avertissement_interface.text()
+        assert "no longer exist" in boite.avertissement_interface.text()
         assert boite.relire() == ""
         assert orpheline in boite.courant.interfaces[0].lignes
     finally:
@@ -219,7 +219,7 @@ def test_retirer_un_parametre_utilise_est_refuse(fenetre, sans_dialogue):
     boite.tableau_parametres.setCurrentCell(0, 0)          # frottement, utilisé
     boite.retirer_parametre()
     assert [p.nom for p in boite.courant.parametres][0] == "frottement"
-    assert any("utilisé" in texte for texte in sans_dialogue)
+    assert any("is used here" in texte for texte in sans_dialogue)
 
 
 def test_retirer_un_role_utilise_par_un_groupe_est_refuse(fenetre):
@@ -268,8 +268,8 @@ def test_ajouter_une_interface(fenetre, monkeypatch):
 def test_nouvelle_recette(fenetre):
     boite = BoiteContacts(fenetre)
     boite.nouvelle()
-    assert boite.courant.nom == "Nouveau contact" and len(boite.courant.roles) == 2
-    assert boite.nom.text() == "Nouveau contact" and boite.modifie
+    assert boite.courant.nom == "New contact" and len(boite.courant.roles) == 2
+    assert boite.nom.text() == "New contact" and boite.modifie
 
 
 # =============================================================================
@@ -281,7 +281,7 @@ def test_apercu_compose_la_recette(fenetre):
     boite.onglets.setCurrentIndex(ONGLET_APERCU)
     texte = boite.apercu.toPlainText()
     assert "/SURF/PART/EXT/101" in texte and "/INTER/TYPE19/203" in texte
-    assert "FICTIF" in boite.origine_apercu.text()
+    assert "MOCK PREVIEW" in boite.origine_apercu.text()
     assert "rad_config.ini" in boite.origine_apercu.text()
     assert boite.problemes.text() == ""
 
@@ -319,7 +319,7 @@ def test_recette_incomplete_enregistree_et_signalee(fenetre):
     boite = BoiteContacts(fenetre)
     boite.nouvelle()
     assert boite.enregistrer()
-    assert "Nouveau contact" in boite.etat.text()
+    assert "New contact" in boite.etat.text()
 
 
 def test_noms_en_double_bloquent(fenetre, sans_dialogue):
@@ -327,7 +327,7 @@ def test_noms_en_double_bloquent(fenetre, sans_dialogue):
     boite.dupliquer()
     boite.nom.setText("Balistique")
     assert not boite.enregistrer()
-    assert any("En double" in texte for texte in sans_dialogue)
+    assert any("Duplicates" in texte for texte in sans_dialogue)
 
 
 def test_bibliotheque_illisible_non_enregistrable(application, tmp_path):
@@ -365,7 +365,7 @@ def test_exporter_la_selection(fenetre, tmp_path):
     cible = tmp_path / "echange.json"
     assert boite.exporter(chemin=cible, noms=["Balistique"])
     assert rk.lire_echange(cible).contacts == [balistique()]
-    assert "1 recette(s) exportée(s)" in boite.etat.text()
+    assert "1 recipe(s) exported" in boite.etat.text()
 
 
 def test_exporter_inclut_la_saisie_non_enregistree(fenetre, tmp_path):
@@ -374,7 +374,7 @@ def test_exporter_inclut_la_saisie_non_enregistree(fenetre, tmp_path):
     boite.categorie.setText("impact")
     assert boite.exporter(chemin=tmp_path / "e.json", noms=["Balistique"])
     assert rk.lire_echange(tmp_path / "e.json").contacts[0].categorie == "impact"
-    assert "non enregistrées" in boite.etat.text()
+    assert "unsaved changes" in boite.etat.text()
     # Le fichier de la bibliothèque, lui, n'a pas bougé.
     relu, _ = rk.charger(fenetre.chemin_contacts)
     assert relu.contacts == [balistique()]
@@ -433,7 +433,7 @@ def test_importer_ajoute_a_la_copie_sans_ecrire(fenetre, tmp_path):
     assert boite.importer(chemin=source, actions=[rk.IMPORT_AJOUTER])
     assert [c.nom for c in boite.bibliotheque.contacts] == ["Balistique", "Plaque"]
     assert boite.modifie and boite.courant.nom == "Plaque"
-    assert "À enregistrer" in boite.etat.text()
+    assert "To be saved" in boite.etat.text()
     assert fenetre.chemin_contacts.read_bytes() == avant_biblio
     assert source.read_bytes() == avant_source                   # K10
     assert boite.enregistrer()
@@ -466,7 +466,7 @@ def test_importer_en_remplacant(fenetre, tmp_path):
     assert boite.importer(chemin=source, actions=[rk.IMPORT_REMPLACER])
     assert [(c.nom, c.categorie) for c in boite.bibliotheque.contacts] == [
         ("Balistique", "autre poste")]
-    assert "remplacée(s) : Balistique" in boite.etat.text()
+    assert "replaced: Balistique" in boite.etat.text()
 
 
 def test_boite_import_n_offre_le_remplacement_que_pour_un_nom_pris(fenetre, tmp_path):
@@ -509,7 +509,7 @@ def test_importer_tout_ignore(fenetre, tmp_path):
     source = _ecrire_echange(tmp_path / "e.json", [_plaque()])
     boite = BoiteContacts(fenetre)
     assert not boite.importer(chemin=source, actions=[rk.IMPORT_IGNORER])
-    assert not boite.modifie and "Aucune recette importée" in boite.etat.text()
+    assert not boite.modifie and "No recipe imported" in boite.etat.text()
 
 
 def test_importer_la_bibliotheque_elle_meme_refuse(fenetre):
@@ -666,7 +666,7 @@ def test_pieces_et_identifiants_du_deck(fenetre_deck):
 
 def test_unites_lues_dans_le_begin(fenetre_deck):
     boite = _boite(fenetre_deck)
-    assert boite.origine_unites.text().startswith("Lues dans /BEGIN")
+    assert boite.origine_unites.text().startswith("Read from /BEGIN")
     assert [s.text() for s in boite.saisies_unites] == ["Mg", "mm", "s"]
 
 
@@ -675,7 +675,7 @@ def test_unites_par_defaut_en_rouge(application, tmp_path):
     fen = _fenetre_deck(application, tmp_path, avec_begin=False)
     try:
         boite = _boite(fen)
-        assert "À VÉRIFIER" in boite.origine_unites.text()
+        assert "TO BE CHECKED" in boite.origine_unites.text()
         assert [s.text() for s in boite.saisies_unites] == ["Mg", "mm", "s"]
     finally:
         fen.close()
@@ -687,7 +687,7 @@ def test_sans_unites_insertion_impossible(application, tmp_path):
         fen.reglages.unites_par_defaut = ()
         boite = _boite(fen)
         _remplir(boite)
-        assert any("Unités du deck" in m for m in boite.motifs_de_refus())
+        assert any("Deck units" in m for m in boite.motifs_de_refus())
         assert not boite.bouton_inserer.isEnabled()
     finally:
         fen.close()
@@ -752,7 +752,7 @@ def test_valeur_illisible_refusee(fenetre_deck):
     boite = _boite(fenetre_deck)
     _remplir(boite)
     boite.definir_valeur("gap_mini", "abc")
-    assert "n'est pas un nombre" in boite.motifs_de_refus()[0]
+    assert "is not a number" in boite.motifs_de_refus()[0]
 
 
 def test_valeur_videe_laissee_blanche_et_signalee(fenetre_deck):
@@ -788,7 +788,7 @@ def test_seulement_des_recettes_incompletes(application, tmp_path):
     try:
         boite = _boite(fen)
         assert boite.recette() is None
-        assert "Aucune recette utilisable" in boite.motifs_de_refus()[0]
+        assert "No usable recipe" in boite.motifs_de_refus()[0]
         assert not boite.bouton_inserer.isEnabled()
     finally:
         fen.close()

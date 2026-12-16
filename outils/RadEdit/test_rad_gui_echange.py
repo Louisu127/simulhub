@@ -3,7 +3,7 @@
 CONTEXTE POUR REPRISE DU CODE — TESTS DE rad_gui.py 0.18 (import / export)
 ================================================================================
 
-Version de ce fichier : 0.1 (2026-11-16), livrée avec rad_gui.py 0.18 et
+Version de ce fichier : 0.2 (2026-12-16 : textes attendus en anglais) ; 0.1 (2026-11-16), livrée avec rad_gui.py 0.18 et
 rad_materiaux.py 0.6.
 
 Ce qui est testé : G19, l'échange de matériaux depuis l'éditeur de
@@ -31,7 +31,7 @@ de tmp_path, pour vérifier ce qui est (ou n'est pas) écrit. Le
 
 from __future__ import annotations
 
-__version__ = "0.1"
+__version__ = "0.2"
 
 import copy
 import os
@@ -135,7 +135,7 @@ def test_importer_ajoute_a_la_copie_sans_ecrire(boite, fenetre, tmp_path):
     assert boite.importer(chemin=source, actions=[rm.IMPORT_AJOUTER])
     assert set(noms(boite)) == {essais.acier().nom, "Mousse LAW62 essai"}
     assert boite.modifie and boite.courant == "Mousse LAW62 essai"
-    assert "À enregistrer" in boite.etat.text()
+    assert "To be saved" in boite.etat.text()
     assert fenetre.chemin_bibliotheque.read_bytes() == avant_biblio
     assert source.read_bytes() == avant_source
     assert boite.enregistrer()
@@ -167,7 +167,7 @@ def test_remplacement_choisi_explicitement(boite, tmp_path):
     assert boite.importer(chemin=source, actions=[rm.IMPORT_REMPLACER])
     assert len(boite.materiaux) == 1
     assert boite.materiaux[0].description == "version importée"
-    assert "1 remplacé(s)" in boite.etat.text()
+    assert "1 replaced" in boite.etat.text()
 
 
 def test_boite_d_import_n_offre_pas_le_remplacement_a_un_nouveau(boite):
@@ -185,7 +185,7 @@ def test_importer_la_bibliotheque_elle_meme_refuse(boite, fenetre, messages):
     """Cas limite : tout reviendrait en double sous « (importé) »."""
     assert not boite.importer(chemin=fenetre.chemin_bibliotheque)
     assert noms(boite) == [essais.acier().nom] and not boite.modifie
-    assert any("en service" in m for m in messages)
+    assert any("in use" in m for m in messages)
 
 
 def test_importer_fichier_illisible_ne_change_rien(boite, tmp_path, messages):
@@ -211,7 +211,7 @@ def test_import_signale_les_valeurs_retirees(boite, tmp_path):
                       '{"module_young": {"valeur": 1, "unite": "furlong"}}}]}',
                       encoding="utf-8")
     assert boite.importer(chemin=source, actions=[rm.IMPORT_AJOUTER])
-    assert "1 valeur(s) retirée(s)" in boite.etat.text()
+    assert "1 value(s) removed" in boite.etat.text()
     assert "color" in boite.etat.styleSheet()
     importe = next(m for m in boite.materiaux if m.nom == "Douteux")
     assert "module_young" not in importe.valeurs
@@ -228,7 +228,7 @@ def test_exporter_comprend_la_fiche_en_cours(boite, tmp_path):
     assert boite.exporter(chemin=cible, noms=[essais.acier().nom])
     relu = rm.lire_echange(essais.SCHEMA, cible).materiaux
     assert [m.description for m in relu] == ["modifiée, non enregistrée"]
-    assert "non enregistrées comprises" in boite.etat.text()
+    assert "unsaved changes included" in boite.etat.text()
 
 
 def test_exporter_par_les_boites(boite, tmp_path, monkeypatch):
