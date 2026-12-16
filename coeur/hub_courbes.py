@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_courbes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.4
+VERSION : 1.6 (2026-12-16 : libellés des méthodes, grandeurs et fenêtres marqués pour la traduction) ;
+          1.5 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.4
 ================================================================================
 
 ROLE DU MODULE
@@ -215,8 +216,9 @@ from pathlib import Path
 import numpy as np
 
 from coeur.hub_core import ErreurSimulHub
+from coeur.hub_langue import marquer
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 # --- Format des modèles (T8) ---------------------------------------------------
 FORMAT_MODELE = "simulhub-courbes"
@@ -234,10 +236,12 @@ NATURES = (NATURE_COLONNES, NATURE_OPERATION, NATURE_CROISEE, NATURE_SPECTRE)
 GRANDEUR_AMPLITUDE = "amplitude"
 GRANDEUR_DSP = "dsp"
 GRANDEURS_FFT = (GRANDEUR_AMPLITUDE, GRANDEUR_DSP)
-LIBELLES_GRANDEURS = {GRANDEUR_AMPLITUDE: "amplitude",
-                      GRANDEUR_DSP: "densité spectrale de puissance (unité²/Hz)"}
+# Libellés marqués pour la traduction (marquer() ne change rien) : traduits
+# par tr() là où ils sont affichés (appli web : hub_service_courbes._items).
+LIBELLES_GRANDEURS = {GRANDEUR_AMPLITUDE: marquer("amplitude"),
+                      GRANDEUR_DSP: marquer("densité spectrale de puissance (unité²/Hz)")}
 FENETRES_FFT = ("rectangulaire", "hann", "hamming", "flattop")
-LIBELLES_FENETRES = {"rectangulaire": "rectangulaire (aucune)", "hann": "Hann",
+LIBELLES_FENETRES = {"rectangulaire": marquer("rectangulaire (aucune)"), "hann": "Hann",
                      "hamming": "Hamming", "flattop": "flat top"}
 # Nombre minimal de points retenus pour un spectre : en dessous, il n'y a
 # que deux ou trois raies et le résultat ne dit rien.
@@ -254,7 +258,8 @@ OPERATIONS = (OPERATION_AUCUNE, OPERATION_DERIVEE, OPERATION_INTEGRALE)
 
 # Même liste que hub_reglages.METHODES_DERIVEE (vérifié par un test).
 METHODES_DERIVEE = ("milieux", "centrees")
-LIBELLES_METHODES = {"milieux": "points milieux", "centrees": "différences centrées"}
+LIBELLES_METHODES = {"milieux": marquer("points milieux"),
+                     "centrees": marquer("différences centrées")}
 
 OPERATEURS = ("+", "-", "*", "/")
 

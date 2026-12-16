@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_web.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-16 : interface traduisible, Z11 ; choix de la langue dans Réglages ;
+VERSION : 1.7 (2026-12-16 : fonctions d'expressions JS sorties dans hub_web_js) ;
+          1.6 (2026-12-16 : interface traduisible, Z11 ; choix de la langue dans Réglages ;
           erreurs d'envoi de nouveau affichées quand un autre fichier passe) ;
           1.5 (2026-12-16 : hub_vue3d importé du paquet commun vue3d/, sans autre changement) ;
           1.4 (2026-12-14 : assistant d'installation de PrePoMax dans Réglages, Z10) ;
@@ -69,7 +70,7 @@ Z11 (1.6) Tout texte affiché passe par tr() (coeur/hub_langue), texte
     dans _demarrer(), AVANT la mise en page, construite à l'import : changer
     de langue demande donc un redémarrage du serveur. Les expressions
     {{ … }} de Vue restent dans le texte traduit (contrôlé par LG6). Un
-    libellé calculé dans le navigateur se traduit par _js(). Jamais tr() sur
+    libellé calculé dans le navigateur se traduit par js() (hub_web_js). Jamais tr() sur
     une valeur d'état (statut, clé de page) : seul l'affichage est traduit.
 ================================================================================
 """
@@ -78,7 +79,6 @@ from __future__ import annotations
 
 import asyncio
 import os
-import string
 import traceback
 from html import escape
 from pathlib import Path
@@ -92,6 +92,7 @@ from trame.widgets import vuetify3 as v3
 
 from coeur import hub_echange, hub_langue
 from coeur.hub_langue import tr
+from serveur.appli.hub_web_js import js, js_choix
 from serveur.appli import hub_service as service
 from serveur.appli import hub_service_prepomax as prepomax
 from serveur.appli import hub_web_courbes as web_courbes
@@ -100,7 +101,7 @@ from coeur.hub_etat import LIBELLES_STATUTS, libelle_statut
 from coeur.hub_reglages import lire_preferences
 from coeur.hub_travaux import EN_COURS
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 INI = Path(os.environ.get("SIMULHUB_INI", "/donnees/hub_config_serveur.ini"))
 INI_LIVRE = Path(__file__).resolve().parents[2] / "hub_config_serveur.ini"  # racine, au-dessus de serveur/appli/
@@ -230,41 +231,6 @@ state.prepomax_resultat_couleur = "info"
 # =============================================================================
 # Messages (Z2)
 # =============================================================================
-
-def _js(gabarit: str, **expressions: str) -> str:
-    """Expression JavaScript tirée d'un texte traduit à champs {nom}.
-
-    Chaque champ est remplacé par une expression JS (évaluée par la page), le
-    reste devient des chaînes JS sûres :
-        _js(tr("Outil pour « {phase} »"), phase="ph.libelle")
-        -> "Outil pour « " + ph.libelle + " »"
-    C'est ce qui permet de traduire un libellé calculé dans le navigateur.
-    """
-    morceaux = []
-    for litteral, nom, _spec, _conv in string.Formatter().parse(gabarit):
-        if litteral:
-            morceaux.append(_js_chaine(litteral))
-        if nom is not None:
-            morceaux.append(f"({expressions[nom]})")
-    return " + ".join(morceaux) or "''"
-
-
-def _js_chaine(texte: str) -> str:
-    """Chaîne JavaScript entre apostrophes, sans aucun guillemet double.
-
-    Les expressions sont écrites par trame DANS un attribut HTML délimité
-    par des guillemets doubles (:items="…") : un « " » y couperait
-    l'attribut et casserait toute la page (erreur JS, page blanche).
-    """
-    return "'" + (texte.replace("\\", "\\\\").replace("'", "\\'")
-                  .replace('"', "\\x22").replace("\n", "\\n")) + "'"
-
-
-def _js_choix(choix: list[tuple[str, str]]) -> str:
-    """Liste JS [{title, value}] pour un VSelect, titres traduits (Z11)."""
-    return "[" + ", ".join(f"{{title: {_js_chaine(titre)}, value: {_js_chaine(valeur)}}}"
-                           for titre, valeur in choix) + "]"
-
 
 def _dire(texte: str, couleur: str = "info", lien: str = "") -> None:
     state.message = texte
@@ -1050,7 +1016,7 @@ def _page_vue3d() -> None:
                            density="compact", hide_details=True, color="primary")
                 v3.VSelect(v_model=("v3d_axe",), label=tr("Coupe"), density="compact",
                            hide_details=True, classes="mt-2",
-                           items=(_js_choix([(tr("Aucune"), ""), (tr("Plan normal à X"), "x"),
+                           items=(js_choix([(tr("Aucune"), ""), (tr("Plan normal à X"), "x"),
                                              (tr("Plan normal à Y"), "y"),
                                              (tr("Plan normal à Z"), "z")]),))
                 with html.Div(v_if="v3d_axe"):
@@ -1100,7 +1066,7 @@ def _page_reglages() -> None:
             v3.VSelect(model_value=("pref_outil_par_phase[ph.identifiant]",), items=("ph.outils",),
                        update_modelValue="pref_outil_par_phase[ph.identifiant] = $event; "
                                          "flushState('pref_outil_par_phase')",
-                       label=(_js(tr("Outil pour « {phase} »"), phase="ph.libelle"),),
+                       label=(js(tr("Outil pour « {phase} »"), phase="ph.libelle"),),
                        density="compact",
                        clearable=True)
         # Z11 : langue de l'interface, appliquée au redémarrage du serveur.
@@ -1186,7 +1152,7 @@ def _dialogues() -> None:
                              rows=3, auto_grow=True)
                 with html.Div(v_if="dlg_statut_valeur === 'a_refaire' && dlg_aval_liste.length"):
                     v3.VCheckbox(v_model=("dlg_aval",), density="compact", hide_details=True,
-                                 label=(_js(tr("Passer aussi à « à refaire » : {phases}"),
+                                 label=(js(tr("Passer aussi à « à refaire » : {phases}"),
                                             phases="dlg_aval_liste.join(', ')"),))
             with v3.VCardActions():
                 v3.VSpacer()

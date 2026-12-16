@@ -15,7 +15,7 @@ Décision de Louis (2026-12-16) : RadEdit passe « Legacy », son cœur sera par
 - **`rad_gui.py` 0.19 (G20)**, **`rad_gui_contacts.py` 0.4**, **`rad_web.py` 0.2** : menus, boutons, boîtes de dialogue, bulles d'aide et messages en anglais. Les valeurs enregistrées ne changent pas (« nom (importé) », clés, mots-clés RADIOSS).
 - **Retirés** : `rad_langue.py`, `test_rad_langue.py`, `langues/` (copie du module de langue de SimulHub et catalogue vide, plus utiles).
 - **`README.md` 0.24** et **`README.en.md` 1.1** : paragraphe « Interface en anglais » ; le README cite encore les anciens libellés français.
-- Tests : `test_rad_gui.py` 0.16, `test_rad_gui_contacts.py` 0.4, `test_rad_gui_echange.py` 0.2, `test_rad_gui_series.py` 0.2 (textes attendus en anglais). Suite chez Claude, sous Linux, avec PySide6 6.11 et pyside6-scintilla 5.6.3.7 (versions figées de `Installer_dependances.bat`) : **731 passés, 3 ignorés**, comme avant la traduction.
+- Tests : `test_rad_gui.py` 0.16, `test_rad_gui_contacts.py` 0.4, `test_rad_gui_echange.py` 0.2, `test_rad_gui_series.py` 0.2 (textes attendus en anglais). Suite chez Claude, sous Linux, avec PySide6 6.11 et pyside6-scintilla 5.6.3.7 (versions figées de `Installer_dependances.bat`) : **728 passés, 3 ignorés** (731 avant, moins les 3 tests de `test_rad_langue.py` retirés).
 
 
 ### v0.23 — RadEdit web (2026-12-14, livré avec SimulHub 7.2)

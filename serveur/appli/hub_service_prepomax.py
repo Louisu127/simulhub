@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — serveur/appli/hub_service_prepomax.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-14) — version serveur 7.4, assistant d'installation
+VERSION : 1.1 (2026-12-16 : messages traduisibles, tr() de coeur/hub_langue) ;
+          1.0 (2026-12-14) — version serveur 7.4, assistant d'installation
 ================================================================================
 
 ROLE DU MODULE
@@ -69,7 +70,9 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
-__version__ = "1.0"
+from coeur.hub_langue import tr
+
+__version__ = "1.1"
 
 NOM_EXE = "prepomax.exe"                 # comparé en minuscules
 DOSSIER_VERSIONS = "versions"
@@ -112,10 +115,11 @@ def _parties(nom: str) -> tuple[str, ...]:
     """Découpe un nom d'entrée de zip ; lève si le chemin sort de la cible."""
     brut = nom.replace("\\", "/")
     if brut.startswith("/") or re.match(r"^[A-Za-z]:", brut):
-        raise ErreurPrepomax(f"Chemin absolu dans le zip : « {nom} ».")
+        raise ErreurPrepomax(tr("Chemin absolu dans le zip : « {nom} ».").format(nom=nom))
     parties = tuple(p for p in PurePosixPath(brut).parts if p not in ("", "."))
     if ".." in parties:
-        raise ErreurPrepomax(f"Chemin qui remonte (« .. ») dans le zip : « {nom} ».")
+        raise ErreurPrepomax(tr("Chemin qui remonte (« .. ») dans le zip : « {nom} ».")
+                             .format(nom=nom))
     return parties
 
 
@@ -131,12 +135,12 @@ def examiner(chemin_zip: str | Path, plafond: int = PLAFOND_DEFAUT) -> Examen:
             un PrePoMax (zéro ou plusieurs PrePoMax.exe).
     """
     if not zipfile.is_zipfile(chemin_zip):
-        raise ErreurPrepomax("Ce fichier n'est pas un zip lisible.")
+        raise ErreurPrepomax(tr("Ce fichier n'est pas un zip lisible."))
     try:
         with zipfile.ZipFile(chemin_zip) as archive:
             infos = archive.infolist()
     except (zipfile.BadZipFile, OSError) as erreur:
-        raise ErreurPrepomax(f"Zip illisible : {erreur}") from None
+        raise ErreurPrepomax(tr("Zip illisible : {erreur}").format(erreur=erreur)) from None
     if not infos:
         raise ErreurPrepomax("Le zip est vide.")
 
@@ -146,7 +150,8 @@ def examiner(chemin_zip: str | Path, plafond: int = PLAFOND_DEFAUT) -> Examen:
         if not parties:
             continue
         if _est_lien(info):
-            raise ErreurPrepomax(f"Lien symbolique dans le zip, refusé : « {info.filename} ».")
+            raise ErreurPrepomax(tr("Lien symbolique dans le zip, refusé : « {nom} ».")
+                                 .format(nom=info.filename))
         premiers.add(parties[0])
         if info.is_dir():
             continue
@@ -157,14 +162,15 @@ def examiner(chemin_zip: str | Path, plafond: int = PLAFOND_DEFAUT) -> Examen:
 
     if taille > plafond:
         raise ErreurPrepomax(
-            f"Le zip annonce {taille / 1024 ** 3:.1f} Go une fois décompressé, au-delà "
-            f"du plafond de {plafond / 1024 ** 3:.1f} Go.")
+            tr("Le zip annonce {taille:.1f} Go une fois décompressé, au-delà du plafond "
+               "de {plafond:.1f} Go.").format(taille=taille / 1024 ** 3,
+                                              plafond=plafond / 1024 ** 3))
     if not exes:
-        raise ErreurPrepomax("Aucun PrePoMax.exe dans ce zip : est-ce bien le zip Windows "
-                             "de PrePoMax ?")
+        raise ErreurPrepomax(tr("Aucun PrePoMax.exe dans ce zip : est-ce bien le zip Windows "
+                                "de PrePoMax ?"))
     if len(exes) > 1:
-        raise ErreurPrepomax("Plusieurs PrePoMax.exe dans ce zip : "
-                             + ", ".join("/".join(e) for e in exes) + ". Lequel installer ?")
+        raise ErreurPrepomax(tr("Plusieurs PrePoMax.exe dans ce zip : {liste}. Lequel "
+                                "installer ?").format(liste=", ".join("/".join(e) for e in exes)))
 
     # Un zip de PrePoMax contient d'habitude un seul dossier racine
     # (« PrePoMax v2.x.y/ ») : il est retiré, la version porte déjà un nom.
@@ -176,8 +182,9 @@ def examiner(chemin_zip: str | Path, plafond: int = PLAFOND_DEFAUT) -> Examen:
             prefixe = unique
     exe = exes[0][1:] if prefixe else exes[0]
     if len(exe) > PROFONDEUR_MAX_EXE:
-        raise ErreurPrepomax(f"PrePoMax.exe est trop profond dans le zip ({'/'.join(exes[0])}) : "
-                             f"{PROFONDEUR_MAX_EXE} niveaux au plus.")
+        raise ErreurPrepomax(tr("PrePoMax.exe est trop profond dans le zip ({liste}) : "
+                                "{maximum} niveaux au plus.")
+                             .format(liste="/".join(exes[0]), maximum=PROFONDEUR_MAX_EXE))
     return Examen(fichiers=fichiers, taille=taille, prefixe=prefixe, exe="/".join(exe))
 
 
@@ -204,20 +211,23 @@ class Reception:
 
     def __enter__(self) -> "Reception":
         if not self.dossier.is_dir():
-            raise ErreurPrepomax(f"Dossier de PrePoMax introuvable : {self.dossier} "
-                                 f"(dossier_prepomax du .ini, volume de la stack).")
+            raise ErreurPrepomax(tr("Dossier de PrePoMax introuvable : {dossier} "
+                                    "(dossier_prepomax du .ini, volume de la stack).")
+                                 .format(dossier=self.dossier))
         try:
             self._flux = open(self.chemin, "wb")
         except OSError as erreur:
-            raise ErreurPrepomax(f"Écriture impossible dans {self.dossier} : {erreur}") from None
+            raise ErreurPrepomax(tr("Écriture impossible dans {dossier} : {erreur}")
+                                 .format(dossier=self.dossier, erreur=erreur)) from None
         return self
 
     def ecrire(self, morceau: bytes) -> None:
         """Ajoute un morceau ; lève ErreurPrepomax au-delà du plafond."""
         self.recus += len(morceau)
         if self.recus > self.plafond:
-            raise ErreurPrepomax(f"Le zip dépasse la taille maximale d'envoi "
-                                 f"({self.plafond // 1024 ** 2} Mo, [serveur] taille_max_prepomax).")
+            raise ErreurPrepomax(tr("Le zip dépasse la taille maximale d'envoi ({taille} Mo, "
+                                    "[serveur] taille_max_prepomax).")
+                                 .format(taille=self.plafond // 1024 ** 2))
         self._flux.write(morceau)
 
     def fermer(self) -> None:
@@ -265,8 +275,8 @@ def _extraire(chemin_zip: Path, examen: Examen, cible: Path, plafond: int) -> No
                 while morceau := source.read(1024 * 1024):
                     ecrits += len(morceau)
                     if ecrits > plafond:
-                        raise ErreurPrepomax("Le contenu réel du zip dépasse le plafond : "
-                                             "installation abandonnée.")
+                        raise ErreurPrepomax(tr("Le contenu réel du zip dépasse le plafond : "
+                                                "installation abandonnée."))
                     sortie.write(morceau)
             os.chmod(destination, 0o644)
     for dossier, sous, _ in os.walk(cible):
@@ -316,12 +326,13 @@ def installer(chemin_zip: str | Path, dossier: str | Path, nom_zip: str = "",
     """
     dossier = Path(dossier)
     if not _verrou.acquire(blocking=False):                       # PX6
-        raise ErreurPrepomax("Une installation de PrePoMax est déjà en cours.")
+        raise ErreurPrepomax(tr("Une installation de PrePoMax est déjà en cours."))
     try:
         examen = examiner(chemin_zip, plafond)                     # PX1
         if not dossier.is_dir():
-            raise ErreurPrepomax(f"Dossier de PrePoMax introuvable : {dossier} "
-                                 f"(dossier_prepomax du .ini, volume de la stack).")
+            raise ErreurPrepomax(tr("Dossier de PrePoMax introuvable : {dossier} "
+                                    "(dossier_prepomax du .ini, volume de la stack).")
+                                 .format(dossier=dossier))
         versions = dossier / DOSSIER_VERSIONS
         versions.mkdir(exist_ok=True)
         nom = nom_de_version(nom_zip or Path(chemin_zip).name)
@@ -329,14 +340,15 @@ def installer(chemin_zip: str | Path, dossier: str | Path, nom_zip: str = "",
         try:
             _extraire(Path(chemin_zip), examen, partiel, plafond)  # PX2, PX3
             if not (partiel / examen.exe).is_file():
-                raise ErreurPrepomax("PrePoMax.exe absent après extraction.")
+                raise ErreurPrepomax(tr("PrePoMax.exe absent après extraction."))
             os.rename(partiel, versions / nom)
         except ErreurPrepomax:
             shutil.rmtree(partiel, ignore_errors=True)
             raise
         except OSError as erreur:
             shutil.rmtree(partiel, ignore_errors=True)
-            raise ErreurPrepomax(f"Écriture impossible dans {dossier} : {erreur}") from None
+            raise ErreurPrepomax(tr("Écriture impossible dans {dossier} : {erreur}")
+                                 .format(dossier=dossier, erreur=erreur)) from None
         _basculer(dossier, nom)                                    # PX4
         _nettoyer(dossier, garder)                                 # PX5
         return nom
@@ -348,7 +360,7 @@ def utiliser(dossier: str | Path, nom: str) -> None:
     """Remet en service une version déjà installée (retour en arrière)."""
     dossier = Path(dossier)
     if nom not in lister_versions(dossier):
-        raise ErreurPrepomax(f"Version inconnue : {nom}")
+        raise ErreurPrepomax(tr("Version inconnue : {nom}").format(nom=nom))
     _basculer(dossier, nom)
 
 
