@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 1.5 (2026-12-16), pour SimulHub 7.5 en cours ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
+<!-- Version de ce fichier : 1.6 (2026-12-16), pour SimulHub 7.5 en cours ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
 
 *[English version](README.en.md)*
@@ -67,6 +67,7 @@ simulhub/
 ├── lancer_vue3d.py           ouvre la vue 3D seule, hors de SimulHub
 ├── SimulHub.exe, .ico        lanceur exécutable et logo du bureau
 ├── pytest.ini
+├── langues/                 catalogues de traduction de l'interface (en/LC_MESSAGES/simulhub.po)
 │
 ├── coeur/                    CŒUR COMMUN : aucun Qt, n'importe ni bureau/ ni serveur/
 │   ├── hub_core.py           lecture du .ini, classement des fichiers, modèle projet/étude
@@ -77,7 +78,8 @@ simulhub/
 │   ├── hub_courbes.py        modèle des courbes (lecture, filtres CFC, opérations)
 │   ├── hub_courbes_rendu.py  dessin matplotlib des courbes (commun bureau/serveur)
 │   ├── hub_travaux.py        file des calculs en tâche de fond (serveur)
-│   └── hub_echange.py        boîte aux lettres SimulHub → outils interactifs (serveur)
+│   ├── hub_echange.py        boîte aux lettres SimulHub → outils interactifs (serveur)
+│   └── hub_langue.py         traduction de l'interface (gettext, catalogues .po)
 │
 ├── vue3d/                    CŒUR 3D COMMUN (VTK) : ni Qt, ni trame ; coeur/ ne l'importe pas
 │   └── hub_vue3d.py          vue 3D d'un .vtkhdf (pas, champ, érodés, coupe, pièces)
@@ -109,7 +111,8 @@ simulhub/
 │   ├── RadEdit/              éditeur .rad (autonome, ses propres tests)
 │   ├── inp2rad/              enveloppe de inp2rad.py (conversion .inp → .rad)
 │   ├── VTKHDF/               convertisseur des animations vers .vtkhdf (Kitware)
-│   └── veilleur/             veilleur de la boîte aux lettres, dans le conteneur PrePoMax
+│   ├── veilleur/             veilleur de la boîte aux lettres, dans le conteneur PrePoMax
+│   └── langues/              maj_catalogues.py : met les .po à jour depuis le code (développement)
 │
 ├── tests/                    tous les test_hub_*.py et conftest.py
 ├── jeux_essai/               extraits réels pour les tests (courbes, vue 3D)
@@ -299,6 +302,7 @@ python -m pytest -k courbes      (une partie seulement)
 - Fichiers `.bat` en fins de ligne **CRLF** (en LF, un double-clic ne fait rien). Fichiers `.ps1` en UTF-8 avec BOM.
 - Toute règle de nommage ou de pipeline va dans le `.ini`, jamais en dur dans le code.
 - Les erreurs sont toujours montrées à l'utilisateur, jamais avalées.
+- **Textes affichés** : toujours `tr("…")` (ou `trn`, `trc`) de `coeur/hub_langue.py`, avec le texte français **en littéral**, et `.format()` plutôt qu'une f-string (`tr("{n} fichiers").format(n=n)`). Jamais `tr()` sur une valeur enregistrée (statut, clé, nom de dossier, mot-clé RADIOSS). Après avoir ajouté des textes : `python outils/langues/maj_catalogues.py simulhub` (ou `radedit`), puis traduire le `.po` avec Poedit ou un éditeur. `tests/test_hub_langue.py` échoue si un catalogue n'est pas à jour.
 - Chaque fichier `*.en.md` indique la version du fichier français qu'il traduit. `tests/test_hub_traductions.py` échoue quand le fichier français a avancé sans sa traduction : mettre à jour l'anglais (ou au moins sa ligne de version) dans le même envoi.
 
 ### Ce qui n'est jamais dans le dépôt

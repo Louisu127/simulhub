@@ -1,4 +1,4 @@
-<!-- File version: 1.0 (2026-12-16). Translated from README.md version 1.5. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.0 (2026-12-16). Translated from README.md version 1.6. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -74,6 +74,7 @@ simulhub/
 ├── lancer_vue3d.py           opens the 3D view alone, outside SimulHub
 ├── SimulHub.exe, .ico        desktop executable launcher and logo
 ├── pytest.ini
+├── langues/                 translation catalogues of the interface (en/LC_MESSAGES/simulhub.po)
 │
 ├── coeur/                    SHARED CORE: no Qt, imports neither bureau/ nor serveur/
 │   ├── hub_core.py           .ini reading, file sorting, project/study model
@@ -84,7 +85,8 @@ simulhub/
 │   ├── hub_courbes.py        curve model (reading, CFC filters, operations)
 │   ├── hub_courbes_rendu.py  matplotlib drawing of curves (shared desktop/server)
 │   ├── hub_travaux.py        background run queue (server)
-│   └── hub_echange.py        mailbox from SimulHub to interactive tools (server)
+│   ├── hub_echange.py        mailbox from SimulHub to interactive tools (server)
+│   └── hub_langue.py         interface translation (gettext, .po catalogues)
 │
 ├── vue3d/                    SHARED 3D CORE (VTK): no Qt, no trame; coeur/ does not import it
 │   └── hub_vue3d.py          3D view of a .vtkhdf (time steps, field, eroded elements, clip, parts)
@@ -116,7 +118,8 @@ simulhub/
 │   ├── RadEdit/              .rad editor (standalone, its own tests)
 │   ├── inp2rad/              wrapper around inp2rad.py (.inp → .rad conversion)
 │   ├── VTKHDF/               animation to .vtkhdf converter (Kitware)
-│   └── veilleur/             mailbox watcher, inside the PrePoMax container
+│   ├── veilleur/             mailbox watcher, inside the PrePoMax container
+│   └── langues/              maj_catalogues.py: updates the .po files from the code (development)
 │
 ├── tests/                    all test_hub_*.py and conftest.py
 ├── jeux_essai/               real extracts used as test data (curves, 3D view)
@@ -306,6 +309,7 @@ python -m pytest -k courbes      (only part of the suite)
 - `.bat` files use **CRLF** line endings (with LF, a double-click does nothing). `.ps1` files are UTF-8 with BOM.
 - Any naming or pipeline rule goes in the `.ini`, never hard-coded.
 - Errors are always shown to the user, never swallowed.
+- **Displayed texts**: always `tr("…")` (or `trn`, `trc`) from `coeur/hub_langue.py`, with the French text **as a literal**, and `.format()` rather than an f-string (`tr("{n} fichiers").format(n=n)`). Never `tr()` on a stored value (state, key, folder name, RADIOSS keyword). After adding texts: `python outils/langues/maj_catalogues.py simulhub` (or `radedit`), then translate the `.po` with Poedit or a text editor. `tests/test_hub_langue.py` fails if a catalogue is not up to date.
 - Each `*.en.md` file names the version of the French file it was translated from. `tests/test_hub_traductions.py` fails when the French file has moved on without its translation.
 
 ### What is never in the repository
@@ -332,7 +336,7 @@ No licensed third-party software is included: PrePoMax, OpenRADIOSS/OpenCourant,
 ## Translation
 
 - Done: English user documentation (`README.en.md`, server guides, RadEdit documentation).
-- Planned: an English user interface, with French kept as the source language. Stored values (phase states, folder names, `.ini` keys, OpenRADIOSS keywords) will never be translated, so existing studies stay readable.
+- In progress: an English user interface (gettext `.po` catalogues in `langues/` and `outils/RadEdit/langues/`), with French kept as the source language. The mechanism is in place; the texts are being wrapped module by module. Stored values (phase states, folder names, `.ini` keys, OpenRADIOSS keywords) will never be translated, so existing studies stay readable.
 - Not planned: translating the source code and its comments.
 
 ## Glossary

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_reglages.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.10 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.9
+VERSION : 1.11 (2026-12-16 : préférence « langue ») ; 1.10 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.9
 ================================================================================
 
 ROLE DU MODULE
@@ -125,9 +125,10 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from coeur import hub_langue
 from coeur.hub_core import ErreurSimulHub
 
-__version__ = "1.10"
+__version__ = "1.11"
 
 NOM_PREFERENCES = "hub_preferences.json"
 
@@ -230,6 +231,11 @@ DEFAUTS = {
     # (VERSION 1.9). Vide = celle que le .ini marque « principale = oui ».
     # Une branche disparue du .ini retombe sur ce défaut sans message (I18).
     "branche_principale": "",
+    # Langue de l'interface (VERSION 1.11, chantier de traduction) : code
+    # gettext (« fr », « en », « pt_BR »). « fr » = textes d'origine. Une
+    # langue sans catalogue retombe sur le français, avec un message
+    # (hub_langue, LG2 et LG5). S'applique au REDEMARRAGE.
+    "langue": "fr",
 }
 
 
@@ -318,6 +324,10 @@ class Preferences:
             # Même règle : un thème inconnu ne doit pas empêcher d'ouvrir
             # SimulHub. On suit alors Windows.
             return DEFAUTS[cle]
+        if cle == "langue" and not (isinstance(valeur, str)
+                                    and hub_langue.code_valide(valeur)):
+            # Code mal formé (fichier édité à la main) : textes d'origine.
+            return DEFAUTS[cle]
         return valeur
 
     def definir(self, cle: str, valeur) -> None:
@@ -341,6 +351,10 @@ class Preferences:
         if cle == "theme" and valeur not in CHOIX_THEMES:
             raise ErreurReglages(
                 f"Préférence « {cle} » : une valeur parmi {', '.join(CHOIX_THEMES)}."
+            )
+        if cle == "langue" and not hub_langue.code_valide(valeur):
+            raise ErreurReglages(
+                f"Préférence « {cle} » : code de langue attendu (« fr », « en », « pt_BR »)."
             )
         self._valeurs[cle] = valeur
         self._modifiees.add(cle)

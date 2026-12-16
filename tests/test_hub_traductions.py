@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_traductions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-16)
+VERSION : 1.1 (2026-12-16 : invariants renommés TD1–TD4, T étant pris par hub_courbes) ; 1.0 (2026-12-16)
 ================================================================================
 
 Rôle : empêcher que la documentation anglaise prenne du retard sans que
@@ -24,11 +24,11 @@ un lecteur anglophone (faute de frappe), il suffit de mettre à jour la ligne
 de version : c'est un choix conscient, pas un oubli.
 
 Invariants :
-  T1  Aucun fichier n'est écrit : lecture seule de la documentation.
-  T2  Un .en.md sans déclaration « Translated from … version … » est une
+  TD1  Aucun fichier n'est écrit : lecture seule de la documentation.
+  TD2  Un .en.md sans déclaration « Translated from … version … » est une
       erreur (on ne sait pas de quoi il est tiré).
-  T3  Le fichier source déclaré doit exister dans le MÊME dossier.
-  T4  La recherche des .en.md ne descend pas dans .git, __pycache__ ni dans les
+  TD3  Le fichier source déclaré doit exister dans le MÊME dossier.
+  TD4  La recherche des .en.md ne descend pas dans .git, __pycache__ ni dans les
       interpréteurs Python embarqués (python/, WPy64-*).
 ================================================================================
 """
@@ -40,14 +40,14 @@ from pathlib import Path
 
 import pytest
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 RACINE = Path(__file__).resolve().parents[1]
 
 # Nombre de lignes lues en tête de fichier pour trouver les versions.
 LIGNES_EN_TETE = 15
 
-# T4 : dossiers jamais parcourus.
+# TD4 : dossiers jamais parcourus.
 DOSSIERS_IGNORES = {".git", "__pycache__", "python", "node_modules"}
 
 _RE_TRADUIT = re.compile(r"Translated from\s+(\S+)\s+version\s+(\d+(?:\.\d+)*)", re.I)
@@ -66,7 +66,7 @@ def _en_tete(chemin: Path) -> str:
 def lire_declaration(texte: str) -> tuple[str, str]:
     """(nom du fichier source, version) déclarés par une traduction.
 
-    Lève ValueError si la déclaration manque (T2).
+    Lève ValueError si la déclaration manque (TD2).
     """
     m = _RE_TRADUIT.search(texte)
     if not m:
@@ -83,7 +83,7 @@ def lire_version_fr(texte: str) -> str:
 
 
 def _traductions() -> list[Path]:
-    """Tous les *.en.md du dépôt, hors dossiers ignorés (T4)."""
+    """Tous les *.en.md du dépôt, hors dossiers ignorés (TD4)."""
     trouves = []
     for chemin in RACINE.rglob("*.en.md"):
         parties = set(chemin.relative_to(RACINE).parts[:-1])
@@ -134,9 +134,9 @@ def test_il_existe_au_moins_une_traduction():
 @pytest.mark.parametrize("traduction", _traductions(),
                          ids=lambda p: str(p.relative_to(RACINE)))
 def test_traduction_a_jour_du_fichier_francais(traduction):
-    nom_source, version_traduite = lire_declaration(_en_tete(traduction))   # T2
+    nom_source, version_traduite = lire_declaration(_en_tete(traduction))   # TD2
     source = traduction.parent / nom_source
-    assert source.is_file(), f"{traduction.name} cite {nom_source}, introuvable à côté (T3)"
+    assert source.is_file(), f"{traduction.name} cite {nom_source}, introuvable à côté (TD3)"
     version_fr = lire_version_fr(_en_tete(source))
     assert version_traduite == version_fr, (
         f"{traduction.relative_to(RACINE)} traduit {nom_source} {version_traduite}, "
