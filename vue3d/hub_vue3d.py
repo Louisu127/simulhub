@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-14) — version serveur, lot 6
+VERSION : 1.1 (2026-12-16) — déplacé dans le paquet commun vue3d/ ;
+          fenêtre de rendu fournie de l'extérieur (P6, P7).
+          1.0 (2026-12-14) — version serveur, lot 6
 ================================================================================
 
 ROLE DU MODULE
@@ -13,9 +15,13 @@ temps et le champ, masquer les éléments érodés, couper le modèle, masquer
 des pièces. C'est ce qui remplace ParaView complet sur le serveur
 (conception_serveur.md, section 5ter).
 
-Aucun import de trame ici : hub_web place la fenêtre de rendu de ce module
-dans un composant trame-vtk. Ce module se teste avec pytest, sans
-navigateur et sans rendu (seuls les filtres sont exécutés).
+Ce module est COMMUN AU BUREAU ET AU SERVEUR (paquet vue3d/, depuis la 1.1) :
+  - le serveur (hub_web) crée la vue sans fenêtre, le module fabrique alors
+    une fenêtre hors écran que trame-vtk affiche dans le navigateur ;
+  - le bureau donnera la fenêtre de rendu de son widget Qt
+    (QVTKRenderWindowInteractor) : le module y ajoute seulement son renderer.
+Ce module se teste avec pytest, sans navigateur et sans rendu (seuls les
+filtres sont exécutés).
 
 FORMAT LU
 ---------
@@ -42,6 +48,13 @@ P4  Une pièce sans le champ choisi est affichée en gris uni, jamais
 P5  L'échelle de couleur est commune à toutes les pièces visibles, calculée
     sur le pas courant (norme pour un vecteur ou un tenseur), sauf si une
     plage figée est donnée.
+P6  (1.1) N'importe ni Qt, ni trame, ni bureau/, ni serveur/ : seulement VTK
+    et numpy. C'est ce qui permet de servir aux deux interfaces.
+P7  (1.1) Fenêtre fournie de l'extérieur : le module y AJOUTE son renderer,
+    ne crée ni fenêtre ni interacteur, ne change ni le rendu hors écran ni
+    le style d'interaction (ils appartiennent à l'interface qui l'a créée).
+    Le module n'appelle jamais Render() : rafraîchir est le travail de
+    l'interface, dans son propre fil (le rendu VTK n'est pas sûr entre fils).
 ================================================================================
 """
 
@@ -69,7 +82,7 @@ from vtkmodules.vtkRenderingCore import (
 import vtkmodules.vtkInteractionStyle  # noqa: F401
 import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 CHAMP_EROSION = "Erosion_status"
 AXES = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
@@ -174,15 +187,32 @@ class Vue3D:
         vue.mettre_a_jour()      # recalcule les filtres ; hub_web rafraîchit
     """
 
-    def __init__(self, hors_ecran: bool = True) -> None:
+    def __init__(self, hors_ecran: bool = True, fenetre: vtkRenderWindow | None = None) -> None:
+        """Crée la vue, vide (rien n'est lu avant ouvrir()).
+
+        Args:
+            hors_ecran : sans `fenetre`, rendu hors écran (cas du serveur).
+                Ignoré quand `fenetre` est donnée (P7).
+            fenetre : fenêtre de rendu de l'interface (bureau : celle du
+                widget Qt). None = le module crée la sienne, avec son
+                interacteur (serveur, tests).
+        """
         self.renderer = vtkRenderer()
         self.renderer.SetBackground(0.16, 0.18, 0.21)
-        self.fenetre = vtkRenderWindow()
-        self.fenetre.SetOffScreenRendering(1 if hors_ecran else 0)
-        self.fenetre.AddRenderer(self.renderer)
-        self.interacteur = vtkRenderWindowInteractor()
-        self.interacteur.SetRenderWindow(self.fenetre)
-        self.interacteur.GetInteractorStyle().SetCurrentStyleToTrackballCamera()
+        if fenetre is None:
+            self.fenetre = vtkRenderWindow()
+            self.fenetre.SetOffScreenRendering(1 if hors_ecran else 0)
+            self.fenetre.AddRenderer(self.renderer)
+            self.interacteur = vtkRenderWindowInteractor()
+            self.interacteur.SetRenderWindow(self.fenetre)
+            self.interacteur.GetInteractorStyle().SetCurrentStyleToTrackballCamera()
+        else:
+            # P7 : la fenêtre et son interacteur appartiennent à l'interface.
+            # GetInteractor() peut rendre None si l'interface n'en a pas encore
+            # posé : on le garde tel quel, sans en fabriquer un.
+            self.fenetre = fenetre
+            self.fenetre.AddRenderer(self.renderer)
+            self.interacteur = fenetre.GetInteractor()
         self.table = vtkLookupTable()
         self.table.SetHueRange(0.667, 0.0)       # bleu -> rouge
         self.table.Build()

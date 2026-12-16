@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 1.2 (2026-12-14), pour SimulHub 7.4 ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
+<!-- Version de ce fichier : 1.3 (2026-12-16), pour SimulHub 7.5 en cours ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
 
 SimulHub est le point d'entrée unique d'un pipeline de simulation mécanique par éléments finis :
@@ -76,6 +76,9 @@ simulhub/
 │   ├── hub_travaux.py        file des calculs en tâche de fond (serveur)
 │   └── hub_echange.py        boîte aux lettres SimulHub → outils interactifs (serveur)
 │
+├── vue3d/                    CŒUR 3D COMMUN (VTK) : ni Qt, ni trame ; coeur/ ne l'importe pas
+│   └── hub_vue3d.py          vue 3D d'un .vtkhdf (pas, champ, érodés, coupe, pièces)
+│
 ├── bureau/                   APPLICATION DE BUREAU (PySide6)
 │   ├── hub_gui.py            fenêtre principale (rail, pages Études / Calculs / Courbes / Journal)
 │   ├── hub_gui_etude.py      page d'une étude
@@ -92,8 +95,7 @@ simulhub/
 │   │   ├── hub_web_courbes.py  page Courbes
 │   │   ├── hub_service.py    services sans interface (envoi, export, statuts, calculs)
 │   │   ├── hub_service_courbes.py  « atelier » de courbes sans interface
-│   │   ├── hub_service_prepomax.py installation de PrePoMax depuis son zip
-│   │   └── hub_vue3d.py      vue 3D d'un .vtkhdf (VTK, rendu dans le navigateur)
+│   │   └── hub_service_prepomax.py installation de PrePoMax depuis son zip
 │   └── docker/               images, compose et scripts
 │       ├── docker-compose.yml      la stack complète
 │       ├── simulhub/  prepomax/  radedit/  proxy/   une image par dossier
@@ -220,6 +222,7 @@ Un envoi ordinaire sur `main` ne change rien au serveur. **Une publication relan
 ```
 bureau/  (Qt)          serveur/appli/  (trame)
       \                    /
+       ├──── vue3d/ ──────┤        VTK seul (vue 3D commune), chargé à la demande
        └──── coeur/ ──────┘        aucun Qt, aucune dépendance vers le haut
 ```
 

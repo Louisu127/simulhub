@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-14)
+VERSION : 1.1 (2026-12-16 : module dans vue3d/ ; fenêtre fournie, P6–P7) ; 1.0 (2026-12-14)
 ================================================================================
 Tests du pipeline des vues 3D (P1–P5) sur un vrai fichier du convertisseur
 Kitware (jeux_essai/vue3d/Impact.vtkhdf, voir son LISEZMOI). Aucun rendu
@@ -19,9 +19,9 @@ import pytest
 
 vtk = pytest.importorskip("vtkmodules.vtkIOHDF")
 
-from serveur.appli import hub_vue3d as v  # noqa: E402
+from vue3d import hub_vue3d as v  # noqa: E402
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 FICHIER = Path(__file__).resolve().parents[1] / "jeux_essai" / "vue3d" / "Impact.vtkhdf"
 
@@ -151,3 +151,65 @@ def test_retirer_erodes_garde_moins_un():
 def test_resume_serialisable(vue):
     import json
     json.dumps(vue.resume())
+
+
+# --- VERSION 1.1 : fenêtre fournie par l'interface (P7) ---------------------------
+
+def _fenetre_d_interface():
+    """Fenêtre comme celle d'un widget Qt : hors écran ici, avec un
+    interacteur réglé par « l'interface ». Aucun rendu n'est lancé."""
+    from vtkmodules.vtkRenderingCore import vtkRenderWindow, vtkRenderWindowInteractor
+    fenetre = vtkRenderWindow()
+    fenetre.SetOffScreenRendering(1)
+    interacteur = vtkRenderWindowInteractor()
+    interacteur.SetRenderWindow(fenetre)
+    return fenetre, interacteur
+
+
+def test_fenetre_fournie_recoit_le_renderer_sans_rien_changer():
+    """P7 : le renderer est ajouté ; fenêtre, interacteur et style restent
+    ceux de l'interface."""
+    fenetre, interacteur = _fenetre_d_interface()
+    style_avant = interacteur.GetInteractorStyle()
+    vue = v.Vue3D(fenetre=fenetre)
+    assert vue.fenetre is fenetre
+    assert vue.interacteur is interacteur
+    assert interacteur.GetInteractorStyle() is style_avant
+    assert fenetre.GetRenderers().IsItemPresent(vue.renderer)
+    assert fenetre.GetOffScreenRendering() == 1
+
+
+def test_fenetre_fournie_sans_interacteur():
+    """Cas limite P7 : une fenêtre sans interacteur n'en reçoit pas un."""
+    from vtkmodules.vtkRenderingCore import vtkRenderWindow
+    fenetre = vtkRenderWindow()
+    fenetre.SetOffScreenRendering(1)
+    vue = v.Vue3D(fenetre=fenetre)
+    assert vue.interacteur is None
+    assert fenetre.GetInteractor() is None
+
+
+def test_fenetre_fournie_ignore_hors_ecran():
+    """P7 : « hors_ecran » ne touche pas une fenêtre fournie."""
+    # On compare avant / après plutôt qu'à 0 : sans écran (Linux, EGL), VTK
+    # force lui-même le hors écran et refuse la valeur 0.
+    fenetre, _ = _fenetre_d_interface()
+    fenetre.SetOffScreenRendering(0)
+    avant = fenetre.GetOffScreenRendering()
+    v.Vue3D(hors_ecran=not avant, fenetre=fenetre)
+    assert fenetre.GetOffScreenRendering() == avant
+
+
+def test_fenetre_fournie_memes_filtres():
+    """Le calcul ne dépend pas de qui fournit la fenêtre."""
+    if not FICHIER.is_file():
+        pytest.skip("jeu d'essai absent")
+    fenetre, _ = _fenetre_d_interface()
+    a, b = v.Vue3D(), v.Vue3D(fenetre=fenetre)
+    for vue in (a, b):
+        vue.ouvrir(FICHIER)
+        vue.choisir_pas(1)
+        vue.choisir_champ("point:Velocity")
+        vue.mettre_a_jour()
+    assert a.plage == b.plage
+    assert [_cellules(a, n) for n in a.noms_pieces()] == [_cellules(b, n) for n in b.noms_pieces()]
