@@ -5,6 +5,26 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: coeur/hub_courbes.py
+msgid "amplitude"
+msgstr "amplitude"
+
+#: coeur/hub_courbes.py
+msgid "densité spectrale de puissance (unité²/Hz)"
+msgstr "power spectral density (unit²/Hz)"
+
+#: coeur/hub_courbes.py
+msgid "rectangulaire (aucune)"
+msgstr "rectangular (none)"
+
+#: coeur/hub_courbes.py
+msgid "points milieux"
+msgstr "midpoints"
+
+#: coeur/hub_courbes.py
+msgid "différences centrées"
+msgstr "central differences"
+
 #: coeur/hub_etat.py
 msgid "À faire"
 msgstr "To do"
@@ -158,6 +178,442 @@ msgstr "{nom} exceeds the maximum upload size ({taille}, [serveur] taille_max_en
 msgid "Préférence non modifiable ici : {cle}"
 msgstr "Preference not editable here: {cle}"
 
+#: serveur/appli/hub_service_courbes.py
+msgid "continu"
+msgstr "solid"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "tirets"
+msgstr "dashed"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "pointillés"
+msgstr "dotted"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "mixte"
+msgstr "dash-dot"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, automatique"
+msgstr "inside, automatic"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, en haut à droite"
+msgstr "inside, upper right"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, en haut à gauche"
+msgstr "inside, upper left"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, en bas à droite"
+msgstr "inside, lower right"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, en bas à gauche"
+msgstr "inside, lower left"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, à droite"
+msgstr "inside, right"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, à gauche"
+msgstr "inside, left"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, en haut"
+msgstr "inside, top"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "dans le cadre, en bas"
+msgstr "inside, bottom"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "hors du cadre, sous le graphe"
+msgstr "outside, below the plot"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "hors du cadre, à droite"
+msgstr "outside, right"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "hors du cadre, à gauche"
+msgstr "outside, left"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "à gauche"
+msgstr "left"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "à droite"
+msgstr "right"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "alignée sur y1"
+msgstr "aligned with y1"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "pointillés propres"
+msgstr "own dotted grid"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "aucune"
+msgstr "none"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Colonnes d'un fichier"
+msgstr "Columns of a file"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Opération entre deux courbes (A op B)"
+msgstr "Operation between two curves (A op B)"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Courbe croisée : Y de B en fonction du Y de A"
+msgstr "Cross plot: Y of B versus Y of A"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Spectre (FFT) d'une courbe"
+msgstr "Spectrum (FFT) of a curve"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "dérivée par rapport à X"
+msgstr "derivative with respect to X"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "intégrale par rapport à X"
+msgstr "integral with respect to X"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "auto"
+msgstr "auto"
+
+#: serveur/appli/hub_service_courbes.py serveur/appli/hub_web_courbes.py
+msgid "tabulation"
+msgstr "tab"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "espaces"
+msgstr "spaces"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Fréquence [Hz]"
+msgstr "Frequency [Hz]"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "unité de X"
+msgstr "X unit"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "épaisseur"
+msgstr "width"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "largeur"
+msgstr "width"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "hauteur"
+msgstr "height"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "lecture en cours…"
+msgstr "reading…"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "non lue"
+msgstr "not read"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Un export autonome ne relit aucun fichier. Enregistrez-le d'abord comme modèle ordinaire (« Enregistrer sous »)."
+msgstr "A standalone export reads no file. First save it as an ordinary template (“Save as”)."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Ajoutez d'abord un fichier source."
+msgstr "Add a source file first."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Une courbe calculée combine deux courbes : ajoutez-en d'abord au moins une."
+msgstr "A computed curve combines two curves: add at least one first."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Un spectre analyse une courbe : ajoutez-en d'abord une."
+msgstr "A spectrum analyses a curve: add one first."
+
+#: serveur/appli/hub_service_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Spectre"
+msgstr "Spectrum"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "début de la plage"
+msgstr "start of the range"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "fin de la plage"
+msgstr "end of the range"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Unité de X invalide."
+msgstr "Invalid X unit."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Moyenne glissante : nombre de points positif attendu."
+msgstr "Moving average: a positive number of points is expected."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "facteur X"
+msgstr "X factor"
+
+#: serveur/appli/hub_service_courbes.py serveur/appli/hub_web_courbes.py
+msgid "décalage X"
+msgstr "X offset"
+
+#: serveur/appli/hub_service_courbes.py serveur/appli/hub_web_courbes.py
+msgid "facteur Y"
+msgstr "Y factor"
+
+#: serveur/appli/hub_service_courbes.py serveur/appli/hub_web_courbes.py
+msgid "décalage Y"
+msgstr "Y offset"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "L'épaisseur doit être positive."
+msgstr "The line width must be positive."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "résolution"
+msgstr "resolution"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Taille et résolution d'export : valeurs positives attendues."
+msgstr "Export size and resolution: positive values expected."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Séparateur ou décimale du CSV inconnu."
+msgstr "Unknown CSV separator or decimal mark."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Le séparateur du CSV et la décimale doivent différer."
+msgstr "The CSV separator and the decimal mark must differ."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Ce tracé n'a pas encore de dossier : ajoutez une source ou ouvrez-le depuis une étude."
+msgstr "This plot has no folder yet: add a source or open it from a study."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Des sources sont encore en lecture : attendez la fin."
+msgstr "Some sources are still being read: wait until they finish."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Aucune courbe tracée à exporter."
+msgstr "No plotted curve to export."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "« {nom} » : un nom de fichier seul, sans dossier."
+msgstr "“{nom}”: a file name only, without a folder."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Le début de la plage doit précéder sa fin."
+msgstr "The start of the range must come before its end."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Grandeur ou fenêtre du spectre inconnue."
+msgstr "Unknown spectrum quantity or window."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Moyenne glissante : nombre entier de points attendu."
+msgstr "Moving average: a whole number of points is expected."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "borne de {axe}"
+msgstr "limit of {axe}"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Donnez un nom au modèle (« Enregistrer sous »)."
+msgstr "Give the template a name (“Save as”)."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "ERREUR : {erreur}"
+msgstr "ERROR: {erreur}"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Nouveau tracé"
+msgstr "New plot"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "« {texte} » n'est pas un nombre ({quoi})."
+msgstr "“{texte}” is not a number ({quoi})."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "lecture impossible ({erreur})"
+msgstr "cannot read ({erreur})"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "{nom} : ni un modèle de tracé, ni un .csv/.xlsx."
+msgstr "{nom}: neither a plot template nor a .csv/.xlsx."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "{nom} : seuls les .csv et .xlsx sont des sources."
+msgstr "{nom}: only .csv and .xlsx files can be sources."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Source inconnue : {identifiant}"
+msgstr "Unknown source: {identifiant}"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "{nom} (source non lue)"
+msgstr "{nom} (source not read)"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Colonne {numero} absente de la source."
+msgstr "Column {numero} is missing from the source."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Courbe inconnue : {identifiant}"
+msgstr "Unknown curve: {identifiant}"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Nature inconnue : {nature}"
+msgstr "Unknown kind: {nature}"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Opérateur inconnu."
+msgstr "Unknown operator."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Opération inconnue : {operation}"
+msgstr "Unknown operation: {operation}"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Méthode de dérivée inconnue : {methode}"
+msgstr "Unknown derivative method: {methode}"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Classe CFC « {valeur} » invalide."
+msgstr "Invalid CFC class “{valeur}”."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Couleur « {couleur} » inconnue (exemple : #1f77b4, red)."
+msgstr "Unknown colour “{couleur}” (example: #1f77b4, red)."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Trait inconnu : {style}"
+msgstr "Unknown line style: {style}"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Position de légende inconnue : {position}"
+msgstr "Unknown legend position: {position}"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "{nom} existe déjà."
+msgstr "{nom} already exists."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Deux graphes donnent le même nom ({liste}) : renommez l'un d'eux. Rien n'a été écrit."
+msgstr "Two plots give the same name ({liste}): rename one of them. Nothing was written."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Ces fichiers existent déjà : {liste}. Un export ne remplace jamais un fichier ; rien n'a été écrit."
+msgstr "These files already exist: {liste}. An export never replaces a file; nothing was written."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Format d'image inconnu : {format}"
+msgstr "Unknown image format: {format}"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "données intégrées, origine {chemin}"
+msgstr "embedded data, from {chemin}"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "⚠ {nom} (introuvable)"
+msgstr "⚠ {nom} (not found)"
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Côté inconnu pour {axe}."
+msgstr "Unknown side for {axe}."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Grille inconnue pour {axe}."
+msgstr "Unknown grid for {axe}."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Choisissez la courbe {lettre}."
+msgstr "Choose curve {lettre}."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "La courbe {courbe} dépend de {autre} : référence circulaire."
+msgstr "Curve {courbe} depends on {autre}: circular reference."
+
+#: serveur/appli/hub_service_courbes.py
+msgid "Aucune courbe tracée à exporter ({graphe})."
+msgstr "No plotted curve to export ({graphe})."
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "Ce fichier n'est pas un zip lisible."
+msgstr "This file is not a readable zip."
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "Aucun PrePoMax.exe dans ce zip : est-ce bien le zip Windows de PrePoMax ?"
+msgstr "No PrePoMax.exe in this zip: is it really the Windows zip of PrePoMax?"
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "Une installation de PrePoMax est déjà en cours."
+msgstr "A PrePoMax installation is already running."
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "Chemin absolu dans le zip : « {nom} »."
+msgstr "Absolute path in the zip: “{nom}”."
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "Chemin qui remonte (« .. ») dans le zip : « {nom} »."
+msgstr "Path going up (“..”) in the zip: “{nom}”."
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "Le zip annonce {taille:.1f} Go une fois décompressé, au-delà du plafond de {plafond:.1f} Go."
+msgstr "The zip announces {taille:.1f} GB once extracted, above the limit of {plafond:.1f} GB."
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "Plusieurs PrePoMax.exe dans ce zip : {liste}. Lequel installer ?"
+msgstr "Several PrePoMax.exe in this zip: {liste}. Which one should be installed?"
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "PrePoMax.exe est trop profond dans le zip ({liste}) : {maximum} niveaux au plus."
+msgstr "PrePoMax.exe is too deep in the zip ({liste}): {maximum} levels at most."
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "PrePoMax.exe absent après extraction."
+msgstr "PrePoMax.exe missing after extraction."
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "Version inconnue : {nom}"
+msgstr "Unknown version: {nom}"
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "Zip illisible : {erreur}"
+msgstr "Unreadable zip: {erreur}"
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "Lien symbolique dans le zip, refusé : « {nom} »."
+msgstr "Symbolic link in the zip, refused: “{nom}”."
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "Dossier de PrePoMax introuvable : {dossier} (dossier_prepomax du .ini, volume de la stack)."
+msgstr "PrePoMax folder not found: {dossier} (dossier_prepomax in the .ini, stack volume)."
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "Le zip dépasse la taille maximale d'envoi ({taille} Mo, [serveur] taille_max_prepomax)."
+msgstr "The zip exceeds the maximum upload size ({taille} MB, [serveur] taille_max_prepomax)."
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "Écriture impossible dans {dossier} : {erreur}"
+msgstr "Cannot write to {dossier}: {erreur}"
+
+#: serveur/appli/hub_service_prepomax.py
+msgid "Le contenu réel du zip dépasse le plafond : installation abandonnée."
+msgstr "The actual content of the zip exceeds the limit: installation abandoned."
+
 #: serveur/appli/hub_web.py
 msgid "Liste actualisée."
 msgstr "List refreshed."
@@ -230,7 +686,7 @@ msgstr "No run since the server started."
 msgid "Réglages"
 msgstr "Settings"
 
-#: serveur/appli/hub_web.py
+#: serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
 msgid "Enregistrer"
 msgstr "Save"
 
@@ -374,7 +830,7 @@ msgstr "Upload files to the study"
 msgid "Autres fichiers"
 msgstr "Other files"
 
-#: serveur/appli/hub_web.py
+#: serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
 msgid "Ajouter"
 msgstr "Add"
 
@@ -430,7 +886,7 @@ msgstr "Upload then installation in progress: a few minutes for a zip of several
 msgid "Fermer"
 msgstr "Close"
 
-#: serveur/appli/hub_web.py
+#: serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
 msgid "Annuler"
 msgstr "Cancel"
 
@@ -446,7 +902,7 @@ msgstr "Replace and run"
 msgid "Études"
 msgstr "Studies"
 
-#: serveur/appli/hub_web.py
+#: serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
 msgid "Courbes"
 msgstr "Curves"
 
@@ -578,11 +1034,11 @@ msgstr "Upload"
 msgid "Enchaîner : {{ travail.propositions.join(', ') }} ?"
 msgstr "Chain: {{ travail.propositions.join(', ') }}?"
 
-#: serveur/appli/hub_web.py
+#: serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
 msgid "Oui"
 msgstr "Yes"
 
-#: serveur/appli/hub_web.py
+#: serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
 msgid "Non"
 msgstr "No"
 
@@ -657,3 +1113,495 @@ msgstr "Plane normal to Y"
 #: serveur/appli/hub_web.py
 msgid "Plan normal à Z"
 msgstr "Plane normal to Z"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Le tracé ouvert a des modifications non enregistrées. Les abandonner ?"
+msgstr "The open plot has unsaved changes. Discard them?"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Graphe créé : placez-y des courbes (fiche d'une courbe, « Graphe »), ou créez un spectre."
+msgstr "Plot created: put curves in it (curve sheet, “Plot”), or create a spectrum."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Mise en forme appliquée."
+msgstr "Formatting applied."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Nouveau tracé : choisissez d'abord une étude (page Études) pour y prendre des fichiers."
+msgstr "New plot: first choose a study (Studies page) to take files from."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Choisissez d'abord un fichier."
+msgstr "Choose a file first."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Zoom recopié dans les bornes des axes du graphe."
+msgstr "Zoom copied into the axis limits of the plot."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Un export autonome ne relit aucun fichier : ses données sont dans le modèle. « Enregistrer sous » en fait un modèle ordinaire."
+msgstr "A standalone export reads no file: its data are in the template. “Save as” turns it into an ordinary template."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Relire les sources"
+msgstr "Reload the sources"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Aucune courbe."
+msgstr "No curve."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Axe X"
+msgstr "X axis"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Export"
+msgstr "Export"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Appliquer"
+msgstr "Apply"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Aucun zoom à figer : tracez d'abord un rectangle sur le graphe."
+msgstr "No zoom to freeze: first draw a rectangle on the plot."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Modèle enregistré : {nom}"
+msgstr "Template saved: {nom}"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Écrit : {fichiers}"
+msgstr "Written: {fichiers}"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Courbe"
+msgstr "Curve"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Calculée"
+msgstr "Computed"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Nom du graphe (onglet, fichiers exportés)"
+msgstr "Plot name (tab, exported files)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Titre"
+msgstr "Title"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Axes Y"
+msgstr "Y axes"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Axe Y"
+msgstr "Y axis"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Position de la légende"
+msgstr "Legend position"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Courbe {{ crb_edit.identifiant }}"
+msgstr "Curve {{ crb_edit.identifiant }}"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Confirmer"
+msgstr "Confirm"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Tracez un rectangle sur le graphe pour zoomer. Le zoom ne change pas le modèle tant qu'il n'est pas figé."
+msgstr "Draw a rectangle on the plot to zoom. The zoom does not change the template until it is frozen."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "{n} courbe utilise cette source, directement ou par une courbe calculée, et sera retirée."
+msgid_plural "{n} courbes utilisent cette source, directement ou par une courbe calculée, et seront retirées."
+msgstr[0] "{n} curve uses this source, directly or through a computed curve, and will be removed."
+msgstr[1] "{n} curves use this source, directly or through a computed curve, and will be removed."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "{graphe} contient {n} courbe. Elle ne sera pas supprimée : elle passera, masquée, dans le premier graphe restant."
+msgid_plural "{graphe} contient {n} courbes. Elles ne seront pas supprimées : elles passeront, masquées, dans le premier graphe restant."
+msgstr[0] "{graphe} contains {n} curve. It will not be deleted: it will move, hidden, to the first remaining plot."
+msgstr[1] "{graphe} contains {n} curves. They will not be deleted: they will move, hidden, to the first remaining plot."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Axe {axe} ajouté : choisissez-le dans la fiche des courbes qui doivent l'utiliser."
+msgstr "Axis {axe} added: choose it in the sheet of the curves that should use it."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Fichier de l'étude (.csv, .xlsx)"
+msgstr "Study file (.csv, .xlsx)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Aucun fichier : choisissez une étude, ou ouvrez un .csv depuis sa page."
+msgstr "No file: choose a study, or open a .csv from its page."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Deux colonnes d'un fichier (colonnes 1 et 2 au départ)"
+msgstr "Two columns of a file (columns 1 and 2 to start with)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "A op B, ou Y de B en fonction du Y de A (courbe choisie = A)"
+msgstr "A op B, or Y of B versus Y of A (selected curve = A)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "FFT de la courbe choisie, dans un graphe de spectres"
+msgstr "FFT of the selected curve, in a spectrum plot"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "{{ c.definition }} — {{ c.traitement }} — {{ c.graphe }}, axe {{ c.axe }}"
+msgstr "{{ c.definition }} — {{ c.traitement }} — {{ c.graphe }}, axis {{ c.axe }}"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Libellé"
+msgstr "Label"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Grille"
+msgstr "Grid"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Aligner les zéros"
+msgstr "Align zeros"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Légende"
+msgstr "Legend"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "largeur (cm)"
+msgstr "width (cm)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "hauteur (cm)"
+msgstr "height (cm)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "CSV : séparateur"
+msgstr "CSV: separator"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "CSV : décimale"
+msgstr "CSV: decimal mark"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Définition"
+msgstr "Definition"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Traitement, dans cet ordre"
+msgstr "Processing, in this order"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Spectre : dérivée, intégrale et filtre CFC ne s'appliquent pas (filtrez la courbe analysée)."
+msgstr "Spectrum: derivative, integral and CFC filter do not apply (filter the analysed curve)."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Apparence"
+msgstr "Appearance"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Dans : {{ crb.dossier }}"
+msgstr "In: {{ crb.dossier }}"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Un export ne remplace jamais un fichier existant."
+msgstr "An export never replaces an existing file."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Écrire"
+msgstr "Write"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Sources"
+msgstr "Sources"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Mise en forme"
+msgstr "Formatting"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "lecture…"
+msgstr "reading…"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Nouveau"
+msgstr "New"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Enregistrer sous"
+msgstr "Save as"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Vue entière"
+msgstr "Full view"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Figer le zoom"
+msgstr "Freeze zoom"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Messages"
+msgstr "Messages"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Dessin impossible : {erreur}"
+msgstr "Cannot draw: {erreur}"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "{n} courbe ramenée sur l'axe y1."
+msgid_plural "{n} courbes ramenées sur l'axe y1."
+msgstr[0] "{n} curve moved back to axis y1."
+msgstr[1] "{n} curves moved back to axis y1."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Nature"
+msgstr "Kind"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Une courbe calculée combine les courbes TELLES QU'ELLES SONT TRACÉES (après leur traitement) ; B est interpolée sur les X de A."
+msgstr "A computed curve combines the curves AS THEY ARE PLOTTED (after their processing); B is interpolated on the X values of A."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Résolution Δf = 1 / durée analysée ; elle est écrite dans les messages."
+msgstr "Resolution Δf = 1 / analysed duration; it is written in the messages."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Filtre actuel : {{ crb_edit.cfc_description }}"
+msgstr "Current filter: {{ crb_edit.cfc_description }}"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Nom du fichier"
+msgstr "File name"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Tous les graphes (un fichier par graphe)"
+msgstr "All plots (one file per plot)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Remplacer s'il existe (seulement un modèle de courbes)"
+msgstr "Replace if it exists (curve template only)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Nouveau graphe"
+msgstr "New plot"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Retirer le graphe affiché"
+msgstr "Remove the displayed plot"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Source retirée ({n} courbe retirée)."
+msgid_plural "Source retirée ({n} courbes retirées)."
+msgstr[0] "Source removed ({n} curve removed)."
+msgstr[1] "Source removed ({n} curves removed)."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Retirer la source"
+msgstr "Remove the source"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Séparateur"
+msgstr "Separator"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Décimale"
+msgstr "Decimal mark"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Feuille"
+msgstr "Sheet"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Modifier"
+msgstr "Edit"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Retirer l'axe"
+msgstr "Remove the axis"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Côté"
+msgstr "Side"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Fichier"
+msgstr "File"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Opérateur"
+msgstr "Operator"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Retirer la moyenne (sinon la raie à 0 Hz écrase le reste)"
+msgstr "Remove the mean (otherwise the 0 Hz line dwarfs the rest)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "moyenne glissante (points, 0 = aucune)"
+msgstr "moving average (points, 0 = none)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "3. remise à zéro"
+msgstr "3. reset to zero"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "valeur absolue"
+msgstr "absolute value"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "4. facteur X"
+msgstr "4. X factor"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Libellé (vide = automatique)"
+msgstr "Label (empty = automatic)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "tracer"
+msgstr "plot"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Graphe"
+msgstr "Plot"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "axes du graphe d'origine ; un autre graphe : y1"
+msgstr "axes of the original plot; another plot: y1"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Trait"
+msgstr "Line"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Épaisseur"
+msgstr "Width"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Couleur (vide = automatique)"
+msgstr "Colour (empty = automatic)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Export autonome (données figées)"
+msgstr "Standalone export (frozen data)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Exporter"
+msgstr "Export"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "{n} courbe retirée."
+msgid_plural "{n} courbes retirées."
+msgstr[0] "{n} curve removed."
+msgstr[1] "{n} curves removed."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Grandeur"
+msgstr "Quantity"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Fenêtre"
+msgstr "Window"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "X de début"
+msgstr "Start X"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "début"
+msgstr "start"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "X de fin"
+msgstr "End X"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "fin"
+msgstr "end"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "1. Opération"
+msgstr "1. Operation"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "méthode de dérivée"
+msgstr "derivative method"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "2. Filtre CFC (vide = aucun)"
+msgstr "2. CFC filter (empty = none)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "unité de X (filtre)"
+msgstr "X unit (filter)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Image PNG"
+msgstr "PNG image"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Image JPEG"
+msgstr "JPEG image"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Courbes en CSV"
+msgstr "Curves as CSV"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Ces courbes calculées dépendent de {courbe} et seront retirées aussi : {liste}."
+msgstr "These computed curves depend on {courbe} and will be removed too: {liste}."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Monter"
+msgstr "Move up"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Descendre"
+msgstr "Move down"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Dupliquer"
+msgstr "Duplicate"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Retirer"
+msgstr "Remove"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "{n} courbe passée, masquée, dans le premier graphe."
+msgid_plural "{n} courbes passées, masquées, dans le premier graphe."
+msgstr[0] "{n} curve moved, hidden, to the first plot."
+msgstr[1] "{n} curves moved, hidden, to the first plot."
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Colonne {axe}"
+msgstr "Column {axe}"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "(vide : nom daté)"
+msgstr "(empty: dated name)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Courbe A (donne X)"
+msgstr "Curve A (gives X)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Courbe analysée"
+msgstr "Analysed curve"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Courbe A"
+msgstr "Curve A"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Courbe B (donne Y)"
+msgstr "Curve B (gives Y)"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Courbe B"
+msgstr "Curve B"
+
+#: serveur/appli/hub_web_courbes.py
+msgid "Enregistrer le modèle sous"
+msgstr "Save the template as"

@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_langue.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-16 : gabarits {{ }}, LG8-ok, image serveur, catalogue anglais complet) ; 1.0 (2026-12-16)
+VERSION : 1.2 (2026-12-16 : expressions JS, listes et messages des courbes) ;
+          1.1 (2026-12-16 : gabarits {{ }}, LG8-ok, image serveur, catalogue anglais complet) ; 1.0 (2026-12-16)
 ================================================================================
 
 Tests du socle de traduction : coeur/hub_langue.py (LG1–LG8), sa copie
@@ -26,7 +27,7 @@ import pytest
 from coeur import hub_langue
 from coeur.hub_langue import charger, extraire, fusionner_po, lire_po
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 RACINE = Path(__file__).resolve().parents[1]
 
@@ -407,3 +408,42 @@ def test_catalogue_anglais_livre_couvre_tout():
                                .read_text(encoding="utf-8"))
     vides = [e.msgid for e in entrees if not e.traduite]
     assert not vides, f"{len(vides)} phrase(s) sans traduction anglaise : {vides[:5]}"
+
+
+# --- 1.2 : appli web, lot 2 (page Courbes, assistant PrePoMax) ----------------
+
+def test_expressions_js_sans_guillemet_double():
+    # JS1 : un « " » couperait l'attribut HTML écrit par trame (page blanche).
+    from serveur.appli.hub_web_js import js, js_chaine, js_choix
+    assert js_chaine('Il a dit "oui"') == "'Il a dit \\x22oui\\x22'"
+    assert js_chaine("l'axe\tX") == "'l\\'axe\\tX'"
+    assert '"' not in js_choix([('« " »', '"'), ("tab", "\t")])
+    # JS2 : un champ devient l'expression, le reste reste du texte.
+    assert js("Outil pour « {phase} »", phase="ph.libelle") == \
+        "'Outil pour « ' + (ph.libelle) + ' »'"
+    assert js("") == "''"
+    with pytest.raises(KeyError):
+        js("{absent}")
+
+
+def test_choix_des_courbes_traduits_mais_valeurs_intactes(tmp_path):
+    from serveur.appli import hub_service_courbes as sc
+    _ecrire(tmp_path, 'msgid "tirets"\nmsgstr "dashed"\n\n'
+                      'msgid "points milieux"\nmsgstr "midpoints"\n')
+    hub_langue.installer(charger(tmp_path, "simulhub", "en"))
+    choix = sc.choix()
+    assert {"value": "--", "title": "dashed"} in choix["styles"]
+    assert {"value": "milieux", "title": "midpoints"} in choix["methodes"]
+    # LG4 : les valeurs enregistrées dans les modèles ne changent pas.
+    assert dict(sc.STYLES)["--"] == "tirets"
+    # Un libellé sans traduction reste en français.
+    assert {"value": ":", "title": "pointillés"} in choix["styles"]
+
+
+def test_message_d_erreur_des_courbes_traduit(tmp_path):
+    from serveur.appli import hub_service_courbes as sc
+    _ecrire(tmp_path, 'msgid "« {texte} » n\'est pas un nombre ({quoi})."\n'
+                      'msgstr "“{texte}” is not a number ({quoi})."\n')
+    hub_langue.installer(charger(tmp_path, "simulhub", "en"))
+    with pytest.raises(sc.ErreurCourbes, match="is not a number"):
+        sc._nombre("abc", "dpi")
