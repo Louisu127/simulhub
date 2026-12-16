@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_etude_exemple.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-16 : création, avec l'étude exemple « Impact SIR-X »)
+VERSION : 1.1 (2026-12-16 : source du modèle de courbes) ; 1.0 : création
 ================================================================================
 
 ROLE DU MODULE
@@ -34,6 +34,9 @@ INVARIANTS PROTÉGÉS
   X2. L'étude exemple est vue comme UNE étude d'UN projet quand `exemples/`
       est déclaré comme racine ; le dossier d'état `_simulhub` (préfixe _)
       n'y ajoute aucun fichier.
+  X4. (1.1) Le modèle de courbes de l'exemple trace TOUTES ses courbes :
+      sources présentes et colonnes retrouvées (une fiche livrée ne doit pas
+      s'ouvrir avec une source ou une colonne manquante).
   X3. Les jeux d'essai figés gardent leurs fins de ligne CRLF d'origine
       (sinon Git les aurait convertis : voir .gitattributes).
 
@@ -47,6 +50,7 @@ ou, depuis le dossier du projet :
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -54,7 +58,7 @@ import pytest
 from coeur import hub_core
 from coeur.hub_core import ETAPE_NON_CLASSE, charger_configuration, scanner
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 RACINE_DEPOT = Path(__file__).resolve().parents[1]
 INI = RACINE_DEPOT / "hub_config.ini"
@@ -174,3 +178,31 @@ def test_les_jeux_d_essai_reels_sont_intacts(relatif, marqueur):
     assert b"\r\n" in contenu
     assert contenu.count(b"\n") == contenu.count(b"\r\n")
 
+
+
+def test_les_sources_du_modele_de_courbes_existent():
+    """X4 : chaque source de courbes1.courbes.json, résolue depuis le dossier du
+    modèle (T7 de hub_courbes), est un fichier présent dans l'étude."""
+    modele = ETUDE / "resultats" / "courbes1.courbes.json"
+    sources = json.loads(modele.read_text(encoding="utf-8"))["sources"]
+    assert sources, "aucune source dans le modèle de courbes"
+    for source in sources:
+        assert (modele.parent / source["chemin"]).is_file(), source["chemin"]
+
+
+def test_le_modele_de_courbes_trace_toutes_ses_courbes():
+    """X4 : calcul complet du modèle sur sa source, sans courbe « non tracée ».
+
+    Cas limite réel : th_to_csv termine les titres des colonnes par des octets
+    parasites qui changent d'un calcul à l'autre (« ø\\x028 », « 1ªS »). Un
+    modèle enregistré sur un autre calcul ne retrouve donc plus ses colonnes
+    par leur nom ; ce test l'aurait signalé.
+    """
+    from coeur import hub_courbes
+
+    modele = hub_courbes.ouvrir_modele((ETUDE / "resultats" / "courbes1.courbes.json").resolve())
+    modele = getattr(modele, "modele", modele)
+    tables = {s.identifiant: hub_courbes.lire_source(s.chemin) for s in modele.sources}
+    series, anomalies = hub_courbes.calculer(modele, tables)
+    assert len(series) == len(modele.courbes)
+    assert not [a for a in anomalies if "non tracée" in a]

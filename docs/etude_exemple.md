@@ -1,6 +1,6 @@
 # SimulHub — Étude exemple « Impact SIR-X »
 
-**Version de ce fichier : 1.1 (2026-12-16 : animation convertie non distribuée ; 1.0 : création)**
+**Version de ce fichier : 1.2 (2026-12-16 : racine déclarée dans le .ini, source des courbes corrigée ; 1.1 : animation convertie non distribuée ; 1.0 : création)**
 
 Étude complète et non confidentielle fournie par Louis le 2026-12-16. Elle sert
 à deux choses :
@@ -55,15 +55,15 @@ empêche de commiter le résultat par erreur.
 
 ### Montrer l'étude dans SimulHub
 
-L'étude n'apparaît que si `exemples/` est déclaré comme racine dans
-`hub_config.ini`, section `[racines]` :
+Depuis `hub_config.ini` 4.7 (choix de Louis, 2026-12-16), `exemples/` est
+déclaré comme racine, section `[racines]` :
 
 ```
 r2 = {simulhub}\exemples
 ```
 
-Ce n'est **pas** fait d'office dans le `.ini` livré : l'étude s'ajouterait à
-la liste de projets de chaque poste. À décider.
+L'étude apparaît donc d'office sur chaque poste. Supprimer cette ligne pour ne
+plus la voir.
 
 Attention : SimulHub écrit les statuts et commentaires dans
 `_simulhub/etat.json`. Changer un statut de l'exemple modifie donc un fichier
@@ -103,10 +103,21 @@ Le dépôt est public. Deux retouches, sans effet sur le calcul :
 
 Tout le reste est l'original, octet pour octet.
 
-## Point connu
+## Modèle de courbes
 
-`resultats/courbes1.courbes.json` pointe vers `../modele/SIR-XT01_L62_nu02.csv`,
-qui n'est pas dans l'étude : la fiche de courbes s'ouvre avec une source
-manquante. Les colonnes visées (réaction du mur `REACY`, colonne 48) existent
-aussi dans `SIR-XT01_Recale1.csv`, mais c'est un autre calcul. Laissé tel quel
-en attendant le choix de Louis.
+`resultats/courbes1.courbes.json` pointait à l'origine vers
+`../modele/SIR-XT01_L62_nu02.csv`, absent de l'étude. Sur indication de Louis,
+la source est désormais `SIR-XT01_Recale1.csv`, dans le même dossier `resultats/`
+(chemin relatif au modèle, T7). Les colonnes visées existent à la même place
+(réaction du mur `REACY`, colonne 48).
+
+Deux noms de colonnes ont dû être corrigés à la main : th_to_csv termine les
+titres par des octets parasites qui changent d'un calcul à l'autre
+(`ø\u0002 8` dans le calcul d'origine, `1ªS` dans `Recale1`). Le modèle ne
+retrouvait donc pas ces colonnes, alors que la position était la bonne.
+`test_hub_etude_exemple.py` (X4) vérifie que les trois courbes se tracent.
+
+**Limite à discuter** : ce défaut touchera tout modèle de courbes réutilisé
+sur un autre calcul. Une correction dans le cœur (`resoudre_colonne`, T4 de
+`hub_courbes.py`) pourrait ignorer ces octets parasites en fin de titre.
+Non fait ici.

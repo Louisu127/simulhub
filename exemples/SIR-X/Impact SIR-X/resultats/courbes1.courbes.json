@@ -47,7 +47,7 @@
   "sources": [
     {
       "id": "s1",
-      "chemin": "../modele/SIR-XT01_L62_nu02.csv",
+      "chemin": "SIR-XT01_Recale1.csv",
       "feuille": null,
       "separateur": null,
       "decimale": null
@@ -63,7 +63,7 @@
         "indice": 0
       },
       "y": {
-        "nom": "Reaction mur (noeud principal RBODY)     52630                                           REACY     ø\u00028",
+        "nom": "Reaction mur (noeud principal RBODY)     52630                                           REACY     1ªS",
         "indice": 48
       },
       "libelle": "Force de réaction",
@@ -123,7 +123,7 @@
         "indice": 0
       },
       "y": {
-        "nom": "Arriere du projectile                    1                                           DY        ø\u00028",
+        "nom": "Arriere du projectile                    1                                           DY        1ªS",
         "indice": 54
       },
       "libelle": "Déplacement projectile",
