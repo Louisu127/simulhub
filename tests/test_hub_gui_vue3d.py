@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-17 : établi commun, arbre et sections repliables, U23) ; 1.7 (2026-12-17 : nouvel agencement U20, échelle de couleur, vues) ; 1.6 (2026-12-17 : panneau des courbes, U19) ; 1.5 (2026-12-17 : courbe de la sonde, U17–U18) ; 1.4 (2026-12-17 : lot 4, section Analyse, U14–U16) ; 1.3 (2026-12-17 : repli de codec vidéo, U13 1.4) ; 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
+VERSION : 1.9 (2026-12-17 : passerelle vers la page Courbes, U24) ; 1.8 (2026-12-17 : établi commun, arbre et sections repliables, U23) ; 1.7 (2026-12-17 : nouvel agencement U20, échelle de couleur, vues) ; 1.6 (2026-12-17 : panneau des courbes, U19) ; 1.5 (2026-12-17 : courbe de la sonde, U17–U18) ; 1.4 (2026-12-17 : lot 4, section Analyse, U14–U16) ; 1.3 (2026-12-17 : repli de codec vidéo, U13 1.4) ; 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
           écrit avec « / ») ; 1.1 (2026-12-16 : lot 3, animation, échelle figée, temps, exports, U10–U13) ; 1.0
 ================================================================================
 Tests de la page Vue 3D de bureau (hub_gui_vue3d, U1–U9) et de son
@@ -892,3 +892,28 @@ def test_temps_affiche_replie_d_office(onglet):
     sections = onglet.onglets_reglages.sections
     assert sections["temps"].est_repliee() and not sections["echelle"].est_repliee()
     assert onglet.saisie_echelle.text() == "1"
+
+
+# --- VERSION 1.9 : passerelle vers la page Courbes (U24) ------------------------------
+
+def test_page_courbes_enregistre_puis_signale(onglet, destination, tmp_path):
+    pytest.importorskip("matplotlib")
+    recus = []
+    onglet.vers_courbes.connect(recus.append)
+    assert not onglet.graphe.bouton_page_courbes.isEnabled()       # aucune courbe
+    onglet.graphe.ajouter({"x": [0.0, 1.0], "y": [1.0, 2.0], "libelle": "a", "cle": "a"})
+    assert onglet.graphe.bouton_page_courbes.isEnabled()
+    destination["chemin"] = str(tmp_path / "vers_courbes")
+    onglet.graphe.bouton_page_courbes.click()
+    assert recus == [(tmp_path / "vers_courbes.csv").resolve()] and recus[0].is_file()
+
+
+def test_page_courbes_annulee_ne_signale_rien(onglet, destination, tmp_path):
+    """Cas limite : boîte annulée, ou fichier existant (U11) : rien n'est envoyé."""
+    pytest.importorskip("matplotlib")
+    recus = []
+    onglet.vers_courbes.connect(recus.append)
+    onglet.graphe.ajouter({"x": [0.0, 1.0], "y": [1.0, 2.0], "libelle": "a", "cle": "a"})
+    destination["chemin"] = ""
+    assert onglet.envoyer_vers_courbes() is None
+    assert recus == []

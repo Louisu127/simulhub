@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-17 (soir) — Refonte de l'interface, lot RF3 : Courbes dans l'établi
+
+RF2 fusionné (PR #29). RF3 : l'assistant de courbes prend l'agencement de la
+Vue 3D (arbre à gauche, réglages en sections repliables à droite) ; ses
+tableaux restent entiers, sous le graphe, parce qu'ils sont trop larges pour
+une colonne. Passerelle : « Page Courbes… » dans la Vue 3D enregistre le CSV
+et l'ouvre dans un tracé (pas de transfert en mémoire : un modèle de courbes
+ne référence que des fichiers). La refonte est finie ; prochain : chantier R.
+Détail dans etat_versions v3.28.
+
 ## 2026-12-17 (soir) — Refonte de l'interface, lot RF2 : établi commun de l'analyse
 
 RF1 fusionné (PR #28). RF2 : l'onglet des résultats est rebâti sur des briques

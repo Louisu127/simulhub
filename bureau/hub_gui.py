@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 6.9 (2026-12-17 : refonte RF1 — rail rangé Pré / Calcul / Post,
+VERSION : 7.0 (2026-12-17 : refonte RF3 — courbes de la Vue 3D ouvertes dans la
+          page Courbes, G36) ;
+          6.9 (2026-12-17 : refonte RF1 — rail rangé Pré / Calcul / Post,
           Journal en bas près des Réglages, barre d'étude au-dessus des pages,
           onglets des pages Modèle et Vue 3D rangés par étude, G35) ;
           6.8 (2026-12-17 : page « Modèle » (pré-traitement) séparée de la Vue 3D
@@ -338,6 +340,11 @@ ou, depuis le dossier du projet :
          rien. La page Courbes n'est pas concernée (lot RF3).
       c. Modèle (modélisation) et Vue 3D (analyse) restent deux pages
          distinctes (G34) : la barre est commune, pas leur contenu.
+  G36 (7.0) PASSERELLE VUE 3D → COURBES (refonte RF3) : le signal
+      `vers_courbes(chemin)` de la page Vue 3D (U24 de hub_gui_vue3d) ouvre
+      le CSV que l'utilisateur vient d'enregistrer dans un nouveau tracé de
+      la page Courbes, et affiche cette page (geste explicite : G16 permet
+      ce changement de page).
 ================================================================================
 """
 
@@ -455,7 +462,7 @@ from coeur import hub_langue
 from coeur.hub_langue import tr
 from coeur.hub_version import lire_version
 
-__version__ = "6.9"
+__version__ = "7.0"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
@@ -1056,6 +1063,7 @@ class FenetreSimulHub(QMainWindow):
         self.page_vue3d = PageVue3D(
             dossier_depart=lambda: self.etude_courante.chemin if self.etude_courante else None)
         self.page_vue3d.nombre_change.connect(lambda _n: self._actualiser_rail())
+        self.page_vue3d.vers_courbes.connect(lambda c: self._ouvrir_dans_courbes([Path(c)]))  # G36
         self.pages.addWidget(self.page_vue3d)
 
         # --- page Modèle : pré-traitement, séparé des résultats (G34, 6.8) ------

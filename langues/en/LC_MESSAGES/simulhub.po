@@ -1773,7 +1773,7 @@ msgstr "Save the archive"
 msgid "Archives (*.zip)"
 msgstr "Archives (*.zip)"
 
-#: bureau/hub_gui.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
+#: bureau/hub_gui.py bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
 msgid "Export"
 msgstr "Export"
 
@@ -2529,10 +2529,6 @@ msgstr "Applies to curves CREATED afterwards. Each curve keeps its\nown method, 
 msgid "À propos de l'assistant de courbes"
 msgstr "About the curve assistant"
 
-#: bureau/hub_gui_courbes.py
-msgid "Assistant"
-msgstr "Assistant"
-
 #: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
 msgid "Nouveau"
 msgstr "New"
@@ -2544,30 +2540,6 @@ msgstr "Save the plot template (references to the files, not the data)."
 #: bureau/hub_gui_courbes.py
 msgid "Enregistrer sous…"
 msgstr "Save as…"
-
-#: bureau/hub_gui_courbes.py
-msgid "Export autonome…"
-msgstr "Self-contained export…"
-
-#: bureau/hub_gui_courbes.py
-msgid "Modèle + données brutes utilisées + empreinte des sources.\nLe fichier se rouvre sans les sources, pour la traçabilité."
-msgstr "Template + raw data used + fingerprint of the sources.\nThe file reopens without the sources, for traceability."
-
-#: bureau/hub_gui_courbes.py
-msgid "Image…"
-msgstr "Image…"
-
-#: bureau/hub_gui_courbes.py
-msgid "Exporter le graphique en PNG ou JPEG, à la taille réglée\ndans « Mise en forme »."
-msgstr "Export the chart as PNG or JPEG, at the size set\nin \"Formatting\"."
-
-#: bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py
-msgid "CSV…"
-msgstr "CSV…"
-
-#: bureau/hub_gui_courbes.py
-msgid "Exporter les courbes TRACEES (après filtre et facteurs)."
-msgstr "Export the PLOTTED curves (after filter and factors)."
 
 #: bureau/hub_gui_courbes.py
 msgid "Recharger"
@@ -2601,13 +2573,41 @@ msgstr "About…"
 msgid "Versions, et description de toutes les méthodes de calcul\n(filtre CFC, dérivée, intégrale, moyenne glissante, spectre…)."
 msgstr "Versions, and description of all calculation methods\n(CFC filter, derivative, integral, moving average, spectrum…)."
 
+#: bureau/hub_gui_courbes.py
+msgid "Ajoutez des fichiers sources, puis des courbes."
+msgstr "Add source files, then curves."
+
+#: bureau/hub_gui_courbes.py
+msgid "Export autonome…"
+msgstr "Self-contained export…"
+
+#: bureau/hub_gui_courbes.py
+msgid "Modèle + données brutes utilisées + empreinte des sources.\nLe fichier se rouvre sans les sources, pour la traçabilité."
+msgstr "Template + raw data used + fingerprint of the sources.\nThe file reopens without the sources, for traceability."
+
+#: bureau/hub_gui_courbes.py
+msgid "Image…"
+msgstr "Image…"
+
+#: bureau/hub_gui_courbes.py
+msgid "Exporter le graphique en PNG ou JPEG, à la taille réglée\njuste au-dessus."
+msgstr "Export the chart as PNG or JPEG, at the size set\njust above."
+
+#: bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py
+msgid "CSV…"
+msgstr "CSV…"
+
+#: bureau/hub_gui_courbes.py
+msgid "Exporter les courbes TRACEES (après filtre et facteurs)."
+msgstr "Export the PLOTTED curves (after filter and factors)."
+
+#: bureau/hub_gui_courbes.py
+msgid "Courbes : cochez pour montrer. Un clic sur une ligne la montre dans son tableau ou affiche son graphe."
+msgstr "Curves: tick to show. A click on a line shows it in its table or displays its chart."
+
 #: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
 msgid "Sources"
 msgstr "Sources"
-
-#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
-msgid "Mise en forme"
-msgstr "Formatting"
 
 #: bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
 msgid "Nouveau graphe"
@@ -2624,10 +2624,6 @@ msgstr "Remove this chart"
 #: bureau/hub_gui_courbes.py
 msgid "Ses courbes ne sont pas supprimées : elles passent, masquées,\ndans le premier graphe restant."
 msgstr "Its curves are not deleted: they move, hidden,\nto the first remaining chart."
-
-#: bureau/hub_gui_courbes.py
-msgid "Ajoutez des fichiers sources, puis des courbes."
-msgstr "Add source files, then curves."
 
 #: bureau/hub_gui_courbes.py
 msgid "Ajouter des fichiers…"
@@ -2657,6 +2653,14 @@ msgstr "Empty = automatic. Name or #rrggbb.\nDouble-click: pick a color."
 msgid "Graphe où la courbe apparaît. Les courbes des\nautres graphes que celui affiché sont en gris."
 msgstr "Chart where the curve appears. Curves of\ncharts other than the displayed one are grey."
 
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Mise en forme"
+msgstr "Formatting"
+
+#: bureau/hub_gui_courbes.py
+msgid "Graphe affiché"
+msgstr "Displayed chart"
+
 #: bureau/hub_gui_courbes.py
 msgid "Réglages du graphe affiché (onglets au-dessus du tracé)."
 msgstr "Settings of the displayed chart (tabs above the plot)."
@@ -2676,6 +2680,18 @@ msgstr "Chart name"
 #: bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
 msgid "Titre"
 msgstr "Title"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Axe X"
+msgstr "X axis"
+
+#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Axes Y"
+msgstr "Y axes"
+
+#: bureau/hub_gui_courbes.py
+msgid "Chaque courbe choisit le sien, colonne « Axe Y » du tableau des courbes."
+msgstr "Each curve picks its own, \"Y axis\" column of the curves table."
 
 #: bureau/hub_gui_courbes.py
 msgid "Axes autres que y1 :\n• alignée sur y1 : bornes choisies pour que les graduations tombent sur\n  la grille de y1 (impossible si bornes fixées ou échelle log : l'axe\n  passe alors en pointillés, et un message le dit) ;\n• pointillés propres : sa propre grille, en pointillés fins ;\n• aucune."
@@ -2697,6 +2713,10 @@ msgstr "Align the zeros of aligned axes"
 msgid "Place le zéro d'un axe aligné à la hauteur du zéro de y1, quand y1\nmontre son zéro et que les données de l'axe contiennent 0."
 msgstr "Puts the zero of an aligned axis level with the zero of y1, when y1\nshows its zero and the axis data contain 0."
 
+#: bureau/hub_gui_courbes.py
+msgid "Grille et légende"
+msgstr "Grid and legend"
+
 #: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
 msgid "Grille"
 msgstr "Grid"
@@ -2704,6 +2724,10 @@ msgstr "Grid"
 #: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
 msgid "Légende"
 msgstr "Legend"
+
+#: bureau/hub_gui_courbes.py
+msgid "Image"
+msgstr "Image"
 
 #: bureau/hub_gui_courbes.py
 msgid " cm"
@@ -2725,6 +2749,10 @@ msgstr "Height"
 msgid "Résolution"
 msgstr "Resolution"
 
+#: bureau/hub_gui_courbes.py
+msgid "CSV"
+msgstr "CSV"
+
 #: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
 msgid "Séparateur"
 msgstr "Separator"
@@ -2732,6 +2760,10 @@ msgstr "Separator"
 #: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
 msgid "Décimale"
 msgstr "Decimal mark"
+
+#: bureau/hub_gui_courbes.py
+msgid "Export autonome"
+msgstr "Self-contained export"
 
 #: bureau/hub_gui_courbes.py
 msgid "nouveau tracé"
@@ -2772,10 +2804,6 @@ msgstr "Spectrum"
 #: bureau/hub_gui_courbes.py
 msgid "Enregistrer le modèle de tracé"
 msgstr "Save the plot template"
-
-#: bureau/hub_gui_courbes.py
-msgid "Graphe affiché"
-msgstr "Displayed chart"
 
 #: bureau/hub_gui_courbes.py
 msgid "Tous les graphes"
@@ -2897,6 +2925,10 @@ msgstr "no filter"
 msgid "classe invalide"
 msgstr "invalid class"
 
+#: bureau/hub_gui_courbes.py
+msgid "Graphes"
+msgstr "Charts"
+
 #: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
 msgid "Feuille"
 msgstr "Sheet"
@@ -2933,25 +2965,9 @@ msgstr "Move down"
 msgid "échelle logarithmique"
 msgstr "logarithmic scale"
 
-#: bureau/hub_gui_courbes.py
-msgid "— Axes Y —  (chaque courbe choisit le sien, colonne « Axe Y » de l'onglet Courbes)"
-msgstr "— Y axes —  (each curve picks its own, \"Y axis\" column of the Curves tab)"
-
 #: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
 msgid "Côté"
 msgstr "Side"
-
-#: bureau/hub_gui_courbes.py
-msgid "— Export de l'image —"
-msgstr "— Image export —"
-
-#: bureau/hub_gui_courbes.py
-msgid "— Export CSV —"
-msgstr "— CSV export —"
-
-#: bureau/hub_gui_courbes.py
-msgid "Export autonome"
-msgstr "Self-contained export"
 
 #: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
 msgid "Un export autonome ne relit aucun fichier. Enregistrez-le d'abord comme modèle ordinaire (« Enregistrer sous »)."
@@ -3004,6 +3020,10 @@ msgstr "The start of the range must come before its end."
 #: bureau/hub_gui_courbes.py
 msgid "Traitement de la courbe {identifiant}"
 msgstr "Processing of curve {identifiant}"
+
+#: bureau/hub_gui_courbes.py
+msgid "Tracé"
+msgstr "Plot"
 
 #: bureau/hub_gui_courbes.py
 msgid "Assistant de courbes — {nom}{etoile}{suffixe}"
@@ -3140,6 +3160,10 @@ msgstr "\"{texte}\" is not a number ({nom} of the range)."
 #: bureau/hub_gui_courbes.py
 msgid "Classe CFC « {texte_cfc} » invalide."
 msgstr "Invalid CFC class \"{texte_cfc}\"."
+
+#: bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py
+msgid "{graphe} · {n} courbe(s)"
+msgstr "{graphe} · {n} curve(s)"
 
 #: bureau/hub_gui_courbes.py
 msgid "{utilisees} courbe(s) utilisent {name}, directement ou par une courbe calculée, et seront retirées."
@@ -4113,6 +4137,14 @@ msgid "Enregistrer les courbes du graphe actif en CSV, au format de l'assistant 
 msgstr "Save the curves of the active chart as CSV, in the curve assistant's format (it can then filter them). Never overwrites a file."
 
 #: bureau/hub_gui_vue3d.py
+msgid "Page Courbes…"
+msgstr "Curves page…"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Enregistrer ces courbes en CSV, puis les ouvrir dans la page Courbes pour les filtrer, les combiner ou les mettre en forme."
+msgstr "Save these curves as CSV, then open them in the Curves page to filter, combine or format them."
+
+#: bureau/hub_gui_vue3d.py
 msgid "Champ affiché en couleur. Seul ce champ est lu dans le fichier (plus rapide sur un gros calcul)."
 msgstr "Field shown in color. Only this field is read from the file (faster on a large run)."
 
@@ -4623,10 +4655,6 @@ msgstr "Colour of the part when no field is shown."
 #: bureau/hub_gui_vue3d.py
 msgid "{piece} : min {mini:.4g} ({lieu} {id_min}), max {maxi:.4g} ({lieu} {id_max})"
 msgstr "{piece}: min {mini:.4g} ({lieu} {id_min}), max {maxi:.4g} ({lieu} {id_max})"
-
-#: bureau/hub_gui_vue3d.py
-msgid "{graphe} · {n} courbe(s)"
-msgstr "{graphe} · {n} curve(s)"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Le graphe a besoin de matplotlib ({erreur}). Lancez Installer_dependances.bat."
@@ -5534,10 +5562,6 @@ msgid "Aucune courbe."
 msgstr "No curve."
 
 #: serveur/appli/hub_web_courbes.py
-msgid "Axe X"
-msgstr "X axis"
-
-#: serveur/appli/hub_web_courbes.py
 msgid "Appliquer"
 msgstr "Apply"
 
@@ -5564,10 +5588,6 @@ msgstr "Computed"
 #: serveur/appli/hub_web_courbes.py
 msgid "Nom du graphe (onglet, fichiers exportés)"
 msgstr "Plot name (tab, exported files)"
-
-#: serveur/appli/hub_web_courbes.py
-msgid "Axes Y"
-msgstr "Y axes"
 
 #: serveur/appli/hub_web_courbes.py
 msgid "Position de la légende"
@@ -6140,6 +6160,21 @@ msgstr "Component {numero}"
 #: vue3d/hub_vue3d.py
 msgid "Nœuds : "
 msgstr "Nodes: "
+
+#~ msgid "Assistant"
+#~ msgstr "Assistant"
+
+#~ msgid "Exporter le graphique en PNG ou JPEG, à la taille réglée\ndans « Mise en forme »."
+#~ msgstr "Export the chart as PNG or JPEG, at the size set\nin \"Formatting\"."
+
+#~ msgid "— Axes Y —  (chaque courbe choisit le sien, colonne « Axe Y » de l'onglet Courbes)"
+#~ msgstr "— Y axes —  (each curve picks its own, \"Y axis\" column of the Curves tab)"
+
+#~ msgid "— Export de l'image —"
+#~ msgstr "— Image export —"
+
+#~ msgid "— Export CSV —"
+#~ msgstr "— CSV export —"
 
 #~ msgid "Décochez une pièce pour la masquer. Clic droit : isoler, tout montrer."
 #~ msgstr "Uncheck a part to hide it. Right-click: isolate, show all."
