@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_installation.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17)
+VERSION : 1.1 (2026-12-17 : dossiers vides recréés, IN7) ; 1.0 (2026-12-17)
 ================================================================================
 
 Tests de coeur/hub_installation.py (IN1 à IN6) : installation d'un programme
@@ -31,7 +31,7 @@ from coeur.hub_installation import (
     prefixe_dans_le_zip,
 )
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 INI = """
 [general]
@@ -186,3 +186,28 @@ def test_zip_illisible(config, tmp_path):
     faux.write_bytes(b"ceci n'est pas un zip")
     with pytest.raises(ErreurInstallation):
         analyser_zip(faux, _par_dossier(config)["ParaView"], config)
+
+
+# --- IN7 (1.1) : dossiers vides ------------------------------------------------
+
+def test_dossier_vide_du_zip_recree(config, tmp_path):
+    """Cas réel : PrePoMax livre un dossier de travail vide, sans lequel il
+    refuse d'ouvrir une géométrie (« The work directory does not exist. »)."""
+    paraview = _par_dossier(config)["ParaView"]
+    zip_ = _zip(tmp_path / "pv.zip", {"PV-6/bin/paraview.exe": b"x",
+                                      "PV-6/Temp/": b"",
+                                      "PV-6/a/b/vide/": b""})
+    installer_depuis_zip(zip_, paraview, config)
+    assert (paraview.chemin / "Temp").is_dir()
+    assert (paraview.chemin / "a" / "b" / "vide").is_dir()
+
+
+def test_dossier_vide_qui_sort_refuse(config, tmp_path):
+    """Cas limite : un dossier vide en « .. » fait refuser toute l'archive (IN4)."""
+    paraview = _par_dossier(config)["ParaView"]
+    zip_ = _zip(tmp_path / "pv.zip", {"PV-6/bin/paraview.exe": b"x",
+                                      "PV-6/../../evade/": b""})
+    with pytest.raises(ErreurInstallation):
+        analyser_zip(zip_, paraview, config)
+    assert not (tmp_path / "evade").exists()
+

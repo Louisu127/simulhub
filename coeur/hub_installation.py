@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_installation.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17)
+VERSION : 1.1 (2026-12-17 : dossiers vides du zip recréés, IN7) ; 1.0 (2026-12-17)
 ================================================================================
 
 ROLE DU MODULE
@@ -60,6 +60,11 @@ INVARIANTS
   IN6 Ce module ne connaît ni Qt ni aucun processus. L'avancement est rendu
       par une fonction de rappel (octets écrits, octets au total), et un
       arrêt se demande par une fonction qui rend vrai.
+  IN7 (1.1) Les dossiers VIDES du zip sont recréés. Un programme peut en
+      dépendre : PrePoMax livre un dossier de travail vide (son réglage
+      « Work directory » le désigne) et refuse d'ouvrir une géométrie s'il
+      manque (« The work directory does not exist. », constaté par Louis le
+      2026-12-17). Mêmes contrôles qu'un fichier (IN4).
 ================================================================================
 """
 
@@ -76,7 +81,7 @@ from typing import Callable
 from coeur.hub_core import Configuration, ErreurSimulHub
 from coeur.hub_langue import tr
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 PREFIXE_PROVISOIRE = "_installation_"
 PREFIXE_A_SUPPRIMER = "_a_supprimer_"
@@ -245,6 +250,29 @@ def _entrees_a_extraire(archive: zipfile.ZipFile, prefixe: str
     return resultat
 
 
+def _dossiers_a_creer(archive: zipfile.ZipFile, prefixe: str) -> list[str]:
+    """Chemins relatifs des dossiers du zip sous le préfixe, vides compris (IN7).
+
+    Raises:
+        ErreurInstallation : un nom sortirait de la destination (IN4).
+    """
+    bas = prefixe.lower()
+    resultat = []
+    for info in archive.infolist():
+        normal = _nom_normalise(info.filename)
+        if not info.is_dir() or not normal.lower().startswith(bas):
+            continue
+        relatif = normal[len(prefixe):].strip("/")
+        if not relatif:
+            continue
+        if not _entree_sure(relatif):
+            raise ErreurInstallation(
+                tr("Archive refusée : l'entrée « {nom} » sortirait du dossier de "
+                   "destination.").format(nom=info.filename))
+        resultat.append(relatif)
+    return resultat
+
+
 def analyser_zip(chemin_zip: Path, installable: OutilInstallable,
                  config: Configuration) -> PlanInstallation:
     """Vérifie un zip pour un outil, sans rien écrire (IN3, IN4).
@@ -258,6 +286,7 @@ def analyser_zip(chemin_zip: Path, installable: OutilInstallable,
         with zipfile.ZipFile(chemin_zip) as archive:
             prefixe = prefixe_dans_le_zip(archive.namelist(), installable.executables)
             entrees = _entrees_a_extraire(archive, prefixe)
+            _dossiers_a_creer(archive, prefixe)          # IN4 vérifié avant écriture
     except (OSError, zipfile.BadZipFile) as erreur:
         raise ErreurInstallation(
             tr("Archive illisible : {chemin} ({erreur})").format(chemin=chemin_zip, erreur=erreur)) from erreur
@@ -349,6 +378,10 @@ def installer_depuis_zip(chemin_zip: Path, installable: OutilInstallable,
                         ecrits += len(bloc)
                         if sur_avancement is not None:
                             sur_avancement(ecrits, plan.octets)
+            # IN7 : dossiers vides du zip (ex. dossier de travail de PrePoMax).
+            for relatif in _dossiers_a_creer(archive, plan.prefixe):
+                (Path(_long(provisoire)) / Path(*PurePosixPath(relatif).parts)).mkdir(
+                    parents=True, exist_ok=True)
         manquants = [e for e in installable.executables
                      if not (Path(_long(provisoire)) / e).is_file()]
         if manquants:
