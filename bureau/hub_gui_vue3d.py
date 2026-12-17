@@ -2,7 +2,10 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.0 (2026-12-17 : refonte RF1 — la page sait fermer et rouvrir
+VERSION : 2.1 (2026-12-17 : refonte RF2 — onglet bâti sur l'établi commun
+          (hub_etabli) : arbre Pièces / Sondes / Courbes / Coupes à gauche,
+          réglages en sections repliables à droite (U23)) ;
+          2.0 (2026-12-17 : refonte RF1 — la page sait fermer et rouvrir
           les onglets d'une étude (U22)) ;
           1.9 (2026-12-17 : les modèles .rad et .inp s'ouvrent dans un onglet
           « modèle », bureau/hub_gui_modele (U21)) ;
@@ -153,6 +156,17 @@ U22 (2.0) Onglets rangés par étude (refonte RF1, demande de Louis) : la page
     (rouvrir). C'est hub_gui qui décide QUAND (G35) ; la page ne connaît pas
     les études. Rouvrir n'affiche aucun message : un fichier qui ne s'ouvre
     plus est sauté (la page reste utilisable).
+U23 (2.1) Établi commun de l'analyse (refonte RF2, maquette
+    resultats_harmonises) : à gauche un ArbreEtabli (bureau/hub_etabli) en
+    quatre groupes, Pièces (case pour montrer, pastille de la couleur sans
+    champ, P20 ; clic droit : isoler, tout montrer), Sondes, Courbes (un
+    graphe par ligne) et Coupes ; un clic sur une sonde, un graphe ou une
+    coupe mène à son réglage. À droite, PanneauReglages : mêmes onglets
+    qu'en U20, chaque bloc devenu une section repliable (Temps affiché
+    repliée d'office). Seul l'arbre remplace la liste des pièces
+    (liste_pieces n'existe plus) ; les autres widgets gardent leur nom.
+    L'arbre ne décide rien : il reflète la vue et le panneau des courbes,
+    reconstruit après chaque rendu (_actualiser_arbre).
 ================================================================================
 """
 
@@ -196,12 +210,13 @@ from PySide6.QtWidgets import (
 )
 
 from bureau import hub_theme
+from bureau.hub_etabli import ArbreEtabli, PanneauReglages
 from coeur import hub_langue
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "2.0"
+__version__ = "2.1"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
@@ -518,6 +533,7 @@ class PanneauCourbes(QWidget):
     ajout_demande = Signal()
     csv_demande = Signal()
     vide = Signal()                  # plus aucune courbe, un seul graphe : l'onglet cache le panneau
+    change = Signal()                # courbes ou graphes modifiés (U23 : l'arbre suit)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -630,6 +646,14 @@ class PanneauCourbes(QWidget):
         self._montrer_fermetures()
         self._rafraichir()
         return rang
+
+    def choisir_graphe(self, index: int) -> None:
+        """Rend un graphe actif (clic sur sa ligne dans l'arbre, U23)."""
+        if 0 <= index < len(self.graphes):
+            self.onglets.setCurrentIndex(index)
+
+    def titre_graphe(self, index: int) -> str:
+        return self.onglets.tabText(index)
 
     def _onglet_choisi(self, index: int) -> None:
         if index == len(self.graphes):                        # l'onglet « + »
@@ -763,6 +787,7 @@ class PanneauCourbes(QWidget):
         self.liste.blockSignals(False)
         self._actualiser_boutons()
         self._dessiner()
+        self.change.emit()
         if not self.a_des_courbes() and len(self.graphes) == 1:
             self.vide.emit()
 
@@ -820,31 +845,13 @@ class OngletVue3D(QWidget):
 
     # --- construction --------------------------------------------------------
 
-    def _section(self, formulaire: QFormLayout, texte: str) -> None:
-        etiquette = QLabel(texte.upper())
-        etiquette.setProperty("role", "surtitre")
-        formulaire.addRow(etiquette)
-
-    def _formulaire(self, onglets: QTabWidget, titre: str) -> QFormLayout:
-        """Un onglet de réglages qui défile si la fenêtre est basse (U20)."""
-        contenu = QWidget()
-        formulaire = QFormLayout(contenu)
-        formulaire.setContentsMargins(6, 6, 8, 8)
-        defilement = QScrollArea()
-        defilement.setWidgetResizable(True)
-        defilement.setFrameShape(QScrollArea.NoFrame)
-        defilement.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        defilement.setWidget(contenu)
-        onglets.addTab(defilement, titre)
-        return formulaire
-
     def _construire(self) -> None:
         """Agencement validé par Louis le 2026-12-17 (U20) :
 
             +--------------------------------------------------------------+
             | barre : champ, composante, déformée, sonde au clic, vues     |
             +--------+------------------------------------+----------------+
-            | pièces |  vue 3D                            | Affichage |    |
+            | arbre  |  vue 3D                            | Affichage |    |
             |        +------------------------------------+ Sonde     |    |
             |        |  lecteur : |< > >|  pas  temps      | Export    |    |
             |        +------------------------------------+                |
@@ -912,20 +919,24 @@ class OngletVue3D(QWidget):
         separateur = QSplitter(Qt.Horizontal)
         colonne_principale.addWidget(separateur, 1)
 
-        # --- PIÈCES (gauche) -------------------------------------------------------
+        # --- ARBRE DU RÉSULTAT (gauche, U23) -----------------------------------------
         gauche = QWidget()
         colonne = QVBoxLayout(gauche)
         colonne.setContentsMargins(8, 8, 4, 8)
-        titre = QLabel(tr("Pièces"))
-        titre.setProperty("role", "titre_liste")
+        titre = QLabel(tr("Résultat").upper())
+        titre.setProperty("role", "surtitre")
         colonne.addWidget(titre)
-        self.liste_pieces = QListWidget()
-        self.liste_pieces.setToolTip(tr("Décochez une pièce pour la masquer. "
-                                        "Clic droit : isoler, tout montrer."))
-        self.liste_pieces.itemChanged.connect(self._piece_cochee)
-        self.liste_pieces.setContextMenuPolicy(Qt.CustomContextMenu)
-        self.liste_pieces.customContextMenuRequested.connect(self._menu_pieces)
-        colonne.addWidget(self.liste_pieces, 1)
+        self.arbre = ArbreEtabli()
+        self.arbre.setToolTip(tr("Pièces : décochez pour masquer, clic droit pour isoler. "
+                                 "Sonde, graphe ou coupe : un clic montre son réglage."))
+        for cle, libelle in (("pieces", tr("Pièces")), ("sondes", tr("Sondes")),
+                             ("courbes", tr("Courbes")), ("coupes", tr("Coupes"))):
+            self.arbre.ajouter_groupe(cle, libelle)
+        self.arbre.itemChanged.connect(self._ligne_cochee)
+        self.arbre.itemClicked.connect(self._ligne_choisie)
+        self.arbre.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.arbre.customContextMenuRequested.connect(self._menu_arbre)
+        colonne.addWidget(self.arbre, 1)
         separateur.addWidget(gauche)
 
         # --- CENTRE : vue, 2. lecteur, 3. courbes -------------------------------------
@@ -985,6 +996,7 @@ class OngletVue3D(QWidget):
         self.graphe.csv_demande.connect(self.exporter_courbes_csv)
         self.graphe.ajout_demande.connect(self.tracer_courbe_sonde)
         self.graphe.vide.connect(self.graphe.hide)
+        self.graphe.change.connect(self._actualiser_arbre)
         self.graphe.hide()
         centre.addWidget(self.graphe)
         centre.setStretchFactor(0, 3)
@@ -993,12 +1005,13 @@ class OngletVue3D(QWidget):
         separateur.addWidget(centre)
 
         # --- 4. RÉGLAGES EN TROIS ONGLETS (droite) -------------------------------------
-        self.onglets_reglages = QTabWidget()
-        self.onglets_reglages.setDocumentMode(True)
+        # U23 : chaque bloc est une section repliable (bureau/hub_etabli).
+        self.onglets_reglages = PanneauReglages()
+        reglages = self.onglets_reglages
 
         # Affichage
-        formulaire = self._formulaire(self.onglets_reglages, tr("Affichage"))
-        self._section(formulaire, tr("Échelle de couleur"))
+        self.onglet_affichage = affichage = reglages.onglet(tr("Affichage"))
+        formulaire = reglages.section(affichage, "echelle", tr("Échelle de couleur"))
         self.etiquette_plage = QLabel()
         self.etiquette_plage.setProperty("role", "secondaire")
         formulaire.addRow(tr("Plage"), self.etiquette_plage)
@@ -1055,7 +1068,7 @@ class OngletVue3D(QWidget):
         self.message_couleurs.hide()
         formulaire.addRow("", self.message_couleurs)
 
-        self._section(formulaire, tr("Coupe"))
+        formulaire = reglages.section(affichage, "coupe", tr("Coupe"))
         self.choix_coupe = QComboBox()
         for libelle, cle in COUPES:
             self.choix_coupe.addItem(tr(libelle), cle)  # LG8-ok
@@ -1074,7 +1087,7 @@ class OngletVue3D(QWidget):
         self.case_inverser.toggled.connect(self._coupe_choisie)
         formulaire.addRow("", self.case_inverser)
 
-        self._section(formulaire, tr("Éléments"))
+        formulaire = reglages.section(affichage, "elements", tr("Éléments"))
         self.case_erodes = QCheckBox(tr("Masquer les éléments érodés"))
         self.case_erodes.setToolTip(tr("Masque les éléments dont Erosion_status vaut 0 "
                                        "(pièces SPH jamais filtrées)."))
@@ -1082,7 +1095,7 @@ class OngletVue3D(QWidget):
         self.case_erodes.toggled.connect(self._erodes_choisis)
         formulaire.addRow("", self.case_erodes)
 
-        self._section(formulaire, tr("Min / max"))
+        formulaire = reglages.section(affichage, "extremes", tr("Min / max"))
         self.case_extremes = QCheckBox(tr("Repérer le min et le max"))
         self.case_extremes.setToolTip(tr("Étiquettes sur l'élément (ou le nœud) du minimum et du "
                                          "maximum, cherchés dans tout le volume, pas seulement en peau."))
@@ -1096,7 +1109,7 @@ class OngletVue3D(QWidget):
                                               "le volume (la barre d'échelle ne voit que la peau)."))
         formulaire.addRow(self.etiquette_extremes)
 
-        self._section(formulaire, tr("Incrustations"))
+        formulaire = reglages.section(affichage, "incrustations", tr("Incrustations"))
         self.case_incrustations = QCheckBox(tr("Titre, temps et barre d'échelle"))
         self.case_incrustations.setToolTip(tr("Textes et barre d'échelle dans la vue ; ils "
                                               "figurent aussi sur les captures et les vidéos."))
@@ -1108,7 +1121,7 @@ class OngletVue3D(QWidget):
         self.saisie_titre.editingFinished.connect(self._titre_choisi)
         formulaire.addRow(tr("Titre"), self.saisie_titre)
 
-        self._section(formulaire, tr("Temps affiché"))
+        formulaire = reglages.section(affichage, "temps", tr("Temps affiché"), repliee=True)
         self.saisie_origine = QLineEdit("0")
         self.saisie_origine.setToolTip(tr("Origine du temps affiché, dans l'unité du modèle "
                                           "(par exemple l'instant de l'impact)."))
@@ -1130,7 +1143,8 @@ class OngletVue3D(QWidget):
         formulaire.addRow("", self.message_temps)
 
         # Sonde
-        formulaire = self._formulaire(self.onglets_reglages, tr("Sonde"))
+        self.onglet_sonde = reglages.onglet(tr("Sonde"))
+        formulaire = reglages.section(self.onglet_sonde, "sonde", tr("Sonde"))
         aide = QLabel(tr("Enfoncez « Sonde au clic » dans la barre du haut, puis cliquez sur "
                          "le modèle sans glisser."))
         aide.setWordWrap(True)
@@ -1162,7 +1176,8 @@ class OngletVue3D(QWidget):
         formulaire.addRow(self.message_analyse)
 
         # Export
-        formulaire = self._formulaire(self.onglets_reglages, tr("Export"))
+        export = reglages.onglet(tr("Export"))
+        formulaire = reglages.section(export, "images", tr("Image et vidéo"))
         bouton_png = QPushButton(tr("Capture PNG…"))
         hub_theme.poser_icone(bouton_png, "exporter")
         bouton_png.setToolTip(tr("Enregistrer la vue en PNG, {FACTEUR_PNG} fois plus fine "
@@ -1175,6 +1190,7 @@ class OngletVue3D(QWidget):
                                    "image par image. N'écrase jamais un fichier existant."))
         bouton_video.clicked.connect(self.exporter_video)
         formulaire.addRow(bouton_video)
+        formulaire = reglages.section(export, "mesure", tr("Mesure"))
         self.etiquette_mesure = QLabel()
         self.etiquette_mesure.setProperty("role", "secondaire")
         self.etiquette_mesure.setWordWrap(True)
@@ -1187,7 +1203,7 @@ class OngletVue3D(QWidget):
         separateur.setStretchFactor(0, 0)
         separateur.setStretchFactor(1, 1)
         separateur.setStretchFactor(2, 0)
-        separateur.setSizes([180, 800, 320])
+        separateur.setSizes([250, 730, 320])     # U23 : l'arbre montre les noms entiers
         self._plage_activee(False)
         self._remplir_couleurs()
 
@@ -1231,37 +1247,93 @@ class OngletVue3D(QWidget):
         self.vue.orienter(direction)
         self.zone.rendre()
 
-    def _menu_pieces(self, position) -> None:
-        """Clic droit sur la liste des pièces : isoler, tout montrer."""
-        element = self.liste_pieces.itemAt(position)
+    def _menu_arbre(self, position) -> None:
+        """Clic droit dans l'arbre (U23) : isoler une pièce, tout montrer,
+        retirer la sonde, supprimer la coupe."""
+        element = self.arbre.itemAt(position)
+        groupe, cle = ArbreEtabli.cle_de(element)
         menu = QMenu(self)
-        if element is not None:
-            menu.addAction(tr("Isoler « {piece} »").format(piece=element.text()),
-                           lambda: self.isoler_piece(element.text()))
-        menu.addAction(tr("Tout montrer"), lambda: self.isoler_piece(None))
-        menu.exec(self.liste_pieces.mapToGlobal(position))
+        if groupe == "pieces" and cle is not None:
+            menu.addAction(tr("Isoler « {piece} »").format(piece=cle),
+                           lambda: self.isoler_piece(cle))
+        if groupe in (None, "pieces"):
+            menu.addAction(tr("Tout montrer"), lambda: self.isoler_piece(None))
+        if groupe == "sondes" and cle is not None:
+            menu.addAction(tr("Retirer la sonde"), self.effacer_sonde)
+        if groupe == "coupes" and cle is not None:
+            menu.addAction(tr("Supprimer la coupe"), lambda: self.choix_coupe.setCurrentIndex(0))
+        if not menu.isEmpty():
+            menu.exec(self.arbre.viewport().mapToGlobal(position))
 
     def isoler_piece(self, nom: str | None) -> None:
         """Ne montre que la pièce `nom` ; None montre tout."""
-        self.liste_pieces.blockSignals(True)
-        for rang in range(self.liste_pieces.count()):
-            element = self.liste_pieces.item(rang)
-            visible = nom is None or element.text() == nom
-            element.setCheckState(Qt.Checked if visible else Qt.Unchecked)
-            self.vue.montrer_piece(element.text(), visible)
-        self.liste_pieces.blockSignals(False)
+        self.arbre.blockSignals(True)
+        for element in self.arbre.lignes("pieces"):
+            piece = ArbreEtabli.cle_de(element)[1]
+            visible = nom is None or piece == nom
+            element.setCheckState(0, Qt.Checked if visible else Qt.Unchecked)
+            self.vue.montrer_piece(piece, visible)
+        self.arbre.blockSignals(False)
         self.actualiser()
+
+    def lignes_pieces(self) -> list:
+        """Lignes des pièces dans l'arbre (U23), dans l'ordre du fichier."""
+        return self.arbre.lignes("pieces")
+
+    def _ligne_cochee(self, element, _colonne: int = 0) -> None:
+        groupe, cle = ArbreEtabli.cle_de(element)
+        if groupe == "pieces" and cle is not None:
+            self.vue.montrer_piece(cle, element.checkState(0) == Qt.Checked)
+            self.actualiser()
+
+    def _ligne_choisie(self, element, _colonne: int = 0) -> None:
+        """Un clic sur une sonde, un graphe ou une coupe montre son réglage."""
+        groupe, cle = ArbreEtabli.cle_de(element)
+        if cle is None:
+            return
+        if groupe == "sondes":
+            self.onglets_reglages.montrer_section(self.onglet_sonde, "sonde")
+        elif groupe == "courbes":
+            self.graphe.show()
+            self.graphe.choisir_graphe(cle)
+        elif groupe == "coupes":
+            self.onglets_reglages.montrer_section(self.onglet_affichage, "coupe")
+
+    def _actualiser_arbre(self) -> None:
+        """Sondes, graphes et coupe dans l'arbre, d'après la vue (U23)."""
+        if not hasattr(self, "arbre"):
+            return
+        self.arbre.blockSignals(True)
+        self.arbre.vider_groupe("sondes")
+        sonde = self.vue.sonde
+        if sonde is not None:
+            self.arbre.ajouter_ligne(
+                "sondes", tr("élément {element} · {piece}").format(
+                    element=sonde["element"], piece=sonde["piece"]), 0,
+                aide=tr("Sonde posée au clic ; elle suit l'élément d'un pas à l'autre."))
+        self.arbre.vider_groupe("courbes")
+        graphes = self.graphe.graphes
+        if self.graphe.a_des_courbes():
+            for rang, courbes in enumerate(graphes):
+                self.arbre.ajouter_ligne(
+                    "courbes", tr("{graphe} · {n} courbe(s)").format(
+                        graphe=self.graphe.titre_graphe(rang), n=len(courbes)), rang)
+        self.arbre.vider_groupe("coupes")
+        if self.vue.axe_coupe:
+            self.arbre.ajouter_ligne(
+                "coupes", tr("{plan} à {position} %").format(
+                    plan=self.choix_coupe.currentText(), position=self.curseur_coupe.value()), 0)
+        self.arbre.blockSignals(False)
 
     def _remplir(self) -> None:
         """Remplit pièces, champs et bornes du pas d'après le fichier ouvert."""
-        self.liste_pieces.blockSignals(True)
-        self.liste_pieces.clear()
+        self.arbre.blockSignals(True)
+        self.arbre.vider_groupe("pieces")
         for nom in self.vue.noms_pieces():
-            element = QListWidgetItem(nom)
-            element.setFlags(element.flags() | Qt.ItemIsUserCheckable)
-            element.setCheckState(Qt.Checked)
-            self.liste_pieces.addItem(element)
-        self.liste_pieces.blockSignals(False)
+            self.arbre.ajouter_ligne(
+                "pieces", nom, nom, couleur=self.vue.couleur_piece(nom), cochee=True,
+                aide=nom + "\n" + tr("Couleur de la pièce quand aucun champ n'est affiché."))
+        self.arbre.blockSignals(False)
 
         resume = self.vue.resume()
         self.choix_champ.blockSignals(True)
@@ -1489,10 +1561,6 @@ class OngletVue3D(QWidget):
         self.vue.inverser_coupe = self.case_inverser.isChecked()
         self.actualiser()
 
-    def _piece_cochee(self, element: QListWidgetItem) -> None:
-        self.vue.montrer_piece(element.text(), element.checkState() == Qt.Checked)
-        self.actualiser()
-
     def _plage_activee(self, active: bool) -> None:
         self.saisie_min.setEnabled(active)
         self.saisie_max.setEnabled(active)
@@ -1681,6 +1749,7 @@ class OngletVue3D(QWidget):
         self.curseur_coupe.setEnabled(avec_coupe)
         self.case_inverser.setEnabled(avec_coupe)
         self._etiquettes_analyse(resume)
+        self._actualiser_arbre()
 
     def _etiquettes_analyse(self, resume: dict) -> None:
         mesure = resume["sonde"]

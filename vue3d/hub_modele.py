@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17 : lot 5 de la vue 3D, « voir le modèle »)
+VERSION : 1.1 (2026-12-17 : couleurs des pièces prises dans hub_vue3d, P20) ;
+          1.0 (2026-12-17 : lot 5 de la vue 3D, « voir le modèle »)
 ================================================================================
 
 ROLE DU MODULE
@@ -59,17 +60,14 @@ from vtkmodules.vtkRenderingCore import vtkActor, vtkCellPicker, vtkPolyDataMapp
 
 from coeur.hub_langue import tr
 from vue3d.hub_maillage import GENRES, Maillage, lire_modele
+from vue3d.hub_vue3d import COULEURS_PIECES as COULEURS_PIECES_VUE
 from vue3d.hub_vue3d import ID_ELEMENT, ID_NOEUD, ErreurVue3D, Vue3D
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 # MO2 : couleurs des pièces (cycle de 10, couleurs claires et distinctes,
 # lisibles sur le fond sombre de la vue).
-COULEURS_PIECES = [
-    (0.36, 0.60, 0.85), (0.93, 0.56, 0.25), (0.45, 0.74, 0.40), (0.85, 0.36, 0.38),
-    (0.65, 0.53, 0.80), (0.67, 0.50, 0.40), (0.90, 0.55, 0.76), (0.62, 0.62, 0.62),
-    (0.80, 0.80, 0.36), (0.33, 0.78, 0.80),
-]
+COULEURS_PIECES = COULEURS_PIECES_VUE   # P20 de hub_vue3d : mêmes couleurs avant et après calcul
 # MO5 : couleurs des groupes de nœuds (autre cycle, pour ne pas confondre).
 COULEURS_GROUPES = [
     (1.0, 0.95, 0.2), (0.2, 1.0, 0.95), (1.0, 0.3, 1.0), (1.0, 1.0, 1.0),

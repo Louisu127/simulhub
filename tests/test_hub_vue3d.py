@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-17 : échelle de couleur P18, vues P19) ; 1.5 (2026-12-17 : courbe de la sonde, P17) ; 1.4 (2026-12-17 : lot 4, déformée, composantes, sonde, min/max, P12–P16) ; 1.3 (2026-12-16 : incrustations, temps affiché, capture, P9–P11) ; 1.2 (2026-12-16 : lecture réduite, P8) ; 1.1 (2026-12-16 : module dans vue3d/ ; fenêtre fournie, P6–P7) ; 1.0 (2026-12-14)
+VERSION : 1.7 (2026-12-17 : couleur des pièces sans champ, P20) ; 1.6 (2026-12-17 : échelle de couleur P18, vues P19) ; 1.5 (2026-12-17 : courbe de la sonde, P17) ; 1.4 (2026-12-17 : lot 4, déformée, composantes, sonde, min/max, P12–P16) ; 1.3 (2026-12-16 : incrustations, temps affiché, capture, P9–P11) ; 1.2 (2026-12-16 : lecture réduite, P8) ; 1.1 (2026-12-16 : module dans vue3d/ ; fenêtre fournie, P6–P7) ; 1.0 (2026-12-14)
 ================================================================================
 Tests du pipeline des vues 3D (P1–P5) sur un vrai fichier du convertisseur
 Kitware (jeux_essai/vue3d/Impact.vtkhdf, voir son LISEZMOI). Aucun rendu
@@ -749,3 +749,16 @@ def test_orienter(vue_neuve, direction):
 def test_orientation_inconnue(vue_neuve):
     with pytest.raises(v.ErreurVue3D):
         vue_neuve.orienter("haut")
+
+
+def test_couleur_des_pieces_sans_champ(vue_neuve):
+    """P20 : une couleur par pièce, dans l'ordre du fichier ; nom inconnu = gris
+    (cas limite) ; avec un champ absent d'une pièce, P4 garde le gris."""
+    noms = vue_neuve.noms_pieces()
+    assert vue_neuve.couleur_piece(noms[0]) == v.COULEURS_PIECES[0]
+    assert vue_neuve.couleur_piece(noms[1]) == v.COULEURS_PIECES[1]
+    assert vue_neuve.couleur_piece("pas une pièce") == v.GRIS
+    vue_neuve.choisir_champ("")
+    vue_neuve.mettre_a_jour()
+    couleurs = {p.nom: p.acteur.GetProperty().GetColor() for p in vue_neuve.pieces if p.acteur}
+    assert couleurs[noms[0]] == pytest.approx(v.COULEURS_PIECES[0])

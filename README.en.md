@@ -1,4 +1,4 @@
-<!-- File version: 1.10 (2026-12-17). Translated from README.md version 1.16. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.11 (2026-12-17). Translated from README.md version 1.17. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -101,6 +101,7 @@ simulhub/
 │   ├── hub_carte.py          pipeline map
 │   ├── hub_gui_courbes.py    curve assistant
 │   ├── hub_gui_vue3d.py      3D view page (VTK inside Qt, one sub-tab per .vtkhdf)
+│   ├── hub_etabli.py         shared workbench of the analysis pages (tree, settings in collapsible sections)
 │   ├── hub_gui_modele.py     Model page: pre-processing, one sub-tab per .rad or .inp
 │   ├── hub_gui_reglages.py   preferences window
 │   ├── hub_notes.py          dated comments on phases

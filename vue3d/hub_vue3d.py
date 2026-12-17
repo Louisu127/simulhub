@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-17 : échelle de couleur réglable (palette, bandes,
+VERSION : 1.9 (2026-12-17 : refonte RF2 — sans champ, chaque pièce a sa
+          couleur (P20)) ;
+          1.8 (2026-12-17 : échelle de couleur réglable (palette, bandes,
           inversion, hors plage, log, étiquettes), vues selon les axes (P18, P19)) ;
           1.7 (2026-12-17 : clé de la courbe de sonde, P17) ;
           1.6 (2026-12-17 : courbe de la sonde au cours du temps, P17) ;
@@ -153,6 +155,11 @@ P18 (1.8) Échelle de couleur réglable : palette (PALETTES, points de
     les limites des bandes (jusqu'à 20 bandes).
 P19 (1.8) Vues selon les axes (+X, -X, +Y, -Y, +Z, -Z, isométrique) :
     seule la caméra bouge, puis elle est recadrée sur le modèle.
+P20 (1.9) Sans champ choisi (« couleur unie »), chaque pièce a SA couleur,
+    tirée de COULEURS_PIECES dans l'ordre des pièces du fichier (même
+    pièce, même couleur à chaque ouverture) ; l'arbre de l'onglet montre la
+    même couleur en pastille. P4 ne change pas : avec un champ, une pièce
+    qui ne l'a pas reste grise. Ce sont des données de la vue, pas du thème.
 ================================================================================
 """
 
@@ -188,7 +195,7 @@ import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 CHAMP_EROSION = "Erosion_status"
 # Noms écrits par le convertisseur Kitware (format, pas règle de nommage).
@@ -231,6 +238,14 @@ INDICES = {
 }
 AXES = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
 GRIS = (0.75, 0.75, 0.75)
+# P20 : couleurs des pièces sans champ (reprises par la vue du modèle, MO2 de
+# hub_modele, pour qu'une pièce ait la même couleur avant et après calcul
+# quand l'ordre des pièces est le même).
+COULEURS_PIECES = [
+    (0.36, 0.60, 0.85), (0.93, 0.56, 0.25), (0.45, 0.74, 0.40), (0.85, 0.36, 0.38),
+    (0.65, 0.53, 0.80), (0.67, 0.50, 0.40), (0.90, 0.55, 0.76), (0.62, 0.62, 0.62),
+    (0.80, 0.80, 0.36), (0.33, 0.78, 0.80),
+]
 GRIS_HORS_PLAGE = (0.45, 0.45, 0.45)
 
 # P18 : palettes (code -> (libellé marqué, points de contrôle RGB du bas vers le haut)).
@@ -556,6 +571,13 @@ class Vue3D:
                 if nom:
                     vus.setdefault(f"{lieu}:{nom}", Champ(lieu, nom))
         return sorted(vus.values(), key=lambda c: (c.lieu != POINT, c.nom.lower()))
+
+    def couleur_piece(self, nom: str) -> tuple[float, float, float]:
+        """Couleur de la pièce sans champ (P20) ; gris pour un nom inconnu."""
+        noms = self.noms_pieces()
+        if nom not in noms:
+            return GRIS
+        return COULEURS_PIECES[noms.index(nom) % len(COULEURS_PIECES)]
 
     def noms_pieces(self) -> list[str]:
         return [p.nom for p in self.pieces]
@@ -1317,9 +1339,10 @@ class Vue3D:
     def _colorer(self, piece: _Piece, surface) -> None:
         tableau = self._tableau(surface)
         mapper = piece.mapper
-        if tableau is None:                                       # P4
+        if tableau is None:                                       # P4, P20
             mapper.ScalarVisibilityOff()
-            piece.acteur.GetProperty().SetColor(*GRIS)
+            couleur = self.couleur_piece(piece.nom) if self.champ is None else GRIS
+            piece.acteur.GetProperty().SetColor(*couleur)
             return
         mapper.ScalarVisibilityOn()
         mapper.SetLookupTable(self.table)
