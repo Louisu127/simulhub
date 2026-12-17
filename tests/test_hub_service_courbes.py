@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_service_courbes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-14)
+VERSION : 1.1 (2026-12-16 : redirection des chemins sûre sous Windows) ; 1.0 (2026-12-14)
 ================================================================================
 Tests de hub_service_courbes (F1–F6) et de hub_courbes_rendu, sur une copie
 du hub_config_serveur.ini LIVRE dont seuls les chemins sont redirigés vers
@@ -28,7 +28,7 @@ from serveur.appli import hub_service_courbes as sc
 from coeur.hub_core import charger_configuration
 from coeur.hub_courbes import ErreurCourbes
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 ICI = Path(__file__).resolve().parents[1]
 INI_LIVRE = ICI / "hub_config_serveur.ini"
@@ -43,9 +43,12 @@ def monde(tmp_path, monkeypatch):
     for d in (etudes, donnees):
         d.mkdir()
     texte = INI_LIVRE.read_text(encoding="utf-8")
-    texte = re.sub(r"(?m)^r1 = /etudes$", f"r1 = {etudes}", texte)
+    # Chemins écrits avec « / » et remplacement par une fonction : voir le
+    # même passage de test_hub_service.py (I20, et « bad escape \U » de re.sub
+    # avec un chemin Windows).
+    texte = re.sub(r"(?m)^r1 = /etudes$", lambda _m: f"r1 = {etudes.as_posix()}", texte)
     texte = texte.replace("journal_travaux = /donnees/travaux.json",
-                          f"journal_travaux = {donnees}/travaux.json")
+                          f"journal_travaux = {donnees.as_posix()}/travaux.json")
     ini = donnees / "hub_config_serveur.ini"
     ini.write_text(texte, encoding="utf-8")
     config = charger_configuration(ini)

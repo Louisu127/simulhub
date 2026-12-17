@@ -2,11 +2,17 @@
 """
 ================================================================================
 SimulHub — test_hub_service.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-16 : .ini serveur 1.3, libellés anglais) ; 1.2 (2026-12-14) — 1.1 : .ini livré en 1.1 (page Courbes) ; 1.2 : .ini 1.2, réglages PrePoMax
+VERSION : 1.4 (2026-12-16 : redirection des chemins sûre sous Windows,
+          rediriger_ini) ; 1.3 (2026-12-16 : .ini serveur 1.3, libellés anglais) ; 1.2 (2026-12-14) — 1.1 : .ini livré en 1.1 (page Courbes) ; 1.2 : .ini 1.2, réglages PrePoMax
 ================================================================================
 Tests de hub_service (S1–S5) sur une copie du hub_config_serveur.ini LIVRE,
 dont seuls les chemins sont redirigés vers tmp_path : le pipeline testé est
 donc le vrai.
+
+La redirection passe par rediriger_ini, testée seule avec un chemin Windows
+simulé (PureWindowsPath) : la suite tourne aussi sous Windows, où str() d'un
+chemin contient « \\U » (C:\\Users\\...), que re.sub prenait pour un
+échappement (« bad escape \\U », 2026-12-16).
 ================================================================================
 """
 
@@ -15,7 +21,7 @@ from __future__ import annotations
 import json
 import re
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePath, PureWindowsPath
 
 import pytest
 
@@ -24,9 +30,25 @@ from coeur import hub_echange
 from serveur.appli import hub_service as s
 from coeur.hub_core import charger_configuration
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 INI_LIVRE = Path(__file__).resolve().parents[1] / "hub_config_serveur.ini"
+
+
+def rediriger_ini(texte: str, etudes: PurePath, donnees: PurePath, echange: PurePath) -> str:
+    """Redirige les chemins du .ini serveur livré vers des dossiers d'essai.
+
+    Les chemins sont écrits avec « / » (as_posix) : sous Windows, str()
+    donnerait « C:\\Users\\... », refusé par I20 (forcé dans le fixture). Le
+    remplacement de re.sub passe par une fonction, recopiée telle quelle :
+    une chaîne y serait lue comme un gabarit, où « \\U » est une erreur.
+    """
+    texte = re.sub(r"(?m)^r1 = /etudes$", lambda _m: f"r1 = {etudes.as_posix()}", texte)
+    texte = texte.replace("dossier_echange = /echange",
+                          f"dossier_echange = {echange.as_posix()}")
+    return texte.replace("journal_travaux = /donnees/travaux.json",
+                         f"journal_travaux = {donnees.as_posix()}/travaux.json\n"
+                         f"dossier_exports = {donnees.as_posix()}/exports")
 
 
 @pytest.fixture
@@ -38,10 +60,7 @@ def monde(tmp_path, monkeypatch):
     for d in (etudes, donnees, echange):
         d.mkdir()
     texte = INI_LIVRE.read_text(encoding="utf-8")
-    texte = re.sub(r"(?m)^r1 = /etudes$", f"r1 = {etudes}", texte)
-    texte = texte.replace("dossier_echange = /echange", f"dossier_echange = {echange}")
-    texte = texte.replace("journal_travaux = /donnees/travaux.json",
-                          f"journal_travaux = {donnees}/travaux.json\ndossier_exports = {donnees}/exports")
+    texte = rediriger_ini(texte, etudes, donnees, echange)
     ini = donnees / "hub_config_serveur.ini"
     ini.write_text(texte, encoding="utf-8")
     config = charger_configuration(ini)
@@ -49,6 +68,20 @@ def monde(tmp_path, monkeypatch):
     projet = s.nouveau_projet("Projet A", config)
     etude = s.nouvelle_etude("Etude 1", projet, config)
     return config, reglages, etude, tmp_path
+
+
+def test_redirection_avec_un_chemin_windows():
+    """Cas Windows reproduit sous tout système : « C:\\Users\\... » ne doit ni
+    faire échouer re.sub, ni laisser d'antislash (I20)."""
+    base = PureWindowsPath(r"C:\Users\louis\AppData\Local\Temp\essai")
+    texte = rediriger_ini(INI_LIVRE.read_text(encoding="utf-8"),
+                          base / "etudes", base / "donnees", base / "echange")
+    assert "r1 = C:/Users/louis/AppData/Local/Temp/essai/etudes" in texte.splitlines()
+    assert "dossier_echange = C:/Users/louis/AppData/Local/Temp/essai/echange" in texte
+    assert "journal_travaux = C:/Users/louis/AppData/Local/Temp/essai/donnees/travaux.json" in texte
+    lignes = [l for l in texte.splitlines()
+              if "\\" in l and not l.lstrip().startswith((";", "motif"))]
+    assert lignes == []
 
 
 def _scan(config, etude):
