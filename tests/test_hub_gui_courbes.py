@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui_courbes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5
+VERSION : 1.6 (2026-12-17 : établi commun, arbre et réglages en sections, W18) ; 1.5
 ================================================================================
 
 CE QUE CE FICHIER VERIFIE
@@ -43,7 +43,7 @@ pytest.importorskip("matplotlib", reason="matplotlib non installé")
 from pathlib import Path  # noqa: E402
 
 from PySide6.QtCore import QCoreApplication, QEvent  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtWidgets import QToolBar, QApplication  # noqa: E402
 
 from coeur import hub_courbes as hc  # noqa: E402
 from bureau import hub_gui_courbes as hg  # noqa: E402
@@ -790,3 +790,60 @@ def test_graphes_conserves_a_l_enregistrement(fenetre, source, tmp_path):
     finally:
         autre.close()
         autre.deleteLater()
+
+
+
+# =============================================================================
+# VERSION 1.6 : établi commun (W18)
+# =============================================================================
+
+def test_arbre_reflete_sources_graphes_courbes(fenetre, source):
+    avec_courbe(fenetre, source, libelle="force", couleur="red")
+    arbre = fenetre.arbre
+    assert [l.text(0) for l in arbre.lignes("sources")] == ["mur.csv"]
+    assert [l.text(0) for l in arbre.lignes("graphes")] == ["Graphe 1 · 1 courbe(s)"]
+    (ligne,) = arbre.lignes("courbes")
+    assert ligne.text(0) == "force" and not ligne.icon(0).isNull()
+    assert ligne.checkState(0) == hg.Qt.Checked
+
+
+def test_cocher_dans_l_arbre_masque_la_courbe(fenetre, source):
+    avec_courbe(fenetre, source, libelle="force")
+    (ligne,) = fenetre.arbre.lignes("courbes")
+    ligne.setCheckState(0, hg.Qt.Unchecked)
+    assert fenetre.modele.courbes[0].visible is False
+    assert fenetre.tableau_courbes.item(0, hg.C_VISIBLE).checkState() == hg.Qt.Unchecked
+
+
+def test_clic_dans_l_arbre(fenetre, source):
+    """Un graphe s'affiche ; une courbe se montre dans son tableau."""
+    avec_courbe(fenetre, source, libelle="force")
+    fenetre.ajouter_graphe("Comparaison")
+    fenetre._ligne_arbre_choisie(fenetre.arbre.lignes("graphes")[0])
+    assert fenetre.modele.actif == fenetre.modele.graphes[0].identifiant
+    fenetre._ligne_arbre_choisie(fenetre.arbre.lignes("courbes")[0])
+    assert fenetre.onglets.currentIndex() == 1 and fenetre.tableau_courbes.currentRow() == 0
+    fenetre._ligne_arbre_choisie(fenetre.arbre.groupe("courbes"))    # titre : rien
+
+
+def test_courbe_sans_libelle_ni_couleur(fenetre, source):
+    """Cas limite : le nom vient de l'identifiant, pas de pastille."""
+    avec_courbe(fenetre, source)
+    (ligne,) = fenetre.arbre.lignes("courbes")
+    assert ligne.text(0) == fenetre.modele.courbes[0].identifiant and ligne.icon(0).isNull()
+
+
+def test_reglages_en_sections_et_exports(fenetre):
+    reglages = fenetre.reglages
+    assert [reglages.tabText(i) for i in range(reglages.count())] == ["Mise en forme", "Export"]
+    assert {"graphe", "axe_x", "axes_y", "legende", "image", "csv", "autonome"} <= set(reglages.sections)
+    # Raccourci de l'export d'image conservé, sans barre d'outils.
+    assert fenetre.action_image.shortcut().toString() == "Ctrl+E"
+    # Seule la barre de matplotlib (zoom, déplacement) reste une QToolBar.
+    assert all(type(b).__name__ == "NavigationToolbar2QT" for b in fenetre.findChildren(QToolBar))
+
+
+def test_annonce_dans_la_barre(fenetre):
+    """W18 : plus de barre d'état."""
+    fenetre.annoncer("bonjour", 5000)
+    assert fenetre.etiquette_etat.text() == "bonjour"

@@ -2,7 +2,10 @@
 """
 ================================================================================
 SimulHub — hub_gui_courbes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.10 (2026-12-16 : « N° de ligne » traduit à l'affichage) ; 1.9 (2026-12-16 : interface traduisible (G29 de hub_gui) ; libellés des listes marqués) ; 1.8 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.7
+VERSION : 2.0 (2026-12-17 : refonte RF3 — l'assistant dans l'établi commun
+          des pages d'analyse (W18) : arbre à gauche, graphe et tableaux au
+          centre, mise en forme et export en sections repliables à droite) ;
+          1.10 (2026-12-16 : « N° de ligne » traduit à l'affichage) ; 1.9 (2026-12-16 : interface traduisible (G29 de hub_gui) ; libellés des listes marqués) ; 1.8 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.7
 ================================================================================
 
 ROLE DU MODULE
@@ -11,19 +14,23 @@ Fenêtre de l'ASSISTANT DE COURBES : choisir des fichiers sources (.csv, .xlsx),
 définir des courbes (une colonne X et une colonne Y d'une source, par courbe),
 les filtrer et les mettre à l'échelle, régler la mise en forme, puis exporter.
 
-    +----------------------------------+-----------------------------------+
-    |                                   | [Graphe 1][Spectre] + Nouveau  −  |
-    | [Sources] [Courbes] [Mise en forme]|  barre matplotlib (zoom, dépl.)  |
-    |  tableau des sources ou des       |                                   |
-    |  courbes, ou formulaire           |        graphique                  |
-    |                                   |                                   |
-    +----------------------------------+-----------------------------------+
+Agencement depuis la VERSION 2.0 (refonte RF3, établi commun, W18) :
+
+    +----------------------------------------------------------------------+
+    | barre : Nouveau, Ouvrir, Enregistrer, …, Recharger, Figer le zoom    |
+    +-------------+-----------------------------------+--------------------+
+    | TRACÉ       | [Graphe 1][Spectre] Nouveau  −    | Mise en forme |    |
+    | ▾ Sources   |  barre matplotlib, graphique       | Export        |    |
+    | ▾ Graphes   +-----------------------------------+  ▾ GRAPHE       |
+    | ▾ Courbes   | [Sources] [Courbes] : tableaux    |  ▾ AXE X …      |
+    +-------------+-----------------------------------+--------------------+
     | messages : ce qui n'a pas pu être tracé, et pourquoi (W4)            |
     +----------------------------------------------------------------------+
 
-Barre d'outils : Nouveau, Ouvrir un modèle, Enregistrer, Enregistrer sous,
-Export autonome, Exporter l'image (PNG, JPEG), Exporter le CSV, Recharger,
-Figer le zoom, Préférences, À propos (méthodes de calcul).
+Barre du haut : Nouveau, Ouvrir un modèle, Enregistrer, Enregistrer sous,
+Recharger, Figer le zoom, Préférences, À propos (méthodes de calcul). Les
+exports (image, CSV, export autonome) sont dans l'onglet « Export » à droite,
+avec leurs réglages ; leurs raccourcis ne changent pas.
 
 VERSION 1.7 (2026-12-14) : le dessin (dessiner, rendre_image, grilles des axes
 secondaires, chemin_par_graphe) est SORTI tel quel dans hub_courbes_rendu.py,
@@ -161,7 +168,20 @@ INVARIANTS DE L'ASSISTANT
   W8  Un modèle rouvert relit les sources DU MOMENT. Une source modifiée sur
       le disque pendant que l'assistant est ouvert est relue automatiquement
       (après un court délai, le temps que l'outil qui l'écrit ait fini), et
-      la barre d'état le dit. Un export autonome, lui, ne relit jamais rien.
+      l'étiquette d'état de la barre du haut le dit (W18). Un export autonome, lui, ne relit jamais rien.
+
+  W18 (VERSION 2.0) Établi commun des pages d'analyse (refonte RF3, mêmes
+      briques que la Vue 3D : bureau/hub_etabli). À gauche un ArbreEtabli
+      « Tracé » : Sources (état de lecture au survol), Graphes (nombre de
+      courbes), Courbes (case « visible », pastille de la couleur choisie,
+      gris pour un autre graphe, W14). L'arbre ne décide rien : il reflète
+      le modèle et renvoie les gestes aux mêmes fonctions que les tableaux
+      (cocher une courbe coche sa ligne du tableau ; un clic montre la ligne
+      ou le graphe). Les tableaux Sources et Courbes, trop larges pour une
+      colonne, sont SOUS le graphe ; la mise en forme et les exports sont à
+      droite en sections repliables. Plus de barre d'état : ses annonces
+      vont dans une étiquette au bout de la barre du haut (`annoncer`).
+      Les noms des widgets n'ont pas changé.
 
 LIMITES CONNUES
 ---------------
@@ -213,6 +233,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -229,6 +250,7 @@ import dataclasses  # noqa: E402
 
 from coeur import hub_courbes  # noqa: E402
 from bureau import hub_theme  # noqa: E402
+from bureau.hub_etabli import ArbreEtabli, PanneauReglages  # noqa: E402
 from coeur.hub_actions import ecrire_fichier_neuf, remplacer_modele_courbes  # noqa: E402
 from coeur.hub_core import ErreurSimulHub  # noqa: E402
 from coeur.hub_courbes import (  # noqa: E402
@@ -938,17 +960,27 @@ class AssistantCourbes(QMainWindow):
     # --- construction ----------------------------------------------------------
 
     def _construire(self) -> None:
-        barre = self.addToolBar(tr("Assistant"))
-        barre.setMovable(False)
+        """Établi commun (W18) : barre, arbre, graphe et tableaux, réglages."""
+        barre = QWidget()
+        barre.setProperty("role", "barre_outils")
+        ligne_barre = QHBoxLayout(barre)
+        ligne_barre.setContentsMargins(8, 4, 8, 4)
 
-        def action(texte: str, fonction, raccourci: str = "", aide: str = "") -> QAction:
+        def action(texte: str, fonction, raccourci: str = "", aide: str = "",
+                   dans_la_barre: bool = True) -> QAction:
             element = QAction(texte, self)
             element.triggered.connect(fonction)
             if raccourci:
                 element.setShortcut(raccourci)
             if aide:
                 element.setToolTip(aide)
-            barre.addAction(element)
+            # Rattachée à l'assistant : le raccourci vaut même pour une action
+            # dont le bouton est dans un onglet de réglages masqué.
+            self.addAction(element)
+            if dans_la_barre:
+                bouton = QToolButton()
+                bouton.setDefaultAction(element)
+                ligne_barre.addWidget(bouton)
             return element
 
         action(tr("Nouveau"), self.nouveau, "Ctrl+N")
@@ -957,32 +989,60 @@ class AssistantCourbes(QMainWindow):
             tr("Enregistrer"), self.enregistrer, "Ctrl+S",
             tr("Enregistrer le modèle de tracé (références aux fichiers, pas les données)."))
         action(tr("Enregistrer sous…"), self.enregistrer_sous, "Ctrl+Shift+S")
-        barre.addSeparator()
-        action(tr("Export autonome…"), self.choisir_export_autonome, "",
-               tr("Modèle + données brutes utilisées + empreinte des sources.\n"
-                  "Le fichier se rouvre sans les sources, pour la traçabilité."))
-        action(tr("Image…"), self.choisir_export_image, "Ctrl+E",
-               tr("Exporter le graphique en PNG ou JPEG, à la taille réglée\n"
-                  "dans « Mise en forme »."))
-        action(tr("CSV…"), self.choisir_export_csv, "",
-               tr("Exporter les courbes TRACEES (après filtre et facteurs)."))
-        barre.addSeparator()
+        ligne_barre.addSpacing(10)
         self.action_recharger = action(tr("Recharger"), self.recharger_tout, "F5",
                                        tr("Relire toutes les sources sur le disque."))
         action(tr("Figer le zoom"), self.figer_zoom, "",
                tr("Recopier les limites affichées dans les axes du modèle."))
-        barre.addSeparator()
+        ligne_barre.addSpacing(10)
         action(tr("Préférences…"), self.choisir_preferences, "",
                tr("Méthode de dérivée proposée pour les nouvelles courbes."))
         action(tr("À propos…"), self.ouvrir_a_propos, "F1",
                tr("Versions, et description de toutes les méthodes de calcul\n"
                   "(filtre CFC, dérivée, intégrale, moyenne glissante, spectre…)."))
+        ligne_barre.addStretch(1)
+        # W18 : remplace la barre d'état (annonces passagères).
+        self.etiquette_etat = QLabel(tr("Ajoutez des fichiers sources, puis des courbes."))
+        self.etiquette_etat.setProperty("role", "secondaire")
+        ligne_barre.addWidget(self.etiquette_etat)
+        self._minuteur_etat = QTimer(self)
+        self._minuteur_etat.setSingleShot(True)
+        self._minuteur_etat.timeout.connect(lambda: self.etiquette_etat.setText(""))
+        # Exports : boutons dans l'onglet Export (plus bas), mêmes raccourcis.
+        self.action_autonome = action(
+            tr("Export autonome…"), self.choisir_export_autonome, "",
+            tr("Modèle + données brutes utilisées + empreinte des sources.\n"
+               "Le fichier se rouvre sans les sources, pour la traçabilité."), dans_la_barre=False)
+        self.action_image = action(
+            tr("Image…"), self.choisir_export_image, "Ctrl+E",
+            tr("Exporter le graphique en PNG ou JPEG, à la taille réglée\n"
+               "juste au-dessus."), dans_la_barre=False)
+        self.action_csv = action(tr("CSV…"), self.choisir_export_csv, "",
+                                 tr("Exporter les courbes TRACEES (après filtre et facteurs)."),
+                                 dans_la_barre=False)
 
-        # --- panneau gauche -----------------------------------------------------
+        # --- arbre du tracé (gauche, W18) ----------------------------------------
+        gauche = QWidget()
+        colonne_gauche = QVBoxLayout(gauche)
+        colonne_gauche.setContentsMargins(8, 8, 4, 8)
+        titre = QLabel(tr("Tracé").upper())
+        titre.setProperty("role", "surtitre")
+        colonne_gauche.addWidget(titre)
+        self.arbre = ArbreEtabli()
+        self.arbre.setToolTip(tr("Courbes : cochez pour montrer. Un clic sur une ligne la "
+                                 "montre dans son tableau ou affiche son graphe."))
+        for cle, libelle in (("sources", tr("Sources")), ("graphes", tr("Graphes")),
+                             ("courbes", tr("Courbes"))):
+            self.arbre.ajouter_groupe(cle, libelle)
+        self.arbre.itemChanged.connect(self._ligne_arbre_cochee)
+        self.arbre.itemClicked.connect(self._ligne_arbre_choisie)
+        colonne_gauche.addWidget(self.arbre, 1)
+
+        # --- tableaux (sous le graphe) -------------------------------------------
         self.onglets = QTabWidget()
+        self.onglets.setDocumentMode(True)
         self.onglets.addTab(self._onglet_sources(), tr("Sources"))
         self.onglets.addTab(self._onglet_courbes(), tr("Courbes"))
-        self.onglets.addTab(self._onglet_forme(), tr("Mise en forme"))
 
         # --- graphique ----------------------------------------------------------
         self.figure = Figure()
@@ -1012,12 +1072,27 @@ class AssistantCourbes(QMainWindow):
         colonne.addWidget(NavigationToolbar2QT(self.canevas, porteur))
         colonne.addWidget(self.canevas, 1)
 
+        centre = QSplitter(Qt.Vertical)
+        centre.addWidget(porteur)
+        centre.addWidget(self.onglets)
+        centre.setStretchFactor(0, 3)
+        centre.setStretchFactor(1, 2)
+        centre.setSizes([480, 260])          # le graphe d'abord ; les tableaux se tirent
+        self.separateur_centre = centre
+
+        # --- réglages (droite, W18) ---------------------------------------------
+        self.reglages = PanneauReglages()
+        self._construire_reglages()
+        self.reglages.setMinimumWidth(360)
+
         separateur = QSplitter(Qt.Horizontal)
-        separateur.addWidget(self.onglets)
-        separateur.addWidget(porteur)
+        separateur.addWidget(gauche)
+        separateur.addWidget(centre)
+        separateur.addWidget(self.reglages)
         separateur.setStretchFactor(0, 0)
         separateur.setStretchFactor(1, 1)
-        separateur.setSizes([620, 680])
+        separateur.setStretchFactor(2, 0)
+        separateur.setSizes([220, 700, 390])
 
         self.zone_messages = QPlainTextEdit()
         self.zone_messages.setReadOnly(True)
@@ -1031,10 +1106,21 @@ class AssistantCourbes(QMainWindow):
         central = QWidget()
         pile = QVBoxLayout(central)
         pile.setContentsMargins(0, 0, 0, 0)
+        pile.setSpacing(0)
+        pile.addWidget(barre)
         pile.addWidget(separateur, 1)
         pile.addWidget(self.zone_messages)
         self.setCentralWidget(central)
-        self.statusBar().showMessage(tr("Ajoutez des fichiers sources, puis des courbes."))
+
+    def annoncer(self, texte: str, duree_ms: int = 0) -> None:
+        """Annonce passagère au bout de la barre du haut (W18 : remplace la
+        barre d'état). `duree_ms` = 0 : reste jusqu'à la suivante."""
+        self.etiquette_etat.setText(texte)
+        self.etiquette_etat.setToolTip(texte)
+        if duree_ms:
+            self._minuteur_etat.start(duree_ms)
+        else:
+            self._minuteur_etat.stop()
 
     def _onglet_sources(self) -> QWidget:
         page = QWidget()
@@ -1098,12 +1184,14 @@ class AssistantCourbes(QMainWindow):
         colonne.addLayout(rangee)
         return page
 
-    def _onglet_forme(self) -> QWidget:
-        interieur = QWidget()
-        formulaire = QFormLayout(interieur)
-
+    def _construire_reglages(self) -> None:
+        """Onglets « Mise en forme » et « Export », en sections (W18)."""
+        reglages = self.reglages
+        forme = reglages.onglet(tr("Mise en forme"))
+        formulaire = reglages.section(forme, "graphe", tr("Graphe affiché"))
         etiquette = QLabel(tr("Réglages du graphe affiché (onglets au-dessus du tracé)."))
         etiquette.setProperty("role", "secondaire")
+        etiquette.setWordWrap(True)
         formulaire.addRow(etiquette)
         self.saisie_nom_graphe = QLineEdit()
         self.saisie_nom_graphe.setPlaceholderText(tr("nom de l'onglet"))
@@ -1112,6 +1200,7 @@ class AssistantCourbes(QMainWindow):
         formulaire.addRow(tr("Nom du graphe"), self.saisie_nom_graphe)
         self.saisie_titre = QLineEdit()
         formulaire.addRow(tr("Titre"), self.saisie_titre)
+        formulaire = reglages.section(forme, "axe_x", tr("Axe X"))
         self.saisies_axes = {}
         for nom in ("x",):
             libelle = QLineEdit()
@@ -1126,12 +1215,16 @@ class AssistantCourbes(QMainWindow):
             bornes.addWidget(minimum)
             bornes.addWidget(QLabel("max"))
             bornes.addWidget(maximum)
-            bornes.addWidget(log)
             formulaire.addRow(tr("Bornes {axe}").format(axe=nom.upper()), bornes)
+            formulaire.addRow("", log)          # ligne à part : la colonne de droite est étroite (W18)
             self.saisies_axes[nom] = (libelle, minimum, maximum, log)
 
-        formulaire.addRow(QLabel(tr("— Axes Y —  (chaque courbe choisit le sien, colonne "
-                                    "« Axe Y » de l'onglet Courbes)")))
+        formulaire = reglages.section(forme, "axes_y", tr("Axes Y"))
+        etiquette = QLabel(tr("Chaque courbe choisit le sien, colonne « Axe Y » du tableau "
+                              "des courbes."))
+        etiquette.setProperty("role", "secondaire")
+        etiquette.setWordWrap(True)
+        formulaire.addRow(etiquette)
         self.tableau_axes = QTableWidget(0, 7)
         self.tableau_axes.setHorizontalHeaderLabels([tr("Id"), tr("Côté"), tr("Libellé"), "min", "max", "log",
                                                      tr("Grille")])
@@ -1159,9 +1252,11 @@ class AssistantCourbes(QMainWindow):
             tr("Place le zéro d'un axe aligné à la hauteur du zéro de y1, quand y1\n"
                "montre son zéro et que les données de l'axe contiennent 0."))
         self.case_zeros.toggled.connect(self._forme_modifiee)
-        rangee_axes.addWidget(self.case_zeros)
         rangee_axes.addStretch(1)
         formulaire.addRow(rangee_axes)
+        formulaire.addRow(self.case_zeros)
+
+        formulaire = reglages.section(forme, "legende", tr("Grille et légende"))
 
         self.case_grille = QCheckBox(tr("Grille"))
         self.case_legende = QCheckBox(tr("Légende"))
@@ -1174,7 +1269,8 @@ class AssistantCourbes(QMainWindow):
         formulaire.addRow(self.case_grille)
         formulaire.addRow(tr("Légende"), ligne_legende)
 
-        formulaire.addRow(QLabel(tr("— Export de l'image —")))
+        export = reglages.onglet(tr("Export"))
+        formulaire = reglages.section(export, "image", tr("Image"))
         self.saisie_largeur = QDoubleSpinBox()
         self.saisie_largeur.setRange(2.0, 100.0)
         self.saisie_largeur.setSuffix(tr(" cm"))
@@ -1187,8 +1283,9 @@ class AssistantCourbes(QMainWindow):
         formulaire.addRow(tr("Largeur"), self.saisie_largeur)
         formulaire.addRow(tr("Hauteur"), self.saisie_hauteur)
         formulaire.addRow(tr("Résolution"), self.saisie_dpi)
+        formulaire.addRow(self._bouton_export(self.action_image))
 
-        formulaire.addRow(QLabel(tr("— Export CSV —")))
+        formulaire = reglages.section(export, "csv", tr("CSV"))
         self.choix_csv_separateur = QComboBox()
         for texte, code in (("« ; »", ";"), ("« , »", ","), ("tabulation", "\t")):
             self.choix_csv_separateur.addItem(texte, code)
@@ -1197,6 +1294,9 @@ class AssistantCourbes(QMainWindow):
             self.choix_csv_decimale.addItem(texte, code)
         formulaire.addRow(tr("Séparateur"), self.choix_csv_separateur)
         formulaire.addRow(tr("Décimale"), self.choix_csv_decimale)
+        formulaire.addRow(self._bouton_export(self.action_csv))
+        formulaire = reglages.section(export, "autonome", tr("Export autonome"))
+        formulaire.addRow(self._bouton_export(self.action_autonome))
 
         # Toute modification relit le formulaire entier : plus simple et plus
         # sûr qu'un gestionnaire par champ, pour une dizaine de champs.
@@ -1211,10 +1311,14 @@ class AssistantCourbes(QMainWindow):
         for compteur in (self.saisie_largeur, self.saisie_hauteur, self.saisie_dpi):
             compteur.valueChanged.connect(self._forme_modifiee)
 
-        zone = QScrollArea()
-        zone.setWidgetResizable(True)
-        zone.setWidget(interieur)
-        return zone
+    def _bouton_export(self, action_export: QAction) -> QPushButton:
+        """Bouton d'export de l'onglet Export : déclenche l'action (même
+        raccourci que l'ancienne barre d'outils, W18)."""
+        bouton = QPushButton(action_export.text())
+        bouton.setToolTip(action_export.toolTip())
+        hub_theme.poser_icone(bouton, "exporter")
+        bouton.clicked.connect(action_export.trigger)
+        return bouton
 
     # --- état général ----------------------------------------------------------
 
@@ -1265,6 +1369,71 @@ class AssistantCourbes(QMainWindow):
         if self.dossier_depart is not None:
             return str(self.dossier_depart)
         return ""
+
+    # --- arbre du tracé (W18) ---------------------------------------------------
+
+    def _remplir_arbre(self) -> None:
+        """Reflète sources, graphes et courbes dans l'arbre (W18)."""
+        if not hasattr(self, "arbre"):
+            return
+        arbre = self.arbre
+        arbre.blockSignals(True)
+        try:
+            arbre.vider_groupe("sources")
+            for source in self.modele.sources:
+                arbre.ajouter_ligne("sources", Path(source.chemin).name, source.identifiant,
+                                    aide=f"{source.chemin}\n{self._etat_source(source.identifiant)}")
+            arbre.vider_groupe("graphes")
+            actif = self.modele.graphe_actif.identifiant
+            for graphe in self.modele.graphes:
+                nombre = sum(1 for c in self.modele.courbes if c.graphe == graphe.identifiant)
+                ligne = arbre.ajouter_ligne(
+                    "graphes", tr("{graphe} · {n} courbe(s)").format(graphe=graphe.nom_affiche, n=nombre),
+                    graphe.identifiant)
+                if graphe.identifiant == actif:
+                    police = ligne.font(0)
+                    police.setBold(True)
+                    ligne.setFont(0, police)
+            arbre.vider_groupe("courbes")
+            for rang, courbe in enumerate(self.modele.courbes):
+                couleur = None
+                if courbe.couleur and is_color_like(courbe.couleur):
+                    couleur = QColor(courbe.couleur).name()
+                ligne = arbre.ajouter_ligne(
+                    "courbes", courbe.libelle or courbe.identifiant, rang, couleur=couleur,
+                    cochee=courbe.visible,
+                    aide=hub_courbes.resume_definition(courbe, self.modele))
+                if courbe.graphe != actif:
+                    ligne.setForeground(0, QColor(gris_autre_graphe()))        # W14
+        finally:
+            arbre.blockSignals(False)
+
+    def _ligne_arbre_cochee(self, element, _colonne: int = 0) -> None:
+        """Cocher une courbe dans l'arbre coche sa ligne du tableau (W18)."""
+        groupe, rang = ArbreEtabli.cle_de(element)
+        if groupe != "courbes" or rang is None or rang >= self.tableau_courbes.rowCount():
+            return
+        case = self.tableau_courbes.item(rang, C_VISIBLE)
+        if case is not None:
+            case.setCheckState(element.checkState(0))     # passe par _ligne_modifiee
+
+    def _ligne_arbre_choisie(self, element, _colonne: int = 0) -> None:
+        """Un clic montre la ligne dans son tableau, ou affiche le graphe."""
+        groupe, cle = ArbreEtabli.cle_de(element)
+        if cle is None:
+            return
+        if groupe == "graphes":
+            self.choisir_graphe(cle)
+        elif groupe == "sources":
+            rang = next((r for r, source in enumerate(self.modele.sources)
+                         if source.identifiant == cle), -1)
+            self.onglets.setCurrentIndex(0)
+            if rang >= 0:
+                self.tableau_sources.selectRow(rang)
+        elif groupe == "courbes":
+            self.onglets.setCurrentIndex(1)
+            if cle < self.tableau_courbes.rowCount():
+                self.tableau_courbes.selectRow(cle)
 
     def _remplir_tout(self) -> None:
         self._remplir_graphes()
@@ -1372,7 +1541,7 @@ class AssistantCourbes(QMainWindow):
         for source in self.modele.sources:
             self.lire_source(source.identifiant)
         self._remplir_sources()
-        self.statusBar().showMessage(tr("Relecture des sources…"), 3000)
+        self.annoncer(tr("Relecture des sources…"), 3000)
 
     def attendre_lectures(self, delai_ms: int = 20000) -> bool:
         """Attend la fin de toutes les lectures en cours (tests, exports).
@@ -1420,7 +1589,7 @@ class AssistantCourbes(QMainWindow):
         # d'outils) sort de la surveillance : on le remet.
         self._surveiller()
         if noms:
-            self.statusBar().showMessage(
+            self.annoncer(
                 tr("Source modifiée sur le disque, relue : {liste}").format(liste=', '.join(noms)), 8000)
 
     def _remplir_sources(self) -> None:
@@ -1474,6 +1643,7 @@ class AssistantCourbes(QMainWindow):
                 tableau.selectRow(selection)
         finally:
             self._remplissage = False
+        self._remplir_arbre()
 
     def _etat_source(self, identifiant: str) -> str:
         if identifiant in self.en_chargement:
@@ -1710,6 +1880,7 @@ class AssistantCourbes(QMainWindow):
                 tableau.selectRow(selection)
         finally:
             self._remplissage = False
+        self._remplir_arbre()
 
     def _ligne_modifiee(self, rang: int) -> None:
         """Relit dans le modèle les cellules modifiables directement du tableau."""
@@ -1744,10 +1915,12 @@ class AssistantCourbes(QMainWindow):
                 raise ValueError
             courbe.epaisseur = valeur
         except ValueError:
-            self.statusBar().showMessage(
+            self.annoncer(
                 tr("Épaisseur « {texte} » invalide : valeur précédente conservée.").format(texte=texte), 6000)
         self._marquer_modifie()
         self._tracer_bientot()
+        # W18 : l'arbre suit (différé : on peut être dans un signal de l'arbre).
+        QTimer.singleShot(0, self._remplir_arbre)
 
     def _double_clic_courbe(self, rang: int, colonne: int) -> None:
         if colonne != C_COULEUR or not 0 <= rang < len(self.modele.courbes):
@@ -1777,6 +1950,7 @@ class AssistantCourbes(QMainWindow):
         finally:
             barre.blockSignals(False)
         self.bouton_retirer_graphe.setEnabled(len(self.modele.graphes) > 1)
+        self._remplir_arbre()
 
     def choisir_graphe(self, identifiant: str) -> None:
         """Affiche un graphe. N'est pas une modification du modèle (W14)."""
@@ -1798,7 +1972,7 @@ class AssistantCourbes(QMainWindow):
         graphe = self.modele.ajouter_graphe(nom if isinstance(nom, str) else "")
         self._marquer_modifie()
         self.choisir_graphe(graphe.identifiant)
-        self.statusBar().showMessage(
+        self.annoncer(
             tr("{nom_affiche} créé : placez-y des courbes par la colonne « Graphe » "
                "de l'onglet Courbes, ou créez un spectre.").format(nom_affiche=graphe.nom_affiche), 8000)
         return graphe
@@ -1874,7 +2048,7 @@ class AssistantCourbes(QMainWindow):
         except ErreurSimulHub as erreur:
             self._erreur(tr("Préférences non enregistrées"), str(erreur))
             return
-        self.statusBar().showMessage(
+        self.annoncer(
             tr("Méthode de dérivée proposée : {methode}.").format(
                 methode=tr(LIBELLES_METHODES[methode])  # LG8-ok
                 if methode in LIBELLES_METHODES else methode), 6000)
@@ -1929,7 +2103,7 @@ class AssistantCourbes(QMainWindow):
                 try:
                     setattr(axe, attribut, _nombre_saisi(texte))
                 except ValueError:
-                    self.statusBar().showMessage(
+                    self.annoncer(
                         tr("Borne {axe} « {texte} » invalide : ignorée.").format(axe=nom.upper(), texte=texte), 6000)
             axe.log = log.isChecked()
         m.grille = self.case_grille.isChecked()
@@ -2010,7 +2184,7 @@ class AssistantCourbes(QMainWindow):
                 try:
                     setattr(axe, attribut, _nombre_saisi(texte))
                 except ValueError:
-                    self.statusBar().showMessage(
+                    self.annoncer(
                         tr("Borne de {identifiant} « {texte} » invalide : ignorée.").format(identifiant=axe.identifiant, texte=texte), 6000)
             element = tableau.item(rang, A_LOG)
             axe.log = element is not None and element.checkState() == Qt.Checked
@@ -2029,7 +2203,7 @@ class AssistantCourbes(QMainWindow):
         self._marquer_modifie()
         self._remplir_forme()
         self._remplir_courbes()
-        self.statusBar().showMessage(
+        self.annoncer(
             tr("Axe {identifiant} ajouté : choisissez-le dans la colonne « Axe Y » "
                "des courbes qui doivent l'utiliser.").format(identifiant=axe.identifiant), 8000)
 
@@ -2048,7 +2222,7 @@ class AssistantCourbes(QMainWindow):
         self._remplir_courbes()
         self._tracer_bientot()
         if deplacees:
-            self.statusBar().showMessage(
+            self.annoncer(
                 tr("{deplacees} courbe(s) ramenée(s) sur l'axe y1.").format(deplacees=deplacees), 8000)
 
     def figer_zoom(self) -> None:
@@ -2220,7 +2394,7 @@ class AssistantCourbes(QMainWindow):
             self.chemin_modele = ecrit
             self.modifie = False
             self._mettre_titre()
-        self.statusBar().showMessage(tr("Modèle enregistré : {ecrit}").format(ecrit=ecrit), 6000)
+        self.annoncer(tr("Modèle enregistré : {ecrit}").format(ecrit=ecrit), 6000)
         return True
 
     # --- exports ---------------------------------------------------------------
@@ -2315,7 +2489,7 @@ class AssistantCourbes(QMainWindow):
         except ErreurSimulHub as erreur:
             self._erreur(tr("Export impossible"), str(erreur))
             return
-        self.statusBar().showMessage(tr("Écrit : {ecrit}").format(ecrit=ecrit), 8000)
+        self.annoncer(tr("Écrit : {ecrit}").format(ecrit=ecrit), 8000)
 
     def _executer_exports(self, exports) -> None:
         """Comme _executer_export, pour un export qui écrit plusieurs fichiers."""
@@ -2324,7 +2498,7 @@ class AssistantCourbes(QMainWindow):
         except ErreurSimulHub as erreur:
             self._erreur(tr("Export impossible"), str(erreur))
             return
-        self.statusBar().showMessage(
+        self.annoncer(
             tr("{n} fichier(s) écrit(s) : ").format(n=len(ecrits)) + ", ".join(e.name for e in ecrits), 10000)
 
     def _series_pour_export(self, graphe: Graphe | None = None) -> list[SerieCalculee]:

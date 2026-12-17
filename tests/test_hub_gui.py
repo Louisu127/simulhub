@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.11 (2026-12-17 : refonte RF1 — rail rangé, barre d'étude, onglets rangés par étude, G35) ;
+VERSION : 1.12 (2026-12-17 : passerelle Vue 3D → Courbes, G36) ;
+          1.11 (2026-12-17 : refonte RF1 — rail rangé, barre d'étude, onglets rangés par étude, G35) ;
           1.10 (2026-12-17 : page Modèle séparée de la Vue 3D, G34) ;
           1.9 (2026-12-17 : onglet Mises à jour, G32, G33) ; 1.8 (2026-12-17 : onglet Outils externes, G31) ; 1.7 (2026-12-17 : Réglages écrit dans le fichier local, G30 ; version au titre) ; 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
           1.4 (2026-12-16 : langue de l'interface, G29) ; 1.3 (2026-12-16 : page Vue 3D, G28 ; G16 à cinq pages) ; 1.2
@@ -821,6 +822,18 @@ def test_nouveau_trace_dans_un_sous_onglet(fenetre, avec_courbes):
     assert assistant.integre and not assistant.isWindow()
     assert fenetre.onglets_courbes.tabText(0) == "Nouveau tracé"
     assert fenetre.aucun_trace.isHidden()
+
+
+def test_courbes_de_la_vue3d_ouvertes_dans_la_page_courbes(fenetre, avec_courbes, tmp_path):
+    """G36 : le CSV enregistré depuis la Vue 3D s'ouvre dans un nouveau tracé."""
+    csv = tmp_path / "sonde.csv"
+    csv.write_text("Temps;a\n0;1\n1;2\n", encoding="utf-8")
+    fenetre.montrer_page(fenetre.PAGE_VUE3D)
+    fenetre.page_vue3d.vers_courbes.emit(csv)
+    assert fenetre.pages.currentIndex() == fenetre.PAGE_COURBES
+    assistant = fenetre.onglets_courbes.currentWidget()
+    assert [Path(s.chemin).name for s in assistant.modele.sources] == ["sonde.csv"]
+    assistant.attendre_lectures()
 
 
 def test_raccourcis_limites_a_l_onglet(fenetre, avec_courbes):

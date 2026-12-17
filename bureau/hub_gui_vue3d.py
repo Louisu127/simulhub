@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.1 (2026-12-17 : refonte RF2 — onglet bâti sur l'établi commun
+VERSION : 2.2 (2026-12-17 : refonte RF3 — « Ouvrir dans la page Courbes »
+          depuis le panneau des courbes (U24)) ;
+          2.1 (2026-12-17 : refonte RF2 — onglet bâti sur l'établi commun
           (hub_etabli) : arbre Pièces / Sondes / Courbes / Coupes à gauche,
           réglages en sections repliables à droite (U23)) ;
           2.0 (2026-12-17 : refonte RF1 — la page sait fermer et rouvrir
@@ -167,6 +169,13 @@ U23 (2.1) Établi commun de l'analyse (refonte RF2, maquette
     (liste_pieces n'existe plus) ; les autres widgets gardent leur nom.
     L'arbre ne décide rien : il reflète la vue et le panneau des courbes,
     reconstruit après chaque rendu (_actualiser_arbre).
+U24 (2.2) Passerelle vers la page Courbes (refonte RF3) : « Page Courbes… »
+    du panneau des courbes enregistre d'abord le CSV (même boîte et mêmes
+    règles que « CSV… », U18 : l'utilisateur choisit où, jamais
+    d'écrasement), puis la page émet `vers_courbes(chemin)` ; hub_gui ouvre
+    ce fichier dans l'assistant (G36). Rien n'est passé en mémoire : un
+    modèle de courbes ne référence que des fichiers (T2 de hub_courbes),
+    et un fichier temporaire disparaîtrait de ses références.
 ================================================================================
 """
 
@@ -216,7 +225,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "2.1"
+__version__ = "2.2"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
@@ -532,6 +541,7 @@ class PanneauCourbes(QWidget):
 
     ajout_demande = Signal()
     csv_demande = Signal()
+    courbes_demande = Signal()       # U24 : « Page Courbes… »
     vide = Signal()                  # plus aucune courbe, un seul graphe : l'onglet cache le panneau
     change = Signal()                # courbes ou graphes modifiés (U23 : l'arbre suit)
 
@@ -597,7 +607,14 @@ class PanneauCourbes(QWidget):
                                       "l'assistant de courbes (qui peut ensuite les filtrer). "
                                       "N'écrase jamais un fichier."))
         self.bouton_csv.clicked.connect(self.csv_demande)
-        for bouton in (self.bouton_supprimer, self.bouton_vider, self.bouton_csv):
+        self.bouton_page_courbes = QPushButton(tr("Page Courbes…"))
+        hub_theme.poser_icone(self.bouton_page_courbes, "courbes")
+        self.bouton_page_courbes.setToolTip(tr("Enregistrer ces courbes en CSV, puis les ouvrir dans "
+                                               "la page Courbes pour les filtrer, les combiner ou "
+                                               "les mettre en forme."))
+        self.bouton_page_courbes.clicked.connect(self.courbes_demande)
+        for bouton in (self.bouton_supprimer, self.bouton_vider, self.bouton_csv,
+                       self.bouton_page_courbes):
             boutons.addWidget(bouton)
         colonne.addLayout(boutons)
         rangee.addWidget(gauche)
@@ -768,6 +785,7 @@ class PanneauCourbes(QWidget):
         self.bouton_supprimer.setEnabled(avec)
         self.bouton_vider.setEnabled(avec)
         self.bouton_csv.setEnabled(avec)
+        self.bouton_page_courbes.setEnabled(avec)
 
     def _rafraichir(self) -> None:
         """Refait la liste du graphe actif, puis le dessin."""
@@ -819,6 +837,7 @@ class OngletVue3D(QWidget):
         hub_vue3d.ErreurVue3D : fichier absent ou illisible.
     """
 
+    vers_courbes = Signal(object)          # U24 : CSV écrit, à ouvrir dans la page Courbes
     FACTEUR_PNG = 2                        # capture deux fois plus fine que l'écran
     IPS_DEFAUT = 5
     SEUIL_CLIC_PX = 3                      # U14 : au-delà, c'est un glissé
@@ -994,6 +1013,7 @@ class OngletVue3D(QWidget):
         centre.addWidget(haut)
         self.graphe = PanneauCourbes()
         self.graphe.csv_demande.connect(self.exporter_courbes_csv)
+        self.graphe.courbes_demande.connect(self.envoyer_vers_courbes)
         self.graphe.ajout_demande.connect(self.tracer_courbe_sonde)
         self.graphe.vide.connect(self.graphe.hide)
         self.graphe.change.connect(self._actualiser_arbre)
@@ -1531,6 +1551,13 @@ class OngletVue3D(QWidget):
             self._avertir(tr("Export impossible"), str(erreur))
             return None
 
+    def envoyer_vers_courbes(self) -> Path | None:
+        """« Page Courbes… » (U24) : CSV enregistré, puis signalé à la page."""
+        chemin = self.exporter_courbes_csv()
+        if chemin is not None:
+            self.vers_courbes.emit(Path(chemin))
+        return chemin
+
     def _extremes_choisis(self, coche: bool) -> None:
         self.vue.montrer_extremes = bool(coche)
         self.vue.placer_reperes()
@@ -1805,6 +1832,7 @@ class PageVue3D(QWidget):
     """
 
     nombre_change = Signal(int)            # nombre d'onglets ouverts
+    vers_courbes = Signal(object)          # U24 : relais du signal des onglets
     TITRE = TITRE_PAGE
     BULLE_OUVRIR = BULLE_OUVRIR
     AIDE_VIDE = AIDE_VIDE
@@ -1877,6 +1905,8 @@ class PageVue3D(QWidget):
         except (hub_vue3d.ErreurVue3D, hub_maillage.ErreurMaillage) as erreur:
             self._avertir(tr("Ouverture impossible"), str(erreur))
             return None
+        if hasattr(onglet, "vers_courbes"):                               # U24
+            onglet.vers_courbes.connect(self.vers_courbes)
         index = self.onglets.addTab(onglet, hub_theme.icone(self.ICONE), onglet.titre_court())
         self.onglets.setTabToolTip(index, str(onglet.chemin))
         self.onglets.setCurrentIndex(index)
