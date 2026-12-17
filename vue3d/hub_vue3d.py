@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-17 : lot 4, analyse : déformée amplifiée, composantes et
+VERSION : 1.6 (2026-12-17 : courbe de la sonde au cours du temps, P17) ;
+          1.5 (2026-12-17 : lot 4, analyse : déformée amplifiée, composantes et
           grandeurs dérivées des tenseurs, sonde, min/max (P12–P16)) ;
           1.4 (2026-12-16 : messages affichés traduisibles par tr() (coeur.hub_langue)) ; 1.3 (2026-12-16) — incrustations (barre d'échelle, titre, temps),
           temps affiché décalé et mis à l'échelle, capture d'image (P9–P11) ;
@@ -57,7 +58,8 @@ P5  L'échelle de couleur est commune à toutes les pièces visibles, calculée
 P6  (1.1) N'importe ni Qt, ni trame, ni bureau/, ni serveur/ : seulement VTK
     et numpy. C'est ce qui permet de servir aux deux interfaces.
     (1.4) Seule exception : coeur.hub_langue (tr), pour traduire les messages ;
-    ce module n'utilise que la bibliothèque standard.
+    ce module n'utilise que la bibliothèque standard. (1.6) Et vue3d.hub_serie
+    (numpy, h5py importé à l'appel seulement), pour courbe_sonde().
 P7  (1.1) Fenêtre fournie de l'extérieur : le module y AJOUTE son renderer,
     ne crée ni fenêtre ni interacteur, ne change ni le rendu hors écran ni
     le style d'interaction (ils appartiennent à l'interface qui l'a créée).
@@ -131,6 +133,12 @@ P16 (1.5) Min / max : calculés sur tout le VOLUME de chaque pièce visible
     montrer un maximum plus bas que celui des extrêmes. Les repères (min,
     max, sonde) sont des étiquettes 2D accrochées à un point 3D : visibles
     même quand le point est caché, et présentes sur les captures.
+P17 (1.6) Courbe de la sonde : courbe_sonde() lit le champ affiché à la
+    sonde sur TOUS les pas par vue3d.hub_serie (h5py, une ligne par pas,
+    jamais un pas entier). Champ aux nœuds : nœud de la sonde ; champ aux
+    éléments : élément de la sonde. La valeur tracée est la composante
+    affichée (P13), le temps est le temps AFFICHÉ (P9). Un pas où la valeur
+    manque, ou une ligne non finie, donne NaN : la courbe s'interrompt.
 ================================================================================
 """
 
@@ -166,7 +174,7 @@ import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 CHAMP_EROSION = "Erosion_status"
 # Noms écrits par le convertisseur Kitware (format, pas règle de nommage).
@@ -936,6 +944,54 @@ class Vue3D:
                 resultats.append({"lieu": lieu, "nom": tableau.GetName(),
                                   "valeurs": [float(v) for v in tableau.GetTuple(indice)]})
         return resultats
+
+    def courbe_sonde(self, progression=None) -> dict:
+        """Courbe du champ affiché à la sonde, sur tous les pas (P17).
+
+        Args:
+            progression : progression(pas, total) -> bool, voir S5 de hub_serie
+                (False arrête : hub_serie.SerieAnnulee remonte).
+
+        Returns:
+            {"x": temps affichés, "y": valeurs, "libelle": ... (complet, pour
+             le CSV), "legende": ... (court, pour le graphe), "piece", "lieu",
+             "numero"} (listes de floats, NaN où la valeur manque).
+
+        Raises:
+            ErreurVue3D : pas de sonde, pas de champ, point sans numéro pour
+                ce lieu, ou lecture impossible (message de hub_serie).
+        """
+        if self.sonde is None or self.champ is None or self.chemin is None:
+            raise ErreurVue3D(tr("Posez une sonde et choisissez un champ coloré."))
+        numero = self.sonde["noeud"] if self.champ.lieu == POINT else self.sonde["element"]
+        if numero is None:
+            raise ErreurVue3D(tr("La sonde n'a pas de numéro de nœud pour un champ aux nœuds "
+                                 "(ou d'élément pour un champ aux éléments)."))
+        from vue3d import hub_serie
+        try:
+            serie = hub_serie.lire_serie(self.chemin, self.sonde["piece"], self.champ.lieu,
+                                         self.champ.nom, numero, progression)
+        except hub_serie.ErreurSerie as erreur:
+            raise ErreurVue3D(str(erreur)) from erreur
+        brutes = serie.valeurs
+        y = np.full(len(brutes), np.nan)
+        finies = np.isfinite(brutes).all(axis=1)
+        if brutes.shape[1] == 1:
+            y[finies] = brutes[finies, 0]
+        elif finies.any():
+            genre = genre_du_tableau(self.champ, brutes.shape[1])
+            code = self.composante_affichee() or _code_par_defaut(genre)
+            y[finies] = valeurs_derivees(brutes[finies], genre, code)
+        x = (serie.temps - self.origine_temps) * self.echelle_temps
+        lieu = tr("nœud") if self.champ.lieu == POINT else tr("élément")
+        return {
+            "x": [float(v) for v in x], "y": [float(v) for v in y],
+            "libelle": f"{self.sonde['piece']} {lieu} {numero} — {self.libelle_champ()}",
+            # Légende courte pour le graphe : le champ est souvent le même.
+            "legende": f"{self.sonde['piece']} {lieu} {numero} · "
+                       f"{dict(self.composantes()).get(self.composante_affichee(), '') or self.champ.nom}",
+            "piece": self.sonde["piece"], "lieu": self.champ.lieu, "numero": int(numero),
+        }
 
     # --- repères (P16) -------------------------------------------------------------
 

@@ -43,6 +43,14 @@ tests sans rendu, trouvé sous Xvfb avec le vrai widget.
 - Vérifier l'ordre des cisaillements sur un cas connu (par exemple un
   élément en cisaillement pur XY), avant de se fier aux principales.
 
+### Ajout le même jour : courbe d'une sonde
+
+Louis veut tracer une courbe directement dans la vue 3D. La valeur de la
+sonde sur tous les pas est lue avec h5py (une ligne par pas) plutôt qu'avec
+VTK (le pas entier) : nouvelle dépendance proposée à Louis par une carte de
+choix, recommandée et faite en attendant sa réponse. Graphe sous la vue,
+plusieurs courbes, export CSV au format de l'assistant de courbes.
+
 ---
 
 ## 2026-12-16 — Version 7.5 (en cours) : vue 3D intégrée au bureau, lots 1 et 2

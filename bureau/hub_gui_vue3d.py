@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-17 : lot 4, section « Analyse » : composante, déformée
+VERSION : 1.6 (2026-12-17 : courbe de la sonde au cours du temps, dans un
+          graphe sous la vue (U17, U18)) ;
+          1.5 (2026-12-17 : lot 4, section « Analyse » : composante, déformée
           amplifiée, sonde au clic, min / max repérés (U14–U16)) ;
           1.4 (2026-12-17 : repli sur MPEG-4 quand l'encodeur H.264 ne prend
           pas la première image, voir U13) ; 1.3 (2026-12-16 : vidéo sous Windows, cadence déclarée au flux et
@@ -103,6 +105,16 @@ U15 (1.5) Poser la sonde ou montrer les repères ne relit rien et ne
     le pas complet (P15) : curseur d'attente, à la demande seulement.
 U16 (1.5) La composante proposée dépend du champ (P13) : la liste est
     refaite à chaque changement de champ et grisée pour un scalaire.
+U17 (1.6) Courbe de la sonde : tracée dans un graphe SOUS la vue (même
+    onglet), caché tant qu'il n'a pas de courbe. Chaque clic sur « Courbe de
+    la sonde » AJOUTE une courbe (comparer deux points, deux composantes) ;
+    « Effacer » les retire toutes. Un trait vertical suit le pas affiché.
+    matplotlib est importé à la première courbe seulement (comme VTK, U2).
+    La lecture de tous les pas (P17) montre sa progression et s'annule.
+U18 (1.6) Export CSV des courbes : même format que l'assistant de courbes
+    (hub_courbes.octets_csv, deux colonnes par courbe, « ; » et virgule
+    décimale), donc relisible par lui pour filtrer (CFC) ; écrit par
+    ecrire_fichier_neuf (U11).
 ================================================================================
 """
 
@@ -148,7 +160,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
@@ -440,6 +452,88 @@ def _nombre(texte: str) -> float | None:
         return None
 
 
+class GrapheSonde(QWidget):
+    """Graphe des courbes de sonde, sous la vue (U17). matplotlib n'est
+    importé qu'à la première courbe."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.courbes: list[dict] = []
+        self.unite = ""
+        self._figure = None
+        self._toile = None
+        self._trait = None
+        self._temps: float | None = None
+        colonne = QVBoxLayout(self)
+        colonne.setContentsMargins(4, 0, 4, 4)
+        self._colonne = colonne
+        boutons = QHBoxLayout()
+        self.bouton_csv = QPushButton(tr("Exporter CSV…"))
+        hub_theme.poser_icone(self.bouton_csv, "exporter")
+        self.bouton_csv.setToolTip(tr("Enregistrer les courbes en CSV, au format de l'assistant "
+                                      "de courbes (qui peut ensuite les filtrer). N'écrase jamais un fichier."))
+        self.bouton_effacer = QPushButton(tr("Effacer les courbes"))
+        self.bouton_effacer.setToolTip(tr("Retirer toutes les courbes et cacher le graphe."))
+        self.bouton_effacer.clicked.connect(self.effacer)
+        boutons.addStretch(1)
+        boutons.addWidget(self.bouton_csv)
+        boutons.addWidget(self.bouton_effacer)
+        colonne.addLayout(boutons)
+
+    def _preparer(self) -> None:
+        if self._figure is not None:
+            return
+        import os
+        os.environ.setdefault("QT_API", "pyside6")        # même précaution que les courbes
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+        from matplotlib.figure import Figure
+        self._figure = Figure(figsize=(6, 2.2), layout="constrained")
+        self._toile = FigureCanvasQTAgg(self._figure)
+        self._toile.setMinimumHeight(200)
+        self._colonne.insertWidget(0, self._toile, 1)
+
+    def ajouter(self, courbe: dict, unite: str = "") -> None:
+        """Ajoute une courbe {"x", "y", "libelle"} et redessine.
+
+        Raises:
+            ImportError : matplotlib absent.
+        """
+        self._preparer()
+        self.courbes.append(courbe)
+        self.unite = unite or ""
+        self._dessiner()
+
+    def effacer(self) -> None:
+        self.courbes = []
+        self._trait = None
+        if self._figure is not None:
+            self._figure.clear()
+            self._toile.draw_idle()
+        self.hide()
+
+    def marquer_temps(self, temps: float) -> None:
+        """Trait vertical au temps affiché (U17)."""
+        self._temps = temps
+        if self._trait is not None:
+            self._trait.set_xdata([temps, temps])
+            self._toile.draw_idle()
+
+    def _dessiner(self) -> None:
+        self._figure.clear()
+        axe = self._figure.add_subplot(111)
+        for courbe in self.courbes:
+            axe.plot(courbe["x"], courbe["y"], marker=".", markersize=4, linewidth=1.2,
+                     label=courbe.get("legende") or courbe["libelle"])
+        # Petites polices : le graphe est bas (un tiers de la hauteur).
+        axe.tick_params(labelsize=8)
+        axe.set_xlabel(tr("Temps") + (f" ({self.unite})" if self.unite else ""), fontsize=9)
+        axe.grid(True, alpha=0.3)
+        axe.legend(fontsize=7, loc="best", framealpha=0.8)
+        self._trait = axe.axvline(self._temps if self._temps is not None else 0.0,
+                                  linestyle="--", linewidth=1, color="0.5")
+        self._toile.draw_idle()
+
+
 class OngletVue3D(QWidget):
     """Vue 3D d'un fichier, avec ses pièces et ses réglages.
 
@@ -498,8 +592,17 @@ class OngletVue3D(QWidget):
         colonne.addWidget(self.liste_pieces, 1)
         separateur.addWidget(gauche)
 
-        # Centre : la vue.
-        separateur.addWidget(self.zone.widget)
+        # Centre : la vue, et sous elle le graphe des courbes de sonde (U17).
+        centre = QSplitter(Qt.Vertical)
+        centre.addWidget(self.zone.widget)
+        self.graphe = GrapheSonde()
+        self.graphe.bouton_csv.clicked.connect(self.exporter_courbes_csv)
+        self.graphe.hide()
+        centre.addWidget(self.graphe)
+        centre.setStretchFactor(0, 3)
+        centre.setStretchFactor(1, 1)
+        self.separateur_centre = centre
+        separateur.addWidget(centre)
 
         # Droite : réglages, dans une zone qui défile si la fenêtre est basse.
         droite = QWidget()
@@ -607,6 +710,11 @@ class OngletVue3D(QWidget):
         ligne_sonde.addWidget(self.bouton_tous_champs)
         ligne_sonde.addWidget(self.bouton_effacer_sonde)
         formulaire.addRow("", ligne_sonde)
+        self.bouton_courbe = QPushButton(tr("Courbe de la sonde"))
+        self.bouton_courbe.setToolTip(tr("Trace le champ affiché à la sonde sur tous les pas, sous la "
+                                         "vue. Chaque clic ajoute une courbe."))
+        self.bouton_courbe.clicked.connect(self.tracer_courbe_sonde)
+        formulaire.addRow("", self.bouton_courbe)
         self.case_extremes = QCheckBox(tr("Repérer le min et le max"))
         self.case_extremes.setToolTip(tr("Étiquettes sur l'élément (ou le nœud) du minimum et du "
                                          "maximum, cherchés dans tout le volume, pas seulement en peau."))
@@ -866,6 +974,63 @@ class OngletVue3D(QWidget):
                                 "\n".join(lignes) or tr("Élément introuvable à ce pas."))
         return valeurs
 
+    def tracer_courbe_sonde(self) -> dict | None:
+        """Ajoute au graphe la courbe du champ affiché à la sonde (U17, P17)."""
+        from vue3d import hub_serie
+        self.arreter_animation()
+        progression = QProgressDialog(tr("Lecture de tous les pas…"), tr("Annuler"), 0,
+                                      max(1, self.vue.nombre_de_pas), self)
+        progression.setWindowTitle(tr("Courbe de la sonde"))
+        progression.setMinimumDuration(500)
+
+        def avancer(pas: int, total: int) -> bool:
+            progression.setMaximum(total)
+            progression.setValue(pas)
+            QApplication.processEvents()
+            return not progression.wasCanceled()
+
+        try:
+            courbe = self.vue.courbe_sonde(avancer)
+        except hub_serie.SerieAnnulee:
+            return None
+        except self._ErreurVue3D as erreur:
+            self._avertir(tr("Courbe impossible"), str(erreur))
+            return None
+        finally:
+            progression.close()
+        try:
+            self.graphe.ajouter(courbe, self.vue.unite_temps)
+        except ImportError as erreur:
+            self._avertir(tr("Courbe impossible"), tr("Le graphe a besoin de matplotlib ({erreur}). "
+                                                      "Lancez Installer_dependances.bat.").format(erreur=erreur))
+            return None
+        if not self.graphe.isVisibleTo(self):
+            self.graphe.show()
+            hauteur = max(300, sum(self.separateur_centre.sizes()))
+            self.separateur_centre.setSizes([hauteur * 2 // 3, hauteur - hauteur * 2 // 3])
+        self.graphe.marquer_temps(self.vue.temps_affiche())
+        return courbe
+
+    def exporter_courbes_csv(self) -> Path | None:
+        """CSV des courbes du graphe, au format de l'assistant de courbes (U18)."""
+        if not self.graphe.courbes:
+            return None
+        import numpy as np                 # SimulHub démarre sans numpy (G24)
+        from coeur import hub_courbes
+        destination = self._destination(tr("Enregistrer les courbes"), f"{self.chemin.stem}_sonde.csv",
+                                        tr("Fichiers CSV (*.csv)"), ".csv")
+        if destination is None:
+            return None
+        series = [hub_courbes.SerieCalculee(rang=i, libelle=c["libelle"],
+                                            x=np.asarray(c["x"], dtype=float),
+                                            y=np.asarray(c["y"], dtype=float))
+                  for i, c in enumerate(self.graphe.courbes)]
+        try:
+            return ecrire_fichier_neuf(destination, hub_courbes.octets_csv(series))
+        except (ErreurAction, hub_courbes.ErreurCourbes) as erreur:
+            self._avertir(tr("Export impossible"), str(erreur))
+            return None
+
     def _extremes_choisis(self, coche: bool) -> None:
         self.vue.montrer_extremes = bool(coche)
         self.vue.placer_reperes()
@@ -1099,6 +1264,8 @@ class OngletVue3D(QWidget):
             self.etiquette_sonde.setText(texte)
         self.bouton_tous_champs.setEnabled(mesure is not None)
         self.bouton_effacer_sonde.setEnabled(mesure is not None)
+        self.bouton_courbe.setEnabled(mesure is not None and bool(resume["champ"]))
+        self.graphe.marquer_temps(resume["temps_affiche"])
         lignes = []
         for extreme in resume["extremes"]:
             lieu = tr("nœud") if extreme["lieu"] == "point" else tr("élt")
@@ -1110,6 +1277,7 @@ class OngletVue3D(QWidget):
 
     def titre_court(self) -> str:
         return self.chemin.name
+
 
     def fermer(self) -> None:
         """Arrête l'animation (U10), puis libère la fenêtre OpenGL (U6)."""
