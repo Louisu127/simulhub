@@ -1,12 +1,22 @@
 # RadEdit — État des versions
 
-**Version de ce fichier : v1.11 (mis à jour le 2026-12-16 : interface en anglais, 0.24 ; v1.10 : socle de traduction de l'interface ; v1.9 : documentation en anglais)**
+**Version de ce fichier : v1.12 (mis à jour le 2026-12-17 : réglages personnels dans rad_config_local.ini ; v1.11 : interface en anglais, 0.24 ; v1.10 : socle de traduction de l'interface ; v1.9 : documentation en anglais)**
 Source : v1.7 du 2026-11-16, plus la livraison 0.23 (RadEdit web pour la version serveur de SimulHub).
 Ce fichier est la référence des versions par fichier.
 
 ## État courant
 
 Version globale : **v0.24** : interface écrite en anglais (0.23 : RadEdit web ajouté).
+
+### v0.25 en cours — réglages personnels séparés (2026-12-17)
+
+Chantier « installation et mises à jour » de SimulHub (lot 0) : `rad_config.ini` était à la fois livré et modifié par la boîte de préférences, donc impossible à remplacer par une mise à jour sans perdre les préférences.
+
+- **`rad_config.ini` 0.14** (le fichier disait 0.12, ce tableau 0.13) : `[general] fichier_local = rad_config_local.ini`.
+- **`rad_config.py` 0.13 (N6)** : le livré, puis le fichier local clé par clé ; section inconnue du livré ignorée et signalée (`Reglages.avertissements`) ; `[general] version` lu dans le livré seulement ; `charger(..., chemin_local=...)` pour vérifier un local candidat.
+- **`rad_reglages.py` 0.2 (R7)** : la boîte de préférences n'écrit plus que les écarts au livré, dans le local ; vérification du couple avant écriture. Sans `fichier_local`, ancien fonctionnement.
+- `test_rad_config_local.py` 0.1 (nouveau). Pas de migration automatique : un réglage fait à la main dans l'ancien `rad_config.ini` (chemin de `cfg_radioss` par exemple) est à recopier dans `rad_config_local.ini` ; les préférences d'affichage se refont dans la boîte.
+- Suite chez Claude, sous Linux, avec PySide6 6.11 et pyside6-scintilla 5.6.3.7 : **735 passés, 3 ignorés** (728 + 7 nouveaux). **Pas vérifié sous Windows.**
 
 ### v0.24 — interface en anglais (2026-12-16)
 
@@ -63,8 +73,8 @@ Choix validés : courbes de LAW70 stockées dans la bibliothèque (faisceaux, Fs
 | `rad_contacts_format.md` | 1.0 (`RadEdit/rad_contacts_format.md` dans le projet) |
 | `rad_installation.py` | 0.1 (`claude/rad_installation.py` dans le projet) |
 | `rad_insertion.py` | 0.3 |
-| `rad_config.py` | 0.12 |
-| `rad_config.ini` | 0.13 |
+| `rad_config.py` | **0.13** (N6 : fichier local) |
+| `rad_config.ini` | **0.14** (fichier_local) |
 | `rad_cartes.py` | 0.5 |
 | `rad_materiaux.py` | **0.6** (M1 réécrit, M11 : `exporter`, `lire_echange`, `planifier_import`, `appliquer_import`, `nom_importe`, `est_la_bibliotheque` ; lecture et écriture factorisées ; M3 étendu aux séries) |
 | `rad_materiaux_format.md` | **1.0** (nouveau ; `RadEdit/rad_materiaux_format.md` dans le projet) |
@@ -74,7 +84,8 @@ Choix validés : courbes de LAW70 stockées dans la bibliothèque (faisceaux, Fs
 | `rad_deck.py` | 0.1 |
 | `rad_fichier.py` | 0.3 |
 | `rad_favoris.py` | 0.1 |
-| `rad_reglages.py` | 0.1 |
+| `rad_reglages.py` | **0.2** (R7 : écriture dans le fichier local) |
+| `test_rad_config_local.py` | **0.1** (nouveau) |
 | `rad_rapport.py` | 0.2 |
 | `README.md` | **0.24** (interface en anglais) |
 | `rad_langue.py`, `test_rad_langue.py`, `langues/` | **retirés en 0.24** (interface écrite en anglais) |

@@ -52,6 +52,13 @@ INVARIANTS
       ne peut pas faire.
   R6  Une clé présente mais COMMENTÉE n'est pas réactivée. Deviner si un réglage
       a été désactivé exprès n'est pas du ressort d'un dialogue.
+  R7  (0.2) FICHIER LOCAL. Si le `.ini` livré déclare `[general]
+      fichier_local` (N6 de rad_config), `definir_valeurs` n'écrit QUE dans
+      ce fichier local, et n'y garde que les valeurs qui DIFFÈRENT du livré
+      (une valeur égale en est retirée). Le livré n'est plus jamais modifié :
+      une mise à jour peut le remplacer sans perdre les préférences. La
+      vérification R4 porte sur le couple livré + local candidat. R1 devient
+      donc : ce module n'écrit que `rad_config.ini` OU son fichier local.
 
 ================================================================================
 """
@@ -65,7 +72,7 @@ from pathlib import Path
 
 from rad_cartes import ErreurRadEdit
 
-__version__ = "0.1"
+__version__ = "0.2"
 
 
 class ErreurReglages(ErreurRadEdit):
@@ -170,6 +177,11 @@ def definir_valeurs(chemin_ini: Path,
             configuration devenue invalide après modification (R4).
     """
     chemin_ini = Path(chemin_ini)
+    # R7 : livré déclarant un fichier local -> seul le local est écrit.
+    chemin_local = chemin_local_de(chemin_ini)
+    if chemin_local is not None:
+        _ecrire_local(chemin_ini, chemin_local, modifications)
+        return
     try:
         texte = chemin_ini.read_text(encoding="utf-8")
     except OSError as erreur:
@@ -204,3 +216,131 @@ def definir_valeurs(chemin_ini: Path,
             lignes.insert(insertion, nouvelle)
 
     _verifier_puis_ecrire(chemin_ini, "".join(lignes))
+
+
+# =============================================================================
+# Fichier local de surcharge (0.2, R7)
+# =============================================================================
+
+ENTETE_LOCAL = (
+    "; ==============================================================================\n"
+    "; RadEdit - réglages personnels (fichier local, voir N6 de rad_config.py)\n"
+    "; ==============================================================================\n"
+    "; Ne contient que les valeurs qui DIFFÈRENT de rad_config.ini. rad_config.ini\n"
+    "; est livré et remplacé à chaque mise à jour ; ce fichier-ci ne l'est jamais.\n"
+    "; Écrit par la boîte de préférences, modifiable à la main. Le supprimer rend\n"
+    "; les réglages livrés.\n"
+    "; ==============================================================================\n"
+)
+
+
+def _valeurs_brutes(lignes: list[str]) -> dict[tuple[str, str], str]:
+    """(section, clé en minuscules) -> valeur brute, première occurrence."""
+    valeurs: dict[tuple[str, str], str] = {}
+    for section, (debut, fin) in _decouper_sections(lignes).items():
+        for index in range(debut, fin):
+            nue = lignes[index].strip()
+            if not nue or nue.startswith((";", "#")) or "=" not in nue:
+                continue
+            cle, _, valeur = nue.partition("=")
+            valeurs.setdefault((section, cle.strip().lower()), valeur.strip())
+    return valeurs
+
+
+def chemin_local_de(chemin_ini: Path) -> Path | None:
+    """Fichier local déclaré par le livré (N6), ou None.
+
+    Raises:
+        ErreurReglages : livré illisible, ou valeur qui n'est pas un nom simple.
+    """
+    from rad_config import ErreurConfiguration, chemin_fichier_local
+
+    chemin_ini = Path(chemin_ini)
+    try:
+        lignes = chemin_ini.read_text(encoding="utf-8").splitlines(keepends=True)
+    except OSError as erreur:
+        raise ErreurReglages(f"Lecture impossible de {chemin_ini} ({erreur})") from erreur
+    valeur = _valeurs_brutes(lignes).get(("general", "fichier_local"), "")
+    try:
+        return chemin_fichier_local(chemin_ini, valeur)
+    except ErreurConfiguration as erreur:
+        raise ErreurReglages(str(erreur)) from erreur
+
+
+def _ecrire_local(chemin_ini: Path, chemin_local: Path,
+                  modifications: list[tuple[str, str, str]]) -> None:
+    """R7 : écarts au livré dans le local, vérifiés avec le livré, puis écrits."""
+    from rad_config import charger          # importé ici pour éviter un cycle
+
+    try:
+        livre_lignes = chemin_ini.read_text(encoding="utf-8").splitlines(keepends=True)
+        texte = (chemin_local.read_text(encoding="utf-8")
+                 if chemin_local.is_file() else ENTETE_LOCAL)
+    except OSError as erreur:
+        raise ErreurReglages(f"Lecture impossible ({erreur})") from erreur
+    livre = _valeurs_brutes(livre_lignes)
+    sections_livrees = set(_decouper_sections(livre_lignes))
+    lignes = texte.splitlines(keepends=True)
+
+    for section, cle, valeur in modifications:
+        if section not in sections_livrees:
+            raise ErreurReglages(f"Section [{section}] absente de {chemin_ini.name}.")
+        bornes = _decouper_sections(lignes)
+        if section in bornes:
+            # Retire l'ancienne valeur personnelle, s'il y en a une.
+            debut, fin = bornes[section]
+            index = _ligne_de_cle(lignes, debut, fin, cle)
+            if index is not None:
+                del lignes[index]
+        if valeur == livre.get((section, cle.lower())):
+            continue                        # R7 : pas d'écart, rien à garder
+        bornes = _decouper_sections(lignes)
+        nouvelle = f"{cle} = {valeur}\n"
+        if section not in bornes:
+            if lignes and not lignes[-1].endswith("\n"):
+                lignes[-1] += "\n"
+            lignes.extend(["\n", f"[{section}]\n", nouvelle])
+        else:
+            debut, fin = bornes[section]
+            insertion = debut
+            for position in range(debut, fin):
+                nue = lignes[position].strip()
+                if nue and not nue.startswith((";", "#")):
+                    insertion = position + 1
+            lignes.insert(insertion, nouvelle)
+
+    # Sections devenues vides : retirées (elles laisseraient croire à un réglage).
+    for section, (debut, fin) in sorted(_decouper_sections(lignes).items(),
+                                        key=lambda e: -e[1][0]):
+        if not any(l.strip() and not l.strip().startswith((";", "#"))
+                   for l in lignes[debut:fin]):
+            del lignes[debut - 1:fin]
+
+    contenu = "".join(lignes)
+    temporaire: Path | None = None
+    try:
+        descripteur, nom = tempfile.mkstemp(
+            dir=str(chemin_local.parent), prefix=chemin_local.name + ".",
+            suffix=".temporaire")
+        temporaire = Path(nom)
+        with os.fdopen(descripteur, "w", encoding="utf-8") as flux:
+            flux.write(contenu)
+            flux.flush()
+            os.fsync(flux.fileno())
+        try:
+            charger(chemin_ini, chemin_local=temporaire)    # R4 sur le couple
+        except ErreurRadEdit as erreur:
+            raise ErreurReglages(
+                f"La modification rendrait la configuration invalide, elle n'a "
+                f"donc pas été enregistrée :\n\n{erreur}"
+            ) from erreur
+        os.replace(temporaire, chemin_local)
+        temporaire = None
+    except OSError as erreur:
+        raise ErreurReglages(f"Écriture impossible de {chemin_local} ({erreur})") from erreur
+    finally:
+        if temporaire is not None and temporaire.exists():
+            try:
+                temporaire.unlink()
+            except OSError:
+                pass

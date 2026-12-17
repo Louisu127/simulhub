@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
+VERSION : 1.7 (2026-12-17 : Réglages écrit dans le fichier local, G30 ; version au titre) ; 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
           1.4 (2026-12-16 : langue de l'interface, G29) ; 1.3 (2026-12-16 : page Vue 3D, G28 ; G16 à cinq pages) ; 1.2
 ================================================================================
 
@@ -71,7 +71,7 @@ from coeur.hub_core import charger_configuration  # noqa: E402
 from coeur.hub_etat import STATUT_A_REFAIRE, STATUT_FAIT, lire_etat  # noqa: E402
 from coeur.hub_reglages import lire_preferences  # noqa: E402
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 ICI = Path(__file__).resolve().parents[1]
 
@@ -477,6 +477,29 @@ def test_fenetre_en_anglais(application, installation):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     finally:
         hub_langue.installer(hub_langue.Catalogue())
+
+
+def test_reglages_ecrits_dans_le_fichier_local(fenetre):
+    """G30, R10 : seuls les champs modifiés partent, et dans le fichier local ;
+    le .ini livré n'est pas touché (une mise à jour pourra le remplacer)."""
+    from bureau.hub_gui_reglages import FenetreReglages
+    ini = fenetre.config.chemin_ini
+    livre_avant = ini.read_text(encoding="utf-8")
+    boite = FenetreReglages(fenetre)
+    boite.champs[("interface", "seuil_repli")].setText("12")
+    boite.enregistrer()
+    assert ini.read_text(encoding="utf-8") == livre_avant
+    local = ini.parent / "hub_config_local.ini"
+    texte = local.read_text(encoding="utf-8")
+    assert "seuil_repli = 12" in texte
+    # Les champs non modifiés (commandes d'outils, racines) n'y sont pas.
+    assert "commande" not in texte and "r1 =" not in texte
+    assert charger_configuration(ini).seuil_repli == 12
+
+
+def test_version_dans_le_titre(fenetre):
+    from coeur.hub_version import lire_version
+    assert fenetre.windowTitle() == f"SimulHub {lire_version()}"
 
 
 def test_branche_principale_dans_les_reglages(fenetre):

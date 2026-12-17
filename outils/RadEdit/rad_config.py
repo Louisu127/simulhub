@@ -37,6 +37,14 @@ INVARIANTS
       négative, aucun mot-clé de groupe) fait en revanche échouer le démarrage
       (N3) : une base d'identifiants mal lue produirait des identifiants en
       collision, et c'est précisément ce que cette section sert à éviter.
+  N6  FICHIER LOCAL DE SURCHARGE (0.13). Si [general] fichier_local est
+      renseigné dans le `.ini` livré, ce fichier (un NOM simple, dans le
+      dossier du `.ini`) est lu APRÈS le livré, clé par clé. Absent, il n'est
+      pas une erreur. Une section qu'il déclare et que le livré n'a pas est
+      ignorée et signalée dans `Reglages.avertissements` ; `[general]
+      version` et `fichier_local` n'y sont pas lus (le contrôle de version
+      porte sur le fichier livré). Même règle que I22 de SimulHub : le livré
+      est remplacé par une mise à jour, le local jamais.
   N4  Ce module ne modifie jamais le `.ini`. RadEdit n'a pas encore d'éditeur de
       réglages ; le jour où il en aura un, il devra procéder par édition
       chirurgicale ligne par ligne, comme hub_reglages.py dans SimulHub, sous
@@ -54,7 +62,7 @@ from pathlib import Path
 from rad_cartes import ErreurRadEdit
 from rad_fichier import MODE_DOSSIER_CACHE, MODES_SAUVEGARDE
 
-__version__ = "0.12"
+__version__ = "0.13"
 
 # Version minimale acceptée du fichier de configuration (N3).
 VERSION_INI_MINIMALE = "0.9"
@@ -122,6 +130,10 @@ class Reglages:
     # `motif_contacts` l'explique alors, pour l'interface (N5).
     contacts: ReglagesContacts | None = None
     motif_contacts: str = ""
+    # Fichier local de surcharge (0.13, N6) : déclaré par le livré, qu'il
+    # existe ou non ; None sinon. Et les remarques non bloquantes de la fusion.
+    chemin_local: Path | None = None
+    avertissements: list[str] = field(default_factory=list)
 
 
 def variables_de_chemin(chemin_ini: Path) -> dict[str, str]:
@@ -180,11 +192,68 @@ def _rang_version(version: str) -> tuple[int, ...]:
         return (-1,)
 
 
-def charger(chemin_ini: Path | None = None) -> Reglages:
+def chemin_fichier_local(chemin_ini: Path, valeur: str) -> Path | None:
+    """Fichier local déclaré par `[general] fichier_local` (N6), ou None.
+
+    Raises:
+        ErreurConfiguration : la valeur n'est pas un simple nom de fichier.
+    """
+    valeur = (valeur or "").strip()
+    if not valeur:
+        return None
+    if "/" in valeur or "\\" in valeur or valeur in (".", ".."):
+        raise ErreurConfiguration(
+            f"[general] fichier_local = « {valeur} » : un simple nom de fichier "
+            f"est attendu (il est cherché à côté de {Path(chemin_ini).name})."
+        )
+    return Path(chemin_ini).resolve().parent / valeur
+
+
+def _appliquer_fichier_local(lecteur: configparser.ConfigParser,
+                             chemin_local: Path) -> list[str]:
+    """Fusionne le fichier local dans le lecteur du livré (N6).
+
+    Raises:
+        ErreurConfiguration : fichier local illisible (N3 : mieux vaut ne pas
+            démarrer que démarrer en ignorant les réglages de l'utilisateur).
+    """
+    avertissements: list[str] = []
+    if not chemin_local.is_file():
+        return avertissements
+    local = configparser.ConfigParser(interpolation=None)
+    local.optionxform = str
+    try:
+        local.read(chemin_local, encoding="utf-8")
+    except (configparser.Error, UnicodeDecodeError) as erreur:
+        raise ErreurConfiguration(
+            f"Réglages personnels illisibles ({chemin_local.name}) : {erreur}"
+        ) from erreur
+    for section in local.sections():
+        if not lecteur.has_section(section):
+            avertissements.append(
+                f"{chemin_local.name} : section [{section}] inconnue du fichier "
+                f"livré, ignorée.")
+            continue
+        for cle, valeur in local.items(section, raw=True):
+            if section == "general" and cle in ("version", "fichier_local"):
+                avertissements.append(
+                    f"{chemin_local.name} : [general] {cle} n'est lu que dans "
+                    f"le fichier livré, ignoré.")
+                continue
+            lecteur.set(section, cle, valeur)
+    return avertissements
+
+
+def charger(chemin_ini: Path | None = None,
+            chemin_local: Path | None = None) -> Reglages:
     """Lit et valide rad_config.ini.
 
     Sans argument, cherche le fichier à côté de ce module : c'est le cas normal
     d'un lancement de RadEdit, quel que soit le répertoire courant.
+
+    `chemin_local` (0.13) remplace le fichier local déclaré par le livré :
+    rad_reglages s'en sert pour vérifier un local CANDIDAT avant de l'écrire
+    (R4). L'attribut `chemin_local` du résultat reste celui déclaré.
 
     Lève ErreurConfiguration avec un message utilisable tel quel dans une boîte
     de dialogue (N3).
@@ -207,6 +276,16 @@ def charger(chemin_ini: Path | None = None) -> Reglages:
         raise ErreurConfiguration(
             f"Fichier de configuration illisible : {erreur}"
         ) from erreur
+
+    # N6 : fichier local de surcharge, lu avant toute interprétation.
+    local_declare = None
+    if lecteur.has_section("general"):
+        local_declare = chemin_fichier_local(
+            chemin_ini, lecteur["general"].get("fichier_local", ""))
+    avertissements: list[str] = []
+    a_lire = chemin_local if chemin_local is not None else local_declare
+    if local_declare is not None and a_lire is not None:
+        avertissements = _appliquer_fichier_local(lecteur, Path(a_lire))
 
     for section in ("general", "chemins", "versions"):
         if not lecteur.has_section(section):
@@ -340,6 +419,8 @@ def charger(chemin_ini: Path | None = None) -> Reglages:
         unites_par_defaut=unites_brut,
         contacts=contacts,
         motif_contacts=motif_contacts,
+        chemin_local=local_declare,
+        avertissements=avertissements,
     )
 
 

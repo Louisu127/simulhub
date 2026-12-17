@@ -1,4 +1,4 @@
-# SimulHub — .gitignore — version 1.2 (2026-12-16) ; 1.2 : commentaire, .vtkhdf non distribué ; 1.1 : étude exemple
+# SimulHub — .gitignore — version 1.3 (2026-12-17) ; 1.3 : réglages personnels (hub_config_local.ini, rad_config_local.ini) ; 1.2 : commentaire, .vtkhdf non distribué ; 1.1 : étude exemple
 # Fichiers produits par Python et pytest
 __pycache__/
 .pytest_cache/
@@ -7,10 +7,13 @@ __pycache__/
 hub_preferences.json
 hub_config_ini.sauvegarde
 hub_config.ini.sauvegarde
+hub_config_local.ini
+hub_config_local.ini.sauvegarde
 SimulHub_diagnostic.log
 outils/RadEdit/rad_favoris.json
 outils/RadEdit/rad_materiaux.json
 outils/RadEdit/rad_contacts.json
+outils/RadEdit/rad_config_local.ini
 # Interpréteurs Python embarqués (installés sur le poste, pas dans le dépôt)
 WPy64-*/
 outils/RadEdit/python/

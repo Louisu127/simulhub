@@ -2,8 +2,24 @@
 """
 ================================================================================
 SimulHub — hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.6
+VERSION : 4.7
 ================================================================================
+
+CE QUI CHANGE EN VERSION 4.7 — RÉGLAGES PERSONNELS SÉPARÉS (2026-12-17)
+-----------------------------------------------------------------------
+hub_config.ini est à la fois LIVRÉ (il décrit le pipeline et change avec le
+code) et PERSONNEL (racines, chemins des outils). Une mise à jour ne pouvait
+donc ni le remplacer (réglages perdus) ni le garder (pipeline périmé).
+
+Le .ini livré peut désormais nommer un fichier de surcharge :
+
+    [general]
+    fichier_local = hub_config_local.ini
+
+Ce fichier, à côté du .ini, hors dépôt, ne contient que les valeurs changées
+par l'utilisateur. Le cœur lit le livré PUIS applique le local (I22). Un .ini
+sans `fichier_local` (celui du serveur, ou un ancien .ini) se comporte comme
+avant.
 
 CE QUI CHANGE EN VERSION 4.6 — LIBELLÉS ET MESSAGES TRADUISIBLES (2026-12-16)
 ------------------------------------------------------------------------------
@@ -262,6 +278,22 @@ INVARIANTS METIER
       croisées et état des études restent les mêmes quelle que soit la
       langue (LG4 de hub_langue). La langue est lue au CHARGEMENT : une
       configuration chargée ne change pas de langue en cours de route.
+  I22 (VERSION 4.7) FICHIER LOCAL DE SURCHARGE. Si [general] fichier_local
+      est renseigné dans le .ini livré, ce fichier (un NOM simple, dans le
+      dossier du .ini ; un chemin est refusé) est lu APRÈS le livré. Absent,
+      il n'est pas une erreur : c'est l'état d'une installation neuve. Règles
+      de fusion :
+        a) une clé du local remplace la même clé de la même section du livré ;
+        b) [racines] est remplacée EN ENTIER si le local la déclare (sinon on
+           ne pourrait jamais retirer une racine livrée, comme l'exemple) ;
+        c) une section du local absente du livré (renommée ou retirée par une
+           mise à jour) est IGNORÉE et signalée dans
+           Configuration.avertissements, sans bloquer le démarrage ;
+        d) la clé fichier_local elle-même n'est lue que dans le livré.
+      Une valeur du local est validée exactement comme une valeur du livré
+      (mêmes erreurs au chargement) ; c'est l'interface qui, en cas
+      d'erreur, nomme les deux fichiers à vérifier.
+      Le cœur ne fait que LIRE ce fichier ; seul hub_reglages l'écrit (R10).
   I13 (NOUVEAU) Le cœur ne connaît QUE les faits observés sur le disque. Il
       ignore tout de l'avancement déclaré par l'utilisateur, qui est du ressort
       exclusif de hub_etat.py. C'est ce qui permet à l'interface de montrer les
@@ -287,7 +319,7 @@ from typing import Iterable
 from coeur import hub_langue
 from coeur.hub_langue import marquer, tr
 
-__version__ = "4.6"
+__version__ = "4.7"
 
 # Identifiant de l'étape fourre-tout (invariant I6). Le préfixe « _ » évite
 # toute collision avec un identifiant défini par l'utilisateur.
@@ -946,6 +978,13 @@ class Configuration:
     # Configuration construite à la main dans un test reste valide.
     racines_brutes: list[str] = field(default_factory=list)
 
+    # (VERSION 4.7, I22) Fichier local de surcharge déclaré par le livré, qu'il
+    # existe ou non ; None si le livré n'en déclare pas. Et les remarques non
+    # bloquantes de la fusion (sections du local inconnues du livré), que
+    # l'interface ajoute à son journal.
+    chemin_local: Path | None = None
+    avertissements: list[str] = field(default_factory=list)
+
     # --- accès aux étapes ----------------------------------------------------
 
     def etape(self, identifiant: str) -> Etape | None:
@@ -1507,8 +1546,108 @@ def _lire_environnements(lecteur: configparser.ConfigParser,
     return environnements
 
 
-def charger_configuration(chemin_ini: str | Path, langue: str | None = None) -> Configuration:
+def _en_entier(valeur: str, section: str, cle: str) -> int:
+    """Entier d'un réglage, ou ErreurConfiguration lisible (VERSION 4.7).
+
+    Avant la 4.7, int() levait un ValueError brut : sans conséquence tant que
+    seul le livré portait ces valeurs, mais un réglage personnel mal saisi
+    (« trois ») dans le fichier local doit donner le même message clair que
+    toute autre erreur de configuration.
+    """
+    try:
+        return int(str(valeur).strip())
+    except ValueError as erreur:
+        raise ErreurConfiguration(
+            tr("[{section}] {cle} = « {valeur} » : un nombre entier est attendu.").format(section=section, cle=cle, valeur=valeur)
+        ) from erreur
+
+
+def chemin_fichier_local(chemin_ini: Path, valeur: str) -> Path | None:
+    """Chemin du fichier local de surcharge déclaré par le livré (I22).
+
+    Args:
+        chemin_ini : le .ini livré, chemin absolu.
+        valeur     : texte de [general] fichier_local, éventuellement vide.
+
+    Returns:
+        None si la valeur est vide (pas de fichier local), sinon le fichier,
+        dans le dossier du .ini.
+
+    Raises:
+        ErreurConfiguration : la valeur n'est pas un simple nom de fichier.
+            Un chemin ferait sortir les réglages personnels du dossier de
+            SimulHub, et une mise à jour ne saurait plus où les trouver.
+    """
+    valeur = (valeur or "").strip()
+    if not valeur:
+        return None
+    if "/" in valeur or "\\" in valeur or valeur in (".", ".."):
+        raise ErreurConfiguration(
+            tr("[general] fichier_local = « {valeur} » : un simple nom de fichier "
+               "est attendu (il est cherché à côté de {nom_ini}).").format(valeur=valeur, nom_ini=chemin_ini.name)
+        )
+    return chemin_ini.parent / valeur
+
+
+def _appliquer_fichier_local(lecteur: configparser.ConfigParser,
+                             chemin_local: Path) -> list[str]:
+    """Fusionne le fichier local dans le lecteur du livré (I22, a à d).
+
+    Returns:
+        Les avertissements non bloquants (sections ignorées).
+
+    Raises:
+        ErreurConfiguration : fichier local illisible ou mal formé. On ne
+            démarre pas en ignorant en silence les réglages de l'utilisateur :
+            ses racines disparaîtraient de l'arbre sans explication.
+    """
+    avertissements: list[str] = []
+    if not chemin_local.is_file():
+        return avertissements
+    local = configparser.ConfigParser(interpolation=None)
+    local.optionxform = str
+    try:
+        lu = local.read(chemin_local, encoding="utf-8")
+    except (configparser.Error, UnicodeDecodeError) as erreur:
+        raise ErreurConfiguration(
+            tr("Réglages personnels illisibles ({fichier}) : {erreur}").format(fichier=chemin_local.name, erreur=erreur)
+        ) from erreur
+    if not lu:
+        raise ErreurConfiguration(
+            tr("Réglages personnels illisibles : {fichier}").format(fichier=chemin_local)
+        )
+    for section in local.sections():
+        if not lecteur.has_section(section):
+            # c) section renommée ou retirée par une mise à jour.
+            avertissements.append(
+                tr("{fichier} : section [{section}] inconnue de la configuration "
+                   "livrée, ignorée.").format(fichier=chemin_local.name, section=section)
+            )
+            continue
+        if section == "racines":
+            # b) remplacement entier, dans l'ordre du fichier local.
+            lecteur.remove_section("racines")
+            lecteur.add_section("racines")
+        for cle, valeur in local.items(section, raw=True):
+            if section == "general" and cle == "fichier_local":
+                # d) n'a de sens que dans le livré.
+                avertissements.append(
+                    tr("{fichier} : la clé fichier_local n'est lue que dans le "
+                       "fichier livré, ignorée.").format(fichier=chemin_local.name)
+                )
+                continue
+            lecteur.set(section, cle, valeur)
+    return avertissements
+
+
+def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
+                          avec_local: bool = True) -> Configuration:
     """Lit et valide hub_config.ini.
+
+    `avec_local` (VERSION 4.7, I22) : False lit le livré SEUL, sans les
+    réglages personnels. Sert aux tests du .ini livré (ils ne doivent pas
+    dépendre des réglages du poste qui les lance) et à la vérification d'une
+    nouvelle version avant mise à jour. `chemin_local` reste renseigné.
 
     `langue` choisit les libellés affichés (I21) : par défaut, la langue en
     service (hub_langue.langue_courante()), d'où l'obligation d'installer la
@@ -1538,9 +1677,21 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None) -> 
     if not lu:
         raise ErreurConfiguration(tr("Configuration illisible : {chemin_ini}").format(chemin_ini=chemin_ini))
 
+    # --- fichier local de surcharge (I22) ------------------------------------
+    # Lu AVANT toute interprétation : toutes les valeurs qui suivent sont donc
+    # déjà les valeurs effectives, validées par le même code que le livré.
+    chemin_local = None
+    if lecteur.has_section("general"):
+        chemin_local = chemin_fichier_local(
+            chemin_ini, lecteur["general"].get("fichier_local", ""))
+    avertissements: list[str] = []
+    if chemin_local is not None and avec_local:
+        avertissements = _appliquer_fichier_local(lecteur, chemin_local)
+
     # --- section [general] ---------------------------------------------------
     general = lecteur["general"] if lecteur.has_section("general") else {}
-    profondeur_etude = int(general.get("profondeur_etude", "3"))
+    profondeur_etude = _en_entier(general.get("profondeur_etude", "3"),
+                                  "general", "profondeur_etude")
     dossiers_ignores = {d.lower() for d in _en_liste(general.get("dossiers_ignores"))}
     prefixe_ignore = general.get("prefixe_ignore", "_").strip()
 
@@ -1575,7 +1726,8 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None) -> 
     # (I9), et parce que le bon seuil dépend des habitudes de l'utilisateur :
     # une étude peut produire 480 fichiers d'animation.
     interface = lecteur["interface"] if lecteur.has_section("interface") else {}
-    seuil_repli = int(interface.get("seuil_repli", "8"))
+    seuil_repli = _en_entier(interface.get("seuil_repli", "8"),
+                             "interface", "seuil_repli")
 
     # --- section [nouvelle_etude] --------------------------------------------
     sous_dossiers_etude: list[str] = []
@@ -1834,6 +1986,8 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None) -> 
         fichier_etat=fichier_etat,
         seuil_repli=seuil_repli,
         racines_brutes=racines_brutes,
+        chemin_local=chemin_local,
+        avertissements=avertissements,
     )
 
 

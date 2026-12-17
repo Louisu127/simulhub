@@ -1,4 +1,4 @@
-<!-- File version: 1.3 (2026-12-16). Translated from README.md version 1.9. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.4 (2026-12-17). Translated from README.md version 1.10. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -147,10 +147,12 @@ Modules are imported as packages: `from coeur import hub_core`, `from bureau.hub
 1. Copy the repository folder (or the zip of a delivery) to the disk, for example the external SSD.
 2. Put WinPython in `WPy64-313130\`.
 3. Run `Installer_dependances.bat`: it installs PySide6, numpy, matplotlib, openpyxl, vtk (3D view page, several hundred MB), pytest and pygments, then checks each import.
-4. Adapt `hub_config.ini`:
-   - `[racines]` section: where the studies are;
-   - `[outil:…]` sections: paths of the programs;
-   - `[environnement:…]` sections: OpenRADIOSS variables, including `OMP_NUM_THREADS`.
+4. Adapt the settings in SimulHub, Settings menu:
+   - Roots tab: where the studies are;
+   - Tools tab: paths of the programs;
+   - Environments tab: OpenRADIOSS variables, including `OMP_NUM_THREADS`.
+
+   These settings are saved in `hub_config_local.ini`, which only holds what you changed. `hub_config.ini` ships with SimulHub and is replaced by every update: do not edit it by hand any more. Coming from an older version, keep a copy of your old `hub_config.ini`, then Settings > "Import settings from an old file…". The installed version shows in the window title (`VERSION` file).
 
 Paths in the `.ini` are written with three variables, so that SimulHub can move from one PC to another:
 

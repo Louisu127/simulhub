@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_config_livre.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-16 : libellés anglais des deux .ini livrés, I21, .ini 4.8) ; 1.6 (2026-12-16 : racine de l'étude exemple, .ini 4.7) ; 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
+VERSION : 1.8 (2026-12-17 : .ini lu sans réglages personnels ; fichier local et clés personnelles, .ini 4.9) ; 1.7 (2026-12-16 : libellés anglais des deux .ini livrés, I21, .ini 4.8) ; 1.6 (2026-12-16 : racine de l'étude exemple, .ini 4.7) ; 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
 ================================================================================
 
 CE QUE CE FICHIER VERIFIE
@@ -36,7 +36,7 @@ import pytest
 from coeur import hub_core
 from coeur.hub_core import charger_configuration, classer
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 INI = Path(__file__).resolve().parents[1] / "hub_config.ini"
 
@@ -48,7 +48,7 @@ def config():
     # .ini de bureau (Windows) : I20 neutralisé, voir l'en-tête (VERSION 1.3).
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(hub_core, "_ANTISLASH_REFUSE", False)
-        return charger_configuration(INI)
+        return charger_configuration(INI, avec_local=False)
 
 
 def _etapes(config):
@@ -128,8 +128,8 @@ def test_chaque_libelle_a_sa_traduction_anglaise(nom, monkeypatch):
               or ("codes_retour" in lecteur[s] and "codes_retour_en" not in lecteur[s])]
     assert not oublis, f"{nom} : sans traduction anglaise : {oublis}"
     monkeypatch.setattr(hub_core, "_ANTISLASH_REFUSE", False)   # .ini de bureau, I20
-    anglais = charger_configuration(INI.parent / nom, langue="en")
-    francais = charger_configuration(INI.parent / nom, langue="fr")
+    anglais = charger_configuration(INI.parent / nom, langue="en", avec_local=False)
+    francais = charger_configuration(INI.parent / nom, langue="fr", avec_local=False)
     assert [p.identifiant for p in anglais.phases] == [p.identifiant for p in francais.phases]
 
 
@@ -139,3 +139,27 @@ def test_racine_de_l_etude_exemple(config):
     r1 reste en tête."""
     assert config.racines_brutes[0] == "{disque}\\Documents\\Simulations"
     assert "{simulhub}\\exemples" in config.racines_brutes
+
+
+def test_fichier_local_et_cles_personnelles(config):
+    """.ini 4.9 (I22, R12) : le livré déclare le fichier local, et
+    `cles_personnelles` couvre TOUT ce que la boîte Réglages sait modifier.
+    Une clé modifiable mais non couverte serait perdue à la migration d'un
+    ancien .ini, sans message."""
+    from coeur.hub_reglages import est_personnelle, motifs_personnels
+    assert config.chemin_local is not None
+    assert config.chemin_local.name == "hub_config_local.ini"
+    motifs = motifs_personnels(INI)
+    modifiables = [("general", c) for c in ("profondeur_etude", "dossiers_ignores",
+                                            "prefixe_ignore", "dossier_outils")]
+    modifiables += [("interface", "seuil_repli"), ("nouvelle_etude", "sous_dossiers"),
+                    ("racines", "r1")]
+    modifiables += [(f"outil:{i}", "commande") for i in config.outils]
+    for env in config.environnements.values():
+        modifiables += [(f"environnement:{env.identifiant}", c)
+                        for c in list(env.variables) + ["PATH"]]
+    oublis = [m for m in modifiables if not est_personnelle(*m, motifs)]
+    assert not oublis, f"clés modifiables non couvertes par cles_personnelles : {oublis}"
+    # Et aucune règle du pipeline n'est déclarée personnelle (R12).
+    assert not est_personnelle("etape:modele", "motif", motifs)
+

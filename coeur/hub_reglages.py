@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_reglages.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.12 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 1.11 (2026-12-16 : préférence « langue ») ; 1.10 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.9
+VERSION : 1.13 (2026-12-17 : réglages personnels dans hub_config_local.ini, R10–R12, migration) ; 1.12 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 1.11 (2026-12-16 : préférence « langue ») ; 1.10 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.9
 ================================================================================
 
 ROLE DU MODULE
@@ -50,8 +50,9 @@ touche à un fichier de simulation.
 
 INVARIANTS METIER
 -----------------
-  R1  Ce module n'écrit QUE deux fichiers : hub_preferences.json et
-      hub_config.ini, tous deux dans le dossier de SimulHub. Jamais un fichier
+  R1  Ce module n'écrit QUE trois fichiers : hub_preferences.json,
+      hub_config_local.ini (R10) et, seulement quand le .ini livré ne déclare
+      pas de fichier local, hub_config.ini ; tous dans le dossier de SimulHub. Jamais un fichier
       d'étude, jamais un résultat de calcul.
   R2  L'édition du .ini est CHIRURGICALE. Seule la ligne visée change ; les
       commentaires, l'ordre des sections, la casse et les espaces du reste du
@@ -82,6 +83,29 @@ INVARIANTS METIER
       gagner le dernier qui enregistre, avec des valeurs périmées : la
       fenêtre principale, qui enregistre à chaque repli de phase, effacerait
       en silence le réglage fait dans l'assistant.
+
+CHANGEMENT DE LA VERSION 1.13 — RÉGLAGES PERSONNELS SÉPARÉS
+-----------------------------------------------------------
+Le .ini livré peut déclarer `[general] fichier_local` (I22 de hub_core). Les
+réglages faits dans l'interface vont alors dans ce fichier local, et le livré
+n'est plus jamais modifié : une mise à jour peut le remplacer sans rien
+perdre. Nouveaux invariants :
+
+  R10 Si le livré déclare un fichier local, `enregistrer_reglages` n'écrit
+      QUE dans ce fichier. Une valeur égale à celle du livré n'y est pas
+      gardée (elle en est retirée si elle y était) : le local ne contient que
+      des écarts, et une correction du livré dans une mise à jour profite
+      donc à tous les réglages que l'utilisateur n'a pas changés. [racines]
+      s'y écrit en entier ou pas du tout (I22 b). Sans fichier local
+      déclaré, l'ancien comportement (édition du livré) est conservé.
+  R11 Avant d'écrire le local, on vérifie que le couple livré + local se
+      recharge (même principe que R4).
+  R12 La MIGRATION depuis un ancien hub_config.ini ne reprend que les clés
+      désignées par `[general] cles_personnelles` du livré (motifs
+      « section.cle », jokers * acceptés). Toute autre différence (pipeline
+      modifié à la main, ou simple écart de version) est seulement LISTÉE
+      dans le rapport, jamais recopiée : recopier une règle de classement
+      d'une ancienne version masquerait la correction de la nouvelle.
 
 CHANGEMENT DE LA VERSION 1.9
 ----------------------------
@@ -118,11 +142,13 @@ des deux commentaires décrivait des identifiants de panneaux inexacts.
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import re
 import shutil
 import tempfile
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from coeur import hub_langue
@@ -130,7 +156,7 @@ from coeur.hub_core import ErreurSimulHub
 
 from coeur.hub_langue import tr
 
-__version__ = "1.12"
+__version__ = "1.13"
 
 NOM_PREFERENCES = "hub_preferences.json"
 
@@ -661,3 +687,385 @@ def sauvegarder_ini(chemin_ini: Path) -> Path:
     except OSError as erreur:
         raise ErreurReglages(tr("Sauvegarde impossible ({erreur})").format(erreur=erreur)) from erreur
     return copie
+
+
+# =============================================================================
+# Réglages personnels séparés du .ini livré (VERSION 1.13, R10 à R12, I22)
+# =============================================================================
+
+# En-tête écrit à la création du fichier local. Le fichier est surtout écrit
+# par la machine, mais on peut l'ouvrir : il doit dire ce qu'il est.
+ENTETE_LOCAL = (
+    "; =============================================================================\n"
+    "; SimulHub - réglages personnels (fichier local, voir I22 de coeur/hub_core.py)\n"
+    "; =============================================================================\n"
+    "; Ce fichier ne contient que les valeurs qui DIFFÈRENT de hub_config.ini.\n"
+    "; hub_config.ini est livré avec SimulHub et remplacé à chaque mise à jour ;\n"
+    "; ce fichier-ci ne l'est jamais. Il est écrit par Réglages, mais peut se\n"
+    "; modifier à la main. [racines], si elle est ici, remplace TOUTES les\n"
+    "; racines livrées. Supprimer ce fichier rend les réglages livrés.\n"
+    "; =============================================================================\n"
+)
+
+
+def chemin_local_de(chemin_ini: Path) -> Path | None:
+    """Fichier local déclaré par le .ini livré, ou None (I22).
+
+    Lit le TEXTE du livré (R8) : pas besoin d'une configuration valide pour
+    savoir où sont les réglages personnels, ce qui permet de les sauvegarder
+    même quand le chargement échoue.
+
+    Raises:
+        ErreurReglages : livré illisible, ou valeur qui n'est pas un nom
+            simple.
+    """
+    from coeur.hub_core import ErreurConfiguration, chemin_fichier_local
+
+    chemin_ini = Path(chemin_ini).resolve()
+    valeur = dict(
+        (cle.lower(), v) for cle, v in lire_valeurs_ini(chemin_ini).get("general", [])
+    ).get("fichier_local", "")
+    try:
+        return chemin_fichier_local(chemin_ini, valeur)
+    except ErreurConfiguration as erreur:
+        raise ErreurReglages(str(erreur)) from erreur
+
+
+def _fusionner_brut(livre: dict[str, list[tuple[str, str]]],
+                    local: dict[str, list[tuple[str, str]]]
+                    ) -> dict[str, list[tuple[str, str]]]:
+    """Valeurs brutes effectives : livré, puis local par-dessus (I22 a à d).
+
+    Même règle que le cœur, mais sur le TEXTE (R8) : c'est ce que la boîte de
+    réglages affiche.
+    """
+    resultat = {section: list(paires) for section, paires in livre.items()}
+    for section, paires in local.items():
+        if section not in resultat:
+            continue                                    # I22 c
+        if section == "racines":
+            resultat["racines"] = list(paires)          # I22 b
+            continue
+        courantes = resultat[section]
+        for cle, valeur in paires:
+            if section == "general" and cle.lower() == "fichier_local":
+                continue                                # I22 d
+            for position, (cle_livree, _) in enumerate(courantes):
+                if cle_livree.lower() == cle.lower():
+                    courantes[position] = (cle_livree, valeur)
+                    break
+            else:
+                courantes.append((cle, valeur))
+    return resultat
+
+
+def lire_valeurs_effectives(chemin_ini: Path) -> dict[str, list[tuple[str, str]]]:
+    """Comme `lire_valeurs_ini`, mais avec les réglages personnels appliqués.
+
+    Sans fichier local déclaré, ou s'il n'existe pas encore, rend le livré.
+
+    Raises:
+        ErreurReglages : un des deux fichiers est illisible.
+    """
+    livre = lire_valeurs_ini(chemin_ini)
+    local = chemin_local_de(chemin_ini)
+    if local is None or not local.is_file():
+        return livre
+    return _fusionner_brut(livre, lire_valeurs_ini(local))
+
+
+# --- édition du texte du fichier local -------------------------------------
+
+def _retirer_cle(lignes: list[str], section: str, cle: str) -> None:
+    """Supprime toutes les lignes « cle = » d'une section (non commentées)."""
+    bornes = _decouper_sections(lignes)
+    if section not in bornes:
+        return
+    debut, fin = bornes[section]
+    motif = re.compile(rf"^\s*{re.escape(cle)}\s*=", re.IGNORECASE)
+    for index in range(fin - 1, debut - 1, -1):
+        if not lignes[index].lstrip().startswith((";", "#")) and motif.match(lignes[index]):
+            del lignes[index]
+
+
+def _poser_cle(lignes: list[str], section: str, cle: str, valeur: str) -> None:
+    """Écrit « cle = valeur » dans une section du local, créée au besoin.
+
+    Contrairement au livré (R5), créer une section dans le LOCAL est normal :
+    il ne contient au départ que son en-tête.
+    """
+    bornes = _decouper_sections(lignes)
+    nouvelle = f"{cle} = {valeur}\n"
+    if section not in bornes:
+        if lignes and not lignes[-1].endswith("\n"):
+            lignes[-1] += "\n"
+        lignes.extend(["\n", f"[{section}]\n", nouvelle])
+        return
+    debut, fin = bornes[section]
+    index = _ligne_de_cle(lignes, debut, fin, cle)
+    if index is not None:
+        lignes[index] = nouvelle
+        return
+    insertion = debut
+    for position in range(debut, fin):
+        nue = lignes[position].lstrip()
+        if lignes[position].strip() and not nue.startswith((";", "#")):
+            insertion = position + 1
+    lignes.insert(insertion, nouvelle)
+
+
+def _retirer_section(lignes: list[str], section: str) -> None:
+    """Supprime une section entière (en-tête et contenu) du local."""
+    bornes = _decouper_sections(lignes)
+    if section not in bornes:
+        return
+    debut, fin = bornes[section]
+    del lignes[debut - 1:fin]
+
+
+def _retirer_sections_vides(lignes: list[str]) -> None:
+    """Retire les sections du local qui ne contiennent plus aucune clé.
+
+    Une section vide est sans effet, mais laisserait croire qu'un réglage y
+    est fait.
+    """
+    for section, (debut, fin) in sorted(_decouper_sections(lignes).items(),
+                                        key=lambda e: -e[1][0]):
+        utiles = [l for l in lignes[debut:fin]
+                  if l.strip() and not l.lstrip().startswith((";", "#"))]
+        if not utiles:
+            del lignes[debut - 1:fin]
+
+
+def _verifier_couple_puis_ecrire(chemin_ini: Path, chemin_local: Path,
+                                 contenu_local: str) -> None:
+    """R11 : le livré + le local candidat doivent se recharger, sinon rien."""
+    from coeur.hub_core import charger_configuration  # import local : évite un cycle
+
+    with tempfile.TemporaryDirectory() as dossier:
+        essai_ini = Path(dossier) / chemin_ini.name
+        shutil.copyfile(chemin_ini, essai_ini)
+        (Path(dossier) / chemin_local.name).write_text(contenu_local, encoding="utf-8")
+        try:
+            charger_configuration(essai_ini)
+        except ErreurSimulHub as erreur:
+            raise ErreurReglages(
+                tr("La modification rendrait la configuration invalide :\n\n{erreur}\n\n"
+                   "Le fichier n'a pas été modifié.").format(erreur=erreur)
+            ) from erreur
+    _ecrire_atomique(chemin_local, contenu_local)
+
+
+def enregistrer_reglages(chemin_ini: Path,
+                         modifications: list[tuple[str, str, str]]) -> Path:
+    """Enregistre des réglages faits dans l'interface (R10, R11).
+
+    Args:
+        chemin_ini    : le .ini livré.
+        modifications : (section, clé, valeur brute). Une valeur VIDE
+            supprime le réglage personnel (on revient au livré) ; pour une
+            racine, elle retire la racine.
+
+    Returns:
+        Le fichier écrit : le local, ou le livré s'il n'en déclare pas.
+
+    Raises:
+        ErreurReglages : section inconnue du livré, fichier illisible, ou
+            configuration devenue invalide (rien n'est alors écrit).
+    """
+    chemin_ini = Path(chemin_ini).resolve()
+    chemin_local = chemin_local_de(chemin_ini)
+    if chemin_local is None:
+        # Ancien fonctionnement : le livré est le fichier personnel. Une
+        # valeur vide n'y crée rien (comportement de la boîte avant 1.13).
+        definir_valeurs_ini(chemin_ini, [m for m in modifications if m[2]])
+        return chemin_ini
+
+    livre = lire_valeurs_ini(chemin_ini)
+    index_livre = {(section, cle.lower()): valeur
+                   for section, paires in livre.items() for cle, valeur in paires}
+    if chemin_local.is_file():
+        try:
+            texte = chemin_local.read_text(encoding="utf-8")
+        except OSError as erreur:
+            raise ErreurReglages(tr("Lecture impossible de {chemin_ini} ({erreur})").format(chemin_ini=chemin_local, erreur=erreur)) from erreur
+    else:
+        texte = ENTETE_LOCAL
+    lignes = texte.splitlines(keepends=True)
+
+    # Racines : on calcule la liste COMPLÈTE après modification, puis on la
+    # compare à celle du livré (I22 b : tout ou rien).
+    mods_racines = [(cle, valeur) for section, cle, valeur in modifications
+                    if section == "racines"]
+    # Une section [racines] déjà vide dans le local est un choix (aucune
+    # racine) : le ménage des sections vides ne doit pas l'effacer.
+    bornes_local = _decouper_sections(lignes)
+    racines_vides = "racines" in bornes_local and not any(
+        l.strip() and not l.lstrip().startswith((";", "#"))
+        for l in lignes[slice(*bornes_local["racines"])])
+    if mods_racines:
+        effectives = _fusionner_brut(
+            livre, lire_valeurs_ini(chemin_local) if chemin_local.is_file() else {}
+        ).get("racines", [])
+        racines = dict(effectives)
+        ordre = [cle for cle, _ in effectives]
+        for cle, valeur in mods_racines:
+            if valeur:
+                if cle not in racines:
+                    ordre.append(cle)
+                racines[cle] = valeur
+            else:
+                racines.pop(cle, None)
+                ordre = [c for c in ordre if c != cle]
+        nouvelles = [(cle, racines[cle]) for cle in ordre]
+        _retirer_section(lignes, "racines")
+        racines_vides = False
+        if [v for _, v in nouvelles] != [v for _, v in livre.get("racines", [])]:
+            for cle, valeur in nouvelles:
+                _poser_cle(lignes, "racines", cle, valeur)
+            # Aucune racine du tout : la section vide doit rester (posée
+            # après le ménage ci-dessous), sinon les racines livrées
+            # reviendraient.
+            racines_vides = not nouvelles
+
+    for section, cle, valeur in modifications:
+        if section == "racines":
+            continue
+        if section not in livre:
+            raise ErreurReglages(tr("Section [{section}] absente de {fichier}.").format(section=section, fichier=chemin_ini.name))
+        livree = index_livre.get((section, cle.lower()))
+        if not valeur or valeur == livree:
+            _retirer_cle(lignes, section, cle)          # R10 : pas d'écart
+        else:
+            _poser_cle(lignes, section, cle, valeur)
+
+    _retirer_sections_vides(lignes)
+    if racines_vides:
+        lignes.extend(["\n", "[racines]\n"])
+    _verifier_couple_puis_ecrire(chemin_ini, chemin_local, "".join(lignes))
+    return chemin_local
+
+
+def sauvegarder_reglages(chemin_ini: Path) -> Path | None:
+    """Sauvegarde le fichier que la prochaine écriture va modifier.
+
+    Le local s'il est déclaré (None s'il n'existe pas encore : rien à
+    sauvegarder), sinon le livré, comme `sauvegarder_ini`.
+    """
+    chemin_local = chemin_local_de(chemin_ini)
+    if chemin_local is None:
+        return sauvegarder_ini(chemin_ini)
+    if not chemin_local.is_file():
+        return None
+    return sauvegarder_ini(chemin_local)
+
+
+@dataclass
+class RapportMigration:
+    """Résultat de `migrer_reglages` (R12).
+
+    reprises : (section, clé, valeur) recopiées dans le fichier local.
+    ecartees : (section, clé, valeur de l'ancien, valeur livrée) différentes
+               mais NON recopiées, à vérifier à la main.
+    fichier  : le fichier local écrit (None si rien à reprendre).
+    """
+    reprises: list[tuple[str, str, str]] = field(default_factory=list)
+    ecartees: list[tuple[str, str, str, str]] = field(default_factory=list)
+    fichier: Path | None = None
+
+
+def motifs_personnels(chemin_ini: Path) -> list[str]:
+    """Motifs « section.cle » de [general] cles_personnelles du livré (R12).
+
+    Lu par configparser et non par `lire_valeurs_ini` : la valeur s'écrit sur
+    plusieurs lignes (lignes de continuation indentées), que la lecture
+    ligne à ligne ne rassemble pas. Aucun risque R8 ici : on ne réécrit
+    jamais cette valeur.
+    """
+    import configparser
+
+    lecteur = configparser.ConfigParser(interpolation=None)
+    try:
+        lecteur.read(chemin_ini, encoding="utf-8")
+    except (configparser.Error, UnicodeDecodeError) as erreur:
+        raise ErreurReglages(tr("Lecture impossible de {chemin_ini} ({erreur})").format(chemin_ini=chemin_ini, erreur=erreur)) from erreur
+    brut = lecteur.get("general", "cles_personnelles", fallback="")
+    return [m.strip().lower() for m in brut.replace("\n", ",").split(",") if m.strip()]
+
+
+def est_personnelle(section: str, cle: str, motifs: list[str]) -> bool:
+    """Vrai si (section, clé) correspond à l'un des motifs (R12).
+
+    La comparaison ignore la casse, comme configparser. Exemple de motifs :
+    « racines.* », « outil:*.commande », « general.dossier_outils ».
+    """
+    nom = f"{section}.{cle}".lower()
+    return any(fnmatch.fnmatchcase(nom, motif) for motif in motifs)
+
+
+def migrer_reglages(ancien_ini: Path, chemin_ini: Path) -> RapportMigration:
+    """Reprend les réglages personnels d'un ancien hub_config.ini (R12).
+
+    Sert une fois, au passage à un .ini livré qui déclare un fichier local :
+    l'ancien .ini de l'utilisateur (gardé de côté, ou sa copie
+    .sauvegarde) contient ses racines et ses chemins d'outils mêlés au
+    pipeline. Seules les clés personnelles sont reprises ; les autres écarts
+    sont listés.
+
+    Raises:
+        ErreurReglages : pas de fichier local déclaré, ancien fichier
+            illisible ou identique au livré / au local, ou configuration
+            invalide après reprise (rien n'est alors écrit).
+    """
+    chemin_ini = Path(chemin_ini).resolve()
+    ancien_ini = Path(ancien_ini).resolve()
+    chemin_local = chemin_local_de(chemin_ini)
+    if chemin_local is None:
+        raise ErreurReglages(
+            tr("{fichier} ne déclare pas de fichier local ([general] "
+               "fichier_local) : rien à migrer.").format(fichier=chemin_ini.name))
+    if ancien_ini in (chemin_ini, chemin_local.resolve()):
+        raise ErreurReglages(
+            tr("Choisissez l'ANCIEN fichier de configuration, pas celui en service."))
+    livre = lire_valeurs_ini(chemin_ini)
+    ancien = lire_valeurs_ini(ancien_ini)
+    motifs = motifs_personnels(chemin_ini)
+    index_livre = {(section, cle.lower()): valeur
+                   for section, paires in livre.items() for cle, valeur in paires}
+
+    rapport = RapportMigration()
+    modifications: list[tuple[str, str, str]] = []
+
+    # Racines : tout ou rien (I22 b). On ne les reprend que si elles diffèrent.
+    racines_anciennes = ancien.get("racines")
+    if (racines_anciennes is not None
+            and est_personnelle("racines", "*", motifs)
+            and [v for _, v in racines_anciennes]
+            != [v for _, v in livre.get("racines", [])]):
+        # Vider d'abord les racines livrées, puis poser les anciennes : la
+        # liste écrite est exactement celle de l'ancien fichier.
+        modifications += [("racines", cle, "") for cle, _ in livre.get("racines", [])]
+        modifications += [("racines", cle, valeur) for cle, valeur in racines_anciennes]
+        rapport.reprises += [("racines", cle, valeur) for cle, valeur in racines_anciennes]
+
+    for section, paires in ancien.items():
+        if section == "racines" or section not in livre:
+            continue
+        for cle, valeur in paires:
+            livree = index_livre.get((section, cle.lower()))
+            if livree == valeur:
+                continue
+            if section == "general" and cle.lower() in ("fichier_local", "cles_personnelles"):
+                continue
+            if est_personnelle(section, cle, motifs):
+                # Clé absente du livré comprise (variable d'environnement
+                # ajoutée par l'utilisateur).
+                modifications.append((section, cle, valeur))
+                rapport.reprises.append((section, cle, valeur))
+            else:
+                rapport.ecartees.append((section, cle, valeur, livree or ""))
+
+    if modifications:
+        sauvegarder_reglages(chemin_ini)
+        rapport.fichier = enregistrer_reglages(chemin_ini, modifications)
+    return rapport
