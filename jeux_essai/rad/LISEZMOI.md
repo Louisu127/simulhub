@@ -1,6 +1,7 @@
 # Jeux d'essai des decks .rad — version 1.0 (2026-12-16)
 
-Tirés de l'étude exemple « Impact SIR-X » (voir docs/etude_exemple.md).
+Tirés de l'ancienne étude exemple « Impact SIR-X », retirée du dépôt le
+2026-12-17 (voir docs/etude_exemple.md). Ces copies restent : elles sont figées.
 Deck généré par inp2rad, unités Mg / mm / s.
 
 - `SIR-X_0001.rad` : deck moteur, complet.
