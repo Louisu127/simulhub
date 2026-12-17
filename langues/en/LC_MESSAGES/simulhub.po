@@ -661,7 +661,7 @@ msgstr "no header"
 msgid "Lecture des .xlsx impossible : la bibliothèque openpyxl n'est pas installée (voir Installer_dependances.bat)."
 msgstr "Cannot read .xlsx files: the openpyxl library is not installed (see Installer_dependances.bat)."
 
-#: coeur/hub_courbes.py
+#: coeur/hub_courbes.py bureau/hub_gui_vue3d.py
 msgid "Graphe {numero}"
 msgstr "Chart {numero}"
 
@@ -1617,7 +1617,7 @@ msgstr "Minimize"
 msgid "Mode réduit (Ctrl+M) : masquer SimulHub et ne garder qu'une petite fenêtre de suivi. Les calculs en cours continuent."
 msgstr "Compact mode (Ctrl+M): hide SimulHub and keep only a small monitoring window. Running jobs continue."
 
-#: bureau/hub_gui.py bureau/hub_gui_courbes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+#: bureau/hub_gui.py bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
 msgid "Courbes"
 msgstr "Curves"
 
@@ -2261,7 +2261,7 @@ msgstr "Line"
 msgid "Épaisseur"
 msgstr "Width"
 
-#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+#: bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_service_courbes.py
 msgid "continu"
 msgstr "solid"
 
@@ -2497,7 +2497,7 @@ msgstr "Image…"
 msgid "Exporter le graphique en PNG ou JPEG, à la taille réglée\ndans « Mise en forme »."
 msgstr "Export the chart as PNG or JPEG, at the size set\nin \"Formatting\"."
 
-#: bureau/hub_gui_courbes.py
+#: bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py
 msgid "CSV…"
 msgstr "CSV…"
 
@@ -2545,7 +2545,7 @@ msgstr "Sources"
 msgid "Mise en forme"
 msgstr "Formatting"
 
-#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+#: bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
 msgid "Nouveau graphe"
 msgstr "New chart"
 
@@ -2569,7 +2569,7 @@ msgstr "Add source files, then curves."
 msgid "Ajouter des fichiers…"
 msgstr "Add files…"
 
-#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+#: bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
 msgid "Retirer"
 msgstr "Remove"
 
@@ -3780,6 +3780,46 @@ msgstr "VTKHDF results (*.vtkhdf *.hdf)"
 msgid "La vue 3D a besoin de la bibliothèque VTK, qui n'est pas installée dans le Python de SimulHub ({erreur}).\n\nLancez Installer_dependances.bat, puis relancez SimulHub."
 msgstr "The 3D view needs the VTK library, which is not installed in the SimulHub Python ({erreur}).\n\nRun Installer_dependances.bat, then start SimulHub again."
 
+#: bureau/hub_gui_vue3d.py
+msgid "Selon +X"
+msgstr "Along +X"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Selon -X"
+msgstr "Along -X"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Selon +Y"
+msgstr "Along +Y"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Selon -Y"
+msgstr "Along -Y"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Selon +Z"
+msgstr "Along +Z"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Selon -Z"
+msgstr "Along -Z"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Isométrique"
+msgstr "Isometric"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Automatique"
+msgstr "Automatic"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Scientifique"
+msgstr "Scientific"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Virgule fixe"
+msgstr "Fixed point"
+
 #: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
 msgid "Aucune"
 msgstr "None"
@@ -3809,52 +3849,128 @@ msgid "erreur de l'encodeur"
 msgstr "encoder error"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Exporter CSV…"
-msgstr "Export CSV…"
+msgid "+ Sonde actuelle"
+msgstr "+ Current probe"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Enregistrer les courbes en CSV, au format de l'assistant de courbes (qui peut ensuite les filtrer). N'écrase jamais un fichier."
-msgstr "Save the curves as CSV, in the curve assistant's format (it can then filter them). Never overwrites a file."
+msgid "Ajoute au graphe actif la courbe du champ affiché à la sonde. La même courbe déjà présente est remplacée, pas doublée."
+msgstr "Adds to the active chart the curve of the displayed field at the probe. The same curve already there is replaced, not duplicated."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Effacer les courbes"
-msgstr "Clear curves"
+msgid "Case : montrer ou cacher. Double-clic : renommer. Suppr : retirer la courbe."
+msgstr "Checkbox: show or hide. Double-click: rename. Del: remove the curve."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Retirer toutes les courbes et cacher le graphe."
-msgstr "Remove all curves and hide the chart."
-
-#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Pièces"
-msgstr "Parts"
+msgid "Retirer les courbes sélectionnées."
+msgstr "Remove the selected curves."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Décochez une pièce pour la masquer."
-msgstr "Untick a part to hide it."
+msgid "Vider"
+msgstr "Clear"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Affichage"
-msgstr "Display"
+msgid "Retirer toutes les courbes du graphe actif."
+msgstr "Remove all curves of the active chart."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Enregistrer les courbes du graphe actif en CSV, au format de l'assistant de courbes (qui peut ensuite les filtrer). N'écrase jamais un fichier."
+msgstr "Save the curves of the active chart as CSV, in the curve assistant's format (it can then filter them). Never overwrites a file."
 
 #: bureau/hub_gui_vue3d.py
 msgid "Champ affiché en couleur. Seul ce champ est lu dans le fichier (plus rapide sur un gros calcul)."
 msgstr "Field shown in color. Only this field is read from the file (faster on a large run)."
-
-#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Champ"
-msgstr "Field"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Grandeur tirée d'un vecteur ou d'un tenseur : norme, composante, Von Mises, contraintes principales…"
 msgstr "Quantity taken from a vector or a tensor: magnitude, component, von Mises, principal stresses…"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Composante"
-msgstr "Component"
+msgid "Amplification de la déformée : 1 = telle que calculée, 0 = géométrie initiale, 10 = déplacements x 10. Demande le champ Displacement."
+msgstr "Deformation scale: 1 = as computed, 0 = initial geometry, 10 = displacements x 10. Needs the Displacement field."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Échelle"
-msgstr "Scale"
+msgid "Sonde au clic"
+msgstr "Probe on click"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Enfoncé : un clic sans glisser sur le modèle pose la sonde ; elle suit l'élément d'un pas à l'autre. Glisser fait toujours tourner."
+msgstr "Pressed: a click without dragging on the model places the probe; it follows the element from one step to the next. Dragging still rotates."
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Recadrer"
+msgstr "Reset view"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Remettre tout le modèle dans la vue."
+msgstr "Fit the whole model in the view."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Vues"
+msgstr "Views"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Regarder le modèle selon un axe (P19 de hub_vue3d)."
+msgstr "Look at the model along an axis."
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Pièces"
+msgstr "Parts"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Décochez une pièce pour la masquer. Clic droit : isoler, tout montrer."
+msgstr "Uncheck a part to hide it. Right-click: isolate, show all."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Premier pas."
+msgstr "First step."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Lire"
+msgstr "Play"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Lire tous les pas à la suite ; recliquer pour arrêter."
+msgstr "Play all steps in a row; click again to stop."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Dernier pas."
+msgstr "Last step."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Pas de temps. Le pas n'est lu qu'au relâchement."
+msgstr "Time step. The step is only read when the slider is released."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Numéro du pas de temps (à partir de 0)."
+msgstr "Time step number (from 0)."
+
+#: bureau/hub_gui_vue3d.py
+msgid " images/s"
+msgstr " frames/s"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Cadence de l'animation et de la vidéo. À l'écran, un gros calcul peut aller moins vite ; la vidéo, non."
+msgstr "Rate of the animation and of the video. On screen, a large run may play slower; the video will not."
+
+#: bureau/hub_gui_vue3d.py
+msgid "En boucle"
+msgstr "Loop"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Reprendre au premier pas après le dernier."
+msgstr "Go back to the first step after the last one."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Affichage"
+msgstr "Display"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Échelle de couleur"
+msgstr "Color scale"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Plage"
+msgstr "Range"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Échelle figée"
@@ -3868,21 +3984,69 @@ msgstr "Keeps the same color scale at every step (essential to compare images or
 msgid "De"
 msgstr "From"
 
-#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Masquer les éléments érodés"
-msgstr "Hide eroded elements"
+#: bureau/hub_gui_vue3d.py
+msgid "Couleurs de l'échelle. « Froid-chaud » convient aux grandeurs signées (pression, composantes)."
+msgstr "Scale colors. \"Cool-warm\" suits signed quantities (pressure, components)."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Masque les éléments dont Erosion_status vaut 0 (pièces SPH jamais filtrées)."
-msgstr "Hides elements whose Erosion_status is 0 (SPH parts never filtered)."
+msgid "Palette"
+msgstr "Palette"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Nombre de bandes de couleur (0 = dégradé continu). Les étiquettes tombent sur les limites des bandes."
+msgstr "Number of color bands (0 = continuous gradient). Labels fall on band limits."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Bandes"
+msgstr "Bands"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Inverser la palette"
+msgstr "Reverse palette"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Gris hors de la plage"
+msgstr "Gray outside the range"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Avec une échelle figée : ce qui la dépasse (au-dessus ou au-dessous) est gris."
+msgstr "With a fixed scale: what goes beyond it (above or below) is gray."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Échelle logarithmique"
+msgstr "Logarithmic scale"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Seulement si le bas de la plage est strictement positif."
+msgstr "Only if the bottom of the range is strictly positive."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Nombre d'étiquettes de la barre (sans bandes)."
+msgstr "Number of labels on the bar (without bands)."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Étiquettes"
+msgstr "Labels"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Chiffres significatifs (auto) ou après la virgule."
+msgstr "Significant digits (automatic) or digits after the decimal point."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Format"
+msgstr "Format"
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Coupe"
+msgstr "Clip"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Coupe le modèle par un plan normal à un axe."
 msgstr "Clips the model with a plane normal to an axis."
 
-#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Coupe"
-msgstr "Clip"
+#: bureau/hub_gui_vue3d.py
+msgid "Plan"
+msgstr "Plane"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Position du plan, en % de l'étendue du modèle."
@@ -3901,76 +4065,20 @@ msgid "Inverse le côté du modèle conservé par la coupe."
 msgstr "Flips the side of the model kept by the clip."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Titre, temps et barre d'échelle"
-msgstr "Title, time and scale bar"
-
-#: bureau/hub_gui_vue3d.py
-msgid "Textes et barre d'échelle dans la vue ; ils figurent aussi sur les captures et les vidéos."
-msgstr "Texts and scale bar in the view; they also appear on screenshots and videos."
-
-#: bureau/hub_gui_vue3d.py
-msgid "Titre écrit en haut à gauche de la vue."
-msgstr "Title written at the top left of the view."
+msgid "Éléments"
+msgstr "Elements"
 
 #: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Recadrer"
-msgstr "Reset view"
+msgid "Masquer les éléments érodés"
+msgstr "Hide eroded elements"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Remettre tout le modèle dans la vue."
-msgstr "Fit the whole model in the view."
+msgid "Masque les éléments dont Erosion_status vaut 0 (pièces SPH jamais filtrées)."
+msgstr "Hides elements whose Erosion_status is 0 (SPH parts never filtered)."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Analyse"
-msgstr "Analysis"
-
-#: bureau/hub_gui_vue3d.py
-msgid "Amplification de la déformée : 1 = telle que calculée, 0 = géométrie initiale, 10 = déplacements x 10. Demande le champ Displacement."
-msgstr "Deformation scale: 1 = as computed, 0 = initial geometry, 10 = displacements x 10. Needs the Displacement field."
-
-#: bureau/hub_gui_vue3d.py
-msgid "Déformée x"
-msgstr "Deformation x"
-
-#: bureau/hub_gui_vue3d.py
-msgid "Sonde au clic"
-msgstr "Probe on click"
-
-#: bureau/hub_gui_vue3d.py
-msgid "Un clic sans glisser sur le modèle pose la sonde ; elle suit l'élément d'un pas à l'autre. Glisser fait toujours tourner."
-msgstr "A click without dragging on the model places the probe; it follows the element from one step to the next. Dragging still rotates."
-
-#: bureau/hub_gui_vue3d.py
-msgid "Aucune sonde."
-msgstr "No probe."
-
-#: bureau/hub_gui_vue3d.py
-msgid "Sonde"
-msgstr "Probe"
-
-#: bureau/hub_gui_vue3d.py
-msgid "Tous les champs ici…"
-msgstr "All fields here…"
-
-#: bureau/hub_gui_vue3d.py
-msgid "Relit le pas complet pour donner la valeur de tous les champs à la sonde (plusieurs secondes sur un gros calcul)."
-msgstr "Reads the whole step again to give the value of every field at the probe (several seconds on a large run)."
-
-#: bureau/hub_gui_vue3d.py
-msgid "Effacer"
-msgstr "Clear"
-
-#: bureau/hub_gui_vue3d.py
-msgid "Retirer la sonde de la vue."
-msgstr "Remove the probe from the view."
-
-#: bureau/hub_gui_vue3d.py
-msgid "Courbe de la sonde"
-msgstr "Probe curve"
-
-#: bureau/hub_gui_vue3d.py
-msgid "Trace le champ affiché à la sonde sur tous les pas, sous la vue. Chaque clic ajoute une courbe."
-msgstr "Plots the displayed field at the probe over all steps, below the view. Each click adds a curve."
+msgid "Min / max"
+msgstr "Min / max"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Repérer le min et le max"
@@ -3985,24 +4093,24 @@ msgid "Min et max par pièce visible, au pas affiché, sur tout le volume (la ba
 msgstr "Min and max per visible part, at the displayed step, over the whole volume (the color bar only sees the skin)."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Min / max"
-msgstr "Min / max"
+msgid "Incrustations"
+msgstr "Overlays"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Temps"
-msgstr "Time"
+msgid "Titre, temps et barre d'échelle"
+msgstr "Title, time and scale bar"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Pas de temps. Le pas n'est lu qu'au relâchement."
-msgstr "Time step. The step is only read when the slider is released."
+msgid "Textes et barre d'échelle dans la vue ; ils figurent aussi sur les captures et les vidéos."
+msgstr "Texts and scale bar in the view; they also appear on screenshots and videos."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Numéro du pas de temps (à partir de 0)."
-msgstr "Time step number (from 0)."
+msgid "Titre écrit en haut à gauche de la vue."
+msgstr "Title written at the top left of the view."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Pas"
-msgstr "Step"
+msgid "Temps affiché"
+msgstr "Displayed time"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Origine du temps affiché, dans l'unité du modèle (par exemple l'instant de l'impact)."
@@ -4025,40 +4133,48 @@ msgid "Origine"
 msgstr "Origin"
 
 #: bureau/hub_gui_vue3d.py
+msgid "Échelle"
+msgstr "Scale"
+
+#: bureau/hub_gui_vue3d.py
 msgid "Unité"
 msgstr "Unit"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Animation"
-msgstr "Animation"
+msgid "Sonde"
+msgstr "Probe"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Lire"
-msgstr "Play"
+msgid "Enfoncez « Sonde au clic » dans la barre du haut, puis cliquez sur le modèle sans glisser."
+msgstr "Press \"Probe on click\" in the top bar, then click the model without dragging."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Lire tous les pas à la suite ; recliquer pour arrêter."
-msgstr "Play all steps in a row; click again to stop."
+msgid "Aucune sonde."
+msgstr "No probe."
 
 #: bureau/hub_gui_vue3d.py
-msgid " images/s"
-msgstr " frames/s"
+msgid "Courbe de la sonde"
+msgstr "Probe curve"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Cadence de l'animation et de la vidéo. À l'écran, un gros calcul peut aller moins vite ; la vidéo, non."
-msgstr "Rate of the animation and of the video. On screen, a large run may play slower; the video will not."
+msgid "Trace le champ affiché à la sonde sur tous les pas, dans le graphe actif sous la vue."
+msgstr "Plots the displayed field at the probe over all steps, in the active chart below the view."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Cadence"
-msgstr "Frame rate"
+msgid "Tous les champs ici…"
+msgstr "All fields here…"
 
 #: bureau/hub_gui_vue3d.py
-msgid "En boucle"
-msgstr "Loop"
+msgid "Relit le pas complet pour donner la valeur de tous les champs à la sonde (plusieurs secondes sur un gros calcul)."
+msgstr "Reads the whole step again to give the value of every field at the probe (several seconds on a large run)."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Reprendre au premier pas après le dernier."
-msgstr "Go back to the first step after the last one."
+msgid "Retirer la sonde"
+msgstr "Remove probe"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Retirer la sonde de la vue (les courbes restent)."
+msgstr "Remove the probe from the view (curves stay)."
 
 #: bureau/hub_gui_vue3d.py
 msgid "Capture PNG…"
@@ -4079,6 +4195,10 @@ msgstr "Durations of the last change (U8): useful to judge speed on a large run.
 #: bureau/hub_gui_vue3d.py
 msgid "Mesure"
 msgstr "Timing"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Tout montrer"
+msgstr "Show all"
 
 #: bureau/hub_gui_vue3d.py
 msgid "(couleur unie)"
@@ -4149,12 +4269,32 @@ msgid "L'encodeur vidéo ne répond plus."
 msgstr "The video encoder no longer responds."
 
 #: bureau/hub_gui_vue3d.py
+msgid "Temps"
+msgstr "Time"
+
+#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Champ"
+msgstr "Field"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Composante"
+msgstr "Component"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Déformée x"
+msgstr "Deformation x"
+
+#: bureau/hub_gui_vue3d.py
 msgid "Valeur du bas de l'échelle figée."
 msgstr "Bottom value of the fixed scale."
 
 #: bureau/hub_gui_vue3d.py
 msgid "Valeur du haut de l'échelle figée."
 msgstr "Top value of the fixed scale."
+
+#: bureau/hub_gui_vue3d.py
+msgid "à"
+msgstr "to"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Ce fichier ne contient pas le champ Displacement (/ANIM/VECT/DISP dans le deck moteur)."
@@ -4239,6 +4379,10 @@ msgstr "Invalid image size for a video: {largeur} x {hauteur}."
 #: bureau/hub_gui_vue3d.py
 msgid "L'encodage vidéo a échoué : {erreur}"
 msgstr "Video encoding failed: {erreur}"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Isoler « {piece} »"
+msgstr "Isolate \"{piece}\""
 
 #: bureau/hub_gui_vue3d.py
 msgid "{chemin}\n\nSimulHub n'écrase jamais un fichier : choisissez un autre nom."
@@ -5478,6 +5622,26 @@ msgid "Numéro {numero} introuvable dans la pièce {piece}."
 msgstr "Number {numero} not found in part {piece}."
 
 #: vue3d/hub_vue3d.py
+msgid "Arc-en-ciel"
+msgstr "Rainbow"
+
+#: vue3d/hub_vue3d.py
+msgid "Froid-chaud (divergente)"
+msgstr "Cool-warm (diverging)"
+
+#: vue3d/hub_vue3d.py
+msgid "Viridis"
+msgstr "Viridis"
+
+#: vue3d/hub_vue3d.py
+msgid "Chaleur (noir-rouge-jaune-blanc)"
+msgstr "Heat (black-red-yellow-white)"
+
+#: vue3d/hub_vue3d.py
+msgid "Niveaux de gris"
+msgstr "Grayscale"
+
+#: vue3d/hub_vue3d.py
 msgid "Norme"
 msgstr "Magnitude"
 
@@ -5578,6 +5742,10 @@ msgid "La sonde n'a pas de numéro de nœud pour un champ aux nœuds (ou d'élé
 msgstr "The probe has no node number for a nodal field (or no element number for an element field)."
 
 #: vue3d/hub_vue3d.py
+msgid "Échelle logarithmique impossible : le bas de la plage doit être strictement positif. Échelle linéaire gardée."
+msgstr "Logarithmic scale not possible: the bottom of the range must be strictly positive. Linear scale kept."
+
+#: vue3d/hub_vue3d.py
 msgid "nœuds"
 msgstr "nodes"
 
@@ -5610,6 +5778,18 @@ msgid "élément érodé"
 msgstr "eroded element"
 
 #: vue3d/hub_vue3d.py
+msgid "Le nombre de bandes doit aller de 0 (continu) à 64."
+msgstr "The number of bands must be from 0 (continuous) to 64."
+
+#: vue3d/hub_vue3d.py
+msgid "Le nombre d'étiquettes doit aller de 2 à 20."
+msgstr "The number of labels must be from 2 to 20."
+
+#: vue3d/hub_vue3d.py
+msgid "Le nombre de chiffres doit aller de 1 à 8."
+msgstr "The number of digits must be from 1 to 8."
+
+#: vue3d/hub_vue3d.py
 msgid "élément {numero}"
 msgstr "element {numero}"
 
@@ -5626,6 +5806,10 @@ msgid "Pièce inconnue : {piece}"
 msgstr "Unknown part: {piece}"
 
 #: vue3d/hub_vue3d.py
+msgid "Orientation inconnue : {direction}"
+msgstr "Unknown orientation: {direction}"
+
+#: vue3d/hub_vue3d.py
 msgid "Déformée x {facteur:g}"
 msgstr "Deformation x {facteur:g}"
 
@@ -5634,12 +5818,59 @@ msgid "Éléments : "
 msgstr "Elements: "
 
 #: vue3d/hub_vue3d.py
+msgid "Palette inconnue : {palette}"
+msgstr "Unknown palette: {palette}"
+
+#: vue3d/hub_vue3d.py
+msgid "Notation inconnue : {notation}"
+msgstr "Unknown notation: {notation}"
+
+#: vue3d/hub_vue3d.py
 msgid "Composante {numero}"
 msgstr "Component {numero}"
 
 #: vue3d/hub_vue3d.py
 msgid "Nœuds : "
 msgstr "Nodes: "
+
+#~ msgid "Exporter CSV…"
+#~ msgstr "Export CSV…"
+
+#~ msgid "Enregistrer les courbes en CSV, au format de l'assistant de courbes (qui peut ensuite les filtrer). N'écrase jamais un fichier."
+#~ msgstr "Save the curves as CSV, in the curve assistant's format (it can then filter them). Never overwrites a file."
+
+#~ msgid "Effacer les courbes"
+#~ msgstr "Clear curves"
+
+#~ msgid "Retirer toutes les courbes et cacher le graphe."
+#~ msgstr "Remove all curves and hide the chart."
+
+#~ msgid "Décochez une pièce pour la masquer."
+#~ msgstr "Untick a part to hide it."
+
+#~ msgid "Analyse"
+#~ msgstr "Analysis"
+
+#~ msgid "Un clic sans glisser sur le modèle pose la sonde ; elle suit l'élément d'un pas à l'autre. Glisser fait toujours tourner."
+#~ msgstr "A click without dragging on the model places the probe; it follows the element from one step to the next. Dragging still rotates."
+
+#~ msgid "Effacer"
+#~ msgstr "Clear"
+
+#~ msgid "Retirer la sonde de la vue."
+#~ msgstr "Remove the probe from the view."
+
+#~ msgid "Trace le champ affiché à la sonde sur tous les pas, sous la vue. Chaque clic ajoute une courbe."
+#~ msgstr "Plots the displayed field at the probe over all steps, below the view. Each click adds a curve."
+
+#~ msgid "Pas"
+#~ msgstr "Step"
+
+#~ msgid "Animation"
+#~ msgstr "Animation"
+
+#~ msgid "Cadence"
+#~ msgstr "Frame rate"
 
 #~ msgid "Le dossier {chemin} existe déjà. Il sera REMPLACÉ, sans copie :\ntout son contenu sera effacé, y compris les réglages que le\nprogramme y a enregistrés.\n\n{n} fichiers, {mo} Mo à extraire. Continuer ?"
 #~ msgstr "Folder {chemin} already exists. It will be REPLACED, with no copy:\nall its content will be deleted, including settings the\nprogram saved there.\n\n{n} files, {mo} MB to extract. Continue?"

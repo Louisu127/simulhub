@@ -2,7 +2,10 @@
 """
 ================================================================================
 SimulHub — hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-17 : courbe de la sonde au cours du temps, P17) ;
+VERSION : 1.8 (2026-12-17 : échelle de couleur réglable (palette, bandes,
+          inversion, hors plage, log, étiquettes), vues selon les axes (P18, P19)) ;
+          1.7 (2026-12-17 : clé de la courbe de sonde, P17) ;
+          1.6 (2026-12-17 : courbe de la sonde au cours du temps, P17) ;
           1.5 (2026-12-17 : lot 4, analyse : déformée amplifiée, composantes et
           grandeurs dérivées des tenseurs, sonde, min/max (P12–P16)) ;
           1.4 (2026-12-16 : messages affichés traduisibles par tr() (coeur.hub_langue)) ; 1.3 (2026-12-16) — incrustations (barre d'échelle, titre, temps),
@@ -139,6 +142,17 @@ P17 (1.6) Courbe de la sonde : courbe_sonde() lit le champ affiché à la
     éléments : élément de la sonde. La valeur tracée est la composante
     affichée (P13), le temps est le temps AFFICHÉ (P9). Un pas où la valeur
     manque, ou une ligne non finie, donne NaN : la courbe s'interrompt.
+P18 (1.8) Échelle de couleur réglable : palette (PALETTES, points de
+    contrôle RGB interpolés), nombre de bandes (0 = continu), inversion,
+    couleur hors plage (gris au-dessus et au-dessous de la plage : utile avec
+    une échelle figée, pour voir ce qui la dépasse), échelle logarithmique
+    (refusée si le bas de la plage n'est pas > 0 : la table reste alors
+    linéaire et un message le dit), nombre et format des étiquettes de la
+    barre. Ces réglages ne changent QUE les couleurs, jamais les valeurs
+    (sonde, extrêmes, courbes). Avec des bandes, les étiquettes tombent sur
+    les limites des bandes (jusqu'à 20 bandes).
+P19 (1.8) Vues selon les axes (+X, -X, +Y, -Y, +Z, -Z, isométrique) :
+    seule la caméra bouge, puis elle est recadrée sur le modèle.
 ================================================================================
 """
 
@@ -174,7 +188,7 @@ import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.6"
+__version__ = "1.8"
 
 CHAMP_EROSION = "Erosion_status"
 # Noms écrits par le convertisseur Kitware (format, pas règle de nommage).
@@ -217,6 +231,29 @@ INDICES = {
 }
 AXES = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
 GRIS = (0.75, 0.75, 0.75)
+GRIS_HORS_PLAGE = (0.45, 0.45, 0.45)
+
+# P18 : palettes (code -> (libellé marqué, points de contrôle RGB du bas vers le haut)).
+PALETTES = {
+    "arc_en_ciel": (marquer("Arc-en-ciel"),
+                    ((0, 0, 1), (0, 1, 1), (0, 1, 0), (1, 1, 0), (1, 0, 0))),
+    "froid_chaud": (marquer("Froid-chaud (divergente)"),
+                    ((0.230, 0.299, 0.754), (0.865, 0.865, 0.865), (0.706, 0.016, 0.150))),
+    "viridis": (marquer("Viridis"),
+                ((0.267, 0.005, 0.329), (0.229, 0.322, 0.546), (0.128, 0.567, 0.551),
+                 (0.369, 0.789, 0.383), (0.993, 0.906, 0.144))),
+    "chaleur": (marquer("Chaleur (noir-rouge-jaune-blanc)"),
+                ((0, 0, 0), (0.9, 0.1, 0.1), (0.95, 0.9, 0.1), (1, 1, 1))),
+    "gris": (marquer("Niveaux de gris"), ((0, 0, 0), (1, 1, 1))),
+}
+NOTATIONS = {"auto": "%-#8.3g", "scientifique": "%-.{n}e", "decimale": "%-.{n}f"}
+# P19 : direction de visée (de la caméra vers le modèle) et haut de l'écran.
+ORIENTATIONS = {
+    "+x": ((1, 0, 0), (0, 0, 1)), "-x": ((-1, 0, 0), (0, 0, 1)),
+    "+y": ((0, 1, 0), (0, 0, 1)), "-y": ((0, -1, 0), (0, 0, 1)),
+    "+z": ((0, 0, 1), (0, 1, 0)), "-z": ((0, 0, -1), (0, 1, 0)),
+    "iso": ((-1, -1, -1), (0, 0, 1)),
+}
 
 # Préfixes des champs proposés : la même étiquette peut exister aux points
 # et aux cellules.
@@ -350,8 +387,17 @@ class Vue3D:
             self.fenetre.AddRenderer(self.renderer)
             self.interacteur = fenetre.GetInteractor()
         self.table = vtkLookupTable()
-        self.table.SetHueRange(0.667, 0.0)       # bleu -> rouge
-        self.table.Build()
+        # P18 : réglages de l'échelle de couleur (appliqués par _appliquer_table).
+        self.palette = "arc_en_ciel"
+        self.bandes = 0                  # 0 = continu
+        self.inverser_palette = False
+        self.gris_hors_plage = False
+        self.echelle_log = False
+        self.nombre_etiquettes = 5
+        self.notation = "auto"
+        self.chiffres = 3
+        self.message_couleurs = ""
+        self._appliquer_table()
 
         self.chemin: Path | None = None
         self._lecteur: vtkHDFReader | None = None
@@ -393,8 +439,8 @@ class Vue3D:
         """Barre d'échelle à droite, titre et temps en haut à gauche (P10)."""
         self.barre = vtkScalarBarActor()
         self.barre.SetLookupTable(self.table)
-        self.barre.SetNumberOfLabels(5)
-        self.barre.SetLabelFormat("%-#8.3g")
+        self.barre.SetNumberOfLabels(self.nombre_etiquettes)
+        self.barre.SetLabelFormat(NOTATIONS["auto"])
         self.barre.SetMaximumWidthInPixels(110)
         self.barre.GetPositionCoordinate().SetValue(0.88, 0.12)
         self.barre.SetWidth(0.10)
@@ -418,6 +464,7 @@ class Vue3D:
         proprietes.SetVerticalJustificationToTop()
         proprietes.ShadowOff()
         self.renderer.AddViewProp(self.texte)
+        self._appliquer_table()                  # P18 : étiquettes de la barre
 
     # --- ouverture --------------------------------------------------------------
 
@@ -713,6 +760,7 @@ class Vue3D:
             maxi = mini + 1.0
         self.plage = (mini, maxi)
         self.table.SetRange(mini, maxi)
+        self._appliquer_table()
         for piece, surface in surfaces:
             self._colorer(piece, surface)
         self._calculer_extremes()
@@ -991,6 +1039,8 @@ class Vue3D:
             "legende": f"{self.sonde['piece']} {lieu} {numero} · "
                        f"{dict(self.composantes()).get(self.composante_affichee(), '') or self.champ.nom}",
             "piece": self.sonde["piece"], "lieu": self.champ.lieu, "numero": int(numero),
+            # Même point, champ et composante = même courbe (U19 du bureau).
+            "cle": f"{self.sonde['piece']}|{self.champ.cle}|{numero}|{self.composante_affichee()}",
         }
 
     # --- repères (P16) -------------------------------------------------------------
@@ -1049,6 +1099,121 @@ class Vue3D:
             if montrer:
                 repere.SetAttachmentPoint(*mesure["position"])
                 repere.SetCaption(texte_mesure(mesure))
+
+    # --- échelle de couleur (P18) -------------------------------------------------
+
+    def regler_couleurs(self, palette: str | None = None, bandes: int | None = None,
+                        inverser: bool | None = None, gris_hors_plage: bool | None = None,
+                        log: bool | None = None) -> None:
+        """Règle la palette et sa forme (P18) ; None garde la valeur actuelle.
+
+        Raises:
+            ErreurVue3D : palette inconnue, ou bandes hors de 0 à 64.
+        """
+        if palette is not None:
+            if palette not in PALETTES:
+                raise ErreurVue3D(tr("Palette inconnue : {palette}").format(palette=palette))
+            self.palette = palette
+        if bandes is not None:
+            bandes = int(bandes)
+            if not 0 <= bandes <= 64:
+                raise ErreurVue3D(tr("Le nombre de bandes doit aller de 0 (continu) à 64."))
+            self.bandes = bandes
+        if inverser is not None:
+            self.inverser_palette = bool(inverser)
+        if gris_hors_plage is not None:
+            self.gris_hors_plage = bool(gris_hors_plage)
+        if log is not None:
+            self.echelle_log = bool(log)
+        self._appliquer_table()
+
+    def regler_etiquettes(self, nombre: int | None = None, notation: str | None = None,
+                          chiffres: int | None = None) -> None:
+        """Nombre et format des étiquettes de la barre (P18).
+
+        Raises:
+            ErreurVue3D : nombre hors de 2 à 20, notation inconnue, chiffres
+                hors de 1 à 8.
+        """
+        if nombre is not None:
+            if not 2 <= int(nombre) <= 20:
+                raise ErreurVue3D(tr("Le nombre d'étiquettes doit aller de 2 à 20."))
+            self.nombre_etiquettes = int(nombre)
+        if notation is not None:
+            if notation not in NOTATIONS:
+                raise ErreurVue3D(tr("Notation inconnue : {notation}").format(notation=notation))
+            self.notation = notation
+        if chiffres is not None:
+            if not 1 <= int(chiffres) <= 8:
+                raise ErreurVue3D(tr("Le nombre de chiffres doit aller de 1 à 8."))
+            self.chiffres = int(chiffres)
+        self._appliquer_table()
+
+    def format_etiquettes(self) -> str:
+        """Format printf des étiquettes de la barre (P18)."""
+        if self.notation == "auto":
+            return f"%-#8.{self.chiffres}g"
+        return NOTATIONS[self.notation].format(n=self.chiffres)
+
+    def couleurs_palette(self, nombre: int) -> np.ndarray:
+        """`nombre` couleurs RGB (0 à 1) de la palette, du bas vers le haut,
+        inversion comprise (P18)."""
+        points = np.asarray(PALETTES[self.palette][1], dtype=float)
+        if self.inverser_palette:
+            points = points[::-1]
+        positions = np.linspace(0.0, 1.0, len(points))
+        voulues = np.linspace(0.0, 1.0, max(1, nombre)) if nombre > 1 else np.array([0.5])
+        return np.stack([np.interp(voulues, positions, points[:, c]) for c in range(3)], axis=1)
+
+    def _appliquer_table(self) -> None:
+        """Construit la table de couleurs d'après les réglages P18."""
+        nombre = self.bandes if self.bandes > 0 else 256
+        couleurs = self.couleurs_palette(nombre)
+        table = self.table
+        mini, maxi = table.GetRange()
+        self.message_couleurs = ""
+        if self.echelle_log and mini > 0:
+            table.SetScaleToLog10()
+        else:
+            if self.echelle_log:
+                self.message_couleurs = tr("Échelle logarithmique impossible : le bas de la plage "
+                                           "doit être strictement positif. Échelle linéaire gardée.")
+            table.SetScaleToLinear()
+        table.SetNumberOfTableValues(nombre)
+        for i, (r, v, b) in enumerate(couleurs):
+            table.SetTableValue(i, float(r), float(v), float(b), 1.0)
+        table.SetUseAboveRangeColor(self.gris_hors_plage)
+        table.SetUseBelowRangeColor(self.gris_hors_plage)
+        table.SetAboveRangeColor(*GRIS_HORS_PLAGE, 1.0)
+        table.SetBelowRangeColor(*GRIS_HORS_PLAGE, 1.0)
+        table.Modified()
+        barre = getattr(self, "barre", None)          # absente pendant __init__
+        if barre is not None:
+            # Avec des bandes, une étiquette à chaque limite (jusqu'à 20 bandes).
+            etiquettes = self.bandes + 1 if 0 < self.bandes <= 20 else self.nombre_etiquettes
+            barre.SetNumberOfLabels(etiquettes)
+            barre.SetLabelFormat(self.format_etiquettes())
+            barre.SetMaximumNumberOfColors(max(nombre, 2))
+            barre.SetDrawAboveRangeSwatch(self.gris_hors_plage)
+            barre.SetDrawBelowRangeSwatch(self.gris_hors_plage)
+
+    # --- caméra (P19) ----------------------------------------------------------------
+
+    def orienter(self, direction: str) -> None:
+        """Regarde le modèle selon un axe (« +x » : caméra du côté -X, visée
+        vers +X) ou en isométrique, puis recadre (P19).
+
+        Raises:
+            ErreurVue3D : direction inconnue.
+        """
+        if direction not in ORIENTATIONS:
+            raise ErreurVue3D(tr("Orientation inconnue : {direction}").format(direction=direction))
+        visee, haut = ORIENTATIONS[direction]
+        camera = self.renderer.GetActiveCamera()
+        camera.SetFocalPoint(0.0, 0.0, 0.0)
+        camera.SetPosition(*(-float(c) for c in visee))
+        camera.SetViewUp(*(float(c) for c in haut))
+        self.renderer.ResetCamera()
 
     def _incruster(self) -> None:
         """Met à jour barre d'échelle et texte (P10), s'ils existent."""

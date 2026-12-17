@@ -2,7 +2,12 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-17 : courbe de la sonde au cours du temps, dans un
+VERSION : 1.8 (2026-12-17 : nouvel agencement validé par Louis (U20) ;
+          échelle de couleur réglable, vues selon les axes, isoler une pièce) ;
+          1.7 (2026-12-17 : panneau des courbes : une ligne par courbe
+          (montrer, renommer, retirer), plusieurs graphes en onglets, courbe
+          identique remplacée au lieu d'être doublée (U19)) ;
+          1.6 (2026-12-17 : courbe de la sonde au cours du temps, dans un
           graphe sous la vue (U17, U18)) ;
           1.5 (2026-12-17 : lot 4, section « Analyse » : composante, déformée
           amplifiée, sonde au clic, min / max repérés (U14–U16)) ;
@@ -16,15 +21,17 @@ VERSION : 1.6 (2026-12-17 : courbe de la sonde au cours du temps, dans un
 ROLE DU MODULE
 --------------
 La page « Vue 3D » de SimulHub bureau : un sous-onglet par fichier .vtkhdf
-ouvert, comme la page Courbes. Chaque onglet a trois zones :
+ouvert, comme la page Courbes. Agencement de chaque onglet (U20) :
 
-    +-----------+--------------------------------+------------------+
-    | Pièces    |                                | AFFICHAGE        |
-    | [x] Plate |        vue 3D (VTK)            | ANALYSE          |
-    |           |                                | TEMPS            |
-    | [x] Impac |  titre, temps, barre d'échelle | ANIMATION        |
-    |           |  incrustés dans la scène       | EXPORT, mesures  |
-    +-----------+--------------------------------+------------------+
+    +------------------------------------------------------------------+
+    | Champ [..] Composante [..] Déformée x [..]   Sonde au clic  Vues |
+    +---------+--------------------------------------+-----------------+
+    | Pièces  |  vue 3D (titre, temps, barre)        | Affichage|Sonde |
+    | [x] ... +--------------------------------------+ |Export         |
+    |         |  |< Lire >|  ----o----  pas  temps   |                 |
+    |         +--------------------------------------+                 |
+    |         |  Courbes : liste | graphe            |                 |
+    +---------+--------------------------------------+-----------------+
 
 Cet agencement est celui que le pré-traitement réutilisera (feuille de route
 de la vue 3D, fichiers du projet : bureau_vue3d/).
@@ -111,6 +118,22 @@ U17 (1.6) Courbe de la sonde : tracée dans un graphe SOUS la vue (même
     « Effacer » les retire toutes. Un trait vertical suit le pas affiché.
     matplotlib est importé à la première courbe seulement (comme VTK, U2).
     La lecture de tous les pas (P17) montre sa progression et s'annule.
+U19 (1.7) Panneau des courbes : chaque courbe a sa ligne (case pour la
+    montrer, double-clic pour la renommer, Suppr ou « Retirer »). Plusieurs
+    graphes, en onglets (« + » en ajoute un, la croix le ferme ; le dernier
+    ne se ferme pas). Une courbe est ajoutée au graphe ACTIF ; une courbe de
+    même clé (pièce, lieu, numéro, champ, composante) y est remplacée et non
+    doublée. Le panneau se cache quand il n'a plus de courbe. Les couleurs
+    des courbes sont celles du cycle de matplotlib : ce sont des données du
+    graphe, pas du thème (G25 ne s'y applique pas, comme pour la page Courbes).
+U20 (1.8) Agencement (maquette validée par Louis le 2026-12-17, fichiers du
+    projet bureau_vue3d/maquettes/) : ce qu'on change tout le temps (champ,
+    composante, déformée, mode de clic, vues) dans une barre au-dessus ; le
+    lecteur (pas, lecture, cadence) sous la vue ; les courbes sous le
+    lecteur ; les réglages en trois onglets à droite (Affichage, Sonde,
+    Export), chacun défilant seul. Les noms des widgets n'ont pas changé :
+    seule leur place a changé. Échelle de couleur (P18) et vues (P19) ne
+    relisent rien et ne recalculent pas les pièces : un rendu suffit.
 U18 (1.6) Export CSV des courbes : même format que l'assistant de courbes
     (hub_courbes.octets_csv, deux colonnes par courbe, « ; » et virgule
     décimale), donc relisible par lui pour filtrer (CFC) ; écrit par
@@ -140,6 +163,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMenu,
     QListWidget,
     QListWidgetItem,
     QMessageBox,
@@ -149,7 +173,9 @@ from PySide6.QtWidgets import (
     QSlider,
     QSpinBox,
     QSplitter,
+    QTabBar,
     QTabWidget,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -160,7 +186,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.6"
+__version__ = "1.8"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
@@ -172,6 +198,13 @@ MESSAGE_SANS_VTK = marquer(
     "Lancez Installer_dependances.bat, puis relancez SimulHub."
 )
 # Libellés des coupes, dans l'ordre de la liste ; la clé est celle de hub_vue3d.
+# P19 de hub_vue3d : vues proposées par le bouton « Vues ».
+VUES = (("+x", marquer("Selon +X")), ("-x", marquer("Selon -X")), ("+y", marquer("Selon +Y")),
+        ("-y", marquer("Selon -Y")), ("+z", marquer("Selon +Z")), ("-z", marquer("Selon -Z")),
+        ("iso", marquer("Isométrique")))
+# P18 : notations des étiquettes de la barre (libellé, code de hub_vue3d.NOTATIONS).
+NOTATIONS = ((marquer("Automatique"), "auto"), (marquer("Scientifique"), "scientifique"),
+             (marquer("Virgule fixe"), "decimale"))
 COUPES = ((marquer("Aucune"), ""), (marquer("Plan normal à X"), "x"),
           (marquer("Plan normal à Y"), "y"), (marquer("Plan normal à Z"), "z"))
 
@@ -452,64 +485,223 @@ def _nombre(texte: str) -> float | None:
         return None
 
 
-class GrapheSonde(QWidget):
-    """Graphe des courbes de sonde, sous la vue (U17). matplotlib n'est
-    importé qu'à la première courbe."""
+class PanneauCourbes(QWidget):
+    """Panneau des courbes de sonde, sous la vue (U17, U19) : à gauche la
+    liste des courbes du graphe actif (une ligne chacune), à droite le
+    graphe. Plusieurs graphes, en onglets. matplotlib n'est importé qu'à la
+    première courbe."""
+
+    ajout_demande = Signal()
+    csv_demande = Signal()
+    vide = Signal()                  # plus aucune courbe, un seul graphe : l'onglet cache le panneau
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.courbes: list[dict] = []
+        self.graphes: list[list[dict]] = [[]]
+        self.actif = 0
         self.unite = ""
         self._figure = None
         self._toile = None
         self._trait = None
         self._temps: float | None = None
-        colonne = QVBoxLayout(self)
-        colonne.setContentsMargins(4, 0, 4, 4)
-        self._colonne = colonne
+        self._couleurs: list[str] = []
+        self._numero_graphe = 1
+
+        rangee = QHBoxLayout(self)
+        rangee.setContentsMargins(4, 0, 4, 4)
+        gauche = QWidget()
+        gauche.setMaximumWidth(320)
+        colonne = QVBoxLayout(gauche)
+        colonne.setContentsMargins(4, 4, 4, 0)
+        entete = QHBoxLayout()
+        titre = QLabel(tr("Courbes"))
+        titre.setProperty("role", "titre_liste")
+        entete.addWidget(titre)
+        entete.addStretch(1)
+        self.bouton_ajouter = QPushButton(tr("+ Sonde actuelle"))
+        self.bouton_ajouter.setToolTip(tr("Ajoute au graphe actif la courbe du champ affiché à la "
+                                          "sonde. La même courbe déjà présente est remplacée, pas doublée."))
+        self.bouton_ajouter.clicked.connect(self.ajout_demande)
+        entete.addWidget(self.bouton_ajouter)
+        colonne.addLayout(entete)
+
+        self.onglets = QTabBar()
+        self.onglets.setTabsClosable(True)
+        self.onglets.setExpanding(False)
+        self.onglets.addTab(tr("Graphe {numero}").format(numero=1))
+        self.onglets.addTab("+")
+        self.onglets.setTabToolTip(1, tr("Nouveau graphe"))
+        self._cacher_fermeture(1)
+        self._cacher_fermeture(0)
+        self.onglets.currentChanged.connect(self._onglet_choisi)
+        self.onglets.tabCloseRequested.connect(self.fermer_graphe)
+        colonne.addWidget(self.onglets)
+
+        self.liste = QListWidget()
+        self.liste.setToolTip(tr("Case : montrer ou cacher. Double-clic : renommer. "
+                                 "Suppr : retirer la courbe."))
+        self.liste.setSelectionMode(QListWidget.ExtendedSelection)
+        self.liste.itemChanged.connect(self._ligne_modifiee)
+        colonne.addWidget(self.liste, 1)
+
         boutons = QHBoxLayout()
-        self.bouton_csv = QPushButton(tr("Exporter CSV…"))
+        self.bouton_supprimer = QPushButton(tr("Retirer"))
+        self.bouton_supprimer.setToolTip(tr("Retirer les courbes sélectionnées."))
+        self.bouton_supprimer.clicked.connect(self.supprimer_selection)
+        self.bouton_vider = QPushButton(tr("Vider"))
+        self.bouton_vider.setToolTip(tr("Retirer toutes les courbes du graphe actif."))
+        self.bouton_vider.clicked.connect(self.vider)
+        self.bouton_csv = QPushButton(tr("CSV…"))
         hub_theme.poser_icone(self.bouton_csv, "exporter")
-        self.bouton_csv.setToolTip(tr("Enregistrer les courbes en CSV, au format de l'assistant "
-                                      "de courbes (qui peut ensuite les filtrer). N'écrase jamais un fichier."))
-        self.bouton_effacer = QPushButton(tr("Effacer les courbes"))
-        self.bouton_effacer.setToolTip(tr("Retirer toutes les courbes et cacher le graphe."))
-        self.bouton_effacer.clicked.connect(self.effacer)
-        boutons.addStretch(1)
-        boutons.addWidget(self.bouton_csv)
-        boutons.addWidget(self.bouton_effacer)
+        self.bouton_csv.setToolTip(tr("Enregistrer les courbes du graphe actif en CSV, au format de "
+                                      "l'assistant de courbes (qui peut ensuite les filtrer). "
+                                      "N'écrase jamais un fichier."))
+        self.bouton_csv.clicked.connect(self.csv_demande)
+        for bouton in (self.bouton_supprimer, self.bouton_vider, self.bouton_csv):
+            boutons.addWidget(bouton)
         colonne.addLayout(boutons)
+        rangee.addWidget(gauche)
+
+        self.zone_graphe = QVBoxLayout()
+        self.zone_graphe.setContentsMargins(0, 0, 0, 0)
+        rangee.addLayout(self.zone_graphe, 1)
+        self._actualiser_boutons()
+
+    # --- graphes (onglets) ---------------------------------------------------
+
+    def _cacher_fermeture(self, index: int) -> None:
+        for cote in (QTabBar.RightSide, QTabBar.LeftSide):
+            bouton = self.onglets.tabButton(index, cote)
+            if bouton is not None:
+                bouton.resize(0, 0)
+                bouton.hide()
+
+    def _montrer_fermetures(self) -> None:
+        """Croix sur chaque graphe s'il y en a plusieurs, jamais sur « + »."""
+        plusieurs = len(self.graphes) > 1
+        for index in range(len(self.graphes)):
+            for cote in (QTabBar.RightSide, QTabBar.LeftSide):
+                bouton = self.onglets.tabButton(index, cote)
+                if bouton is not None:
+                    bouton.setVisible(plusieurs)
+                    if plusieurs:
+                        bouton.resize(bouton.sizeHint())
+        self._cacher_fermeture(len(self.graphes))
+
+    @property
+    def courbes(self) -> list[dict]:
+        """Courbes du graphe actif."""
+        return self.graphes[self.actif]
+
+    def nouveau_graphe(self) -> int:
+        """Ajoute un graphe vide et le rend actif ; rend son rang."""
+        self._numero_graphe += 1
+        self.graphes.append([])
+        rang = len(self.graphes) - 1
+        self.onglets.blockSignals(True)
+        self.onglets.insertTab(rang, tr("Graphe {numero}").format(numero=self._numero_graphe))
+        self.onglets.setCurrentIndex(rang)
+        self.onglets.blockSignals(False)
+        self.actif = rang
+        self._montrer_fermetures()
+        self._rafraichir()
+        return rang
+
+    def _onglet_choisi(self, index: int) -> None:
+        if index == len(self.graphes):                        # l'onglet « + »
+            self.nouveau_graphe()
+            return
+        if 0 <= index < len(self.graphes):
+            self.actif = index
+            self._rafraichir()
+
+    def fermer_graphe(self, index: int) -> None:
+        """Ferme un graphe et ses courbes (jamais le dernier, ni « + »)."""
+        if len(self.graphes) <= 1 or not 0 <= index < len(self.graphes):
+            return
+        del self.graphes[index]
+        self.onglets.blockSignals(True)
+        self.onglets.removeTab(index)
+        self.actif = min(self.actif if self.actif < index else max(0, self.actif - 1),
+                         len(self.graphes) - 1)
+        self.onglets.setCurrentIndex(self.actif)
+        self.onglets.blockSignals(False)
+        self._montrer_fermetures()
+        self._rafraichir()
+
+    # --- courbes --------------------------------------------------------------
 
     def _preparer(self) -> None:
         if self._figure is not None:
             return
         import os
         os.environ.setdefault("QT_API", "pyside6")        # même précaution que les courbes
+        import matplotlib
         from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
         from matplotlib.figure import Figure
+        from matplotlib.colors import to_hex
+        # Couleurs du cycle en « #rrggbb » : le cycle peut contenir des tuples.
+        self._couleurs = [to_hex(c) for c in
+                          matplotlib.rcParams["axes.prop_cycle"].by_key().get("color", [])] or ["#1f77b4"]
         self._figure = Figure(figsize=(6, 2.2), layout="constrained")
         self._toile = FigureCanvasQTAgg(self._figure)
         self._toile.setMinimumHeight(200)
-        self._colonne.insertWidget(0, self._toile, 1)
+        self.zone_graphe.addWidget(self._toile)
 
-    def ajouter(self, courbe: dict, unite: str = "") -> None:
-        """Ajoute une courbe {"x", "y", "libelle"} et redessine.
+    def _couleur_libre(self) -> str:
+        """Première couleur du cycle que le graphe actif n'utilise pas."""
+        prises = {c["couleur"] for c in self.courbes}
+        return next((c for c in self._couleurs if c not in prises),
+                    self._couleurs[len(self.courbes) % len(self._couleurs)])
+
+    def ajouter(self, courbe: dict, unite: str = "") -> dict:
+        """Ajoute une courbe {"x", "y", "libelle", "legende", "cle"} au graphe
+        actif (U19). Une courbe de même clé (même point, champ, composante)
+        est REMPLACÉE, en gardant son nom, sa couleur et sa visibilité.
 
         Raises:
             ImportError : matplotlib absent.
         """
         self._preparer()
-        self.courbes.append(courbe)
         self.unite = unite or ""
-        self._dessiner()
+        cle = courbe.get("cle") or courbe["libelle"]
+        for existante in self.courbes:
+            if existante["cle"] == cle:
+                existante.update(x=courbe["x"], y=courbe["y"], libelle=courbe["libelle"])
+                self._rafraichir()
+                return existante
+        ligne = {"x": courbe["x"], "y": courbe["y"], "libelle": courbe["libelle"],
+                 "nom": courbe.get("legende") or courbe["libelle"], "cle": cle,
+                 "couleur": self._couleur_libre(), "visible": True}
+        self.courbes.append(ligne)
+        self._rafraichir()
+        return ligne
 
-    def effacer(self) -> None:
-        self.courbes = []
-        self._trait = None
-        if self._figure is not None:
-            self._figure.clear()
-            self._toile.draw_idle()
-        self.hide()
+    def supprimer_selection(self) -> None:
+        rangs = sorted({self.liste.row(e) for e in self.liste.selectedItems()}, reverse=True)
+        for rang in rangs:
+            del self.courbes[rang]
+        self._rafraichir()
+
+    def vider(self) -> None:
+        """Retire les courbes du graphe actif."""
+        self.courbes.clear()
+        self._rafraichir()
+
+    def keyPressEvent(self, evenement) -> None:  # noqa: N802 (nom imposé par Qt)
+        if evenement.key() in (Qt.Key_Delete, Qt.Key_Backspace):
+            self.supprimer_selection()
+            return
+        super().keyPressEvent(evenement)
+
+    def _ligne_modifiee(self, element: QListWidgetItem) -> None:
+        rang = self.liste.row(element)
+        if not 0 <= rang < len(self.courbes):
+            return
+        courbe = self.courbes[rang]
+        courbe["visible"] = element.checkState() == Qt.Checked
+        courbe["nom"] = element.text().strip() or courbe["libelle"]
+        self._dessiner()
 
     def marquer_temps(self, temps: float) -> None:
         """Trait vertical au temps affiché (U17)."""
@@ -518,17 +710,53 @@ class GrapheSonde(QWidget):
             self._trait.set_xdata([temps, temps])
             self._toile.draw_idle()
 
+    def a_des_courbes(self) -> bool:
+        return any(self.graphes)
+
+    # --- affichage ------------------------------------------------------------
+
+    def _actualiser_boutons(self) -> None:
+        avec = bool(self.courbes)
+        self.bouton_supprimer.setEnabled(avec)
+        self.bouton_vider.setEnabled(avec)
+        self.bouton_csv.setEnabled(avec)
+
+    def _rafraichir(self) -> None:
+        """Refait la liste du graphe actif, puis le dessin."""
+        from PySide6.QtGui import QColor, QIcon, QPixmap
+        self.liste.blockSignals(True)
+        self.liste.clear()
+        for courbe in self.courbes:
+            element = QListWidgetItem(courbe["nom"])
+            element.setFlags(element.flags() | Qt.ItemIsUserCheckable | Qt.ItemIsEditable)
+            element.setCheckState(Qt.Checked if courbe["visible"] else Qt.Unchecked)
+            element.setToolTip(courbe["libelle"])
+            # Couleur de la courbe (une donnée du graphe, pas du thème : G25).
+            pastille = QPixmap(14, 4)
+            pastille.fill(QColor(courbe["couleur"]))
+            element.setIcon(QIcon(pastille))
+            self.liste.addItem(element)
+        self.liste.blockSignals(False)
+        self._actualiser_boutons()
+        self._dessiner()
+        if not self.a_des_courbes() and len(self.graphes) == 1:
+            self.vide.emit()
+
     def _dessiner(self) -> None:
+        if self._figure is None:
+            return
         self._figure.clear()
         axe = self._figure.add_subplot(111)
-        for courbe in self.courbes:
+        visibles = [c for c in self.courbes if c["visible"]]
+        for courbe in visibles:
             axe.plot(courbe["x"], courbe["y"], marker=".", markersize=4, linewidth=1.2,
-                     label=courbe.get("legende") or courbe["libelle"])
+                     color=courbe["couleur"], label=courbe["nom"])
         # Petites polices : le graphe est bas (un tiers de la hauteur).
         axe.tick_params(labelsize=8)
         axe.set_xlabel(tr("Temps") + (f" ({self.unite})" if self.unite else ""), fontsize=9)
         axe.grid(True, alpha=0.3)
-        axe.legend(fontsize=7, loc="best", framealpha=0.8)
+        if visibles:
+            axe.legend(fontsize=7, loc="best", framealpha=0.8)
         self._trait = axe.axvline(self._temps if self._temps is not None else 0.0,
                                   linestyle="--", linewidth=1, color="0.5")
         self._toile.draw_idle()
@@ -573,13 +801,94 @@ class OngletVue3D(QWidget):
         etiquette.setProperty("role", "surtitre")
         formulaire.addRow(etiquette)
 
-    def _construire(self) -> None:
-        rangee = QHBoxLayout(self)
-        rangee.setContentsMargins(0, 0, 0, 0)
-        separateur = QSplitter(Qt.Horizontal)
-        rangee.addWidget(separateur)
+    def _formulaire(self, onglets: QTabWidget, titre: str) -> QFormLayout:
+        """Un onglet de réglages qui défile si la fenêtre est basse (U20)."""
+        contenu = QWidget()
+        formulaire = QFormLayout(contenu)
+        formulaire.setContentsMargins(6, 6, 8, 8)
+        defilement = QScrollArea()
+        defilement.setWidgetResizable(True)
+        defilement.setFrameShape(QScrollArea.NoFrame)
+        defilement.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        defilement.setWidget(contenu)
+        onglets.addTab(defilement, titre)
+        return formulaire
 
-        # Gauche : pièces, cochées = visibles.
+    def _construire(self) -> None:
+        """Agencement validé par Louis le 2026-12-17 (U20) :
+
+            +--------------------------------------------------------------+
+            | barre : champ, composante, déformée, sonde au clic, vues     |
+            +--------+------------------------------------+----------------+
+            | pièces |  vue 3D                            | Affichage |    |
+            |        +------------------------------------+ Sonde     |    |
+            |        |  lecteur : |< > >|  pas  temps      | Export    |    |
+            |        +------------------------------------+                |
+            |        |  courbes (liste | graphe)          |                |
+            +--------+------------------------------------+----------------+
+        """
+        colonne_principale = QVBoxLayout(self)
+        colonne_principale.setContentsMargins(0, 0, 0, 0)
+        colonne_principale.setSpacing(0)
+
+        # --- 1. BARRE D'OUTILS : ce qu'on change tout le temps -------------------
+        barre = QWidget()
+        barre.setProperty("role", "barre_outils")
+        ligne = QHBoxLayout(barre)
+        ligne.setContentsMargins(8, 4, 8, 4)
+        ligne.addWidget(QLabel(tr("Champ")))
+        self.choix_champ = QComboBox()
+        self.choix_champ.setMinimumContentsLength(22)
+        self.choix_champ.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.choix_champ.setToolTip(tr("Champ affiché en couleur. Seul ce champ est lu "
+                                       "dans le fichier (plus rapide sur un gros calcul)."))
+        self.choix_champ.currentIndexChanged.connect(self._champ_choisi)
+        ligne.addWidget(self.choix_champ)
+        ligne.addWidget(QLabel(tr("Composante")))
+        self.choix_composante = QComboBox()
+        self.choix_composante.setMinimumContentsLength(12)
+        self.choix_composante.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.choix_composante.setToolTip(tr("Grandeur tirée d'un vecteur ou d'un tenseur : norme, "
+                                            "composante, Von Mises, contraintes principales…"))
+        self.choix_composante.currentIndexChanged.connect(self._composante_choisie)
+        ligne.addWidget(self.choix_composante)
+        ligne.addWidget(QLabel(tr("Déformée x")))
+        self.saisie_deformee = QDoubleSpinBox()
+        self.saisie_deformee.setRange(0.0, 10000.0)
+        self.saisie_deformee.setDecimals(2)
+        self.saisie_deformee.setValue(1.0)
+        self.saisie_deformee.setKeyboardTracking(False)
+        self.saisie_deformee.setToolTip(tr("Amplification de la déformée : 1 = telle que calculée, "
+                                           "0 = géométrie initiale, 10 = déplacements x 10. "
+                                           "Demande le champ Displacement."))
+        self.saisie_deformee.valueChanged.connect(self._deformee_reglee)
+        ligne.addWidget(self.saisie_deformee)
+        ligne.addStretch(1)
+        self.case_sonde = QPushButton(tr("Sonde au clic"))
+        self.case_sonde.setCheckable(True)
+        self.case_sonde.setToolTip(tr("Enfoncé : un clic sans glisser sur le modèle pose la sonde ; "
+                                      "elle suit l'élément d'un pas à l'autre. Glisser fait toujours tourner."))
+        ligne.addWidget(self.case_sonde)
+        bouton_recadrer = QPushButton(tr("Recadrer"))
+        hub_theme.poser_icone(bouton_recadrer, "agrandir")
+        bouton_recadrer.setToolTip(tr("Remettre tout le modèle dans la vue."))
+        bouton_recadrer.clicked.connect(lambda: self.actualiser(recadrer=True))
+        ligne.addWidget(bouton_recadrer)
+        self.bouton_vues = QToolButton()
+        self.bouton_vues.setText(tr("Vues"))
+        self.bouton_vues.setToolTip(tr("Regarder le modèle selon un axe (P19 de hub_vue3d)."))
+        self.bouton_vues.setPopupMode(QToolButton.InstantPopup)
+        menu = QMenu(self.bouton_vues)
+        for direction, libelle in VUES:
+            menu.addAction(tr(libelle), lambda d=direction: self.orienter(d))  # LG8-ok
+        self.bouton_vues.setMenu(menu)
+        ligne.addWidget(self.bouton_vues)
+        colonne_principale.addWidget(barre)
+
+        separateur = QSplitter(Qt.Horizontal)
+        colonne_principale.addWidget(separateur, 1)
+
+        # --- PIÈCES (gauche) -------------------------------------------------------
         gauche = QWidget()
         colonne = QVBoxLayout(gauche)
         colonne.setContentsMargins(8, 8, 4, 8)
@@ -587,16 +896,71 @@ class OngletVue3D(QWidget):
         titre.setProperty("role", "titre_liste")
         colonne.addWidget(titre)
         self.liste_pieces = QListWidget()
-        self.liste_pieces.setToolTip(tr("Décochez une pièce pour la masquer."))
+        self.liste_pieces.setToolTip(tr("Décochez une pièce pour la masquer. "
+                                        "Clic droit : isoler, tout montrer."))
         self.liste_pieces.itemChanged.connect(self._piece_cochee)
+        self.liste_pieces.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.liste_pieces.customContextMenuRequested.connect(self._menu_pieces)
         colonne.addWidget(self.liste_pieces, 1)
         separateur.addWidget(gauche)
 
-        # Centre : la vue, et sous elle le graphe des courbes de sonde (U17).
+        # --- CENTRE : vue, 2. lecteur, 3. courbes -------------------------------------
         centre = QSplitter(Qt.Vertical)
-        centre.addWidget(self.zone.widget)
-        self.graphe = GrapheSonde()
-        self.graphe.bouton_csv.clicked.connect(self.exporter_courbes_csv)
+        haut = QWidget()
+        colonne_vue = QVBoxLayout(haut)
+        colonne_vue.setContentsMargins(0, 0, 0, 0)
+        colonne_vue.setSpacing(0)
+        colonne_vue.addWidget(self.zone.widget, 1)
+        lecteur = QWidget()
+        lecteur.setProperty("role", "barre_outils")
+        ligne = QHBoxLayout(lecteur)
+        ligne.setContentsMargins(8, 3, 8, 3)
+        bouton_debut = QToolButton()
+        bouton_debut.setText("|<")
+        bouton_debut.setToolTip(tr("Premier pas."))
+        bouton_debut.clicked.connect(lambda: self.aller_au_pas(0))
+        ligne.addWidget(bouton_debut)
+        self.bouton_lire = QPushButton(tr("Lire"))
+        hub_theme.poser_icone(self.bouton_lire, "lancer")
+        self.bouton_lire.setToolTip(tr("Lire tous les pas à la suite ; recliquer pour arrêter."))
+        self.bouton_lire.setCheckable(True)
+        self.bouton_lire.toggled.connect(self._lecture_choisie)
+        ligne.addWidget(self.bouton_lire)
+        bouton_fin = QToolButton()
+        bouton_fin.setText(">|")
+        bouton_fin.setToolTip(tr("Dernier pas."))
+        bouton_fin.clicked.connect(lambda: self.aller_au_pas(self.dernier_pas()))
+        ligne.addWidget(bouton_fin)
+        self.curseur_pas = QSlider(Qt.Horizontal)
+        self.curseur_pas.setTracking(False)                         # U7
+        self.curseur_pas.setToolTip(tr("Pas de temps. Le pas n'est lu qu'au relâchement."))
+        self.curseur_pas.valueChanged.connect(self._pas_choisi)
+        ligne.addWidget(self.curseur_pas, 1)
+        self.saisie_pas = QSpinBox()
+        self.saisie_pas.setToolTip(tr("Numéro du pas de temps (à partir de 0)."))
+        self.saisie_pas.setKeyboardTracking(False)                  # U7, au clavier
+        self.saisie_pas.valueChanged.connect(self._pas_choisi)
+        ligne.addWidget(self.saisie_pas)
+        self.etiquette_temps = QLabel()
+        self.etiquette_temps.setProperty("role", "secondaire")
+        ligne.addWidget(self.etiquette_temps)
+        self.saisie_ips = QSpinBox()
+        self.saisie_ips.setRange(1, 60)
+        self.saisie_ips.setValue(self.IPS_DEFAUT)
+        self.saisie_ips.setSuffix(tr(" images/s"))
+        self.saisie_ips.setToolTip(tr("Cadence de l'animation et de la vidéo. À l'écran, un "
+                                      "gros calcul peut aller moins vite ; la vidéo, non."))
+        self.saisie_ips.valueChanged.connect(self._cadence_choisie)
+        ligne.addWidget(self.saisie_ips)
+        self.case_boucle = QCheckBox(tr("En boucle"))
+        self.case_boucle.setToolTip(tr("Reprendre au premier pas après le dernier."))
+        ligne.addWidget(self.case_boucle)
+        colonne_vue.addWidget(lecteur)
+        centre.addWidget(haut)
+        self.graphe = PanneauCourbes()
+        self.graphe.csv_demande.connect(self.exporter_courbes_csv)
+        self.graphe.ajout_demande.connect(self.tracer_courbe_sonde)
+        self.graphe.vide.connect(self.graphe.hide)
         self.graphe.hide()
         centre.addWidget(self.graphe)
         centre.setStretchFactor(0, 3)
@@ -604,26 +968,16 @@ class OngletVue3D(QWidget):
         self.separateur_centre = centre
         separateur.addWidget(centre)
 
-        # Droite : réglages, dans une zone qui défile si la fenêtre est basse.
-        droite = QWidget()
-        formulaire = QFormLayout(droite)
-        formulaire.setContentsMargins(4, 8, 8, 8)
+        # --- 4. RÉGLAGES EN TROIS ONGLETS (droite) -------------------------------------
+        self.onglets_reglages = QTabWidget()
+        self.onglets_reglages.setDocumentMode(True)
 
-        # --- AFFICHAGE
-        self._section(formulaire, tr("Affichage"))
-        self.choix_champ = QComboBox()
-        self.choix_champ.setToolTip(tr("Champ affiché en couleur. Seul ce champ est lu "
-                                       "dans le fichier (plus rapide sur un gros calcul)."))
-        self.choix_champ.currentIndexChanged.connect(self._champ_choisi)
-        formulaire.addRow(tr("Champ"), self.choix_champ)
-        self.choix_composante = QComboBox()
-        self.choix_composante.setToolTip(tr("Grandeur tirée d'un vecteur ou d'un tenseur : norme, "
-                                            "composante, Von Mises, contraintes principales…"))
-        self.choix_composante.currentIndexChanged.connect(self._composante_choisie)
-        formulaire.addRow(tr("Composante"), self.choix_composante)
+        # Affichage
+        formulaire = self._formulaire(self.onglets_reglages, tr("Affichage"))
+        self._section(formulaire, tr("Échelle de couleur"))
         self.etiquette_plage = QLabel()
         self.etiquette_plage.setProperty("role", "secondaire")
-        formulaire.addRow(tr("Échelle"), self.etiquette_plage)
+        formulaire.addRow(tr("Plage"), self.etiquette_plage)
         self.case_plage = QCheckBox(tr("Échelle figée"))
         self.case_plage.setToolTip(tr("Garde la même échelle de couleur à tous les pas "
                                       "(indispensable pour comparer des images ou une vidéo)."))
@@ -636,21 +990,54 @@ class OngletVue3D(QWidget):
             saisie.editingFinished.connect(self._plage_choisie)
         ligne_plage = QHBoxLayout()
         ligne_plage.addWidget(self.saisie_min)
-        ligne_plage.addWidget(QLabel("à"))
+        ligne_plage.addWidget(QLabel(tr("à")))
         ligne_plage.addWidget(self.saisie_max)
         formulaire.addRow(tr("De"), ligne_plage)
-        self.case_erodes = QCheckBox(tr("Masquer les éléments érodés"))
-        self.case_erodes.setToolTip(tr("Masque les éléments dont Erosion_status vaut 0 "
-                                       "(pièces SPH jamais filtrées)."))
-        self.case_erodes.setChecked(self.vue.eroder)
-        self.case_erodes.toggled.connect(self._erodes_choisis)
-        formulaire.addRow("", self.case_erodes)
+        self.choix_palette = QComboBox()
+        self.choix_palette.setToolTip(tr("Couleurs de l'échelle. « Froid-chaud » convient aux "
+                                         "grandeurs signées (pression, composantes)."))
+        formulaire.addRow(tr("Palette"), self.choix_palette)
+        self.saisie_bandes = QSpinBox()
+        self.saisie_bandes.setRange(0, 64)
+        self.saisie_bandes.setSpecialValueText(tr("continu"))
+        self.saisie_bandes.setToolTip(tr("Nombre de bandes de couleur (0 = dégradé continu). "
+                                         "Les étiquettes tombent sur les limites des bandes."))
+        formulaire.addRow(tr("Bandes"), self.saisie_bandes)
+        self.case_inverser_palette = QCheckBox(tr("Inverser la palette"))
+        self.case_gris_hors_plage = QCheckBox(tr("Gris hors de la plage"))
+        self.case_gris_hors_plage.setToolTip(tr("Avec une échelle figée : ce qui la dépasse "
+                                                "(au-dessus ou au-dessous) est gris."))
+        self.case_log = QCheckBox(tr("Échelle logarithmique"))
+        self.case_log.setToolTip(tr("Seulement si le bas de la plage est strictement positif."))
+        for case in (self.case_inverser_palette, self.case_gris_hors_plage, self.case_log):
+            formulaire.addRow("", case)
+        self.saisie_etiquettes = QSpinBox()
+        self.saisie_etiquettes.setRange(2, 20)
+        self.saisie_etiquettes.setToolTip(tr("Nombre d'étiquettes de la barre (sans bandes)."))
+        formulaire.addRow(tr("Étiquettes"), self.saisie_etiquettes)
+        self.choix_notation = QComboBox()
+        for libelle, code in NOTATIONS:
+            self.choix_notation.addItem(tr(libelle), code)  # LG8-ok
+        self.saisie_chiffres = QSpinBox()
+        self.saisie_chiffres.setRange(1, 8)
+        self.saisie_chiffres.setToolTip(tr("Chiffres significatifs (auto) ou après la virgule."))
+        ligne_format = QHBoxLayout()
+        ligne_format.addWidget(self.choix_notation, 1)
+        ligne_format.addWidget(self.saisie_chiffres)
+        formulaire.addRow(tr("Format"), ligne_format)
+        self.message_couleurs = QLabel()
+        self.message_couleurs.setProperty("role", "erreur")
+        self.message_couleurs.setWordWrap(True)
+        self.message_couleurs.hide()
+        formulaire.addRow("", self.message_couleurs)
+
+        self._section(formulaire, tr("Coupe"))
         self.choix_coupe = QComboBox()
         for libelle, cle in COUPES:
             self.choix_coupe.addItem(tr(libelle), cle)  # LG8-ok
         self.choix_coupe.setToolTip(tr("Coupe le modèle par un plan normal à un axe."))
         self.choix_coupe.currentIndexChanged.connect(self._coupe_choisie)
-        formulaire.addRow(tr("Coupe"), self.choix_coupe)
+        formulaire.addRow(tr("Plan"), self.choix_coupe)
         self.curseur_coupe = QSlider(Qt.Horizontal)
         self.curseur_coupe.setRange(0, 100)
         self.curseur_coupe.setValue(round(self.vue.position_coupe * 100))
@@ -662,59 +1049,16 @@ class OngletVue3D(QWidget):
         self.case_inverser.setToolTip(tr("Inverse le côté du modèle conservé par la coupe."))
         self.case_inverser.toggled.connect(self._coupe_choisie)
         formulaire.addRow("", self.case_inverser)
-        self.case_incrustations = QCheckBox(tr("Titre, temps et barre d'échelle"))
-        self.case_incrustations.setToolTip(tr("Textes et barre d'échelle dans la vue ; ils "
-                                              "figurent aussi sur les captures et les vidéos."))
-        self.case_incrustations.setChecked(True)
-        self.case_incrustations.toggled.connect(self._incrustations_choisies)
-        formulaire.addRow("", self.case_incrustations)
-        self.saisie_titre = QLineEdit(self.vue.titre)
-        self.saisie_titre.setToolTip(tr("Titre écrit en haut à gauche de la vue."))
-        self.saisie_titre.editingFinished.connect(self._titre_choisi)
-        formulaire.addRow(tr("Titre"), self.saisie_titre)
-        bouton_recadrer = QPushButton(tr("Recadrer"))
-        hub_theme.poser_icone(bouton_recadrer, "agrandir")
-        bouton_recadrer.setToolTip(tr("Remettre tout le modèle dans la vue."))
-        bouton_recadrer.clicked.connect(lambda: self.actualiser(recadrer=True))
-        formulaire.addRow("", bouton_recadrer)
 
-        # --- ANALYSE
-        self._section(formulaire, tr("Analyse"))
-        self.saisie_deformee = QDoubleSpinBox()
-        self.saisie_deformee.setRange(0.0, 10000.0)
-        self.saisie_deformee.setDecimals(2)
-        self.saisie_deformee.setValue(1.0)
-        self.saisie_deformee.setKeyboardTracking(False)
-        self.saisie_deformee.setToolTip(tr("Amplification de la déformée : 1 = telle que calculée, "
-                                           "0 = géométrie initiale, 10 = déplacements x 10. "
-                                           "Demande le champ Displacement."))
-        self.saisie_deformee.valueChanged.connect(self._deformee_reglee)
-        formulaire.addRow(tr("Déformée x"), self.saisie_deformee)
-        self.case_sonde = QCheckBox(tr("Sonde au clic"))
-        self.case_sonde.setToolTip(tr("Un clic sans glisser sur le modèle pose la sonde ; elle suit "
-                                      "l'élément d'un pas à l'autre. Glisser fait toujours tourner."))
-        formulaire.addRow("", self.case_sonde)
-        self.etiquette_sonde = QLabel(tr("Aucune sonde."))
-        self.etiquette_sonde.setProperty("role", "secondaire")
-        self.etiquette_sonde.setWordWrap(True)
-        self.etiquette_sonde.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        formulaire.addRow(tr("Sonde"), self.etiquette_sonde)
-        self.bouton_tous_champs = QPushButton(tr("Tous les champs ici…"))
-        self.bouton_tous_champs.setToolTip(tr("Relit le pas complet pour donner la valeur de tous "
-                                              "les champs à la sonde (plusieurs secondes sur un gros calcul)."))
-        self.bouton_tous_champs.clicked.connect(self.montrer_tous_champs)
-        self.bouton_effacer_sonde = QPushButton(tr("Effacer"))
-        self.bouton_effacer_sonde.setToolTip(tr("Retirer la sonde de la vue."))
-        self.bouton_effacer_sonde.clicked.connect(self.effacer_sonde)
-        ligne_sonde = QHBoxLayout()
-        ligne_sonde.addWidget(self.bouton_tous_champs)
-        ligne_sonde.addWidget(self.bouton_effacer_sonde)
-        formulaire.addRow("", ligne_sonde)
-        self.bouton_courbe = QPushButton(tr("Courbe de la sonde"))
-        self.bouton_courbe.setToolTip(tr("Trace le champ affiché à la sonde sur tous les pas, sous la "
-                                         "vue. Chaque clic ajoute une courbe."))
-        self.bouton_courbe.clicked.connect(self.tracer_courbe_sonde)
-        formulaire.addRow("", self.bouton_courbe)
+        self._section(formulaire, tr("Éléments"))
+        self.case_erodes = QCheckBox(tr("Masquer les éléments érodés"))
+        self.case_erodes.setToolTip(tr("Masque les éléments dont Erosion_status vaut 0 "
+                                       "(pièces SPH jamais filtrées)."))
+        self.case_erodes.setChecked(self.vue.eroder)
+        self.case_erodes.toggled.connect(self._erodes_choisis)
+        formulaire.addRow("", self.case_erodes)
+
+        self._section(formulaire, tr("Min / max"))
         self.case_extremes = QCheckBox(tr("Repérer le min et le max"))
         self.case_extremes.setToolTip(tr("Étiquettes sur l'élément (ou le nœud) du minimum et du "
                                          "maximum, cherchés dans tout le volume, pas seulement en peau."))
@@ -726,30 +1070,21 @@ class OngletVue3D(QWidget):
         self.etiquette_extremes.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.etiquette_extremes.setToolTip(tr("Min et max par pièce visible, au pas affiché, sur tout "
                                               "le volume (la barre d'échelle ne voit que la peau)."))
-        formulaire.addRow(tr("Min / max"), self.etiquette_extremes)
-        self.message_analyse = QLabel()
-        self.message_analyse.setProperty("role", "erreur")
-        self.message_analyse.setWordWrap(True)
-        self.message_analyse.hide()
-        formulaire.addRow("", self.message_analyse)
+        formulaire.addRow(self.etiquette_extremes)
 
-        # --- TEMPS
-        self._section(formulaire, tr("Temps"))
-        self.curseur_pas = QSlider(Qt.Horizontal)
-        self.curseur_pas.setTracking(False)                         # U7
-        self.curseur_pas.setToolTip(tr("Pas de temps. Le pas n'est lu qu'au relâchement."))
-        self.curseur_pas.valueChanged.connect(self._pas_choisi)
-        self.saisie_pas = QSpinBox()
-        self.saisie_pas.setToolTip(tr("Numéro du pas de temps (à partir de 0)."))
-        self.saisie_pas.setKeyboardTracking(False)                  # U7, au clavier
-        self.saisie_pas.valueChanged.connect(self._pas_choisi)
-        ligne_pas = QHBoxLayout()
-        ligne_pas.addWidget(self.curseur_pas, 1)
-        ligne_pas.addWidget(self.saisie_pas)
-        formulaire.addRow(tr("Pas"), ligne_pas)
-        self.etiquette_temps = QLabel()
-        self.etiquette_temps.setProperty("role", "secondaire")
-        formulaire.addRow(tr("Temps"), self.etiquette_temps)
+        self._section(formulaire, tr("Incrustations"))
+        self.case_incrustations = QCheckBox(tr("Titre, temps et barre d'échelle"))
+        self.case_incrustations.setToolTip(tr("Textes et barre d'échelle dans la vue ; ils "
+                                              "figurent aussi sur les captures et les vidéos."))
+        self.case_incrustations.setChecked(True)
+        self.case_incrustations.toggled.connect(self._incrustations_choisies)
+        formulaire.addRow("", self.case_incrustations)
+        self.saisie_titre = QLineEdit(self.vue.titre)
+        self.saisie_titre.setToolTip(tr("Titre écrit en haut à gauche de la vue."))
+        self.saisie_titre.editingFinished.connect(self._titre_choisi)
+        formulaire.addRow(tr("Titre"), self.saisie_titre)
+
+        self._section(formulaire, tr("Temps affiché"))
         self.saisie_origine = QLineEdit("0")
         self.saisie_origine.setToolTip(tr("Origine du temps affiché, dans l'unité du modèle "
                                           "(par exemple l'instant de l'impact)."))
@@ -770,40 +1105,52 @@ class OngletVue3D(QWidget):
         self.message_temps.hide()
         formulaire.addRow("", self.message_temps)
 
-        # --- ANIMATION
-        self._section(formulaire, tr("Animation"))
-        self.bouton_lire = QPushButton(tr("Lire"))
-        hub_theme.poser_icone(self.bouton_lire, "lancer")
-        self.bouton_lire.setToolTip(tr("Lire tous les pas à la suite ; recliquer pour arrêter."))
-        self.bouton_lire.setCheckable(True)
-        self.bouton_lire.toggled.connect(self._lecture_choisie)
-        formulaire.addRow("", self.bouton_lire)
-        self.saisie_ips = QSpinBox()
-        self.saisie_ips.setRange(1, 60)
-        self.saisie_ips.setValue(self.IPS_DEFAUT)
-        self.saisie_ips.setSuffix(tr(" images/s"))
-        self.saisie_ips.setToolTip(tr("Cadence de l'animation et de la vidéo. À l'écran, un "
-                                      "gros calcul peut aller moins vite ; la vidéo, non."))
-        self.saisie_ips.valueChanged.connect(self._cadence_choisie)
-        formulaire.addRow(tr("Cadence"), self.saisie_ips)
-        self.case_boucle = QCheckBox(tr("En boucle"))
-        self.case_boucle.setToolTip(tr("Reprendre au premier pas après le dernier."))
-        formulaire.addRow("", self.case_boucle)
+        # Sonde
+        formulaire = self._formulaire(self.onglets_reglages, tr("Sonde"))
+        aide = QLabel(tr("Enfoncez « Sonde au clic » dans la barre du haut, puis cliquez sur "
+                         "le modèle sans glisser."))
+        aide.setWordWrap(True)
+        aide.setProperty("role", "secondaire")
+        formulaire.addRow(aide)
+        self.etiquette_sonde = QLabel(tr("Aucune sonde."))
+        self.etiquette_sonde.setWordWrap(True)
+        self.etiquette_sonde.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        formulaire.addRow(self.etiquette_sonde)
+        self.bouton_courbe = QPushButton(tr("Courbe de la sonde"))
+        hub_theme.poser_icone(self.bouton_courbe, "courbes")
+        self.bouton_courbe.setToolTip(tr("Trace le champ affiché à la sonde sur tous les pas, dans "
+                                         "le graphe actif sous la vue."))
+        self.bouton_courbe.clicked.connect(self.tracer_courbe_sonde)
+        formulaire.addRow(self.bouton_courbe)
+        self.bouton_tous_champs = QPushButton(tr("Tous les champs ici…"))
+        self.bouton_tous_champs.setToolTip(tr("Relit le pas complet pour donner la valeur de tous "
+                                              "les champs à la sonde (plusieurs secondes sur un gros calcul)."))
+        self.bouton_tous_champs.clicked.connect(self.montrer_tous_champs)
+        formulaire.addRow(self.bouton_tous_champs)
+        self.bouton_effacer_sonde = QPushButton(tr("Retirer la sonde"))
+        self.bouton_effacer_sonde.setToolTip(tr("Retirer la sonde de la vue (les courbes restent)."))
+        self.bouton_effacer_sonde.clicked.connect(self.effacer_sonde)
+        formulaire.addRow(self.bouton_effacer_sonde)
+        self.message_analyse = QLabel()
+        self.message_analyse.setProperty("role", "erreur")
+        self.message_analyse.setWordWrap(True)
+        self.message_analyse.hide()
+        formulaire.addRow(self.message_analyse)
 
-        # --- EXPORT
-        self._section(formulaire, tr("Export"))
+        # Export
+        formulaire = self._formulaire(self.onglets_reglages, tr("Export"))
         bouton_png = QPushButton(tr("Capture PNG…"))
         hub_theme.poser_icone(bouton_png, "exporter")
         bouton_png.setToolTip(tr("Enregistrer la vue en PNG, {FACTEUR_PNG} fois plus fine "
                                  "que l'écran. N'écrase jamais un fichier existant.").format(FACTEUR_PNG=self.FACTEUR_PNG))
         bouton_png.clicked.connect(self.exporter_png)
-        formulaire.addRow("", bouton_png)
+        formulaire.addRow(bouton_png)
         bouton_video = QPushButton(tr("Vidéo MP4…"))
         hub_theme.poser_icone(bouton_video, "exporter")
         bouton_video.setToolTip(tr("Enregistrer tous les pas en vidéo MP4, à la cadence choisie, "
                                    "image par image. N'écrase jamais un fichier existant."))
         bouton_video.clicked.connect(self.exporter_video)
-        formulaire.addRow("", bouton_video)
+        formulaire.addRow(bouton_video)
         self.etiquette_mesure = QLabel()
         self.etiquette_mesure.setProperty("role", "secondaire")
         self.etiquette_mesure.setWordWrap(True)
@@ -811,18 +1158,75 @@ class OngletVue3D(QWidget):
                                             "juger la vitesse sur un gros calcul."))
         formulaire.addRow(tr("Mesure"), self.etiquette_mesure)
 
-        defilement = QScrollArea()
-        defilement.setWidgetResizable(True)
-        defilement.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        defilement.setMinimumWidth(droite.sizeHint().width() + 12)
-        defilement.setWidget(droite)
-        separateur.addWidget(defilement)
-
+        self.onglets_reglages.setMinimumWidth(300)
+        separateur.addWidget(self.onglets_reglages)
         separateur.setStretchFactor(0, 0)
         separateur.setStretchFactor(1, 1)
         separateur.setStretchFactor(2, 0)
-        separateur.setSizes([180, 800, 300])
+        separateur.setSizes([180, 800, 320])
         self._plage_activee(False)
+        self._remplir_couleurs()
+
+    def _remplir_couleurs(self) -> None:
+        """Réglages de l'échelle de couleur d'après la vue (P18), puis branchés."""
+        from vue3d import hub_vue3d
+        for code, (libelle, _points) in hub_vue3d.PALETTES.items():
+            self.choix_palette.addItem(tr(libelle), code)  # LG8-ok
+        self.choix_palette.setCurrentIndex(self.choix_palette.findData(self.vue.palette))
+        self.saisie_bandes.setValue(self.vue.bandes)
+        self.case_inverser_palette.setChecked(self.vue.inverser_palette)
+        self.case_gris_hors_plage.setChecked(self.vue.gris_hors_plage)
+        self.case_log.setChecked(self.vue.echelle_log)
+        self.saisie_etiquettes.setValue(self.vue.nombre_etiquettes)
+        self.choix_notation.setCurrentIndex(self.choix_notation.findData(self.vue.notation))
+        self.saisie_chiffres.setValue(self.vue.chiffres)
+        self.choix_palette.currentIndexChanged.connect(self._couleurs_choisies)
+        self.saisie_bandes.valueChanged.connect(self._couleurs_choisies)
+        for case in (self.case_inverser_palette, self.case_gris_hors_plage, self.case_log):
+            case.toggled.connect(self._couleurs_choisies)
+        self.saisie_etiquettes.valueChanged.connect(self._couleurs_choisies)
+        self.choix_notation.currentIndexChanged.connect(self._couleurs_choisies)
+        self.saisie_chiffres.valueChanged.connect(self._couleurs_choisies)
+
+    def _couleurs_choisies(self, *_arguments) -> None:
+        """Échelle de couleur (P18) : ne relit rien, ne recalcule pas les pièces."""
+        self.vue.regler_couleurs(palette=self.choix_palette.currentData(),
+                                 bandes=self.saisie_bandes.value(),
+                                 inverser=self.case_inverser_palette.isChecked(),
+                                 gris_hors_plage=self.case_gris_hors_plage.isChecked(),
+                                 log=self.case_log.isChecked())
+        self.vue.regler_etiquettes(nombre=self.saisie_etiquettes.value(),
+                                   notation=self.choix_notation.currentData(),
+                                   chiffres=self.saisie_chiffres.value())
+        self.saisie_etiquettes.setEnabled(not 0 < self.saisie_bandes.value() <= 20)
+        self.zone.rendre()
+        self._etiquettes()
+
+    def orienter(self, direction: str) -> None:
+        """Vue selon un axe (P19)."""
+        self.vue.orienter(direction)
+        self.zone.rendre()
+
+    def _menu_pieces(self, position) -> None:
+        """Clic droit sur la liste des pièces : isoler, tout montrer."""
+        element = self.liste_pieces.itemAt(position)
+        menu = QMenu(self)
+        if element is not None:
+            menu.addAction(tr("Isoler « {piece} »").format(piece=element.text()),
+                           lambda: self.isoler_piece(element.text()))
+        menu.addAction(tr("Tout montrer"), lambda: self.isoler_piece(None))
+        menu.exec(self.liste_pieces.mapToGlobal(position))
+
+    def isoler_piece(self, nom: str | None) -> None:
+        """Ne montre que la pièce `nom` ; None montre tout."""
+        self.liste_pieces.blockSignals(True)
+        for rang in range(self.liste_pieces.count()):
+            element = self.liste_pieces.item(rang)
+            visible = nom is None or element.text() == nom
+            element.setCheckState(Qt.Checked if visible else Qt.Unchecked)
+            self.vue.montrer_piece(element.text(), visible)
+        self.liste_pieces.blockSignals(False)
+        self.actualiser()
 
     def _remplir(self) -> None:
         """Remplit pièces, champs et bornes du pas d'après le fichier ouvert."""
@@ -1021,7 +1425,7 @@ class OngletVue3D(QWidget):
                                         tr("Fichiers CSV (*.csv)"), ".csv")
         if destination is None:
             return None
-        series = [hub_courbes.SerieCalculee(rang=i, libelle=c["libelle"],
+        series = [hub_courbes.SerieCalculee(rang=i, libelle=c["nom"],
                                             x=np.asarray(c["x"], dtype=float),
                                             y=np.asarray(c["y"], dtype=float))
                   for i, c in enumerate(self.graphe.courbes)]
@@ -1084,10 +1488,10 @@ class OngletVue3D(QWidget):
             self.saisie_min.setText(f"{mini:.6g}")
             self.saisie_max.setText(f"{maxi:.6g}")
         if mini >= maxi:
-            self.message_temps.setText(tr("Échelle figée : le bas doit être inférieur au haut."))
-            self.message_temps.show()
+            self.message_couleurs.setText(tr("Échelle figée : le bas doit être inférieur au haut."))
+            self.message_couleurs.show()
             return
-        self.message_temps.hide()
+        self.message_couleurs.hide()
         self.vue.plage_figee = (mini, maxi)
         self.actualiser()
 
@@ -1235,6 +1639,9 @@ class OngletVue3D(QWidget):
 
     def _etiquettes(self) -> None:
         resume = self.vue.resume()
+        if self.vue.message_couleurs:                                   # P18 (log)
+            self.message_couleurs.setText(self.vue.message_couleurs)
+            self.message_couleurs.show()
         self.etiquette_temps.setText(
             tr("{temps}  (pas {pas} sur {dernier})").format(
                 temps=resume['texte_temps'], pas=resume['pas'], dernier=resume['nombre_de_pas'] - 1))

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-17 : courbe de la sonde, U17–U18) ; 1.4 (2026-12-17 : lot 4, section Analyse, U14–U16) ; 1.3 (2026-12-17 : repli de codec vidéo, U13 1.4) ; 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
+VERSION : 1.7 (2026-12-17 : nouvel agencement U20, échelle de couleur, vues) ; 1.6 (2026-12-17 : panneau des courbes, U19) ; 1.5 (2026-12-17 : courbe de la sonde, U17–U18) ; 1.4 (2026-12-17 : lot 4, section Analyse, U14–U16) ; 1.3 (2026-12-17 : repli de codec vidéo, U13 1.4) ; 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
           écrit avec « / ») ; 1.1 (2026-12-16 : lot 3, animation, échelle figée, temps, exports, U10–U13) ; 1.0
 ================================================================================
 Tests de la page Vue 3D de bureau (hub_gui_vue3d, U1–U9) et de son
@@ -37,7 +37,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QWidget  # noqa: E402
 
 from bureau import hub_gui_vue3d as g  # noqa: E402
 
-__version__ = "1.5"
+__version__ = "1.7"
 
 RACINE = Path(__file__).resolve().parents[1]
 FICHIER = RACINE / "jeux_essai" / "vue3d" / "Impact.vtkhdf"
@@ -471,7 +471,7 @@ def test_echelle_figee_inversee_refusee(onglet):
     onglet.saisie_max.setText("1")
     onglet._plage_choisie()
     assert onglet.vue.plage_figee == avant
-    assert not onglet.message_temps.isHidden()
+    assert not onglet.message_couleurs.isHidden()          # 1.7 : message dans la section Échelle
 
 
 def test_temps_affiche_regle(onglet):
@@ -684,7 +684,7 @@ def test_bouton_courbe_grise_sans_sonde(onglet):
     assert onglet.bouton_courbe.isEnabled()
 
 
-def test_courbes_ajoutees_puis_effacees(onglet):
+def test_courbes_ajoutees_puis_videes(onglet):
     pytest.importorskip("h5py")
     pytest.importorskip("matplotlib")
     _sonde_sur_la_plaque(onglet)
@@ -693,10 +693,77 @@ def test_courbes_ajoutees_puis_effacees(onglet):
     onglet.choix_composante.setCurrentIndex(onglet.choix_composante.findData("pression"))
     onglet.tracer_courbe_sonde()
     assert len(onglet.graphe.courbes) == 2 and onglet.graphe.isVisibleTo(onglet)
+    assert onglet.graphe.liste.count() == 2
     onglet.aller_au_pas(1)
     assert list(onglet.graphe._trait.get_xdata()) == [1.0, 1.0]   # trait au pas affiché
-    onglet.graphe.effacer()
+    onglet.graphe.vider()
     assert onglet.graphe.courbes == [] and not onglet.graphe.isVisibleTo(onglet)
+
+
+# --- VERSION 1.6 : panneau des courbes (U19) ----------------------------------------------
+
+def _courbe(cle, y=(1.0, 2.0)):
+    return {"x": [0.0, 1.0], "y": list(y), "libelle": f"long {cle}", "legende": f"court {cle}", "cle": cle}
+
+
+@pytest.fixture
+def panneau(application):
+    pytest.importorskip("matplotlib")
+    return g.PanneauCourbes()
+
+
+def test_meme_courbe_remplacee_pas_doublee(panneau):
+    panneau.ajouter(_courbe("a"))
+    panneau.liste.item(0).setText("mon nom")                     # renommée par l'utilisateur
+    panneau.ajouter(_courbe("a", y=(5.0, 6.0)))
+    assert len(panneau.courbes) == 1
+    assert panneau.courbes[0]["y"] == [5.0, 6.0] and panneau.courbes[0]["nom"] == "mon nom"
+
+
+def test_couleurs_distinctes_et_courbe_masquee(panneau):
+    panneau.ajouter(_courbe("a"))
+    panneau.ajouter(_courbe("b"))
+    assert panneau.courbes[0]["couleur"] != panneau.courbes[1]["couleur"]
+    panneau.liste.item(0).setCheckState(Qt.Unchecked)
+    assert not panneau.courbes[0]["visible"]
+    axe = panneau._figure.axes[0]
+    assert [t.get_text() for t in axe.get_legend().get_texts()] == ["court b"]
+
+
+def test_retirer_la_selection(panneau):
+    for cle in "abc":
+        panneau.ajouter(_courbe(cle))
+    panneau.liste.item(1).setSelected(True)
+    panneau.supprimer_selection()
+    assert [c["cle"] for c in panneau.courbes] == ["a", "c"]
+
+
+def test_plusieurs_graphes(panneau):
+    panneau.ajouter(_courbe("a"))
+    panneau.onglets.setCurrentIndex(1)                            # l'onglet « + »
+    assert len(panneau.graphes) == 2 and panneau.actif == 1 and panneau.courbes == []
+    panneau.ajouter(_courbe("b"))
+    assert panneau.onglets.count() == 3                           # 2 graphes + « + »
+    panneau.onglets.setCurrentIndex(0)
+    assert [c["cle"] for c in panneau.courbes] == ["a"] and panneau.liste.count() == 1
+    panneau.fermer_graphe(0)
+    assert len(panneau.graphes) == 1 and [c["cle"] for c in panneau.courbes] == ["b"]
+
+
+def test_dernier_graphe_jamais_ferme(panneau):
+    """Cas limite : fermer le seul graphe, ou l'onglet « + », ne fait rien."""
+    panneau.ajouter(_courbe("a"))
+    panneau.fermer_graphe(0)
+    panneau.fermer_graphe(1)
+    assert len(panneau.graphes) == 1 and len(panneau.courbes) == 1
+
+
+def test_panneau_vide_signale(panneau):
+    vus = []
+    panneau.vide.connect(lambda: vus.append(True))
+    panneau.ajouter(_courbe("a"))
+    panneau.vider()
+    assert vus
 
 
 def test_courbe_impossible_dit_pourquoi(onglet, sans_dialogue):
@@ -715,5 +782,57 @@ def test_export_csv_des_courbes(onglet, destination, tmp_path):
     ecrit = onglet.exporter_courbes_csv()
     assert ecrit == (tmp_path / "sonde.csv").resolve()
     texte = ecrit.read_bytes().decode("utf-8-sig")
-    assert "Von Mises" in texte and ";" in texte
+    assert "Von Mises" in texte and ";" in texte              # nom affiché dans la liste
     assert onglet.exporter_courbes_csv() is None               # U11 : jamais d'écrasement
+
+
+# --- VERSION 1.7 : nouvel agencement (U20), échelle de couleur (P18), vues (P19) ----------
+
+def test_trois_onglets_de_reglages(onglet):
+    titres = [onglet.onglets_reglages.tabText(i) for i in range(onglet.onglets_reglages.count())]
+    assert titres == ["Affichage", "Sonde", "Export"]
+
+
+def test_reglages_de_couleur_transmis(onglet, zones):
+    rendus = zones[-1].rendus
+    onglet.choix_palette.setCurrentIndex(onglet.choix_palette.findData("froid_chaud"))
+    onglet.saisie_bandes.setValue(8)
+    onglet.case_gris_hors_plage.setChecked(True)
+    onglet.choix_notation.setCurrentIndex(onglet.choix_notation.findData("scientifique"))
+    vue = onglet.vue
+    assert (vue.palette, vue.bandes, vue.gris_hors_plage, vue.notation) == \
+        ("froid_chaud", 8, True, "scientifique")
+    assert not onglet.saisie_etiquettes.isEnabled()                # étiquettes aux limites des bandes
+    assert zones[-1].rendus > rendus
+
+
+def test_echelle_log_impossible_dit_pourquoi(onglet):
+    onglet.vue.plage_figee = (-5.0, 5.0)
+    onglet.case_log.setChecked(True)
+    onglet.actualiser()
+    assert "logarithmique" in onglet.message_couleurs.text()
+
+
+def test_vues_selon_les_axes(onglet, zones):
+    actions = onglet.bouton_vues.menu().actions()
+    assert len(actions) == 7
+    rendus = zones[-1].rendus
+    actions[0].trigger()
+    assert zones[-1].rendus == rendus + 1
+
+
+def test_isoler_puis_tout_montrer(onglet):
+    onglet.isoler_piece("Plate_1")
+    visibles = {p.nom for p in onglet.vue.pieces if p.visible}
+    assert visibles == {"Plate_1"}
+    assert onglet.liste_pieces.item(0).checkState() == Qt.Unchecked or \
+        onglet.liste_pieces.item(0).text() == "Plate_1"
+    onglet.isoler_piece(None)
+    assert all(p.visible for p in onglet.vue.pieces)
+
+
+def test_lecteur_premier_et_dernier_pas(onglet):
+    onglet.aller_au_pas(onglet.dernier_pas())
+    assert onglet.vue.pas == onglet.dernier_pas()
+    onglet.aller_au_pas(0)
+    assert onglet.vue.pas == 0

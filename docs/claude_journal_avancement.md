@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-17 (soir) — Vue 3D : onglet réorganisé, panneau des courbes, échelle de couleur
+
+Louis a essayé le lot 4 sous Windows sur un vrai calcul (bille) : fonctions
+appréciées, mais les courbes s'entassaient dans un seul graphe (le bouton
+« Effacer les courbes » était caché sous le graphe, Louis ne l'a pas vu) et
+l'onglet devenait touffu. Maquette proposée puis validée (« pas mal ») ;
+Louis a demandé en plus une échelle de couleur réglable pour ses captures.
+
+Choix : on garde les noms des widgets, seule leur place change (tests
+inchangés pour l'essentiel). Les réglages de couleur ne relisent rien.
+Détail dans etat_versions v3.23.
+
+---
+
 ## 2026-12-17 — Version 7.5 (en cours) : vue 3D de bureau, lot 4 (analyse)
 
 ### Le besoin
