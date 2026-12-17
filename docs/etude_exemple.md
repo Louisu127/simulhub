@@ -1,53 +1,56 @@
-# SimulHub — Étude exemple « Impact SIR-X »
+# SimulHub — Étude exemple « Etude 1 » (projet « Exemple SimulHub »)
 
-**Version de ce fichier : 1.2 (2026-12-16 : racine déclarée dans le .ini, source des courbes corrigée ; 1.1 : animation convertie non distribuée ; 1.0 : création)**
+**Version de ce fichier : 2.0 (2026-12-17 : nouvelle étude exemple, bille en caoutchouc, qui remplace « Impact SIR-X » ; 1.2 : racine déclarée, source des courbes corrigée ; 1.1 : animation convertie non distribuée ; 1.0 : création)**
 
-Étude complète et non confidentielle fournie par Louis le 2026-12-16. Elle sert
-à deux choses :
+Étude complète et non confidentielle fournie par Louis le 2026-12-17. Elle
+remplace l'étude « Impact SIR-X » (2026-12-16), plus lourde : celle-ci est un
+modèle léger dont Louis a suivi la production de bout en bout dans SimulHub,
+de la géométrie à l'exploitation. Elle sert à deux choses :
 
 1. **Démonstration** : un utilisateur qui clone le dépôt a une vraie étude
-   OpenRADIOSS à parcourir dans SimulHub (pipeline, statuts, commentaire,
-   courbes ; la vue 3D demande de régénérer l'animation, voir plus bas).
-2. **Jeu d'essai réel** : vue 3D (.vtkhdf), futur lecteur .rad, analyseurs de
-   listing. Le format des listings OpenRADIOSS change d'une version à l'autre ;
-   un analyseur doit être testé sur des fichiers réels.
+   OpenRADIOSS à parcourir dans SimulHub (pipeline, statuts, courbes ; la vue
+   3D demande de régénérer l'animation, voir plus bas).
+2. **Jeu d'essai** : les tests vérifient que chaque fichier réel tombe dans la
+   bonne étape avec le `.ini` livré, et que le modèle de courbes se trace.
 
 ## Le calcul
 
-Validation du modèle d'un projectile SIR-X (loi de comportement de la mousse
-EVA du nez), à comparer à la norme OTAN AEP-103. Deck généré par inp2rad depuis
-PrePoMax, unités Mg / mm / s. Matériaux : acier S185 et PA12 (`/MAT/ELAST`),
-mousse EVA 269 kg/m³ (`/MAT/LAW70`, courbes de charge tabulées). Interfaces
-`/INTER/TYPE2`, `TYPE19`, `TYPE25`. Temps final 4 ms, 315 450 cycles, 46 min
-sur 12 threads. OpenRadioss Windows 64 bits, double précision, millésime 2026.
+Impact d'une bille sur un mur. Deck généré par inp2rad depuis PrePoMax 3.0,
+unités Mg / mm / s. Matériaux : bille en polyuréthane 60 Shore A
+(`/MAT/OGDEN`), mur en acier S235 (`/MAT/ELAST`). Tétraèdres à 10 nœuds,
+10 571 nœuds. Vitesse initiale `/INIVEL/TRA`, mur tenu par un `/RBODY`
+(nœud principal 18333), contact `/INTER/TYPE25`. Temps final 0,5 ms,
+4 448 cycles, 92 s sur 12 threads. OpenRadioss Windows 64 bits, double
+précision, deck au millésime 2025.
 
 ## Où sont les fichiers
 
 Le dépôt suit le modèle positionnel (I3) : `exemples/` est une **racine**,
-`SIR-X` un **projet**, `Impact SIR-X` une **étude**.
+`Exemple SimulHub` un **projet**, `Etude 1` une **étude**.
 
 ```
-exemples/SIR-X/Impact SIR-X/
-    geometrie/        Impact SIR-X.step, Impact SIR-X - PARTIEL.step
-    modele/           SIR-X.pmx, SIR-X.inp,
-                      SIR-X_0000.rad (starter), SIR-X_0001.rad (moteur),
-                      SIR-X_0000.out, SIR-X_0001.out (listings),
-                      SIR-XT01 + SIR-XT01_TITLES (courbes brutes)
-    resultats/        SIR-XT01_Recale1.csv, courbes1.courbes.json
-                      (SIR-X_Recale1.vtkhdf : à télécharger, voir plus bas)
-    _simulhub/        etat.json (statuts des phases, commentaire de l'étude)
-    Mousse_EVA_nez_SIRX_LAW70.xlsx, Mousse_EVA_nez_SIRX_LAW70_v2.xlsx
+exemples/Exemple SimulHub/Etude 1/
+    geometrie/        bille_caoutchouc.step, Nouveau.FCStd (FreeCAD)
+    modele/           bille.pmx, bille.inp,
+                      bille_0000.rad (starter), bille_0001.rad (moteur),
+                      bille_0000.out, bille_0001.out (listings),
+                      billeT01 + billeT01_TITLES (courbes brutes),
+                      billeT01.csv (courbes converties)
+    resultats/        courbes.courbes.json
+                      (vtkhdf/bille.vtkhdf : à régénérer, voir plus bas)
+    _simulhub/        etat.json (statuts des phases)
 ```
 
-Pas de fichiers d'animation bruts (`A0xx`) : un recalcul les redonne. La
-sauvegarde RadEdit (`modele/_radedit/`) n'est pas reprise.
+Non repris du zip de Louis, comme pour l'exemple précédent : les fichiers
+d'animation bruts (`billeA001` à `billeA100`, 3,6 Mo chacun), les fichiers
+de reprise `.rst` (28 et 29 Mo), et la sauvegarde RadEdit
+(`modele/_radedit/`, déjà exclue par le `.gitignore`). Un recalcul les
+redonne.
 
-### L'animation convertie (2,6 Go) n'est pas distribuée
+### L'animation convertie n'est pas distribuée
 
-`SIR-X_Recale1.vtkhdf` pèse 2 770 Mo. Il n'est ni dans le dépôt (GitHub
-refuse tout fichier de plus de 100 Mo, Git LFS gratuit plafonne à 2 Go par
-fichier), ni en pièce jointe de release : choix de Louis (2026-12-16), pour ne
-pas avoir à gérer ce fichier en plus des versions du logiciel.
+`resultats/vtkhdf/bille.vtkhdf` pèse 355 Mo : GitHub refuse tout fichier de
+plus de 100 Mo. Choix de Louis (2026-12-16) : pas de pièce jointe de release.
 
 Pour l'obtenir : recalculer l'étude (starter puis moteur sur les decks
 fournis), puis lancer la phase « Conversion des animations ». Le `.gitignore`
@@ -69,23 +72,20 @@ Attention : SimulHub écrit les statuts et commentaires dans
 `_simulhub/etat.json`. Changer un statut de l'exemple modifie donc un fichier
 suivi par Git (sans risque, mais la copie de travail apparaît modifiée).
 
-## Jeux d'essai figés tirés de l'étude
+**Postes déjà installés** : le setup.exe ne pose `exemples\` que s'il
+n'existe pas (`onlyifdoesntexist`), et la mise à jour intégrée n'y touche
+jamais (IS1). Un poste installé avant le 2026-12-17 garde donc « Impact
+SIR-X » et ne reçoit « Etude 1 » qu'à une installation neuve, ou en copiant
+le dossier à la main.
 
-Copies **à ne pas modifier**, indépendantes de l'exemple (qui peut être
-recalculé). Une nouvelle version d'OpenRADIOSS donne de nouveaux fichiers à
-côté, jamais un remplacement.
+## Jeux d'essai figés
 
-| fichier | contenu |
-|---|---|
-| `jeux_essai/listings/SIR-X_0000.out` | listing starter complet : terminé avec 0 erreur et 5 avertissements (ID 1721, 1157, 1559) |
-| `jeux_essai/listings/SIR-X_0001.out` | listing moteur complet : NORMAL TERMINATION, 315 450 cycles |
-| `jeux_essai/rad/SIR-X_0001.rad` | deck moteur complet |
-| `jeux_essai/rad/SIR-X_0000_extrait.rad` | deck starter : les 75 cartes, mais `/NODE`, `/BRICK`, `/GRNOD`, `/GRBRIC`, `/SURF/SEG` limités à 20 lignes de données (matériaux, fonctions, interfaces entiers). Références de maillage donc incomplètes : bon pour un lecteur de cartes, pas pour un calcul. |
-| `jeux_essai/courbes/SIR-XT01_Recale1.csv` | déjà présent depuis le 2026-11-18, identique à celui de l'étude |
-
-Pas d'extrait réduit du `.vtkhdf` : `jeux_essai/vue3d/Impact.vtkhdf` (1,8 Mo)
-suffit aux tests, et les mesures de performance du lot 4 se font sur le
-fichier complet, en local chez Louis.
+`jeux_essai/listings/` et `jeux_essai/rad/` restent des copies tirées de
+l'**ancienne** étude « Impact SIR-X » (listings starter et moteur complets,
+deck moteur complet, deck starter réduit). Ils sont figés et ne suivent pas
+l'exemple : ils restent valables même si l'exemple a changé. Voir leurs
+`LISEZMOI.md`. Même chose pour `jeux_essai/courbes/SIR-XT01_Recale1.csv`,
+utilisé par `test_hub_courbes.py`.
 
 `.gitattributes` interdit à Git de convertir les fins de ligne sous
 `exemples/` et `jeux_essai/` : les fichiers restent en CRLF, comme produits.
@@ -94,30 +94,27 @@ l'exemple avec le `.ini` livré, et l'intégrité des jeux d'essai.
 
 ## Modifications faites avant publication
 
-Le dépôt est public. Deux retouches, sans effet sur le calcul :
+Le dépôt est public. Retouches dans les deux listings `.out`, sans effet sur
+le calcul, de même longueur pour garder les colonnes :
 
-- dans les deux listings `.out`, le nom des postes de calcul (ligne
-  `HOSTNAME`) est remplacé par `POSTE-CALCUL1` / `POSTE-CALCUL2`, de même
-  longueur pour garder les colonnes ;
-- dans les deux `.xlsx`, la métadonnée « Modifié par » est vidée.
+- le nom du poste de calcul (ligne `HOSTNAME`) est remplacé par
+  `POSTE-CALCUL-01` ;
+- dans le listing starter, le chemin du deck (`MAIN DECK`) contenait le
+  nom de la session Windows : remplacé par `C:\Users\poste\Desktop\POSTE\...`.
 
-Tout le reste est l'original, octet pour octet.
+Tout le reste est l'original, octet pour octet. **Non retouché** : le fichier
+PrePoMax `bille.pmx` (compressé) contient lui aussi des chemins
+`C:\Users\<session>\...`. Le modifier sans pouvoir le rouvrir dans PrePoMax
+risquait de le rendre illisible.
 
 ## Modèle de courbes
 
-`resultats/courbes1.courbes.json` pointait à l'origine vers
-`../modele/SIR-XT01_L62_nu02.csv`, absent de l'étude. Sur indication de Louis,
-la source est désormais `SIR-XT01_Recale1.csv`, dans le même dossier `resultats/`
-(chemin relatif au modèle, T7). Les colonnes visées existent à la même place
-(réaction du mur `REACY`, colonne 48).
+`resultats/courbes.courbes.json` trace la dérivée (CFC 4000) de la réaction
+`REACX` du mur (nœud principal du RBODY, colonne 48) lue dans
+`../modele/billeT01.csv`. Il se trace tel quel (vérifié par X4).
 
-Deux noms de colonnes ont dû être corrigés à la main : th_to_csv termine les
-titres par des octets parasites qui changent d'un calcul à l'autre
-(`ø\u0002 8` dans le calcul d'origine, `1ªS` dans `Recale1`). Le modèle ne
-retrouvait donc pas ces colonnes, alors que la position était la bonne.
-`test_hub_etude_exemple.py` (X4) vérifie que les trois courbes se tracent.
-
-**Limite à discuter** : ce défaut touchera tout modèle de courbes réutilisé
-sur un autre calcul. Une correction dans le cœur (`resoudre_colonne`, T4 de
-`hub_courbes.py`) pourrait ignorer ces octets parasites en fin de titre.
-Non fait ici.
+Le titre de colonne se termine par des octets parasites de th_to_csv
+(`ðèT` ici). Défaut connu depuis la version 1.2 de ce fichier : un modèle de
+courbes réutilisé sur un autre calcul ne retrouve plus ses colonnes par leur
+nom. Une tolérance dans `resoudre_colonne` (T4 de `hub_courbes.py`) reste à
+décider.

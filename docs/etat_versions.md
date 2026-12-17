@@ -1,6 +1,6 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.23 (mis à jour le 2026-12-17 : vue 3D, nouvel agencement de l'onglet, panneau des courbes, échelle de couleur ; v3.22 : conversion VTKHDF sous le Python embeddable ; v3.21 : inp2rad sans tkinter ; v3.20 : réglages de PrePoMax gardés à la mise à jour, I23 ; v3.19 : dossiers vides des zips d'outils recréés ; v3.18 : vue 3D de bureau, courbe d'une sonde ; v3.17 : vue 3D de bureau, lot 4 — analyse ; v3.16 : page « Mises à jour » et setup.exe ; v3.15 : onglet « Outils externes », installation d'un programme depuis son zip ; v3.14 : installation et mises à jour, lot 0 — version affichée, réglages personnels séparés ; v3.13 : SimulHub ne démarrait plus, import manquant ; v3.12 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
+**Version de ce fichier : v3.24 (mis à jour le 2026-12-17 : étude exemple remplacée par « Etude 1 » ; v3.23 : vue 3D, nouvel agencement de l'onglet, panneau des courbes, échelle de couleur ; v3.22 : conversion VTKHDF sous le Python embeddable ; v3.21 : inp2rad sans tkinter ; v3.20 : réglages de PrePoMax gardés à la mise à jour, I23 ; v3.19 : dossiers vides des zips d'outils recréés ; v3.18 : vue 3D de bureau, courbe d'une sonde ; v3.17 : vue 3D de bureau, lot 4 — analyse ; v3.16 : page « Mises à jour » et setup.exe ; v3.15 : onglet « Outils externes », installation d'un programme depuis son zip ; v3.14 : installation et mises à jour, lot 0 — version affichée, réglages personnels séparés ; v3.13 : SimulHub ne démarrait plus, import manquant ; v3.12 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
@@ -8,6 +8,14 @@ Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `
 
 Version globale : **v7.4.1** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
 Depuis la v7.5, le setup.exe pose un Python embeddable dans `SimulHub\python\` ; les `.bat` acceptent encore le WinPython (`WPy64-*\python\`) des installations existantes. RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+
+### v7.5 en cours — étude exemple remplacée (2026-12-17)
+
+Demande de Louis : remplacer « Impact SIR-X » par une étude plus légère dont il a suivi la production de bout en bout.
+
+- `exemples/SIR-X/Impact SIR-X/` retiré ; nouveau `exemples/Exemple SimulHub/Etude 1/` (bille en caoutchouc, ~9 Mo). Animations brutes, `.rst`, `.vtkhdf` (355 Mo) et `_radedit/` non repris. Nom du poste et de la session Windows remplacés dans les `.out` (même longueur) ; `bille.pmx` non retouché.
+- **`docs/etude_exemple.md` 2.0**, **`tests/test_hub_etude_exemple.py` 2.0**, **`hub_config.ini` 4.14** (commentaire de r2), `.gitignore` (commentaire), LISEZMOI de `jeux_essai/listings` et `jeux_essai/rad` (provenance : ancienne étude, fichiers gardés tels quels).
+- Postes déjà installés : ils gardent l'ancien exemple (setup en `onlyifdoesntexist`, mise à jour qui ne touche pas `exemples\`).
 
 ### v7.5 en cours — vue 3D : onglet réorganisé, panneau des courbes, échelle de couleur (2026-12-17)
 
@@ -480,7 +488,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 
 | fichier | version |
 |---|---|
-| `hub_config.ini` | **4.13** (codes 11 et 20 de VTKHDF ; 4.12 : conserver de PrePoMax, I23 ; 4.11 : [mise_a_jour] ; 4.10 : dossiers_livres ; 4.9 : fichier local et clés personnelles, I22 ; 4.8 : libellés anglais ; 4.7 : racine r2 = étude exemple) |
+| `hub_config.ini` | **4.14** (commentaire de r2 : nouvelle étude exemple ; 4.13 : codes 11 et 20 de VTKHDF ; 4.12 : conserver de PrePoMax, I23 ; 4.11 : [mise_a_jour] ; 4.10 : dossiers_livres ; 4.9 : fichier local et clés personnelles, I22 ; 4.8 : libellés anglais ; 4.7 : racine r2 = étude exemple) |
 | `hub_core.py` | **4.10** (I23 : fichiers conservés d'un outil ; 4.9 : section [mise_a_jour] ; 4.8 : dossiers_livres ; 4.7 : I22 : fichier local de surcharge ; 4.6 : I21) |
 | `hub_gui.py` | **6.7** (mises à jour, G33 ; 6.6 : version au titre, avertissements du local ; 6.5 : import de hub_langue rétabli ; 6.4 : interface traduisible, langue installée au démarrage, G29) |
 | `hub_gui_etude.py` | **1.2** (interface traduisible ; tailles et statuts dans la langue en service) |
@@ -574,10 +582,10 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `test_hub_service.py` | **1.5** (sauté sous Windows ; 1.4 : `rediriger_ini`, cas Windows) |
 | `test_hub_config_serveur.py` | **1.3** (livré lu sans le local ; 1.2 : chemins comparés comme sous Linux) |
 | `jeux_essai/vue3d/Impact.vtkhdf` | jeu d'essai (Kitware, ImpactA048 converti) |
-| `exemples/SIR-X/Impact SIR-X/` | étude exemple réelle (Louis, 2026-12-16) ; `.vtkhdf` non distribué (à régénérer) |
-| `jeux_essai/listings/`, `jeux_essai/rad/` | jeux d'essai réels figés tirés de l'étude exemple, LISEZMOI 1.0 |
-| `docs/etude_exemple.md` | **1.2** (racine déclarée, source des courbes corrigée) |
-| `test_hub_etude_exemple.py` | **1.2** (livré lu sans le local ; 1.1 : X4 : sources du modèle de courbes) |
+| `exemples/Exemple SimulHub/Etude 1/` | étude exemple réelle (Louis, 2026-12-17, remplace Impact SIR-X) ; `.vtkhdf` non distribué (à régénérer) |
+| `jeux_essai/listings/`, `jeux_essai/rad/` | jeux d'essai réels figés tirés de l'ancienne étude exemple Impact SIR-X, LISEZMOI 1.0 |
+| `docs/etude_exemple.md` | **2.0** (nouvelle étude « Etude 1 » ; 1.2 : racine déclarée, source des courbes corrigée) |
+| `test_hub_etude_exemple.py` | **2.0** (nouvelle étude exemple ; 1.2 : livré lu sans le local ; 1.1 : X4) |
 | `.gitattributes` | **1.0** (nouveau : pas de conversion de fins de ligne des données) |
 | `serveur/docker/docker-compose.yml` | **2.1** (PrePoMax en écriture sur son dossier, C8) |
 | `serveur/docker/proxy/Caddyfile` | **1.1** (dans l'image simulhub-proxy) |

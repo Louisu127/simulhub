@@ -1,0 +1,394 @@
+ bille_0001.out
+************************************************************************
+**                                                                    **
+**                                                                    **
+**                         OpenCourant Engine                         **
+**                                                                    **
+**            Non-linear Finite Element Analysis Software             **
+**                                                                    **
+**                                                                    **
+**                                                                    **
+**                  Windows 64 bits, Intel compiler                   **
+**                      Double Precision Version                      **
+**                                                                    **
+**                                                                    **
+**                                                                    **
+************************************************************************
+** OpenCourant Software                                               **
+** COPYRIGHT (C) 2026 Siemens                                         **
+** Licensed under GNU Affero General Public License.                  **
+** See License file.                                                  **
+************************************************************************
+ 
+ NUMBER OF SPMD DOMAINS           1
+ NUMBER OF THREADS PER DOMAIN    12
+ NUMBER OF HMPP PROCESSES        12
+  
+ COMPUTATION HARDWARE DESCRIPTION
+  
+ HOSTNAME     CPU TYPE, FREQUENCY AND MEMORY
+ POSTE-CALCUL-01   Intel(R) Core(TM) 7 240H (x86_64), 3000 MHz,  19410 MB RAM,  34442 MB swap
+  
+ STACKSIZE  . . . . . . . . . . . . . . . . . . . . 1430 MB
+ THREAD STACKSIZE . . . . . . . . . . . . . . . . . 400 MB
+ 
+************************************************************************
+
+
+ billeD01                                                                        
+
+
+ FINAL TIME . . . . . . . . . . . . . . . . . . .  0.5000000E-03
+
+ TIME INTERVAL FOR TIME HISTORY PLOTS . . . . . .  0.1000000E-05
+
+ TIME STEP SCALE FACTOR . . . . . . . . . . . . .  0.9000000    
+
+ MINIMUM TIME STEP  . . . . . . . . . . . . . . .   0.000000    
+
+
+ NODAL TIME STEP SCALE FACTOR,  . . . . . . . . .  0.9000000    
+ NODAL MINIMUM TIME STEP. . . . . . . . . . . . .   0.000000    
+ MIN. TIME FLAG . . . . . . . . . . . . . . . . .     8
+    1:STOP. . . . . . . . . . . . . . . . . . . . 
+    3:INCREASE MASS, ORIGINAL FORMULATION . . . . 
+    8:INCREASE MASS, IMPROVED FORMULATION . . . . 
+
+
+ BRICK TIME STEP SCALE FACTOR . . . . . . . . . .  0.9000000    
+ BRICK MINIMUM TIME STEP. . . . . . . . . . . . .   0.000000    
+ MIN. TIME STEP FLAG (1:STOP RUN, 2:DELETE BRICK)     0
+
+ QUAD TIME STEP SCALE FACTOR. . . . . . . . . . .  0.9000000    
+ QUAD MINIMUM TIME STEP . . . . . . . . . . . . .   0.000000    
+ MIN. TIME STEP FLAG (1:STOP RUN, 2:DELETE QUAD).     0
+
+ SHELL TIME STEP SCALE FACTOR . . . . . . . . . .  0.9000000    
+ SHELL MINIMUM TIME STEP. . . . . . . . . . . . .   0.000000    
+ MIN. TIME FLAG (1:STOP, 2:DELETE, 3:SMALL STRAIN)    0
+
+ TRUSS TIME STEP SCALE FACTOR . . . . . . . . . .  0.9000000    
+ TRUSS MINIMUM TIME STEP. . . . . . . . . . . . .   0.000000    
+ MIN. TIME FLAG (1:STOP, 2:DELETE). . . . . . . .     0
+
+ BEAM TIME STEP SCALE FACTOR. . . . . . . . . . .  0.9000000    
+ BEAM MINIMUM TIME STEP . . . . . . . . . . . . .   0.000000    
+ MIN. TIME FLAG (1:STOP, 2:DELETE). . . . . . . .     0
+
+ SPRING TIME STEP SCALE FACTOR. . . . . . . . . .  0.9000000    
+ SPRING MINIMUM TIME STEP . . . . . . . . . . . .   0.000000    
+ MIN. TIME FLAG (1:STOP, 2:DELETE). . . . . . . .     0
+
+ AIRBAG TIME STEP SCALE FACTOR. . . . . . . . . .  0.9000000    
+ AIRBAG MINIMUM TIME STEP . . . . . . . . . . . .   0.000000    
+ MIN. TIME FLAG (1:STOP). . . . . . . . . . . . .     0
+
+ CONTACT TIME STEP SCALE FACTOR . . . . . . . . .  0.9000000    
+ CONTACT MINIMUM TIME STEP. . . . . . . . . . . .   0.000000    
+ MIN. TIME FLAG(1:STOP, 2:REMOVE NODE FROM INTERF)    0
+
+ ACCURATE TIME STEP FOR 10-NODE TETRAHEDRA IS USED  
+
+ PRINTOUT CYCLE FREQUENCY . . . . . . . . . . . .  -100
+
+ RESTART CYCLE FREQUENCY. . . . . . . . . . . . .   10000000
+
+ MAXIMUM RESTART WRITE BEFORE OVERWRITE . . . . .     0
+
+ INVERS: INPUT DECK VERSION . . . . . . . . . . .   101
+ ITTYP : FLAG FOR TYPE OF T-FILE. . . . . . . . .     4
+
+ INITIAL TIME STEP. . . . . . . . . . . . . . . .   0.000000    
+ MAXIMUM TIME STEP. . . . . . . . . . . . . . . .  0.1000000E+21
+
+ PARALLEL ARITHMETIC OFF
+ NUMBER OF INTERFACES TO BE ELIMINATED. . . . . .        0
+
+ NUMBER OF PARTS TO BE ELIMINATED . . . . . . . .        0
+
+ NUMBER OF SOLID  ELEMENT BLOCKS TO BE ELIMINATED        0
+
+ NUMBER OF QUAD   ELEMENT BLOCKS TO BE ELIMINATED        0
+
+ NUMBER OF SHELL  ELEMENT BLOCKS TO BE ELIMINATED        0
+
+ NUMBER OF TRUSS  ELEMENT BLOCKS TO BE ELIMINATED        0
+
+ NUMBER OF BEAM   ELEMENT BLOCKS TO BE ELIMINATED        0
+
+ NUMBER OF SPRING ELEMENT BLOCKS TO BE ELIMINATED        0
+
+ NUMBER OF SH_3N  ELEMENT BLOCKS TO BE ELIMINATED        0
+
+ NUMBER OF  SPH PARTICLES BLOCKS TO BE ELIMINATED        0
+
+ NUMBER OF RIGID LINKS. . . . . . . . . . . . . .        0
+
+ NUMBER OF NEW BOUNDARY CONDITIONS. . . . . . . .        0
+
+
+ TIME FOR FIRST ANIMATION-FILE PLOT . . . . . . .   0.000000    
+ TIME INTERVAL FOR ANIMATION-FILE PLOTS . . . . .  0.5000000E-05
+ TIME TO STOP ANIMATION-FILE PLOTS. . . . . . . .  0.1000000E+21
+ SENSOR FOR ANIMATION-FILE PLOTS. . . . . . . . .          0
+ TIME INTERVAL FOR SENSOR ANIMATION-FILE PLOTS. .   0.000000    
+
+ VARIABLE SAVED ON ANIMATION FILES (1: YES) :
+      PLASTIC STRAIN. . . . . .     1
+      DENSITY     (SOLID ONLY).     0
+      SPECIFIC ENERGY . . . . .     1
+      HOURGLASS ENERGY. . . . .     0
+      TEMPERATURE (SOLID ONLY).     0
+      THICKNESS   (SHELL ONLY).     0
+      PRESSURE    (SOLID ONLY).     0
+      VON MISES . . . . . . . .     1
+      TURBULENT ENERGY (FLUID).     0
+      TURBULENT VISCOSITY(FLUID)    0
+      VORTICITY (FLUID) . . . .     0
+ NODAL VALUES SAVED ON ANIMATION FILES (1: YES) :
+      PRESSURE. . . . . . . . .     0
+      DENSITY . . . . . . . . .     0
+      TEMPERATURE . . . . . . .     0
+ VECTOR SAVED ON ANIMATION FILES (1: YES) :
+      VELOCITY VECTOR . . . . .     1
+      DISPLACEMENT VECTOR . . .     1
+      ACCELERATION VECTOR . . .     1
+      CONTACT FORCES. . . . . .     1
+      INTERNAL FORCES . . . . .     0
+      EXTERNAL FORCES . . . . .     0
+      SECTION RBY RWALL FORCES.     0
+      ROTATIONAL VELOCITY VECTOR    0
+      CONTACT PRESSURE (VECTORS)    1
+ SHELL TENSOR SAVED ON ANIMATION FILES (1: YES) :
+      MEMBRANE STRESS . . . . .     0
+      BENDING STRESS(MOMENT/T^2)    0
+      UPPER LAYER STRESS. . . .     0
+      LOWER LAYER STRESS. . . .     0
+      MEMBRANE STRAIN . . . . .     0
+      CURVATURE . . . . . . . .     0
+      UPPER LAYER STRAIN. . . .     0
+      LOWER LAYER STRAIN. . . .     0
+ NODAL MASS SAVED ON ANIMATION FILES (1: YES) :    0
+ KEEP DELETED ELEMENT (1: YES) :    0
+
+
+ 17/12/2026
+   CYCLE    TIME      TIME-STEP  ELEMENT          ERROR  I-ENERGY    K-ENERGY T  K-ENERGY R  EXT-WORK     MAS.ERR     TOTAL MASS  MASS ADDED
+       0   0.000      0.2029E-06 NODE       16227   0.0%   0.000       32.07       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA001 WRITTEN
+     ANIMATION FILE: billeA002 WRITTEN
+     ANIMATION FILE: billeA003 WRITTEN
+     ANIMATION FILE: billeA004 WRITTEN
+     ANIMATION FILE: billeA005 WRITTEN
+     100  0.2027E-04  0.2027E-06 NODE       16227   0.0%  0.3224E-24   32.07       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA006 WRITTEN
+     ANIMATION FILE: billeA007 WRITTEN
+     ANIMATION FILE: billeA008 WRITTEN
+     ANIMATION FILE: billeA009 WRITTEN
+     200  0.4054E-04  0.2027E-06 NODE       16227  -0.0%  0.8136E-24   32.07       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA010 WRITTEN
+     ANIMATION FILE: billeA011 WRITTEN
+     ANIMATION FILE: billeA012 WRITTEN
+     ANIMATION FILE: billeA013 WRITTEN
+     300  0.6081E-04  0.2027E-06 NODE       16227   0.0%  0.1263E-23   32.07       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA014 WRITTEN
+     ANIMATION FILE: billeA015 WRITTEN
+     400  0.7458E-04  0.1071E-06 NODE       10664  -1.4%  0.6527       30.98       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA016 WRITTEN
+     ANIMATION FILE: billeA017 WRITTEN
+     ANIMATION FILE: billeA018 WRITTEN
+     500  0.8521E-04  0.1040E-06 NODE       10623  -4.5%   2.843       27.80       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA019 WRITTEN
+     600  0.9368E-04  0.8463E-07 NODE       10622  -6.5%   5.677       24.31       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA020 WRITTEN
+     ANIMATION FILE: billeA021 WRITTEN
+     700  0.1015E-03  0.7729E-07 NODE       10750  -8.2%   8.944       20.51       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA022 WRITTEN
+     800  0.1086E-03  0.7522E-07 NODE       10750  -9.9%   12.17       16.71       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA023 WRITTEN
+     ANIMATION FILE: billeA024 WRITTEN
+     900  0.1156E-03  0.7467E-07 NODE       10623 -10.9%   15.33       13.25       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA025 WRITTEN
+    1000  0.1217E-03  0.5423E-07 NODE       10730 -11.5%   17.99       10.39       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA026 WRITTEN
+    1100  0.1278E-03  0.5977E-07 NODE       10750 -12.3%   20.36       7.756       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA027 WRITTEN
+    1200  0.1336E-03  0.6599E-07 NODE       10663 -12.8%   22.17       5.805       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA028 WRITTEN
+    1300  0.1397E-03  0.5992E-07 NODE       10750 -13.1%   23.59       4.267       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA029 WRITTEN
+     ANIMATION FILE: billeA030 WRITTEN
+    1400  0.1456E-03  0.6334E-07 NODE       10750 -13.6%   24.34       3.385       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA031 WRITTEN
+    1500  0.1517E-03  0.5992E-07 NODE       10750 -13.8%   24.24       3.410       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA032 WRITTEN
+    1600  0.1577E-03  0.5394E-07 NODE       10663 -14.1%   23.31       4.244       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA033 WRITTEN
+    1700  0.1636E-03  0.5679E-07 NODE       10663 -14.3%   21.65       5.829       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA034 WRITTEN
+    1800  0.1694E-03  0.6001E-07 NODE       10750 -14.5%   19.32       8.110       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA035 WRITTEN
+     ANIMATION FILE: billeA036 WRITTEN
+    1900  0.1753E-03  0.6009E-07 NODE       10750 -14.6%   16.46       10.91       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA037 WRITTEN
+    2000  0.1813E-03  0.5987E-07 NODE       10730 -14.8%   13.37       13.96       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA038 WRITTEN
+    2100  0.1873E-03  0.6045E-07 NODE       10750 -14.9%   10.42       16.88       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA039 WRITTEN
+    2200  0.1932E-03  0.6423E-07 NODE       10623 -15.0%   7.976       19.30       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA040 WRITTEN
+    2300  0.1992E-03  0.6001E-07 NODE       10730 -15.1%   6.099       21.14       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA041 WRITTEN
+     ANIMATION FILE: billeA042 WRITTEN
+    2400  0.2058E-03  0.7104E-07 NODE       10623 -15.1%   4.909       22.32       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA043 WRITTEN
+    2500  0.2119E-03  0.5417E-07 NODE       10730 -15.2%   4.542       22.67       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA044 WRITTEN
+    2600  0.2182E-03  0.6904E-07 NODE       10623 -15.2%   4.763       22.42       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA045 WRITTEN
+    2700  0.2248E-03  0.7150E-07 NODE       10623 -15.3%   5.472       21.69       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA046 WRITTEN
+     ANIMATION FILE: billeA047 WRITTEN
+    2800  0.2310E-03  0.6104E-07 NODE       10623 -15.4%   6.312       20.83       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA048 WRITTEN
+    2900  0.2377E-03  0.6103E-07 NODE       10623 -15.4%   7.089       20.04       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA049 WRITTEN
+    3000  0.2443E-03  0.7039E-07 NODE       10612 -15.5%   7.595       19.50       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA050 WRITTEN
+     ANIMATION FILE: billeA051 WRITTEN
+    3100  0.2512E-03  0.7707E-07 NODE       10612 -15.7%   7.749       19.29       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA052 WRITTEN
+     ANIMATION FILE: billeA053 WRITTEN
+    3200  0.2616E-03  0.1109E-06 NODE       10573 -15.9%   7.375       19.60       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA054 WRITTEN
+     ANIMATION FILE: billeA055 WRITTEN
+     ANIMATION FILE: billeA056 WRITTEN
+    3300  0.2787E-03  0.2041E-06 NODE       16227 -15.7%   5.951       21.09       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA057 WRITTEN
+     ANIMATION FILE: billeA058 WRITTEN
+     ANIMATION FILE: billeA059 WRITTEN
+     ANIMATION FILE: billeA060 WRITTEN
+    3400  0.2998E-03  0.2150E-06 NODE       12554 -15.7%   3.816       23.24       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA061 WRITTEN
+     ANIMATION FILE: billeA062 WRITTEN
+     ANIMATION FILE: billeA063 WRITTEN
+     ANIMATION FILE: billeA064 WRITTEN
+     ANIMATION FILE: billeA065 WRITTEN
+    3500  0.3208E-03  0.2052E-06 NODE       16227 -15.8%   4.871       22.13       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA066 WRITTEN
+     ANIMATION FILE: billeA067 WRITTEN
+     ANIMATION FILE: billeA068 WRITTEN
+    3600  0.3388E-03  0.1614E-06 NODE       15643 -15.8%   7.782       19.24       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA069 WRITTEN
+     ANIMATION FILE: billeA070 WRITTEN
+     ANIMATION FILE: billeA071 WRITTEN
+    3700  0.3545E-03  0.1609E-06 NODE       16910 -15.7%   7.985       19.06       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA072 WRITTEN
+     ANIMATION FILE: billeA073 WRITTEN
+     ANIMATION FILE: billeA074 WRITTEN
+     ANIMATION FILE: billeA075 WRITTEN
+    3800  0.3718E-03  0.1847E-06 NODE       15643 -15.7%   5.046       21.99       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA076 WRITTEN
+     ANIMATION FILE: billeA077 WRITTEN
+     ANIMATION FILE: billeA078 WRITTEN
+     ANIMATION FILE: billeA079 WRITTEN
+    3900  0.3922E-03  0.2114E-06 NODE       16227 -15.7%   3.689       23.35       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA080 WRITTEN
+     ANIMATION FILE: billeA081 WRITTEN
+     ANIMATION FILE: billeA082 WRITTEN
+     ANIMATION FILE: billeA083 WRITTEN
+    4000  0.4127E-03  0.2000E-06 NODE       16227 -15.7%   5.930       21.10       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA084 WRITTEN
+     ANIMATION FILE: billeA085 WRITTEN
+     ANIMATION FILE: billeA086 WRITTEN
+     ANIMATION FILE: billeA087 WRITTEN
+    4100  0.4324E-03  0.1923E-06 NODE       16227 -15.8%   8.027       18.98       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA088 WRITTEN
+     ANIMATION FILE: billeA089 WRITTEN
+     ANIMATION FILE: billeA090 WRITTEN
+     ANIMATION FILE: billeA091 WRITTEN
+    4200  0.4516E-03  0.1916E-06 NODE       16227 -15.8%   7.251       19.77       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA092 WRITTEN
+     ANIMATION FILE: billeA093 WRITTEN
+     ANIMATION FILE: billeA094 WRITTEN
+     ANIMATION FILE: billeA095 WRITTEN
+    4300  0.4705E-03  0.1904E-06 NODE       16227 -15.8%   4.561       22.46       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA096 WRITTEN
+     ANIMATION FILE: billeA097 WRITTEN
+     ANIMATION FILE: billeA098 WRITTEN
+     ANIMATION FILE: billeA099 WRITTEN
+    4400  0.4902E-03  0.2033E-06 NODE       16227 -15.8%   3.963       23.04       0.000       0.000       0.000      0.8846E-05   0.000    
+     ANIMATION FILE: billeA100 WRITTEN
+
+     RESTART FILES: bille_0001_[0001-0001].rst WRITTEN
+     -------------
+
+  
+                           ** CPU USER TIME **
+  
+  
+                        ** SUMMARY **
+  
+ #PROC  CONTSORT  CONTFOR   ELEMENT   KINCOND   INTEG     IO        T0        ASM       RESOL    
+   1   .3405E+02 .3941E+02 .1443E+03 .1819E+02 .1780E+02 .2234E+02 .3125E-01 .2583E+02 .3295E+03
+  
+ 
+                   ** CUMULATIVE CPU TIME SUMMARY **
+  
+ CONTACT SORTING.............: .3405E+02    10.33 % 
+ CONTACT FORCES..............: .3941E+02    11.96 % 
+ .. INCLUDING CONTACT NORMALS: .2602E+02     7.90 % 
+ ELEMENT FORCES..............: .1443E+03    43.79 % 
+ KINEMATIC COND..............: .1819E+02     5.52 % 
+ INTEGRATION.................: .1780E+02     5.40 % 
+ ASSEMBLING..................: .2583E+02     7.84 % 
+ OTHERS (including I/O)......: .4992E+02    15.15 % 
+ TOTAL.......................: .3295E+03   100.00 % 
+  
+  
+                           ** ELAPSED TIME **
+  
+  
+                        ** SUMMARY **
+  
+ #PROC  CONTSORT  CONTFOR   ELEMENT   KINCOND   INTEG     IO        T0        ASM       RESOL    
+   1   .1243E+02 .1593E+02 .1756E+02 .9273E+01 .5074E+01 .1765E+02 .2392E+00 .3922E+01 .9235E+02
+  
+                   ** MEMORY USAGE STATISTICS **
+  
+ TOTAL MEMORY USED .........................:      150 MB
+ MAXIMUM MEMORY PER PROCESSOR...............:      150 MB
+ MINIMUM MEMORY PER PROCESSOR...............:      150 MB
+ AVERAGE MEMORY PER PROCESSOR...............:      150 MB
+  
+                   ** DISK USAGE STATISTICS **
+  
+ TOTAL DISK SPACE USED .....................:        373 MB
+ ANIMATION/H3D/TH/OUTP SIZE ................:        346 MB
+ RESTART FILE SIZE .........................:         26 MB
+  
+                   ** COMPUTE TIME INFORMATION **
+                        ** CURRENT ENGINE **
+  
+ EXECUTION STARTED .........................:      2026/12/17  17:13:12
+ EXECUTION COMPLETED .......................:      2026/12/17  17:14:44
+  
+ ELAPSED TIME     =         92.49 s
+                          0:01:32
+
+
+
+     NORMAL TERMINATION      
+
+
+
+     TOTAL NUMBER OF CYCLES  :    4448
+
+  
+                   ** COMPUTE RUNTIME INFORMATION SUMMARY **
+  
+        STARTER RUNTIME =          1.51s (00:00:01)
+ # 001   ENGINE RUNTIME =         92.49s (00:01:32)
+ ------------------------------ 
+ STARTER+ENGINE RUNTIME =         94.01s (00:01:34)
+  

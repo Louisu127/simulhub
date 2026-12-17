@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "etude": "Etude 1",
+  "phases": {
+    "depart": {
+      "statut": "fait",
+      "date": "2026-12-17T16:01:16",
+      "note": ""
+    },
+    "modele": {
+      "statut": "fait",
+      "date": "2026-12-17T16:28:37",
+      "note": ""
+    },
+    "export_inp": {
+      "statut": "fait",
+      "date": "2026-12-17T16:28:39",
+      "note": ""
+    },
+    "rad": {
+      "statut": "fait",
+      "date": "2026-12-17T16:38:21",
+      "note": ""
+    },
+    "starter": {
+      "statut": "fait",
+      "date": "2026-12-17T17:12:08",
+      "note": ""
+    },
+    "moteur": {
+      "statut": "fait",
+      "date": "2026-12-17T17:14:45",
+      "note": ""
+    },
+    "conversion_animations": {
+      "statut": "fait",
+      "date": "2026-12-17T17:21:41",
+      "note": ""
+    },
+    "conversion_courbes": {
+      "statut": "fait",
+      "date": "2026-12-17T18:40:56",
+      "note": ""
+    },
+    "exploitation_rad": {
+      "statut": "en_cours",
+      "date": "2026-12-17T19:00:00",
+      "note": ""
+    }
+  }
+}
