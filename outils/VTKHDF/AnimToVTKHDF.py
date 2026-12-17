@@ -14,7 +14,18 @@ With nostatic:
 
 The actual conversion is performed by:
     python -m animtovtkhdf
+
+VERSION 1.1 (2026-12-17, SimulHub) : le convertisseur est lu dans la copie
+livree a cote de ce fichier (openradioss-to-vtkhdf/src), sans « pip install ».
+Avant, il fallait lancer install.bat dans chaque Python : le Python
+embeddable pose par le setup.exe de SimulHub ne l'avait pas (code 20).
+Ses dependances (numpy, h5py) sont dans requirements-bureau.txt.
+Le chemin est ajoute par la commande elle-meme (-c ... runpy), et non par
+PYTHONPATH : le Python embeddable ignore PYTHONPATH (fichier ._pth).
+Si le dossier livre manque, on retombe sur un animtovtkhdf installe par pip.
 """
+
+__version__ = "1.1"
 
 
 import re
@@ -39,6 +50,42 @@ ERR_INVALID_ANIM_SEQUENCE = 6
 ERR_PYTHON = 11
 ERR_CONVERTER_NOT_INSTALLED = 20
 ERR_CONVERSION = 30
+
+
+# ============================================================
+# Converter location (VERSION 1.1)
+# ============================================================
+
+# Copie livree du convertisseur de Kitware : modules a plat dans src/
+# (animtovtkhdf.py importe « animreader », « vtkhdfwriter »... en absolu).
+SOURCES_CONVERTISSEUR = Path(__file__).resolve().parent / "openradioss-to-vtkhdf" / "src"
+
+
+def commande_python(module_principal: bool) -> list[str]:
+    """Debut de la commande qui importe (ou lance) animtovtkhdf.
+
+    Le dossier livre est mis en tete de sys.path par la commande elle-meme,
+    seul moyen qui marche aussi dans le Python embeddable (PYTHONPATH y est
+    ignore). Sans dossier livre : animtovtkhdf installe par pip, comme avant.
+
+    Args:
+        module_principal : True pour lancer la conversion (« python -m »),
+            False pour verifier seulement que l'import passe.
+    """
+    if not SOURCES_CONVERTISSEUR.is_dir():
+        if module_principal:
+            return [sys.executable, "-m", "animtovtkhdf"]
+        return [sys.executable, "-c", "import animtovtkhdf"]
+    # repr() : chemin Windows avec antislashs, ecrit tel quel dans le code.
+    prefixe = f"import sys; sys.path.insert(0, {str(SOURCES_CONVERTISSEUR)!r}); "
+    if module_principal:
+        # alter_sys=True : sys.argv[0] devient le module, comme avec -m ;
+        # les arguments qui suivent la commande sont gardes.
+        code = prefixe + ("import runpy; runpy.run_module('animtovtkhdf', "
+                          "run_name='__main__', alter_sys=True)")
+    else:
+        code = prefixe + "import animtovtkhdf"
+    return [sys.executable, "-c", code]
 
 
 # ============================================================
@@ -402,11 +449,7 @@ def main(argv):
     info("Checking animtovtkhdf installation...")
 
     check = subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            "import animtovtkhdf",
-        ],
+        commande_python(module_principal=False),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
@@ -425,11 +468,7 @@ def main(argv):
     # Build converter command
     # --------------------------------------------------------
 
-    command = [
-        sys.executable,
-        "-m",
-        "animtovtkhdf",
-    ]
+    command = commande_python(module_principal=True)
 
     if nostatic:
         command.append("-n")

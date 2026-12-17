@@ -1,5 +1,7 @@
 # OpenRadioss ANIM → VTKHDF
 
+_Version 1.1 (2026-12-17) : installation automatique dans SimulHub (Python embeddable)._
+
 Outil Windows permettant de convertir automatiquement une série de fichiers ANIM OpenRadioss en un fichier VTKHDF unique.
 
 La conversion est réalisée par le convertisseur Python `animtovtkhdf` développé par Kitware.
@@ -15,52 +17,11 @@ La documentation OpenRadioss recommande Python 3.10 ou supérieur.
 
 ## 2. Installation
 
-### 2.1 Télécharger le convertisseur
+**Dans SimulHub (depuis la version 1.1 de `AnimToVTKHDF.py`, 2026-12-17), rien à faire.**
 
-Télécharger le dépôt :
-
-`openradioss-to-vtkhdf`
-
-Placer le dossier du dépôt à côté des scripts :
-
-```text
-OpenRadioss-VTKHDF/
-│
-├── openradioss-to-vtkhdf/
-│   ├── pyproject.toml
-│   └── ...
-│
-├── config.bat
-├── AnimToVTKHDF.bat
-├── AnimToVTKHDF.py
-└── README.md
-```
-
-### 2.2 Configurer Python
-
-Modifier `config.bat` :
-
-```bat
-set "PYTHON=C:\CHEMIN\VERS\WinPython\python.exe"
-```
-
-Le chemin doit pointer directement vers `python.exe`.
-
-Exemple :
-
-```bat
-set "PYTHON=D:\WinPython\WPy64-31301\python-3.13.1.amd64\python.exe"
-```
-
-### 2.3 Installer le convertisseur
-
-Depuis une console ouverte dans le dossier du dépôt :
-
-```bat
-python -m pip install .
-```
-
-Si l'installation échoue à cause de `numpy==1.26.4`, consulter la procédure officielle OpenRadioss.
+- `config.bat` trouve tout seul le Python de SimulHub : `SimulHub\python\` (posé par le setup.exe), sinon `SimulHub\WPy64-*\python\` (WinPython), par `_trouver_python.bat`.
+- Le convertisseur est lu directement dans `openradioss-to-vtkhdf\src\`, livré avec SimulHub : plus besoin de `pip install`. Ses dépendances (`numpy`, `h5py`) sont dans `requirements-bureau.txt`.
+- `install.bat` reste utilisable pour installer le convertisseur par pip dans un autre Python ; il ne sert plus dans SimulHub. Si le dossier `openradioss-to-vtkhdf\` manque, l'enveloppe se sert d'un `animtovtkhdf` installé par pip.
 
 ## 3. Utilisation
 
@@ -220,17 +181,11 @@ Le fichier `config.bat` est introuvable.
 
 ### 11 — PYTHON_NOT_FOUND
 
-Le `python.exe` indiqué dans `config.bat` n'existe pas.
+Aucun Python trouvé : ni `SimulHub\python\python.exe`, ni `SimulHub\WPy64-*\python\python.exe`.
 
 ### 20 — ERR_CONVERTER_NOT_INSTALLED
 
-Le module Python `animtovtkhdf` n'est pas installé dans le Python utilisé.
-
-Installer le convertisseur avec :
-
-```bat
-python -m pip install .
-```
+Le convertisseur `animtovtkhdf` ne s'importe pas : dossier `openradioss-to-vtkhdf\src\` absent, ou `numpy` / `h5py` manquants dans le Python de SimulHub (relancer `Installer_dependances.bat`).
 
 ### 30 — ERR_CONVERSION
 

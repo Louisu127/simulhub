@@ -1,6 +1,6 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.21 (mis à jour le 2026-12-17 : inp2rad sans tkinter ; v3.20 : réglages de PrePoMax gardés à la mise à jour, I23 ; v3.19 : dossiers vides des zips d'outils recréés ; v3.18 : vue 3D de bureau, courbe d'une sonde ; v3.17 : vue 3D de bureau, lot 4 — analyse ; v3.16 : page « Mises à jour » et setup.exe ; v3.15 : onglet « Outils externes », installation d'un programme depuis son zip ; v3.14 : installation et mises à jour, lot 0 — version affichée, réglages personnels séparés ; v3.13 : SimulHub ne démarrait plus, import manquant ; v3.12 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
+**Version de ce fichier : v3.22 (mis à jour le 2026-12-17 : conversion VTKHDF sous le Python embeddable ; v3.21 : inp2rad sans tkinter ; v3.20 : réglages de PrePoMax gardés à la mise à jour, I23 ; v3.19 : dossiers vides des zips d'outils recréés ; v3.18 : vue 3D de bureau, courbe d'une sonde ; v3.17 : vue 3D de bureau, lot 4 — analyse ; v3.16 : page « Mises à jour » et setup.exe ; v3.15 : onglet « Outils externes », installation d'un programme depuis son zip ; v3.14 : installation et mises à jour, lot 0 — version affichée, réglages personnels séparés ; v3.13 : SimulHub ne démarrait plus, import manquant ; v3.12 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
@@ -8,6 +8,15 @@ Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `
 
 Version globale : **v7.4.1** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
 Depuis la v7.5, le setup.exe pose un Python embeddable dans `SimulHub\python\` ; les `.bat` acceptent encore le WinPython (`WPy64-*\python\`) des installations existantes. RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+
+### v7.5 en cours — conversion des animations en VTKHDF sous le Python embeddable (2026-12-17)
+
+Constaté par Louis : « Python executable not found: ...\WPy64-313130\python\python.exe » (code 11). `config.bat` écrivait ce dossier WinPython en dur. Même corrigé, le convertisseur de Kitware n'était installé par pip dans aucun Python neuf (code 20 ensuite).
+
+- **`outils/VTKHDF/config.bat` 1.1** : Python trouvé par `_trouver_python.bat` (`python\`, puis `WPy64-*\python\`), en CRLF.
+- **`outils/VTKHDF/AnimToVTKHDF.py` 1.1** : convertisseur lu dans `openradioss-to-vtkhdf/src` livré, chemin ajouté par la commande (`-c` + runpy) car le Python embeddable ignore PYTHONPATH ; sans ce dossier, retour à un animtovtkhdf installé par pip. numpy et h5py sont déjà dans `requirements-bureau.txt`.
+- **`outils/VTKHDF/readme.md` 1.1** : plus d'installation à faire dans SimulHub. **`hub_config.ini` 4.13** : textes des codes 11 et 20.
+- Nouveau **`tests/test_hub_vtkhdf.py` 1.0** (4 tests, dont une vraie conversion du jeu d'essai de Kitware `cube_TYPE7A001` en mode isolé). Suite sous Linux : **1143 passés, 5 ignorés** (h5py installé).
 
 ### v7.5 en cours — inp2rad sous le Python embeddable (2026-12-17)
 
@@ -463,7 +472,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 
 | fichier | version |
 |---|---|
-| `hub_config.ini` | **4.12** (conserver de PrePoMax, I23 ; 4.11 : [mise_a_jour] ; 4.10 : dossiers_livres ; 4.9 : fichier local et clés personnelles, I22 ; 4.8 : libellés anglais ; 4.7 : racine r2 = étude exemple) |
+| `hub_config.ini` | **4.13** (codes 11 et 20 de VTKHDF ; 4.12 : conserver de PrePoMax, I23 ; 4.11 : [mise_a_jour] ; 4.10 : dossiers_livres ; 4.9 : fichier local et clés personnelles, I22 ; 4.8 : libellés anglais ; 4.7 : racine r2 = étude exemple) |
 | `hub_core.py` | **4.10** (I23 : fichiers conservés d'un outil ; 4.9 : section [mise_a_jour] ; 4.8 : dossiers_livres ; 4.7 : I22 : fichier local de surcharge ; 4.6 : I21) |
 | `hub_gui.py` | **6.7** (mises à jour, G33 ; 6.6 : version au titre, avertissements du local ; 6.5 : import de hub_langue rétabli ; 6.4 : interface traduisible, langue installée au démarrage, G29) |
 | `hub_gui_etude.py` | **1.2** (interface traduisible ; tailles et statuts dans la langue en service) |
@@ -493,6 +502,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `test_hub_version.py` | **1.0** (nouveau) |
 | `test_hub_installation.py` | **1.2** (réglages gardés ; 1.1 : dossiers vides) |
 | `test_hub_inp2rad.py` | **1.0** (enveloppe d'inp2rad sans tkinter) |
+| `test_hub_vtkhdf.py` | **1.0** (conversion VTKHDF sans pip) |
 | `test_hub_maj.py` | **1.1** (nouveau ; 1.1 : cohérence de l'installeur) |
 | `test_hub_actions.py` | 2.2 |
 | `test_hub_actions_courbes.py` | **1.0** (nouveau) |
@@ -529,6 +539,9 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `SimulHub.ico` | logo de SimulHub (fourni par Louis), icône de la fenêtre depuis `hub_gui.py` 5.6 |
 | `contexte_projet.md` | version 6.2 du document (encodage réparé ; ne décrit ni la v6.3 ni la v6.4) |
 | `outils/inp2rad/lancer_inp2rad.py` | **1.1** (tkinter absent remplacé) |
+| `outils/VTKHDF/config.bat` | **1.1** (Python par _trouver_python.bat) |
+| `outils/VTKHDF/AnimToVTKHDF.py` | **1.1** (convertisseur livré, sans pip) |
+| `outils/VTKHDF/readme.md` | **1.1** |
 | `hub_travaux.py` | **1.2** (messages traduisibles) |
 | `hub_echange.py` | **1.1** (messages traduisibles) |
 | `hub_service.py` | **1.3** (traduction, lot 1) |
@@ -612,5 +625,5 @@ Nouveaux en v6.4 : A9 (écritures de l'assistant ; seule réécriture de SimulHu
 - `contexte_projet.md` et `claude/journal_avancement.md` ne décrivent ni la v6.3 ni la v6.4.
 - `README.md` de SimulHub : absent du zip comme du projet Claude.
 - Les instructions du projet ne listent pas encore les préfixes `N`, `T`, `W`, `H`, `J`, `L`, `V` ni ceux du serveur (`Q`, `X`, `Y`, `S`, `P`, `Z`, `K`, `C`, `D`, `F`) côté SimulHub.
-- **Si SimulHub passe un jour au Python embeddable** : `python3XX._pth` (ligne `..` et `import site`), pip, les trois `.bat`, `pytest.ini`, le `config.bat` d'AnimToVTKHDF, `lancer_inp2rad.py` (fait : 1.1, tkinter absent). `rad_installation.py` de RadEdit fait déjà les deux premiers points.
+- **Si SimulHub passe un jour au Python embeddable** : `python3XX._pth` (ligne `..` et `import site`), pip, les trois `.bat`, `pytest.ini`, le `config.bat` d'AnimToVTKHDF (fait : 1.1), `lancer_inp2rad.py` (fait : 1.1, tkinter absent). `rad_installation.py` de RadEdit fait déjà les deux premiers points.
 - Bundle distribuable mis de côté depuis le 2026-10-26 : s'il est repris, ajouter `hub_notes.py`, `hub_courbes.py`, `hub_gui_courbes.py`, `hub_theme.py`, `hub_icones.py`, `hub_carte.py`, `hub_gui_etude.py`, `hub_gui_reglages.py`, `conftest.py`, `SimulHub.ico` à sa liste blanche, et numpy, matplotlib, openpyxl aux dépendances.
