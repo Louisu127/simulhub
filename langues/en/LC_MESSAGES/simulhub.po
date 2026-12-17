@@ -318,6 +318,10 @@ msgid "[{section}] : « outils » est déclaré sans « outil ». La clé « out
 msgstr "[{section}]: \"outils\" is declared without \"outil\". The \"outil\" key names the default choice and is still required: without it, a missing or outdated preference would have nothing to fall back on."
 
 #: coeur/hub_core.py
+msgid "[{origine}] conserver : « {valeur} » doit être un chemin relatif au dossier de l'outil, sans « .. », sans lecteur ni variable."
+msgstr "[{origine}] conserver: \"{valeur}\" must be a path relative to the tool folder, without \"..\", drive letter or variable."
+
+#: coeur/hub_core.py
 msgid "[{origine}] : codes_retour, ligne « {ligne} » : format attendu « code = explication »."
 msgstr "[{origine}]: codes_retour, line \"{ligne}\": expected format \"code = explanation\"."
 
@@ -3609,6 +3613,10 @@ msgid "Installé"
 msgstr "Installed"
 
 #: bureau/hub_gui_reglages.py
+msgid "tout son contenu sera effacé, y compris les réglages que le\nprogramme y a enregistrés."
+msgstr "all of its content will be deleted, including the settings the\nprogram saved there."
+
+#: bureau/hub_gui_reglages.py
 msgid "Des traitements sont en cours : attendez leur fin avant de mettre SimulHub à jour (il doit redémarrer)."
 msgstr "Jobs are running: wait for them to finish before updating SimulHub (it must restart)."
 
@@ -3713,12 +3721,16 @@ msgid "Utilisé par : {outils}\nDossier : {chemin}\nExécutables attendus : {exe
 msgstr "Used by: {outils}\nFolder: {chemin}\nExpected executables: {exe}"
 
 #: bureau/hub_gui_reglages.py
+msgid "tout son contenu sera effacé, sauf ces fichiers de réglages :\n{liste}"
+msgstr "all of its content will be deleted, except these settings files:\n{liste}"
+
+#: bureau/hub_gui_reglages.py
 msgid "Remplacer {dossier}"
 msgstr "Replace {dossier}"
 
 #: bureau/hub_gui_reglages.py
-msgid "Le dossier {chemin} existe déjà. Il sera REMPLACÉ, sans copie :\ntout son contenu sera effacé, y compris les réglages que le\nprogramme y a enregistrés.\n\n{n} fichiers, {mo} Mo à extraire. Continuer ?"
-msgstr "Folder {chemin} already exists. It will be REPLACED, with no copy:\nall its content will be deleted, including settings the\nprogram saved there.\n\n{n} files, {mo} MB to extract. Continue?"
+msgid "Le dossier {chemin} existe déjà. Il sera REMPLACÉ :\n{garde}\n\n{n} fichiers, {mo} Mo à extraire. Continuer ?"
+msgstr "The folder {chemin} already exists. It will be REPLACED:\n{garde}\n\n{n} files, {mo} MB to extract. Continue?"
 
 #: bureau/hub_gui_reglages.py
 msgid "Revenir à la version précédente ({version})"
@@ -5628,6 +5640,9 @@ msgstr "Component {numero}"
 #: vue3d/hub_vue3d.py
 msgid "Nœuds : "
 msgstr "Nodes: "
+
+#~ msgid "Le dossier {chemin} existe déjà. Il sera REMPLACÉ, sans copie :\ntout son contenu sera effacé, y compris les réglages que le\nprogramme y a enregistrés.\n\n{n} fichiers, {mo} Mo à extraire. Continuer ?"
+#~ msgstr "Folder {chemin} already exists. It will be REPLACED, with no copy:\nall its content will be deleted, including settings the\nprogram saved there.\n\n{n} files, {mo} MB to extract. Continue?"
 
 #~ msgid "Fichier modifié : {chemin_ini}\nUne sauvegarde .sauvegarde est créée avant chaque enregistrement."
 #~ msgstr "File modified: {chemin_ini}\nA .sauvegarde backup is created before each save."

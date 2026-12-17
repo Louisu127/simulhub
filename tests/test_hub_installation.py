@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_installation.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17)
+VERSION : 1.2 (2026-12-17 : réglages gardés au remplacement, IN2) ; 1.1 (2026-12-17 : dossiers vides recréés, IN7) ; 1.0 (2026-12-17)
 ================================================================================
 
 Tests de coeur/hub_installation.py (IN1 à IN6) : installation d'un programme
@@ -31,7 +31,7 @@ from coeur.hub_installation import (
     prefixe_dans_le_zip,
 )
 
-__version__ = "1.0"
+__version__ = "1.2"
 
 INI = """
 [general]
@@ -49,6 +49,7 @@ outil_defaut = paraview
 [outil:paraview]
 libelle = ParaView
 commande = "{outils}/ParaView/bin/paraview.exe" "{fichier}"
+conserver = settings.bin ; reglages/perso.ini ; jamais_cree.txt
 
 [outil:starter]
 libelle = Starter
@@ -186,3 +187,63 @@ def test_zip_illisible(config, tmp_path):
     faux.write_bytes(b"ceci n'est pas un zip")
     with pytest.raises(ErreurInstallation):
         analyser_zip(faux, _par_dossier(config)["ParaView"], config)
+
+
+# --- IN7 (1.1) : dossiers vides ------------------------------------------------
+
+def test_dossier_vide_du_zip_recree(config, tmp_path):
+    """Cas réel : PrePoMax livre un dossier de travail vide, sans lequel il
+    refuse d'ouvrir une géométrie (« The work directory does not exist. »)."""
+    paraview = _par_dossier(config)["ParaView"]
+    zip_ = _zip(tmp_path / "pv.zip", {"PV-6/bin/paraview.exe": b"x",
+                                      "PV-6/Temp/": b"",
+                                      "PV-6/a/b/vide/": b""})
+    installer_depuis_zip(zip_, paraview, config)
+    assert (paraview.chemin / "Temp").is_dir()
+    assert (paraview.chemin / "a" / "b" / "vide").is_dir()
+
+
+def test_dossier_vide_qui_sort_refuse(config, tmp_path):
+    """Cas limite : un dossier vide en « .. » fait refuser toute l'archive (IN4)."""
+    paraview = _par_dossier(config)["ParaView"]
+    zip_ = _zip(tmp_path / "pv.zip", {"PV-6/bin/paraview.exe": b"x",
+                                      "PV-6/../../evade/": b""})
+    with pytest.raises(ErreurInstallation):
+        analyser_zip(zip_, paraview, config)
+    assert not (tmp_path / "evade").exists()
+
+
+# --- IN2 révisé (1.2) : réglages gardés -----------------------------------------
+
+def test_reglages_declares_gardes_au_remplacement(config, tmp_path):
+    """Cas réel : PrePoMax garde settings.bin dans son dossier ; une nouvelle
+    version ne doit pas l'effacer. Le fichier de l'ancien dossier l'emporte
+    sur celui du zip ; un fichier déclaré mais absent n'est pas une erreur."""
+    paraview = _par_dossier(config)["ParaView"]
+    assert paraview.conserver == ["settings.bin", "reglages/perso.ini", "jamais_cree.txt"]
+    (paraview.chemin / "bin").mkdir(parents=True)
+    (paraview.chemin / "bin" / "paraview.exe").write_bytes(b"ancien")
+    (paraview.chemin / "settings.bin").write_bytes(b"mes reglages")
+    (paraview.chemin / "reglages").mkdir()
+    (paraview.chemin / "reglages" / "perso.ini").write_text("x=1")
+    (paraview.chemin / "cache.tmp").write_text("jetable")
+    zip_ = _zip(tmp_path / "pv.zip", {"PV-6/bin/paraview.exe": b"nouveau",
+                                      "PV-6/settings.bin": b"reglages d'usine"})
+    plan = analyser_zip(zip_, paraview, config)
+    assert plan.conserves == ["settings.bin", "reglages/perso.ini"]
+    installer_depuis_zip(zip_, paraview, config)
+    assert (paraview.chemin / "bin" / "paraview.exe").read_bytes() == b"nouveau"
+    assert (paraview.chemin / "settings.bin").read_bytes() == b"mes reglages"
+    assert (paraview.chemin / "reglages" / "perso.ini").read_text() == "x=1"
+    assert not (paraview.chemin / "cache.tmp").exists()             # le reste est effacé
+    assert not (paraview.chemin / "jamais_cree.txt").exists()
+
+
+def test_installation_neuve_sans_rien_a_garder(config, tmp_path):
+    """Cas limite : pas d'ancien dossier, rien à garder, aucune erreur."""
+    paraview = _par_dossier(config)["ParaView"]
+    zip_ = _zip(tmp_path / "pv.zip", {"PV-6/bin/paraview.exe": b"x"})
+    assert analyser_zip(zip_, paraview, config).conserves == []
+    installer_depuis_zip(zip_, paraview, config)
+    assert paraview.installe
+

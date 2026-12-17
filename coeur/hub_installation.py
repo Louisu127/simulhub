@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_installation.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17)
+VERSION : 1.2 (2026-12-17 : réglages de l'outil gardés au remplacement, IN2 révisé) ;
+          1.1 (2026-12-17 : dossiers vides du zip recréés, IN7) ; 1.0 (2026-12-17)
 ================================================================================
 
 ROLE DU MODULE
@@ -42,7 +43,15 @@ INVARIANTS
       et un dossier « _a_supprimer_<nom> » à côté (préfixe « _ » : ignorés
       partout). Jamais dans une étude, jamais ailleurs.
   IN2 L'ancien dossier est REMPLACÉ, sans copie (choix de Louis,
-      2026-12-17). Mais seulement APRÈS une extraction complète et vérifiée :
+      2026-12-17), SAUF les fichiers que le .ini déclare à garder
+      ([outil:<id>] conserver, I23 de hub_core ; révisé à la demande de
+      Louis le 2026-12-17 : PrePoMax range ses réglages et sa bibliothèque de
+      matériaux dans son propre dossier). Ces fichiers sont recopiés de
+      l'ancien dossier dans le nouveau, en écrasant ceux du zip, AVANT le
+      remplacement : un échec de copie laisse donc l'ancien dossier intact.
+      Contrepartie : une version neuve de ces fichiers livrée dans le zip
+      (bibliothèque de matériaux enrichie, par exemple) est ignorée.
+      Le remplacement n'a lieu qu'APRÈS une extraction complète et vérifiée :
       tous les exécutables attendus sont présents dans le dossier provisoire.
       Un zip incomplet, une extraction interrompue ou une erreur laissent
       l'ancien dossier intact. La confirmation du remplacement est demandée
@@ -60,6 +69,11 @@ INVARIANTS
   IN6 Ce module ne connaît ni Qt ni aucun processus. L'avancement est rendu
       par une fonction de rappel (octets écrits, octets au total), et un
       arrêt se demande par une fonction qui rend vrai.
+  IN7 (1.1) Les dossiers VIDES du zip sont recréés. Un programme peut en
+      dépendre : PrePoMax livre un dossier de travail vide (son réglage
+      « Work directory » le désigne) et refuse d'ouvrir une géométrie s'il
+      manque (« The work directory does not exist. », constaté par Louis le
+      2026-12-17). Mêmes contrôles qu'un fichier (IN4).
 ================================================================================
 """
 
@@ -76,7 +90,7 @@ from typing import Callable
 from coeur.hub_core import Configuration, ErreurSimulHub
 from coeur.hub_langue import tr
 
-__version__ = "1.0"
+__version__ = "1.2"
 
 PREFIXE_PROVISOIRE = "_installation_"
 PREFIXE_A_SUPPRIMER = "_a_supprimer_"
@@ -100,11 +114,19 @@ class OutilInstallable:
     chemin       : son chemin absolu.
     executables  : chemins relatifs attendus, en « / » (« bin/paraview.exe »).
     libelles     : libellés des outils du .ini qui l'utilisent.
+    conserver    : fichiers gardés au remplacement (IN2), relatifs, en « / »,
+                   réunis depuis les outils du .ini qui partagent le dossier.
     """
     dossier: str
     chemin: Path
     executables: list[str] = field(default_factory=list)
     libelles: list[str] = field(default_factory=list)
+    conserver: list[str] = field(default_factory=list)
+
+    def conserves_presents(self) -> list[str]:
+        """Fichiers à garder qui existent dans le dossier actuel (IN2)."""
+        return [c for c in self.conserver
+                if (self.chemin / Path(*PurePosixPath(c).parts)).is_file()]
 
     @property
     def manquants(self) -> list[str]:
@@ -142,6 +164,9 @@ def outils_installables(config: Configuration) -> list[OutilInstallable]:
                 installable.executables.append(relatif)
             if outil.libelle not in installable.libelles:
                 installable.libelles.append(outil.libelle)
+            for relatif_garde in outil.conserver:
+                if relatif_garde not in installable.conserver:
+                    installable.conserver.append(relatif_garde)
     return list(par_dossier.values())
 
 
@@ -214,11 +239,13 @@ class PlanInstallation:
     octets    : taille totale décompressée.
     remplace  : vrai si le dossier de l'outil existe déjà (IN2 : l'interface
                 doit alors demander confirmation).
+    conserves : fichiers de réglages de l'ancien dossier qui seront gardés.
     """
     prefixe: str
     fichiers: int
     octets: int
     remplace: bool
+    conserves: list[str] = field(default_factory=list)
 
 
 def _entrees_a_extraire(archive: zipfile.ZipFile, prefixe: str
@@ -245,6 +272,29 @@ def _entrees_a_extraire(archive: zipfile.ZipFile, prefixe: str
     return resultat
 
 
+def _dossiers_a_creer(archive: zipfile.ZipFile, prefixe: str) -> list[str]:
+    """Chemins relatifs des dossiers du zip sous le préfixe, vides compris (IN7).
+
+    Raises:
+        ErreurInstallation : un nom sortirait de la destination (IN4).
+    """
+    bas = prefixe.lower()
+    resultat = []
+    for info in archive.infolist():
+        normal = _nom_normalise(info.filename)
+        if not info.is_dir() or not normal.lower().startswith(bas):
+            continue
+        relatif = normal[len(prefixe):].strip("/")
+        if not relatif:
+            continue
+        if not _entree_sure(relatif):
+            raise ErreurInstallation(
+                tr("Archive refusée : l'entrée « {nom} » sortirait du dossier de "
+                   "destination.").format(nom=info.filename))
+        resultat.append(relatif)
+    return resultat
+
+
 def analyser_zip(chemin_zip: Path, installable: OutilInstallable,
                  config: Configuration) -> PlanInstallation:
     """Vérifie un zip pour un outil, sans rien écrire (IN3, IN4).
@@ -258,6 +308,7 @@ def analyser_zip(chemin_zip: Path, installable: OutilInstallable,
         with zipfile.ZipFile(chemin_zip) as archive:
             prefixe = prefixe_dans_le_zip(archive.namelist(), installable.executables)
             entrees = _entrees_a_extraire(archive, prefixe)
+            _dossiers_a_creer(archive, prefixe)          # IN4 vérifié avant écriture
     except (OSError, zipfile.BadZipFile) as erreur:
         raise ErreurInstallation(
             tr("Archive illisible : {chemin} ({erreur})").format(chemin=chemin_zip, erreur=erreur)) from erreur
@@ -266,6 +317,7 @@ def analyser_zip(chemin_zip: Path, installable: OutilInstallable,
         fichiers=len(entrees),
         octets=sum(info.file_size for info, _ in entrees),
         remplace=installable.chemin.exists(),
+        conserves=installable.conserves_presents(),
     )
 
 
@@ -349,11 +401,21 @@ def installer_depuis_zip(chemin_zip: Path, installable: OutilInstallable,
                         ecrits += len(bloc)
                         if sur_avancement is not None:
                             sur_avancement(ecrits, plan.octets)
+            # IN7 : dossiers vides du zip (ex. dossier de travail de PrePoMax).
+            for relatif in _dossiers_a_creer(archive, plan.prefixe):
+                (Path(_long(provisoire)) / Path(*PurePosixPath(relatif).parts)).mkdir(
+                    parents=True, exist_ok=True)
         manquants = [e for e in installable.executables
                      if not (Path(_long(provisoire)) / e).is_file()]
         if manquants:
             raise ErreurInstallation(
                 tr("Extraction incomplète, il manque : {liste}.").format(liste=", ".join(manquants)))
+        # IN2 : réglages de l'utilisateur recopiés AVANT le remplacement.
+        for relatif in installable.conserves_presents():
+            parties = PurePosixPath(relatif).parts
+            cible = Path(_long(provisoire)) / Path(*parties)
+            cible.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(_long(installable.chemin / Path(*parties)), cible)
     except ErreurInstallation:
         _nettoyer(provisoire)
         raise

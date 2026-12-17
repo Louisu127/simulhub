@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.7 (2026-12-17 : fichier local de surcharge, I22) ; 4.6 (2026-12-16 : libellés traduits, I21) ; 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
+VERSION : 4.8 (2026-12-17 : fichiers conservés d'un outil, I23) ; 4.7 (2026-12-17 : fichier local de surcharge, I22) ; 4.6 (2026-12-16 : libellés traduits, I21) ; 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
 ================================================================================
 
 ROLE DU MODULE
@@ -1509,4 +1509,32 @@ def test_fichier_local_doit_etre_un_simple_nom(tmp_path, valeur):
 
 def test_fichier_local_vide_vaut_aucun(tmp_path):
     assert chemin_fichier_local(tmp_path / "config.ini", "  ") is None
+
+
+# =============================================================================
+# VERSION 4.8 — fichiers conservés d'un outil (I23)
+# =============================================================================
+
+def test_conserver_lu_et_range_en_barres_obliques(tmp_path):
+    ini = (INI_MINIMAL + "\n[outil:essai]\nlibelle = Essai\ncommande = essai.exe\n"
+           "conserver = settings.bin ; sous\\reglages.ini ; ./materials.lib ; settings.bin\n")
+    config = config_pour(tmp_path, tmp_path / "simu", ini)
+    assert config.outils["essai"].conserver == ["settings.bin", "sous/reglages.ini",
+                                                 "materials.lib"]
+
+
+def test_conserver_absent_donne_liste_vide(tmp_path):
+    config = config_pour(tmp_path, tmp_path / "simu")
+    assert all(outil.conserver == [] for outil in config.outils.values())
+
+
+@pytest.mark.parametrize("valeur", ["../dehors.txt", "C:\\Windows\\a.ini", "/etc/passwd",
+                                    "{{outils}}\\a.bin", "a/../../b"])
+def test_conserver_hors_du_dossier_refuse(tmp_path, valeur):
+    """Cas limite (I23) : une entrée qui sortirait du dossier de l'outil
+    permettrait de copier n'importe quel fichier du poste."""
+    ini = (INI_MINIMAL + "\n[outil:essai]\nlibelle = Essai\ncommande = essai.exe\n"
+           f"conserver = {valeur}\n")
+    with pytest.raises(ErreurConfiguration):
+        config_pour(tmp_path, tmp_path / "simu", ini)
 
