@@ -2,7 +2,10 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 6.8 (2026-12-17 : page « Modèle » (pré-traitement) séparée de la Vue 3D
+VERSION : 6.9 (2026-12-17 : refonte RF1 — rail rangé Pré / Calcul / Post,
+          Journal en bas près des Réglages, barre d'étude au-dessus des pages,
+          onglets des pages Modèle et Vue 3D rangés par étude, G35) ;
+          6.8 (2026-12-17 : page « Modèle » (pré-traitement) séparée de la Vue 3D
           des résultats, G34) ;
           6.7 (2026-12-17 : mises à jour — fermeture pour maj_simulhub.py, compte rendu et recherche au démarrage, G33) ;
           6.6 (2026-12-17 : version globale dans le titre, avertissements du fichier local au journal, I22) ;
@@ -147,7 +150,11 @@ INVARIANTS DE L'INTERFACE
       affichée sous Courbes mais 5e dans la pile), un bouton coché par page,
       raccourcis Ctrl+1 à Ctrl+5 (Ctrl+K mène aussi à Courbes). Six depuis
       la 6.8 (Modèle, G34, affichée sous Études mais 6e dans la pile,
-      Ctrl+6). Rien ne change de page dans le dos de l'utilisateur : lancer un
+      Ctrl+6). Depuis la 6.9 (refonte RF1), le rail est RANGÉ par usage :
+      Études, puis « PRÉ » (Modèle), « CALCUL » (Calculs), « POST » (Vue 3D,
+      Courbes) ; Journal, qui sert peu, est en bas près de Réduire et
+      Réglages (choix de Louis). L'ordre de la pile et les raccourcis ne
+      changent pas. Rien ne change de page dans le dos de l'utilisateur : lancer un
       calcul NE bascule PAS sur la page Calculs (le bandeau de la page Études
       et le compteur « Calculs · n » du rail le montrent) ; seul « Voir la
       sortie » y mène. Il n'y a plus ni barre d'outils ni menu : chaque
@@ -315,6 +322,22 @@ ou, depuis le dossier du projet :
       un starter mène donc à la page Modèle. Rail : Modèle sous Études (ordre
       du travail), 6e dans la pile, Ctrl+6. Comme G28 : construite sans VTK,
       onglets fermés après les questions de fermeture.
+  G35 (6.9) CONTEXTE DE L'ÉTUDE SUR LES PAGES DE TRAVAIL (refonte RF1).
+      a. Une barre d'étude (hub_gui_contexte.BarreEtude) est posée au-dessus
+         des pages Modèle, Calculs, Courbes et Vue 3D ; elle est masquée sur
+         Études (qui montre déjà l'étude) et Journal. Elle montre « Projet ›
+         Étude ▾ » (changer d'étude dans le projet), la ligne de suivi de la
+         liste, et les fichiers de l'étude utiles à la page, choisis par la
+         clé `page` des étapes du .ini (I24). Page Calculs : un bouton vers
+         le traitement de l'étude.
+      b. Changer d'étude FERME les sous-onglets des pages Modèle et Vue 3D
+         qui appartiennent à une AUTRE étude (CX4 de hub_gui_contexte) et les
+         retient ; revenir sur une étude rouvre les siens (demande de Louis,
+         2026-12-17). Retenu en mémoire seulement (CX3). Sélectionner un
+         projet, rafraîchir (F5) ou resélectionner la même étude ne ferme
+         rien. La page Courbes n'est pas concernée (lot RF3).
+      c. Modèle (modélisation) et Vue 3D (analyse) restent deux pages
+         distinctes (G34) : la barre est commune, pas leur contenu.
 ================================================================================
 """
 
@@ -365,6 +388,7 @@ from bureau.hub_gui_etude import (
     format_taille,
 )
 from bureau.hub_gui_reglages import DOMAINE_LANGUES, DOSSIER_LANGUES
+from bureau.hub_gui_contexte import BarreEtude, MemoireOnglets, etude_contenant
 from bureau.hub_gui_modele import PageModele
 from bureau.hub_gui_vue3d import PageVue3D, est_modele
 from bureau.hub_moniteur import EtatTravail, MoniteurReduit
@@ -431,7 +455,7 @@ from coeur import hub_langue
 from coeur.hub_langue import tr
 from coeur.hub_version import lire_version
 
-__version__ = "6.8"
+__version__ = "6.9"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
@@ -719,6 +743,11 @@ class FenetreSimulHub(QMainWindow):
         # ouvre, et rien ne les fermerait quand on quitte.
         self.assistants_courbes: list = []
 
+        # G35 b : onglets des pages Modèle et Vue 3D retenus par étude, et
+        # étude dont les onglets sont actuellement ouverts.
+        self.memoires_onglets: dict[str, MemoireOnglets] = {}
+        self.etude_des_onglets: str | None = None
+
         # Version globale (VS1 de coeur/hub_version) : savoir d'un coup d'œil
         # quelle version tourne, avant de chercher pourquoi une correction
         # récente n'apparaît pas.
@@ -834,13 +863,22 @@ class FenetreSimulHub(QMainWindow):
                    "calcul (pièces, groupes, matériaux). Un sous-onglet par fichier (Ctrl+6)."),
                 self.PAGE_MODELE),
         }
+        # G16 (6.9) : rail rangé par usage, Journal en bas.
         colonne_rail.addWidget(self.boutons_pages[self.PAGE_ETUDES], 0, Qt.AlignHCenter)
-        colonne_rail.addWidget(self.boutons_pages[self.PAGE_MODELE], 0, Qt.AlignHCenter)
-        colonne_rail.addWidget(self.boutons_pages[self.PAGE_CALCULS], 0, Qt.AlignHCenter)
-        colonne_rail.addWidget(self.boutons_pages[self.PAGE_COURBES], 0, Qt.AlignHCenter)
-        colonne_rail.addWidget(self.boutons_pages[self.PAGE_VUE3D], 0, Qt.AlignHCenter)
-        colonne_rail.addWidget(self.boutons_pages[self.PAGE_JOURNAL], 0, Qt.AlignHCenter)
+        self.groupes_rail = []
+        for groupe, pages in ((tr("PRÉ"), (self.PAGE_MODELE,)),
+                              (tr("CALCUL"), (self.PAGE_CALCULS,)),
+                              (tr("POST"), (self.PAGE_VUE3D, self.PAGE_COURBES))):
+            etiquette = QLabel(groupe)
+            etiquette.setProperty("role", "rail_groupe")
+            etiquette.setAlignment(Qt.AlignCenter)
+            colonne_rail.addSpacing(6)
+            colonne_rail.addWidget(etiquette, 0, Qt.AlignHCenter)
+            self.groupes_rail.append(etiquette)
+            for page in pages:
+                colonne_rail.addWidget(self.boutons_pages[page], 0, Qt.AlignHCenter)
         colonne_rail.addStretch(1)
+        colonne_rail.addWidget(self.boutons_pages[self.PAGE_JOURNAL], 0, Qt.AlignHCenter)
         colonne_rail.addWidget(self._bouton_rail(
             tr("Réduire"), "reduire", self.action_reduire.toolTip(), action=self.action_reduire),
             0, Qt.AlignHCenter)
@@ -849,8 +887,19 @@ class FenetreSimulHub(QMainWindow):
             0, Qt.AlignHCenter)
         rangee.addWidget(self.rail)
 
+        # G35 a : barre d'étude au-dessus de la pile des pages.
+        droite_pages = QWidget()
+        colonne_pages = QVBoxLayout(droite_pages)
+        colonne_pages.setContentsMargins(0, 0, 0, 0)
+        colonne_pages.setSpacing(0)
+        self.barre_etude = BarreEtude()
+        self.barre_etude.etude_choisie.connect(self.selectionner_etude)
+        self.barre_etude.fichier_choisi.connect(self._ouvrir_depuis_barre)
+        self.barre_etude.traitement_choisi.connect(self._voir_traitement_etude)
+        colonne_pages.addWidget(self.barre_etude)
         self.pages = QStackedWidget()
-        rangee.addWidget(self.pages, 1)
+        colonne_pages.addWidget(self.pages, 1)
+        rangee.addWidget(droite_pages, 1)
         self.setCentralWidget(centre)
 
         # --- page Études : liste à gauche, étude à droite ---------------------
@@ -1026,6 +1075,7 @@ class FenetreSimulHub(QMainWindow):
         bouton = self.boutons_pages.get(page)
         if bouton is not None:
             bouton.setChecked(True)
+        self._actualiser_barre()
 
     def montrer_travail(self, identifiant: str) -> None:
         """Ouvre la page Calculs sur l'onglet d'un travail (bandeau, « Voir »)."""
@@ -1035,6 +1085,102 @@ class FenetreSimulHub(QMainWindow):
             if index >= 0:
                 self.onglets_travaux.setCurrentIndex(index)
         self.montrer_page(self.PAGE_CALCULS)
+
+    # --- contexte de l'étude sur les pages de travail (G35) -------------------
+
+    # Nom de page de la clé `page` du .ini (I24) pour chaque page à barre ;
+    # Calculs n'a pas de fichiers mais montre le traitement de l'étude.
+    PAGES_A_BARRE = {PAGE_MODELE: "modele", PAGE_VUE3D: "vue3d",
+                     PAGE_COURBES: "courbes", PAGE_CALCULS: ""}
+
+    def _projet_selectionne(self) -> Projet | None:
+        """Projet de la sélection : le projet lui-même ou celui de l'étude."""
+        if self.chemin_selectionne is None:
+            return None
+        for projet in self.projets:
+            if str(projet.chemin) == str(self.chemin_selectionne):
+                return projet
+            if any(str(e.chemin) == str(self.chemin_selectionne) for e in projet.etudes):
+                return projet
+        return None
+
+    def _actualiser_barre(self) -> None:
+        """Remplit la barre d'étude pour la page affichée (G35 a)."""
+        if not hasattr(self, "barre_etude"):
+            return
+        page = self.pages.currentIndex()
+        if page not in self.PAGES_A_BARRE:
+            self.barre_etude.hide()
+            return
+        self.barre_etude.show()
+        projet = self._projet_selectionne()
+        etude = self.etude_courante
+        fichiers, suivi, traitement = [], "", ""
+        if etude is not None:
+            suivi = self._donnees_liste(etude)[1]
+            nom_page = self.PAGES_A_BARRE[page]
+            if nom_page:
+                fichiers = [(f.nom, str(f.chemin))
+                            for f in etude.fichiers_pour_page(self.config, nom_page)]
+            elif (travail := self.travail_de(etude.chemin)) is not None:
+                traitement = travail.libelle
+        self.barre_etude.afficher(
+            projet.nom if projet else "", etude.nom if etude else "", suivi,
+            [(e.nom, str(e.chemin)) for e in projet.etudes] if projet else [],
+            fichiers, traitement)
+
+    def selectionner_etude(self, chemin: str) -> None:
+        """Sélectionne une étude dans la liste (menu de la barre, G35 a)."""
+        for i in range(self.arbre.topLevelItemCount()):
+            element_projet = self.arbre.topLevelItem(i)
+            for j in range(element_projet.childCount()):
+                element = element_projet.child(j)
+                if element.data(0, ROLE_CHEMIN) == str(chemin):
+                    self.arbre.setCurrentItem(element)
+                    return
+
+    def _ouvrir_depuis_barre(self, chemin: str) -> None:
+        """Un fichier de la barre s'ouvre dans la page affichée."""
+        page = self.pages.currentIndex()
+        if page == self.PAGE_MODELE:
+            self.page_modele.ouvrir(Path(chemin))
+        elif page == self.PAGE_VUE3D:
+            self.page_vue3d.ouvrir(Path(chemin))
+        elif page == self.PAGE_COURBES:
+            self._ouvrir_dans_courbes([Path(chemin)])
+
+    def _voir_traitement_etude(self) -> None:
+        """Bouton « Voir : … » de la barre, page Calculs."""
+        if self.etude_courante is not None:
+            travail = self.travail_de(self.etude_courante.chemin)
+            if travail is not None:
+                self.montrer_travail(str(self.etude_courante.chemin))
+
+    def _ranger_onglets(self, etude: Etude) -> None:
+        """Ferme les onglets d'une autre étude et rouvre ceux de celle-ci (G35 b).
+
+        Ne fait rien si l'étude est celle dont les onglets sont déjà ouverts
+        (rafraîchissement, resélection). Un onglet hors de toute étude reste
+        (CX4 de hub_gui_contexte).
+        """
+        cle = str(etude.chemin)
+        if cle == self.etude_des_onglets:
+            return
+        etudes = [e for p in self.projets for e in p.etudes]
+        for nom_page, page in (("modele", self.page_modele), ("vue3d", self.page_vue3d)):
+            memoire = self.memoires_onglets.setdefault(nom_page, MemoireOnglets())
+            courant = page.chemin_courant()
+            a_fermer: dict[str, list[Path]] = {}
+            for chemin in page.chemins_ouverts():
+                proprietaire = etude_contenant(chemin, etudes)
+                if proprietaire is not None and str(proprietaire.chemin) != cle:
+                    a_fermer.setdefault(str(proprietaire.chemin), []).append(chemin)
+            for cle_autre, chemins in a_fermer.items():
+                memoire.retenir(cle_autre, chemins, courant if courant in chemins else None)
+                page.fermer_chemins(chemins)
+            retenus = memoire.reprendre(cle)
+            page.rouvrir(retenus.chemins, retenus.courant)
+        self.etude_des_onglets = cle
 
     def _actualiser_rail(self) -> None:
         """Compteurs du rail : travaux actifs, lignes du journal."""
@@ -1049,6 +1195,7 @@ class FenetreSimulHub(QMainWindow):
         self.boutons_pages[self.PAGE_JOURNAL].setText(
             tr("Journal · {anomalies}").format(anomalies=anomalies) if anomalies else tr("Journal"))
         self.aucun_travail.setVisible(self.onglets_travaux.count() == 0)
+        self._actualiser_barre()
         self.aucun_trace.setVisible(self.onglets_courbes.count() == 0)
         self.onglets_courbes.setVisible(self.onglets_courbes.count() > 0)
 
@@ -1224,7 +1371,9 @@ class FenetreSimulHub(QMainWindow):
             self.chemin_selectionne = objet.chemin
             self.etude_courante = objet
             self._afficher_etude(objet)
+            self._ranger_onglets(objet)                                  # G35 b
         self.bouton_etude.setEnabled(type_objet == "projet")
+        self._actualiser_barre()
 
     # --- panneau de l'étude ---------------------------------------------------
 

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.8 (2026-12-17 : fichiers conservés d'un outil, I23) ; 4.7 (2026-12-17 : fichier local de surcharge, I22) ; 4.6 (2026-12-16 : libellés traduits, I21) ; 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
+VERSION : 4.9 (2026-12-17 : page d'une étape, I24) ; 4.8 (2026-12-17 : fichiers conservés d'un outil, I23) ; 4.7 (2026-12-17 : fichier local de surcharge, I22) ; 4.6 (2026-12-16 : libellés traduits, I21) ; 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
 ================================================================================
 
 ROLE DU MODULE
@@ -1538,3 +1538,37 @@ def test_conserver_hors_du_dossier_refuse(tmp_path, valeur):
     with pytest.raises(ErreurConfiguration):
         config_pour(tmp_path, tmp_path / "simu", ini)
 
+
+
+# =============================================================================
+# VERSION 4.9 — page d'une étape (I24)
+# =============================================================================
+
+INI_PAGES = INI_MINIMAL.replace(
+    "sortie_de = p_conversion\nentree_de = p_edition\noutil_defaut = systeme\n\n[etape:moteur]",
+    "sortie_de = p_conversion\nentree_de = p_edition\noutil_defaut = systeme\npage = Modele\n\n[etape:moteur]",
+).replace("sortie_de = p_calcul\noutil_defaut = systeme", "sortie_de = p_calcul\noutil_defaut = systeme\npage = vue3d")
+
+
+def test_page_d_une_etape_lue_et_fichiers_proposes(tmp_path):
+    """I24 : page lue (casse ignorée), fichiers d'une étude triés par page."""
+    assert INI_PAGES != INI_MINIMAL
+    racine = tmp_path / "simu"
+    creer_fichiers(racine / "p" / "e", "b/essai_0000.rad", "a/essai_0000.rad", "essai_0001.rad",
+                   "res.vtk", "modele.pmx")
+    config = config_pour(tmp_path, racine, INI_PAGES)
+    assert config.etape("starter").page == "modele"
+    assert config.etape("moteur").page == ""
+    etude = etude_nommee(scanner(config)[0], "e")
+    assert [f.sous_chemin + "/" + f.nom for f in etude.fichiers_pour_page(config, "modele")] == [
+        "a/essai_0000.rad", "b/essai_0000.rad"]
+    assert [f.nom for f in etude.fichiers_pour_page(config, "vue3d")] == ["res.vtk"]
+    assert etude.fichiers_pour_page(config, "courbes") == []
+    assert etude.fichiers_pour_page(config, "") == []          # cas limite : aucune page
+
+
+def test_page_inconnue_refusee_au_chargement(tmp_path):
+    """Cas limite (I24) : une faute de frappe ne cache pas des fichiers en silence."""
+    ini = INI_PAGES.replace("page = vue3d", "page = resultat")
+    with pytest.raises(ErreurConfiguration, match="page"):
+        config_pour(tmp_path, tmp_path / "simu", ini)

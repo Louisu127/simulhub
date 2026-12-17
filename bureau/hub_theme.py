@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_theme.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-16 : libellés des thèmes marqués pour la traduction) ; 1.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.1
+VERSION : 1.4 (2026-12-17 : refonte RF1 — rôles « rail_groupe », « barre_etude », « barre_etude_titre », « barre_etude_fichier ») ; 1.3 (2026-12-16 : libellés des thèmes marqués pour la traduction) ; 1.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.1
 ================================================================================
 
 ROLE DU MODULE
@@ -105,7 +105,7 @@ from bureau import hub_icones
 
 from coeur.hub_langue import marquer
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 # Les trois choix offerts à l'utilisateur (préférence « theme » de
 # hub_reglages, qui garde sa propre copie de cette liste pour rester sans Qt ;
@@ -471,6 +471,21 @@ def feuille_de_style(jetons: Jetons) -> str:
         f"QToolButton[role=\"rail_bouton\"]:hover {{ background: {j.rail_actif}; }}",
         f"QToolButton[role=\"rail_bouton\"]:checked {{ color: {j.rail_actif_texte}; "
         f"background: {j.rail_actif}; font-weight: 600; }}",
+        # VERSION 1.4 (refonte RF1) : titres de groupe du rail (PRÉ, CALCUL,
+        # POST), sur le fond du rail comme les boutons (paire testée).
+        f"QLabel[role=\"rail_groupe\"] {{ color: {j.rail_texte}; font-size: 7pt; "
+        f"font-weight: 700; letter-spacing: 1px; }}",
+        # Barre d'étude au-dessus des pages (G35 de hub_gui).
+        f"QWidget[role=\"barre_etude\"] {{ background: {j.surface}; "
+        f"border-bottom: 1px solid {j.bordure}; }}",
+        "QToolButton[role=\"barre_etude_titre\"] { border: none; font-weight: 600; "
+        "padding: 3px 6px; }",
+        f"QToolButton[role=\"barre_etude_titre\"]:hover {{ background: {j.survol}; "
+        f"border-radius: 6px; }}",
+        f"QToolButton[role=\"barre_etude_fichier\"] {{ border: 1px solid {j.bordure}; "
+        f"background: {j.surface}; border-radius: 6px; padding: 3px 8px; }}",
+        f"QToolButton[role=\"barre_etude_fichier\"]:hover {{ background: {j.survol}; }}",
+        "QToolButton[role=\"barre_etude_fichier\"]::menu-indicator { image: none; width: 0px; }",
         f"QLabel[role=\"logo\"] {{ color: {j.sur_accent}; background: {j.accent}; "
         f"border-radius: 8px; font-weight: 700; }}",
         f"QWidget[role=\"liste\"] {{ background: {j.surface2}; }}",

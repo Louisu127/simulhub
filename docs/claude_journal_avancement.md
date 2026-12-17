@@ -4,6 +4,25 @@
 
 ---
 
+## 2026-12-17 (soir) — Refonte de l'interface, lot RF1 : rail rangé et barre d'étude
+
+Mise au clair du vocabulaire avec Louis : « chantier R » = cœur RadEdit
+partagé (invisible) ; « refonte » = refonte graphique générale. Louis : on
+finit la refonte d'abord, puis R, lot 6, lot 7. Étude et maquettes dans
+refonte_interface/ (fichiers du projet). Réponses de Louis : RF1 + RF2
+maintenant, RF3 (Courbes) après ; Journal sert peu, donc en bas près des
+Réglages ; changer d'étude ferme ses onglets, y revenir les rouvre ; la vue
+du modèle sert à modéliser, elle ne doit pas être présentée comme la vue des
+résultats et les courbes (analyse).
+
+RF1 livré : clé `page` sur les étapes du .ini (quels fichiers chaque page
+propose, rien en dur), barre d'étude au-dessus des pages de travail, rail
+rangé PRÉ / CALCUL / POST, onglets Modèle et Vue 3D rangés par étude en
+mémoire seulement (rien d'écrit dans l'étude). Limite : un onglet rouvert
+relit son fichier (réglages de vue perdus). Détail dans etat_versions v3.26.
+Prochain : RF2 (établi commun pour Vue 3D et, à terme, Courbes ; Modèle garde
+sa logique de modélisation).
+
 ## 2026-12-17 (soir) — Vue 3D, lot 5 : voir le modèle
 
 Louis choisit les lots 5 à 7 (pré-traitement) avant le chantier R ; il
