@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
+VERSION : 1.3 (2026-12-17 : repli de codec vidéo, U13 1.4) ; 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
           écrit avec « / ») ; 1.1 (2026-12-16 : lot 3, animation, échelle figée, temps, exports, U10–U13) ; 1.0
 ================================================================================
 Tests de la page Vue 3D de bureau (hub_gui_vue3d, U1–U9) et de son
@@ -37,7 +37,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QWidget  # noqa: E402
 
 from bureau import hub_gui_vue3d as g  # noqa: E402
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 RACINE = Path(__file__).resolve().parents[1]
 FICHIER = RACINE / "jeux_essai" / "vue3d" / "Impact.vtkhdf"
@@ -346,8 +346,54 @@ def test_enregistreur_video_ecrit_un_mp4(application, tmp_path):
         video.ajouter(image)
     video.terminer()
     assert video.nombre == 5
-    assert chemin.is_file() and chemin.stat().st_size > 0
-    assert chemin.read_bytes()[4:8] == b"ftyp"                # conteneur MP4
+    # video.chemin : le fichier réellement écrit (autre nom après un repli de
+    # codec, U13 1.4, ce qui arrive sous Windows).
+    assert video.chemin.is_file() and video.chemin.stat().st_size > 0
+    assert video.chemin.read_bytes()[4:8] == b"ftyp"          # conteneur MP4
+
+
+def _codec_qui_marche_deux_fois(monkeypatch):
+    """Deux codecs annoncés, le premier en panne : reproduit sous Linux le cas
+    de Windows, où H.264 est annoncé mais ne prend jamais la première image.
+    Le même codec est annoncé deux fois pour marcher sur tout poste."""
+    codec = g.codecs_video()[-1]
+    monkeypatch.setattr(g, "codecs_video", lambda: [codec, codec])
+    vrai = g.EnregistreurVideo._envoyer
+
+    def envoyer(self, trame, delai_ms):
+        if self._essai == 1:
+            raise g.ErreurVideo("L'encodeur vidéo ne répond plus.")
+        return vrai(self, trame, delai_ms)
+    monkeypatch.setattr(g.EnregistreurVideo, "_envoyer", envoyer)
+
+
+def test_repli_sur_le_codec_suivant_si_le_premier_ne_prend_rien(application, tmp_path,
+                                                                 monkeypatch):
+    """U13 (1.4) : premier codec en panne -> vidéo écrite avec le suivant."""
+    _encodeur_ou_saut()
+    _codec_qui_marche_deux_fois(monkeypatch)
+    video = g.EnregistreurVideo(tmp_path / "essai.mp4", 64, 48, 10)
+    for image in _images(3):
+        video.ajouter(image)
+    video.terminer()
+    assert video.nombre == 3 and video._essai == 2
+    assert video.chemin.name == "essai_essai2.mp4"
+    assert video.chemin.read_bytes()[4:8] == b"ftyp"
+
+
+def test_pas_de_repli_sans_autre_codec(application, tmp_path, monkeypatch):
+    """Cas limite : un seul codec, en panne -> l'erreur remonte, pas de boucle."""
+    _encodeur_ou_saut()
+    codec = g.codecs_video()[-1]
+    monkeypatch.setattr(g, "codecs_video", lambda: [codec])
+
+    def panne(self, trame, delai_ms):
+        raise g.ErreurVideo("L'encodeur vidéo ne répond plus.")
+    monkeypatch.setattr(g.EnregistreurVideo, "_envoyer", panne)
+    video = g.EnregistreurVideo(tmp_path / "essai.mp4", 64, 48, 10)
+    with pytest.raises(g.ErreurVideo):
+        video.ajouter(_images(1)[0])
+    video._abandonner()
 
 
 @pytest.mark.parametrize("largeur, hauteur, ips", [(63, 48, 10), (64, 0, 10), (64, 48, 0)])

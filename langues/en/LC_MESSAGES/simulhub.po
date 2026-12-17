@@ -3441,12 +3441,12 @@ msgid "Plan normal à Z"
 msgstr "Plane normal to Z"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Aucun encodeur vidéo MP4 disponible sur ce poste."
-msgstr "No MP4 video encoder available on this computer."
-
-#: bureau/hub_gui_vue3d.py
 msgid "SimulHub — Vue 3D"
 msgstr "SimulHub — 3D view"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Aucun encodeur vidéo MP4 disponible sur ce poste."
+msgstr "No MP4 video encoder available on this computer."
 
 #: bureau/hub_gui_vue3d.py
 msgid "erreur de l'encodeur"

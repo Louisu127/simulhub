@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_service_courbes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-16 : « N° de ligne » traduit à l'affichage) ; 1.2 (2026-12-16 : messages et listes de choix traduisibles, tr() de coeur/hub_langue) ;
+VERSION : 1.4 (2026-12-17 : titres des fichiers proposés avec « / » sur tout système) ;
+          1.3 (2026-12-16 : « N° de ligne » traduit à l'affichage) ; 1.2 (2026-12-16 : messages et listes de choix traduisibles, tr() de coeur/hub_langue) ;
           1.1 (2026-12-14 : rangé dans serveur/appli/, imports « from coeur import … ») ; avant : 1.0 (2026-12-14) — version serveur, lot 8 (page Courbes)
 ================================================================================
 
@@ -106,7 +107,7 @@ from coeur.hub_courbes import (
     Table,
 )
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 # Valeur d'un choix de colonne qui veut dire « garder la référence
 # enregistrée » : la table n'est pas lue, ou la colonne n'y est plus (T4).
@@ -318,7 +319,7 @@ class Atelier:
             if any(p.startswith("_") for p in relatif.parts):
                 continue
             if chemin.is_file() and chemin.suffix.lower() in hub_courbes.EXTENSIONS_SOURCES:
-                trouves.append({"title": str(relatif), "value": str(chemin)})
+                trouves.append({"title": relatif.as_posix(), "value": str(chemin)})   # « / » partout
         return trouves
 
     # --- ouvrir --------------------------------------------------------------
