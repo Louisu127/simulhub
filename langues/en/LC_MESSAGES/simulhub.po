@@ -3817,6 +3817,14 @@ msgid "Champ"
 msgstr "Field"
 
 #: bureau/hub_gui_vue3d.py
+msgid "Grandeur tirée d'un vecteur ou d'un tenseur : norme, composante, Von Mises, contraintes principales…"
+msgstr "Quantity taken from a vector or a tensor: magnitude, component, von Mises, principal stresses…"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Composante"
+msgstr "Component"
+
+#: bureau/hub_gui_vue3d.py
 msgid "Échelle"
 msgstr "Scale"
 
@@ -3883,6 +3891,66 @@ msgstr "Reset view"
 #: bureau/hub_gui_vue3d.py
 msgid "Remettre tout le modèle dans la vue."
 msgstr "Fit the whole model in the view."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Analyse"
+msgstr "Analysis"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Amplification de la déformée : 1 = telle que calculée, 0 = géométrie initiale, 10 = déplacements x 10. Demande le champ Displacement."
+msgstr "Deformation scale: 1 = as computed, 0 = initial geometry, 10 = displacements x 10. Needs the Displacement field."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Déformée x"
+msgstr "Deformation x"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Sonde au clic"
+msgstr "Probe on click"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Un clic sans glisser sur le modèle pose la sonde ; elle suit l'élément d'un pas à l'autre. Glisser fait toujours tourner."
+msgstr "A click without dragging on the model places the probe; it follows the element from one step to the next. Dragging still rotates."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Aucune sonde."
+msgstr "No probe."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Sonde"
+msgstr "Probe"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Tous les champs ici…"
+msgstr "All fields here…"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Relit le pas complet pour donner la valeur de tous les champs à la sonde (plusieurs secondes sur un gros calcul)."
+msgstr "Reads the whole step again to give the value of every field at the probe (several seconds on a large run)."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Effacer"
+msgstr "Clear"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Retirer la sonde de la vue."
+msgstr "Remove the probe from the view."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Repérer le min et le max"
+msgstr "Mark the min and max"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Étiquettes sur l'élément (ou le nœud) du minimum et du maximum, cherchés dans tout le volume, pas seulement en peau."
+msgstr "Labels on the element (or node) of the minimum and maximum, searched in the whole volume, not only on the skin."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Min et max par pièce visible, au pas affiché, sur tout le volume (la barre d'échelle ne voit que la peau)."
+msgstr "Min and max per visible part, at the displayed step, over the whole volume (the color bar only sees the skin)."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Min / max"
+msgstr "Min / max"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Temps"
@@ -3981,6 +4049,10 @@ msgid "(couleur unie)"
 msgstr "(solid color)"
 
 #: bureau/hub_gui_vue3d.py
+msgid "Tous les champs à la sonde"
+msgstr "All fields at the probe"
+
+#: bureau/hub_gui_vue3d.py
 msgid "Enregistrer la capture"
 msgstr "Save the screenshot"
 
@@ -4037,6 +4109,22 @@ msgid "Valeur du haut de l'échelle figée."
 msgstr "Top value of the fixed scale."
 
 #: bureau/hub_gui_vue3d.py
+msgid "Ce fichier ne contient pas le champ Displacement (/ANIM/VECT/DISP dans le deck moteur)."
+msgstr "This file has no Displacement field (/ANIM/VECT/DISP in the engine deck)."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Nœud"
+msgstr "Node"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Élément"
+msgstr "Element"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Élément introuvable à ce pas."
+msgstr "Element not found at this step."
+
+#: bureau/hub_gui_vue3d.py
 msgid "Échelle figée : le bas doit être inférieur au haut."
 msgstr "Fixed scale: the bottom must be lower than the top."
 
@@ -4051,6 +4139,14 @@ msgstr "Existing file"
 #: bureau/hub_gui_vue3d.py
 msgid " (figée)"
 msgstr " (fixed)"
+
+#: bureau/hub_gui_vue3d.py vue3d/hub_vue3d.py
+msgid "nœud"
+msgstr "node"
+
+#: bureau/hub_gui_vue3d.py
+msgid "élt"
+msgstr "elem."
 
 #: bureau/hub_gui_vue3d.py
 msgid "Enregistrer la vue en PNG, {FACTEUR_PNG} fois plus fine que l'écran. N'écrase jamais un fichier existant."
@@ -4097,8 +4193,16 @@ msgid "{chemin}\n\nSimulHub n'écrase jamais un fichier : choisissez un autre no
 msgstr "{chemin}\n\nSimulHub never overwrites a file: choose another name."
 
 #: bureau/hub_gui_vue3d.py
+msgid "{piece} : min {mini:.4g} ({lieu} {id_min}), max {maxi:.4g} ({lieu} {id_max})"
+msgstr "{piece}: min {mini:.4g} ({lieu} {id_min}), max {maxi:.4g} ({lieu} {id_max})"
+
+#: bureau/hub_gui_vue3d.py
 msgid "Pas {pas} sur {dernier_pas}…"
 msgstr "Step {pas} of {dernier_pas}…"
+
+#: bureau/hub_gui_vue3d.py
+msgid "composantes : {valeurs}"
+msgstr "components: {valeurs}"
 
 #: bureau/hub_moniteur.py
 msgid "SimulHub — suivi"
@@ -5290,8 +5394,72 @@ msgid "Enregistrer le modèle sous"
 msgstr "Save the template as"
 
 #: vue3d/hub_vue3d.py
+msgid "Norme"
+msgstr "Magnitude"
+
+#: vue3d/hub_vue3d.py
+msgid "Von Mises"
+msgstr "von Mises"
+
+#: vue3d/hub_vue3d.py
+msgid "Pression (-trace/3)"
+msgstr "Pressure (-trace/3)"
+
+#: vue3d/hub_vue3d.py
+msgid "Principale max (ordre des cisaillements à vérifier)"
+msgstr "Max principal (shear order to be checked)"
+
+#: vue3d/hub_vue3d.py
+msgid "Principale intermédiaire (ordre des cisaillements à vérifier)"
+msgstr "Mid principal (shear order to be checked)"
+
+#: vue3d/hub_vue3d.py
+msgid "Principale min (ordre des cisaillements à vérifier)"
+msgstr "Min principal (shear order to be checked)"
+
+#: vue3d/hub_vue3d.py
+msgid "XY (ordre à vérifier)"
+msgstr "XY (order to be checked)"
+
+#: vue3d/hub_vue3d.py
+msgid "YZ (ordre à vérifier)"
+msgstr "YZ (order to be checked)"
+
+#: vue3d/hub_vue3d.py
+msgid "XZ (ordre à vérifier)"
+msgstr "XZ (order to be checked)"
+
+#: vue3d/hub_vue3d.py
+msgid "Von Mises (contraintes planes)"
+msgstr "von Mises (plane stress)"
+
+#: vue3d/hub_vue3d.py
+msgid "Principale max"
+msgstr "Max principal"
+
+#: vue3d/hub_vue3d.py
+msgid "Principale min"
+msgstr "Min principal"
+
+#: vue3d/hub_vue3d.py
+msgid "XX (repère de l'élément)"
+msgstr "XX (element frame)"
+
+#: vue3d/hub_vue3d.py
+msgid "YY (repère de l'élément)"
+msgstr "YY (element frame)"
+
+#: vue3d/hub_vue3d.py
+msgid "XY (repère de l'élément)"
+msgstr "XY (element frame)"
+
+#: vue3d/hub_vue3d.py
 msgid "Le fichier ne contient aucune donnée."
 msgstr "The file contains no data."
+
+#: vue3d/hub_vue3d.py
+msgid "introuvable à ce pas"
+msgstr "not found at this step"
 
 #: vue3d/hub_vue3d.py
 msgid "L'origine du temps doit être un nombre."
@@ -5300,6 +5468,18 @@ msgstr "The time origin must be a number."
 #: vue3d/hub_vue3d.py
 msgid "L'échelle du temps doit être un nombre non nul."
 msgstr "The time scale must be a non-zero number."
+
+#: vue3d/hub_vue3d.py
+msgid "Le facteur de déformée doit être un nombre."
+msgstr "The deformation scale must be a number."
+
+#: vue3d/hub_vue3d.py
+msgid "Ce fichier ne contient pas le champ Displacement (/ANIM/VECT/DISP) : la déformée ne peut pas être amplifiée."
+msgstr "This file has no Displacement field (/ANIM/VECT/DISP): the deformation cannot be scaled."
+
+#: vue3d/hub_vue3d.py
+msgid "Donnez un numéro d'élément ou de nœud."
+msgstr "Give an element or node number."
 
 #: vue3d/hub_vue3d.py
 msgid "nœuds"
@@ -5326,12 +5506,48 @@ msgid "pièce {numero}"
 msgstr "part {numero}"
 
 #: vue3d/hub_vue3d.py
+msgid "Composante inconnue : {code}"
+msgstr "Unknown component: {code}"
+
+#: vue3d/hub_vue3d.py
+msgid "élément érodé"
+msgstr "eroded element"
+
+#: vue3d/hub_vue3d.py
+msgid "élément"
+msgstr "element"
+
+#: vue3d/hub_vue3d.py
+msgid "élément {numero}"
+msgstr "element {numero}"
+
+#: vue3d/hub_vue3d.py
+msgid "nœud {numero}"
+msgstr "node {numero}"
+
+#: vue3d/hub_vue3d.py
 msgid "{fichier} n'est pas un fichier VTKHDF lisible."
 msgstr "{fichier} is not a readable VTKHDF file."
 
 #: vue3d/hub_vue3d.py
+msgid "La pièce {piece} n'a pas de numéros d'éléments ni de nœuds : la sonde ne peut pas s'y poser."
+msgstr "Part {piece} has no element or node numbers: the probe cannot be placed on it."
+
+#: vue3d/hub_vue3d.py
+msgid "Pièce inconnue : {piece}"
+msgstr "Unknown part: {piece}"
+
+#: vue3d/hub_vue3d.py
+msgid "Déformée x {facteur:g}"
+msgstr "Deformation x {facteur:g}"
+
+#: vue3d/hub_vue3d.py
 msgid "Éléments : "
 msgstr "Elements: "
+
+#: vue3d/hub_vue3d.py
+msgid "Composante {numero}"
+msgstr "Component {numero}"
 
 #: vue3d/hub_vue3d.py
 msgid "Nœuds : "

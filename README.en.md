@@ -1,4 +1,4 @@
-<!-- File version: 1.6 (2026-12-17). Translated from README.md version 1.12. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.7 (2026-12-17). Translated from README.md version 1.13. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -89,7 +89,7 @@ simulhub/
 │   └── hub_langue.py         interface translation (gettext, .po catalogues)
 │
 ├── vue3d/                    SHARED 3D CORE (VTK): no Qt, no trame; coeur/ does not import it
-│   └── hub_vue3d.py          3D view of a .vtkhdf (time steps, field, eroded elements, clip, parts)
+│   └── hub_vue3d.py          3D view of a .vtkhdf (time steps, field and component, eroded elements, clip, parts, deformation scale, probe, min / max)
 │
 ├── bureau/                   DESKTOP APPLICATION (PySide6)
 │   ├── hub_gui.py            main window (rail, Studies / Runs / Curves / 3D view / Log pages)

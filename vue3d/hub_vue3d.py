@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-16 : messages affichés traduisibles par tr() (coeur.hub_langue)) ; 1.3 (2026-12-16) — incrustations (barre d'échelle, titre, temps),
+VERSION : 1.5 (2026-12-17 : lot 4, analyse : déformée amplifiée, composantes et
+          grandeurs dérivées des tenseurs, sonde, min/max (P12–P16)) ;
+          1.4 (2026-12-16 : messages affichés traduisibles par tr() (coeur.hub_langue)) ; 1.3 (2026-12-16) — incrustations (barre d'échelle, titre, temps),
           temps affiché décalé et mis à l'échelle, capture d'image (P9–P11) ;
           1.2 (2026-12-16) — seul le champ affiché est lu (P8) ;
           1.1 (2026-12-16) — déplacé dans le paquet commun vue3d/ ;
@@ -49,8 +51,9 @@ P3  Masquage des érodés : sur une pièce d'éléments (coques, volumes,
 P4  Une pièce sans le champ choisi est affichée en gris uni, jamais
     masquée : l'absence d'un champ n'est pas l'absence de la pièce.
 P5  L'échelle de couleur est commune à toutes les pièces visibles, calculée
-    sur le pas courant (norme pour un vecteur ou un tenseur), sauf si une
-    plage figée est donnée.
+    sur le pas courant, sauf si une plage figée est donnée. (1.5) Pour un
+    champ à plusieurs composantes, l'échelle est celle de la composante
+    affichée (P13), plus la norme d'office.
 P6  (1.1) N'importe ni Qt, ni trame, ni bureau/, ni serveur/ : seulement VTK
     et numpy. C'est ce qui permet de servir aux deux interfaces.
     (1.4) Seule exception : coeur.hub_langue (tr), pour traduire les messages ;
@@ -82,6 +85,52 @@ P10 (1.3) Incrustations (barre d'échelle, titre et temps) : créées seulement
 P11 (1.3) capture() rend une image RGB (lignes de haut en bas, dimensions
     paires, ce que demandent les encodeurs vidéo). Elle n'écrit rien (P1) :
     l'écriture d'un fichier est le travail de l'interface, par hub_actions.
+P12 (1.5) Déformée amplifiée : les coordonnées du fichier sont DÉJÀ
+    déformées (vérifié sur le jeu d'essai : position - Displacement = la
+    géométrie initiale, identique à tous les pas). Avec un facteur k, chaque
+    nœud est placé en position + (k - 1) x Displacement : k = 1 montre le
+    calcul tel quel, k = 0 la géométrie initiale. Displacement n'est lu en
+    plus (P8) que si k != 1 ; un fichier sans Displacement refuse k != 1
+    (ErreurVue3D). Les données lues ne sont jamais modifiées : la déformée
+    est faite sur une copie (P1 vaut aussi en mémoire pour le lecteur).
+P13 (1.5) Un champ à plusieurs composantes n'est JAMAIS coloré par la norme
+    de toutes ses composantes sans qu'on l'ait demandé : la norme d'un
+    tenseur à 6 composantes n'a pas de sens mécanique. Chaque champ a un
+    genre (scalaire, vecteur, tenseur 3D à 6 composantes, tenseur 2D à 3
+    composantes, autre) et une composante affichée, calculée en un tableau
+    scalaire (VALEUR) :
+      vecteur    : norme (défaut), x, y, z ;
+      tenseur 3D : Von Mises (défaut), pression = -trace/3, principales,
+                   composantes XX YY ZZ XY YZ XZ ;
+      tenseur 2D : Von Mises (contraintes planes, défaut), principales,
+                   XX YY XY.
+    Deux réserves, dites dans les libellés : (a) l'ordre des cisaillements
+    (XY, YZ, XZ = ordre de VTK) n'est écrit ni par le convertisseur ni par la
+    documentation des fichiers d'animation : A VERIFIER ; Von Mises et la
+    pression n'en dépendent pas, les principales si. (b) Les tenseurs des
+    coques sont dans le repère de l'élément (documentation Altair de
+    /ANIM/SHELL/TENS) : XX, YY, XY sont locales, Von Mises et principales
+    ne dépendent pas du repère. Le genre « tenseur 2D » est reconnu au
+    suffixe « _2D » que le convertisseur met aux champs d'éléments.
+    Von Mises suppose un tenseur de contraintes ; sur un tenseur de
+    déformations, la formule n'est pas la déformation équivalente.
+P14 (1.5) Identifiants : Element_ID et NODE_ID (numéros RADIOSS) sont lus
+    à chaque pas avec le champ (P8 élargi : un entier par élément et par
+    nœud). La sonde et les extrêmes donnent ces numéros, jamais l'indice
+    VTK, qui change avec la coupe et le masquage des érodés.
+P15 (1.5) Sonde : désignée par sa pièce et son numéro d'élément (et le nœud
+    le plus proche du point cliqué). Elle SUIT l'élément d'un pas à l'autre
+    (sa valeur est recalculée à chaque mise_a_jour) ; un élément érodé est
+    signalé, pas perdu. sonde_tous_champs() relit le pas COMPLET avec un
+    second lecteur, à la demande seulement (coût : un pas entier, plusieurs
+    secondes sur 500 Mo).
+P16 (1.5) Min / max : calculés sur tout le VOLUME de chaque pièce visible
+    (après masquage des érodés et déformée, AVANT la coupe), pas sur sa
+    peau : le maximum d'une contrainte peut être à l'intérieur. L'échelle de
+    couleur (P5) reste calculée sur ce qui est affiché : elle peut donc
+    montrer un maximum plus bas que celui des extrêmes. Les repères (min,
+    max, sonde) sont des étiquettes 2D accrochées à un point 3D : visibles
+    même quand le point est caché, et présentes sur les captures.
 ================================================================================
 """
 
@@ -92,9 +141,10 @@ from pathlib import Path
 
 import numpy as np
 from vtkmodules.util import numpy_support
-from vtkmodules.vtkCommonCore import vtkLookupTable
+from vtkmodules.vtkCommonCore import vtkLookupTable, vtkPoints
 from vtkmodules.vtkCommonDataModel import (
     VTK_VERTEX, vtkCompositeDataSet, vtkPlane, vtkSelection, vtkSelectionNode,
+    vtkUnstructuredGrid,
 )
 from vtkmodules.vtkCommonExecutionModel import vtkStreamingDemandDrivenPipeline
 from vtkmodules.vtkFiltersExtraction import vtkExtractSelection
@@ -102,9 +152,9 @@ from vtkmodules.vtkFiltersGeneral import vtkTableBasedClipDataSet
 from vtkmodules.vtkFiltersGeometry import vtkDataSetSurfaceFilter
 from vtkmodules.vtkIOHDF import vtkHDFReader
 from vtkmodules.vtkIOImage import vtkPNGWriter
-from vtkmodules.vtkRenderingAnnotation import vtkScalarBarActor
+from vtkmodules.vtkRenderingAnnotation import vtkCaptionActor2D, vtkScalarBarActor
 from vtkmodules.vtkRenderingCore import (
-    vtkActor, vtkPolyDataMapper, vtkRenderer, vtkRenderWindow, vtkRenderWindowInteractor,
+    vtkActor, vtkCellPicker, vtkPolyDataMapper, vtkRenderer, vtkRenderWindow, vtkRenderWindowInteractor,
     vtkTextActor, vtkWindowToImageFilter,
 )
 # Polices des textes incrustés (P10). Sans cet import, vtkTextActor ne dessine rien.
@@ -114,11 +164,49 @@ import vtkmodules.vtkRenderingFreeType  # noqa: F401
 import vtkmodules.vtkInteractionStyle  # noqa: F401
 import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 
-from coeur.hub_langue import tr
+from coeur.hub_langue import marquer, tr
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 CHAMP_EROSION = "Erosion_status"
+# Noms écrits par le convertisseur Kitware (format, pas règle de nommage).
+CHAMP_DEPLACEMENT = "Displacement"       # P12
+ID_ELEMENT = "Element_ID"                # P14
+ID_NOEUD = "NODE_ID"                     # P14
+# Tableau scalaire calculé pour la composante affichée (P13). Le nom ne peut
+# pas venir du fichier : le convertisseur n'écrit pas d'espace en tête.
+VALEUR = " valeur affichée"
+
+# Genres de champ (P13) et leurs composantes : (code, libellé marqué).
+SCALAIRE, VECTEUR, TENSEUR_3D, TENSEUR_2D, AUTRE = (
+    "scalaire", "vecteur", "tenseur_3d", "tenseur_2d", "autre")
+COMPOSANTES = {
+    VECTEUR: (("norme", marquer("Norme")), ("x", "X"), ("y", "Y"), ("z", "Z")),
+    TENSEUR_3D: (
+        ("vm", marquer("Von Mises")),
+        ("pression", marquer("Pression (-trace/3)")),
+        ("s1", marquer("Principale max (ordre des cisaillements à vérifier)")),
+        ("s2", marquer("Principale intermédiaire (ordre des cisaillements à vérifier)")),
+        ("s3", marquer("Principale min (ordre des cisaillements à vérifier)")),
+        ("xx", "XX"), ("yy", "YY"), ("zz", "ZZ"),
+        ("xy", marquer("XY (ordre à vérifier)")), ("yz", marquer("YZ (ordre à vérifier)")),
+        ("xz", marquer("XZ (ordre à vérifier)")),
+    ),
+    TENSEUR_2D: (
+        ("vm", marquer("Von Mises (contraintes planes)")),
+        ("s1", marquer("Principale max")),
+        ("s2", marquer("Principale min")),
+        ("xx", marquer("XX (repère de l'élément)")),
+        ("yy", marquer("YY (repère de l'élément)")),
+        ("xy", marquer("XY (repère de l'élément)")),
+    ),
+}
+# Indice de chaque composante brute dans le tableau (ordre VTK, P13 a).
+INDICES = {
+    VECTEUR: {"x": 0, "y": 1, "z": 2},
+    TENSEUR_3D: {"xx": 0, "yy": 1, "zz": 2, "xy": 3, "yz": 4, "xz": 5},
+    TENSEUR_2D: {"xx": 0, "yy": 1, "xy": 2},
+}
 AXES = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
 GRIS = (0.75, 0.75, 0.75)
 
@@ -156,7 +244,9 @@ class _Piece:
     def __init__(self, nom: str, renderer: vtkRenderer) -> None:
         self.nom = nom
         self.visible = True
-        self.entree = None
+        self.entree = None           # données lues (jamais modifiées, P12)
+        self.preparee = None         # copie déformée, avec VALEUR (P12, P13)
+        self.volume = None           # après érodés, avant coupe (P16)
         self.coupe = vtkTableBasedClipDataSet()
         self.surface = vtkDataSetSurfaceFilter()
         self.mapper = vtkPolyDataMapper()
@@ -171,10 +261,11 @@ class _Piece:
 
     def construire(self, eroder: bool, plan: vtkPlane | None):
         """Enchaîne seuil (P3), coupe, surface. Rend la surface calculée."""
-        courant = self.entree
+        courant = self.preparee if self.preparee is not None else self.entree
         tableau = courant.GetCellData().GetArray(CHAMP_EROSION)
         if eroder and tableau is not None and not self.est_sph():
             courant = _retirer_erodes(courant, tableau)
+        self.volume = courant
         if plan is not None:
             self.coupe.SetInputData(courant)
             self.coupe.SetClipFunction(plan)
@@ -266,6 +357,17 @@ class Vue3D:
         self.inverser_coupe = False
         self.plage_figee: tuple[float, float] | None = None
         self.plage: tuple[float, float] = (0.0, 1.0)
+        # P12 : facteur de la déformée (1 = tel que calculé).
+        self.facteur_deformee = 1.0
+        # P13 : composante affichée du champ (code de COMPOSANTES), "" = défaut.
+        self.composante = ""
+        # P15 : sonde (pièce, élément, nœud) et sa dernière mesure.
+        self.sonde: dict | None = None
+        self.mesure: dict | None = None
+        # P16 : extrêmes du pas courant, repérés dans la vue si demandé.
+        self.extremes_courants: list[dict] = []
+        self.montrer_extremes = False
+        self._reperes: dict[str, vtkCaptionActor2D] = {}
 
         # P9 : temps affiché = (t - origine) x échelle, puis l'unité.
         self.origine_temps = 0.0
@@ -336,6 +438,10 @@ class Vue3D:
         self.temps = temps or [0.0]
         self.pas = 0
         self.champ = None
+        self.composante = ""
+        self.facteur_deformee = 1.0
+        self.sonde = self.mesure = None
+        self.extremes_courants = []
         self.titre = chemin.stem
         self._lire()
 
@@ -348,6 +454,14 @@ class Vue3D:
         # P3 a besoin d'Erosion_status même quand on colore par un autre champ.
         if cellules.ArrayExists(CHAMP_EROSION):
             cellules.EnableArray(CHAMP_EROSION)
+        # P14 : numéros RADIOSS, pour la sonde et les extrêmes.
+        if cellules.ArrayExists(ID_ELEMENT):
+            cellules.EnableArray(ID_ELEMENT)
+        if points.ArrayExists(ID_NOEUD):
+            points.EnableArray(ID_NOEUD)
+        # P12 : le déplacement seulement s'il sert.
+        if self.facteur_deformee != 1.0 and points.ArrayExists(CHAMP_DEPLACEMENT):
+            points.EnableArray(CHAMP_DEPLACEMENT)
         if self.champ is not None:
             selection = points if self.champ.lieu == POINT else cellules
             if selection.ArrayExists(self.champ.nom):
@@ -409,6 +523,7 @@ class Vue3D:
         if champ == self.champ:
             return
         self.champ = champ
+        self.composante = ""                 # P13 : défaut du nouveau champ
         if self._lecteur is not None:
             self._lire()
 
@@ -446,6 +561,90 @@ class Vue3D:
             if piece.nom == nom:
                 piece.visible = bool(visible)
 
+    # --- déformée (P12) -------------------------------------------------------
+
+    def deformable(self) -> bool:
+        """Vrai si le fichier contient Displacement (condition de P12)."""
+        return (self._lecteur is not None
+                and bool(self._lecteur.GetPointDataArraySelection().ArrayExists(CHAMP_DEPLACEMENT)))
+
+    def regler_deformee(self, facteur: float) -> None:
+        """Facteur d'amplification de la déformée (P12) : 1 = réel, 0 = initial.
+
+        Relit le pas si Displacement doit être lu ou ne plus l'être.
+
+        Raises:
+            ErreurVue3D : facteur non fini, ou fichier sans Displacement.
+        """
+        facteur = float(facteur)
+        if not np.isfinite(facteur):
+            raise ErreurVue3D(tr("Le facteur de déformée doit être un nombre."))
+        if facteur != 1.0 and not self.deformable():
+            raise ErreurVue3D(tr("Ce fichier ne contient pas le champ Displacement "
+                                 "(/ANIM/VECT/DISP) : la déformée ne peut pas être amplifiée."))
+        relire = (facteur != 1.0) != (self.facteur_deformee != 1.0)
+        self.facteur_deformee = facteur
+        if relire and self._lecteur is not None:
+            self._lire()
+
+    # --- composantes (P13) -----------------------------------------------------
+
+    def genre(self) -> str:
+        """Genre du champ affiché (P13), d'après les données lues."""
+        if self.champ is None:
+            return SCALAIRE
+        for piece in self.pieces:
+            donnees = piece.entree
+            if donnees is None:
+                continue
+            attributs = donnees.GetPointData() if self.champ.lieu == POINT else donnees.GetCellData()
+            tableau = attributs.GetArray(self.champ.nom)
+            if tableau is not None:
+                return genre_du_tableau(self.champ, tableau.GetNumberOfComponents())
+        return SCALAIRE
+
+    def composantes(self) -> list[tuple[str, str]]:
+        """(code, libellé traduit) des composantes du champ affiché ; vide
+        pour un scalaire."""
+        genre = self.genre()
+        if genre == SCALAIRE:
+            return []
+        if genre == AUTRE:
+            nombre = self._nombre_composantes()
+            return [("norme", tr("Norme"))] + [
+                (f"c{i + 1}", tr("Composante {numero}").format(numero=i + 1)) for i in range(nombre)]
+        return [(code, tr(libelle)) for code, libelle in COMPOSANTES[genre]]  # LG8-ok
+
+    def _nombre_composantes(self) -> int:
+        for piece in self.pieces:
+            if piece.entree is None:
+                continue
+            attributs = (piece.entree.GetPointData() if self.champ.lieu == POINT
+                         else piece.entree.GetCellData())
+            tableau = attributs.GetArray(self.champ.nom)
+            if tableau is not None:
+                return tableau.GetNumberOfComponents()
+        return 1
+
+    def composante_affichee(self) -> str:
+        """Code de la composante en vigueur : le choix, sinon la première."""
+        codes = [code for code, _ in self.composantes()]
+        if not codes:
+            return ""
+        return self.composante if self.composante in codes else codes[0]
+
+    def choisir_composante(self, code: str) -> None:
+        """Composante affichée du champ (P13). Un code inconnu revient au défaut."""
+        self.composante = code or ""
+
+    def libelle_champ(self) -> str:
+        """« Stress_3D — Von Mises » : champ et composante, pour les textes."""
+        if self.champ is None:
+            return ""
+        code = self.composante_affichee()
+        libelle = dict(self.composantes()).get(code, "")
+        return f"{self.champ.nom} — {libelle}" if libelle else self.champ.nom
+
     # --- calcul ------------------------------------------------------------------
 
     def _plan(self) -> vtkPlane | None:
@@ -468,18 +667,24 @@ class Vue3D:
     def _bornes(self) -> list[float]:
         bornes = [float("inf"), float("-inf")] * 3
         for piece in self.pieces:
-            if piece.entree is None or piece.entree.GetNumberOfPoints() == 0:
+            donnees = piece.preparee if piece.preparee is not None else piece.entree
+            if donnees is None or donnees.GetNumberOfPoints() == 0:
                 continue
-            b = piece.entree.GetBounds()
+            b = donnees.GetBounds()
             for i in range(3):
                 bornes[2 * i] = min(bornes[2 * i], b[2 * i])
                 bornes[2 * i + 1] = max(bornes[2 * i + 1], b[2 * i + 1])
         return [0.0 if abs(v) == float("inf") else v for v in bornes]
 
     def mettre_a_jour(self) -> None:
-        """Recalcule toutes les pièces et l'échelle de couleur (P3, P4, P5)."""
+        """Recalcule toutes les pièces et l'échelle de couleur (P3, P4, P5),
+        puis extrêmes, sonde et repères (P12–P16)."""
         if self._lecteur is None:
             return
+        code = self.composante_affichee()
+        for piece in self.pieces:
+            if piece.entree is not None:
+                piece.preparee = self._preparer(piece.entree, code)
         plan = self._plan()
         mini, maxi = float("inf"), float("-inf")
         surfaces = []
@@ -490,7 +695,7 @@ class Vue3D:
             surfaces.append((piece, surface))
             tableau = self._tableau(surface)
             if piece.visible and tableau is not None and tableau.GetNumberOfTuples():
-                bas, haut = tableau.GetRange(-1)        # -1 = norme
+                bas, haut = tableau.GetRange(0)         # scalaire (P13)
                 mini, maxi = min(mini, bas), max(maxi, haut)
         if self.plage_figee is not None:
             mini, maxi = self.plage_figee
@@ -502,7 +707,292 @@ class Vue3D:
         self.table.SetRange(mini, maxi)
         for piece, surface in surfaces:
             self._colorer(piece, surface)
+        self._calculer_extremes()
+        self._mesurer_sonde()
         self._incruster()
+        self.placer_reperes()
+
+    def _preparer(self, entree, code: str):
+        """Copie des données lues, déformée (P12) et munie du tableau VALEUR
+        de la composante affichée (P13). Les données lues restent intactes."""
+        copie = entree.NewInstance()
+        copie.ShallowCopy(entree)        # attributs propres à la copie, tableaux partagés
+        if self.facteur_deformee != 1.0 and copie.GetNumberOfPoints():
+            deplacement = copie.GetPointData().GetArray(CHAMP_DEPLACEMENT)
+            if deplacement is not None:
+                positions = numpy_support.vtk_to_numpy(copie.GetPoints().GetData())
+                nouvelles = positions + (self.facteur_deformee - 1.0) * numpy_support.vtk_to_numpy(deplacement)
+                points = vtkPoints()
+                points.SetData(numpy_support.numpy_to_vtk(np.ascontiguousarray(nouvelles), deep=True))
+                copie.SetPoints(points)
+        if self.champ is not None:
+            attributs = copie.GetPointData() if self.champ.lieu == POINT else copie.GetCellData()
+            tableau = attributs.GetArray(self.champ.nom)
+            if tableau is not None and tableau.GetNumberOfComponents() > 1:
+                nombre = tableau.GetNumberOfComponents()
+                brutes = numpy_support.vtk_to_numpy(tableau).reshape(-1, nombre)
+                genre = genre_du_tableau(self.champ, nombre)
+                valeurs = valeurs_derivees(brutes, genre, code or _code_par_defaut(genre))
+                derive = numpy_support.numpy_to_vtk(valeurs, deep=True)
+                derive.SetName(VALEUR)
+                attributs.AddArray(derive)
+        return copie
+
+    def _valeurs(self, donnees) -> np.ndarray | None:
+        """Valeurs scalaires affichées (VALEUR ou le champ scalaire) d'un jeu
+        de données préparé, en numpy ; None si la pièce n'a pas le champ."""
+        tableau = self._tableau(donnees)
+        if tableau is None:
+            return None
+        return numpy_support.vtk_to_numpy(tableau).reshape(-1)
+
+    # --- extrêmes (P16) ------------------------------------------------------------
+
+    def _calculer_extremes(self) -> None:
+        self.extremes_courants = []
+        if self.champ is None:
+            return
+        for piece in self.pieces:
+            if not piece.visible or piece.volume is None:
+                continue
+            valeurs = self._valeurs(piece.volume)
+            if valeurs is None or not len(valeurs) or not np.isfinite(valeurs).any():
+                continue
+            imin, imax = int(np.nanargmin(valeurs)), int(np.nanargmax(valeurs))
+            self.extremes_courants.append({
+                "piece": piece.nom,
+                "lieu": self.champ.lieu,
+                "min": float(valeurs[imin]),
+                "max": float(valeurs[imax]),
+                "id_min": self._numero(piece.volume, imin),
+                "id_max": self._numero(piece.volume, imax),
+                "position_min": self._position(piece.volume, imin),
+                "position_max": self._position(piece.volume, imax),
+            })
+
+    def extremes_globaux(self) -> tuple[dict | None, dict | None]:
+        """(extrême du min, extrême du max) sur toutes les pièces visibles :
+        dictionnaires de extremes_courants, ou None sans champ."""
+        if not self.extremes_courants:
+            return None, None
+        bas = min(self.extremes_courants, key=lambda e: e["min"])
+        haut = max(self.extremes_courants, key=lambda e: e["max"])
+        return bas, haut
+
+    def _numero(self, donnees, indice: int) -> int | None:
+        """Numéro RADIOSS (P14) du nœud ou de l'élément d'indice donné."""
+        attributs = donnees.GetPointData() if self.champ.lieu == POINT else donnees.GetCellData()
+        tableau = attributs.GetArray(ID_NOEUD if self.champ.lieu == POINT else ID_ELEMENT)
+        if tableau is None or indice >= tableau.GetNumberOfTuples():
+            return None
+        return int(tableau.GetTuple1(indice))
+
+    def _position(self, donnees, indice: int, lieu: str | None = None) -> list[float]:
+        """Coordonnées du nœud, ou centre de l'élément, d'indice donné."""
+        if (lieu or self.champ.lieu) == POINT:
+            return [float(c) for c in donnees.GetPoint(indice)]
+        points = donnees.GetCell(indice).GetPoints()
+        coordonnees = np.array([points.GetPoint(i) for i in range(points.GetNumberOfPoints())])
+        return [float(c) for c in coordonnees.mean(axis=0)] if len(coordonnees) else [0.0] * 3
+
+    # --- sonde (P15) -----------------------------------------------------------------
+
+    def sonder(self, x: float, y: float) -> dict | None:
+        """Pose la sonde sous le point (x, y) de la fenêtre (pixels VTK,
+        origine en bas à gauche). Rend la mesure, ou None si rien n'est sous
+        le point (la sonde précédente est alors gardée).
+
+        Raises:
+            ErreurVue3D : la pièce touchée n'a pas de numéros (pièce SPH).
+        """
+        capteur = vtkCellPicker()
+        capteur.SetTolerance(0.0005)
+        capteur.PickFromListOn()
+        for piece in self.pieces:
+            if piece.visible and piece.entree is not None:
+                capteur.AddPickList(piece.acteur)
+        if not capteur.Pick(float(x), float(y), 0.0, self.renderer):
+            return None
+        piece = next((p for p in self.pieces if p.acteur is capteur.GetActor()), None)
+        cellule = capteur.GetCellId()
+        if piece is None or cellule < 0:
+            return None
+        surface = piece.mapper.GetInput()
+        position = np.array(capteur.GetPickPosition())
+        ids_elements = surface.GetCellData().GetArray(ID_ELEMENT)
+        ids_noeuds = surface.GetPointData().GetArray(ID_NOEUD)
+        element = int(ids_elements.GetTuple1(cellule)) if ids_elements is not None else None
+        noeud = None
+        if ids_noeuds is not None:
+            sommets = surface.GetCell(cellule).GetPointIds()
+            proches = sorted(range(sommets.GetNumberOfIds()), key=lambda i: float(np.sum(
+                (np.array(surface.GetPoint(sommets.GetId(i))) - position) ** 2)))
+            if proches:
+                noeud = int(ids_noeuds.GetTuple1(sommets.GetId(proches[0])))
+        if element is None and noeud is None:
+            raise ErreurVue3D(tr("La pièce {piece} n'a pas de numéros d'éléments ni de nœuds : "
+                                 "la sonde ne peut pas s'y poser.").format(piece=piece.nom))
+        return self.poser_sonde(piece.nom, element, noeud)
+
+    def poser_sonde(self, piece: str, element: int | None = None,
+                    noeud: int | None = None) -> dict:
+        """Pose la sonde sur un élément et/ou un nœud d'une pièce, par leurs
+        numéros RADIOSS (P14, P15), et rend la mesure du pas courant.
+
+        Raises:
+            ErreurVue3D : pièce inconnue, ou ni élément ni nœud donné.
+        """
+        if piece not in self.noms_pieces():
+            raise ErreurVue3D(tr("Pièce inconnue : {piece}").format(piece=piece))
+        if element is None and noeud is None:
+            raise ErreurVue3D(tr("Donnez un numéro d'élément ou de nœud."))
+        self.sonde = {"piece": piece, "element": element, "noeud": noeud}
+        self._mesurer_sonde()
+        return self.mesure
+
+    def effacer_sonde(self) -> None:
+        self.sonde = self.mesure = None
+        self.placer_reperes()
+
+    def _indices_sonde(self, donnees) -> tuple[int | None, int | None]:
+        """Indices VTK de l'élément et du nœud de la sonde dans `donnees`."""
+        trouves = []
+        for numero, attributs, nom in ((self.sonde["element"], donnees.GetCellData(), ID_ELEMENT),
+                                       (self.sonde["noeud"], donnees.GetPointData(), ID_NOEUD)):
+            tableau = attributs.GetArray(nom)
+            indice = None
+            if numero is not None and tableau is not None:
+                egaux = np.nonzero(numpy_support.vtk_to_numpy(tableau).reshape(-1) == numero)[0]
+                indice = int(egaux[0]) if len(egaux) else None
+            trouves.append(indice)
+        return trouves[0], trouves[1]
+
+    def _mesurer_sonde(self) -> None:
+        """Valeur de la sonde au pas courant (P15) : suit l'élément."""
+        if self.sonde is None:
+            self.mesure = None
+            return
+        piece = next((p for p in self.pieces if p.nom == self.sonde["piece"]), None)
+        donnees = None
+        if piece is not None:
+            donnees = piece.preparee if piece.preparee is not None else piece.entree
+        mesure = dict(self.sonde, trouvee=False, erode=False, position=None,
+                      champ=self.libelle_champ(), valeur=None, composantes=None)
+        self.mesure = mesure
+        if donnees is None:
+            return
+        ie, ino = self._indices_sonde(donnees)
+        if ie is None and ino is None:
+            return
+        mesure["trouvee"] = True
+        if ie is not None:
+            erosion = donnees.GetCellData().GetArray(CHAMP_EROSION)
+            mesure["erode"] = bool(erosion is not None and erosion.GetTuple1(ie) == 0)
+        mesure["position"] = (self._position(donnees, ino, POINT) if ino is not None
+                              else self._position(donnees, ie, CELLULE))
+        if self.champ is None:
+            return
+        indice = ino if self.champ.lieu == POINT else ie
+        attributs = donnees.GetPointData() if self.champ.lieu == POINT else donnees.GetCellData()
+        brut = attributs.GetArray(self.champ.nom)
+        if indice is None or brut is None:
+            return
+        mesure["composantes"] = [float(v) for v in brut.GetTuple(indice)]
+        valeurs = self._valeurs(donnees)
+        if valeurs is not None:
+            mesure["valeur"] = float(valeurs[indice])
+
+    def sonde_tous_champs(self) -> list[dict]:
+        """Tous les champs du fichier à l'endroit de la sonde, au pas courant
+        (P15) : relit le pas COMPLET avec un second lecteur (coûteux).
+
+        Returns:
+            [{"lieu": POINT | CELLULE, "nom": ..., "valeurs": [...]}, ...] ;
+            vide sans sonde ou si l'élément n'est plus trouvé.
+        """
+        if self.sonde is None or self.chemin is None:
+            return []
+        indice_piece = self.noms_pieces().index(self.sonde["piece"])
+        lecteur = vtkHDFReader()
+        lecteur.SetFileName(str(self.chemin))
+        lecteur.UpdateInformation()
+        if lecteur.GetNumberOfSteps() > 1:
+            lecteur.SetStep(self.pas)
+        lecteur.Update()
+        blocs = _partitions(lecteur.GetOutputDataObject(0))
+        if indice_piece >= len(blocs):
+            return []
+        donnees = blocs[indice_piece][1]
+        ie, ino = self._indices_sonde(donnees)
+        resultats = []
+        for lieu, attributs, indice in ((POINT, donnees.GetPointData(), ino),
+                                        (CELLULE, donnees.GetCellData(), ie)):
+            if indice is None:
+                continue
+            for i in range(attributs.GetNumberOfArrays()):
+                tableau = attributs.GetArray(i)
+                if tableau is None or not tableau.GetName():
+                    continue
+                resultats.append({"lieu": lieu, "nom": tableau.GetName(),
+                                  "valeurs": [float(v) for v in tableau.GetTuple(indice)]})
+        return resultats
+
+    # --- repères (P16) -------------------------------------------------------------
+
+    TAILLE_REPERES = 14
+    COULEURS_REPERES = {"min": (0.55, 0.75, 1.0), "max": (1.0, 0.6, 0.45), "sonde": (1.0, 1.0, 1.0)}
+
+    def _repere(self, cle: str) -> vtkCaptionActor2D:
+        """Étiquette 2D accrochée à un point 3D (créée à la première demande)."""
+        if cle not in self._reperes:
+            repere = vtkCaptionActor2D()
+            repere.BorderOff()
+            repere.LeaderOn()
+            repere.ThreeDimensionalLeaderOff()
+            repere.SetPosition(18, 18)               # décalage en pixels du point
+            repere.SetWidth(0.22)
+            repere.SetHeight(0.07)
+            # Taille de texte fixe : sinon le texte rétrécit pour tenir dans
+            # la boîte et devient illisible dès qu'il est un peu long.
+            repere.GetTextActor().SetTextScaleModeToNone()
+            proprietes = repere.GetCaptionTextProperty()
+            proprietes.SetFontSize(self.TAILLE_REPERES)
+            proprietes.BoldOff()
+            proprietes.ItalicOff()
+            proprietes.ShadowOff()
+            proprietes.SetJustificationToLeft()
+            proprietes.SetColor(*self.COULEURS_REPERES[cle])
+            repere.GetProperty().SetColor(*self.COULEURS_REPERES[cle])
+            repere.VisibilityOff()
+            self.renderer.AddViewProp(repere)
+            self._reperes[cle] = repere
+        return self._reperes[cle]
+
+    def placer_reperes(self) -> None:
+        """Montre ou cache les repères min, max et sonde (P16) sans rien
+        recalculer d'autre : après un clic de sonde ou un réglage des
+        repères (mettre_a_jour l'appelle aussi)."""
+        bas, haut = self.extremes_globaux()
+        for cle, extreme in (("min", bas), ("max", haut)):
+            montrer = self.montrer_extremes and extreme is not None
+            if not montrer and cle not in self._reperes:
+                continue
+            repere = self._repere(cle)
+            repere.SetVisibility(montrer)
+            if montrer:
+                numero = extreme[f"id_{cle}"]
+                lieu = tr("nœud") if extreme["lieu"] == POINT else tr("élément")
+                repere.SetAttachmentPoint(*extreme[f"position_{cle}"])
+                repere.SetCaption(f"{cle} {extreme[cle]:.4g}\n{extreme['piece']} · {lieu} "
+                                  f"{numero if numero is not None else '—'}")
+        mesure = self.mesure
+        montrer = bool(mesure and mesure.get("position"))
+        if montrer or "sonde" in self._reperes:
+            repere = self._repere("sonde")
+            repere.SetVisibility(montrer)
+            if montrer:
+                repere.SetAttachmentPoint(*mesure["position"])
+                repere.SetCaption(texte_mesure(mesure))
 
     def _incruster(self) -> None:
         """Met à jour barre d'échelle et texte (P10), s'ils existent."""
@@ -511,11 +1001,17 @@ class Vue3D:
         montrer = bool(self.montrer_incrustations)
         self.barre.SetVisibility(montrer and self.champ is not None)
         if self.champ is not None:
-            self.barre.SetTitle(self.champ.nom)
+            # Titre court : la composante seule quand il y en a une (le nom
+            # du champ est déjà dans le texte en haut à gauche). Un nom long
+            # et sa composante déborderaient de la fenêtre.
+            libelle = dict(self.composantes()).get(self.composante_affichee(), "")
+            self.barre.SetTitle(libelle or self.champ.nom)
         lignes = [self.titre] if self.titre else []
         if self.champ is not None:
             lieu = tr("nœuds") if self.champ.lieu == POINT else tr("éléments")
-            lignes.append(f"{self.champ.nom} ({lieu})")
+            lignes.append(f"{self.libelle_champ()} ({lieu})")
+        if self.facteur_deformee != 1.0:
+            lignes.append(tr("Déformée x {facteur:g}").format(facteur=self.facteur_deformee))
         lignes.append(self.texte_du_temps())
         self.texte.SetInput("\n".join(lignes))
         self.texte.SetVisibility(montrer)
@@ -543,14 +1039,19 @@ class Vue3D:
             raise ErreurVue3D(tr("La vue n'a pas encore de taille : rien à capturer."))
         # Le texte incrusté a une taille fixe en pixels : sans agrandissement,
         # il deviendrait minuscule sur une capture x2 (la barre, elle, suit).
-        taille_texte = self.texte.GetTextProperty().GetFontSize() if self.texte else 0
-        if self.texte is not None and facteur > 1:
-            self.texte.GetTextProperty().SetFontSize(taille_texte * facteur)
+        # Même chose pour les repères (P16), dont le texte a une taille fixe.
+        textes = [r.GetCaptionTextProperty() for r in self._reperes.values()]
+        if self.texte is not None:
+            textes.append(self.texte.GetTextProperty())
+        tailles = [proprietes.GetFontSize() for proprietes in textes]
+        if facteur > 1:
+            for proprietes, taille in zip(textes, tailles):
+                proprietes.SetFontSize(taille * facteur)
         try:
             return self._capturer(facteur)
         finally:
-            if self.texte is not None:
-                self.texte.GetTextProperty().SetFontSize(taille_texte)
+            for proprietes, taille in zip(textes, tailles):
+                proprietes.SetFontSize(taille)
 
     def _capturer(self, facteur: int) -> np.ndarray:
         self.fenetre.Render()                                    # P7 : seule exception
@@ -582,10 +1083,15 @@ class Vue3D:
         return bytes(numpy_support.vtk_to_numpy(ecrivain.GetResult()))
 
     def _tableau(self, surface):
+        """Tableau SCALAIRE affiché (P13) : VALEUR pour un champ à plusieurs
+        composantes, le champ lui-même sinon ; None si absent (P4)."""
         if self.champ is None:
             return None
         donnees = surface.GetPointData() if self.champ.lieu == POINT else surface.GetCellData()
-        return donnees.GetArray(self.champ.nom)
+        tableau = donnees.GetArray(self.champ.nom)
+        if tableau is not None and tableau.GetNumberOfComponents() > 1:
+            return donnees.GetArray(VALEUR)
+        return tableau
 
     def _colorer(self, piece: _Piece, surface) -> None:
         tableau = self._tableau(surface)
@@ -601,9 +1107,7 @@ class Vue3D:
             mapper.SetScalarModeToUsePointFieldData()
         else:
             mapper.SetScalarModeToUseCellFieldData()
-        mapper.SelectColorArray(self.champ.nom)
-        if tableau.GetNumberOfComponents() > 1:
-            self.table.SetVectorModeToMagnitude()
+        mapper.SelectColorArray(tableau.GetName())
         mapper.SetColorModeToMapScalars()
 
     def recadrer(self) -> None:
@@ -624,6 +1128,12 @@ class Vue3D:
             "champ": self.champ.cle if self.champ else "",
             "pieces": [{"nom": p.nom, "visible": p.visible} for p in self.pieces],
             "plage": list(self.plage),
+            "composante": self.composante_affichee(),
+            "composantes": [{"title": libelle, "value": code} for code, libelle in self.composantes()],
+            "facteur_deformee": self.facteur_deformee,
+            "deformable": self.deformable(),
+            "sonde": self.mesure,
+            "extremes": self.extremes_courants,
         }
 
 
@@ -646,3 +1156,89 @@ def _partitions(sortie) -> list[tuple[str, object]]:
             if donnees is not None:
                 blocs.append((nom if j == 0 else f"{nom} ({j + 1})", donnees))
     return blocs
+
+
+# =============================================================================
+# Grandeurs dérivées (P13) : fonctions pures, testées sans fichier
+# =============================================================================
+
+def genre_du_tableau(champ: Champ, nombre: int) -> str:
+    """Genre d'un champ d'après son lieu, son nom et son nombre de composantes.
+
+    6 composantes aux éléments : tenseur 3D ; 3 composantes aux éléments et
+    nom en « _2D » : tenseur 2D (coques) ; 3 composantes sinon : vecteur.
+    """
+    if nombre <= 1:
+        return SCALAIRE
+    if nombre == 6 and champ.lieu == CELLULE:
+        return TENSEUR_3D
+    if nombre == 3 and champ.lieu == CELLULE and champ.nom.rstrip().endswith("_2D"):
+        return TENSEUR_2D
+    if nombre == 3:
+        return VECTEUR
+    return AUTRE
+
+
+def _code_par_defaut(genre: str) -> str:
+    return COMPOSANTES[genre][0][0] if genre in COMPOSANTES else "norme"
+
+
+def valeurs_derivees(brutes: np.ndarray, genre: str, code: str) -> np.ndarray:
+    """Valeur scalaire de chaque ligne de `brutes` (n x composantes) pour la
+    composante `code` (P13). Rend un tableau float64 de longueur n.
+
+    Raises:
+        ErreurVue3D : code inconnu pour ce genre.
+    """
+    a = np.asarray(brutes, dtype=np.float64)
+    if a.ndim == 1:
+        a = a.reshape(-1, 1)
+    if code == "norme":
+        return np.linalg.norm(a, axis=1)
+    if genre == AUTRE and code.startswith("c") and code[1:].isdigit():
+        indice = int(code[1:]) - 1
+        if 0 <= indice < a.shape[1]:
+            return a[:, indice].copy()
+    if code in INDICES.get(genre, {}):
+        return a[:, INDICES[genre][code]].copy()
+    if genre == TENSEUR_3D:
+        xx, yy, zz, xy, yz, xz = (a[:, i] for i in range(6))
+        if code == "vm":
+            return np.sqrt(0.5 * ((xx - yy) ** 2 + (yy - zz) ** 2 + (zz - xx) ** 2)
+                           + 3.0 * (xy ** 2 + yz ** 2 + xz ** 2))
+        if code == "pression":
+            return -(xx + yy + zz) / 3.0
+        if code in ("s1", "s2", "s3"):
+            matrices = np.empty((len(a), 3, 3))
+            matrices[:, 0, 0], matrices[:, 1, 1], matrices[:, 2, 2] = xx, yy, zz
+            matrices[:, 0, 1] = matrices[:, 1, 0] = xy
+            matrices[:, 1, 2] = matrices[:, 2, 1] = yz
+            matrices[:, 0, 2] = matrices[:, 2, 0] = xz
+            propres = np.linalg.eigvalsh(matrices)              # croissantes
+            return propres[:, {"s1": 2, "s2": 1, "s3": 0}[code]].copy()
+    if genre == TENSEUR_2D:
+        xx, yy, xy = a[:, 0], a[:, 1], a[:, 2]
+        if code == "vm":
+            return np.sqrt(xx ** 2 + yy ** 2 - xx * yy + 3.0 * xy ** 2)
+        if code in ("s1", "s2"):
+            centre = (xx + yy) / 2.0
+            rayon = np.sqrt(((xx - yy) / 2.0) ** 2 + xy ** 2)
+            return centre + rayon if code == "s1" else centre - rayon
+    raise ErreurVue3D(tr("Composante inconnue : {code}").format(code=code))
+
+
+def texte_mesure(mesure: dict) -> str:
+    """Texte court d'une mesure de sonde (P15), pour l'étiquette de la vue."""
+    numeros = []
+    if mesure.get("element") is not None:
+        numeros.append(tr("élément {numero}").format(numero=mesure["element"]))
+    if mesure.get("noeud") is not None:
+        numeros.append(tr("nœud {numero}").format(numero=mesure["noeud"]))
+    lignes = [f"{mesure.get('piece', '')} · " + ", ".join(numeros)]
+    if not mesure.get("trouvee"):
+        lignes.append(tr("introuvable à ce pas"))
+    elif mesure.get("erode"):
+        lignes.append(tr("élément érodé"))
+    if mesure.get("valeur") is not None:
+        lignes.append(f"{mesure.get('champ', '')} = {mesure['valeur']:.4g}")
+    return "\n".join(lignes)
