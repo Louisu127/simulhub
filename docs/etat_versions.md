@@ -1,6 +1,6 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.11 (mis à jour le 2026-12-16 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
+**Version de ce fichier : v3.12 (mis à jour le 2026-12-17 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
@@ -8,6 +8,15 @@ Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `
 
 Version globale : **v7.4.1** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
 SimulHub reste sur son WinPython (`SimulHub\WPy64-313130\python\`). RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+
+### v7.5 en cours — suite de tests sous Windows, second passage (2026-12-17)
+
+Nouvel essai de Louis après la PR 15 : 3 échecs, 20 erreurs.
+
+- **20 erreurs dans `test_hub_service.py`** : la section [serveur] n'accepte que des chemins Linux (« /echange »), et c'est voulu. Aucun dossier temporaire Windows ne peut y entrer. Les tests du service sont donc sautés sous Windows, avec la raison (`test_hub_service.py` 1.5). Le contrôle du service n'est pas assoupli.
+- **`test_fichiers_proposes_de_l_etude`** : la liste des fichiers proposés montrait `resultats\csv\...` sous Windows. `hub_service_courbes.py` 1.4 écrit ces titres avec « / » sur tout système.
+- **2 tests vidéo** : l'encodeur H.264 de Windows (Media Foundation) ne prend jamais la première image, même avec la cadence déclarée. `hub_gui_vue3d.py` 1.4 : si la première image n'est pas prise en 5 s, l'enregistrement est abandonné et repris avec le codec suivant (MPEG-4), dans un fichier temporaire au nom différent. U13 révisé : H.264 si le poste l'annonce ET qu'il fonctionne. `test_hub_gui_vue3d.py` 1.3 : repli simulé sous Linux, et cas limite sans autre codec.
+- Catalogue anglais régénéré (ordre seulement). Suite complète sous Linux : **991 passés, 4 ignorés**. **Toujours pas vérifié sous Windows.**
 
 ### v7.5 en cours — suite de tests sous Windows (2026-12-16)
 
@@ -439,14 +448,14 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `hub_echange.py` | **1.1** (messages traduisibles) |
 | `hub_service.py` | **1.3** (traduction, lot 1) |
 | `vue3d/hub_vue3d.py` | **1.4** (messages traduisibles ; P9–P11) |
-| `bureau/hub_gui_vue3d.py` | **1.3** (vidéo sous Windows, U13 ; 1.2 : interface traduisible ; animation, exports PNG et MP4, U1–U13) |
+| `bureau/hub_gui_vue3d.py` | **1.4** (repli de codec vidéo, U13 ; 1.3 : vidéo sous Windows ; 1.2 : interface traduisible ; animation, exports PNG et MP4, U1–U13) |
 | `lancer_vue3d.py` | **1.0** (nouveau) |
 | `.gitignore` | **1.1** (`.vtkhdf` de l'étude exemple exclus) |
 | `test_hub_deploiement.py` | **1.2** (aligné sur workflow 1.3 et compose 2.1) |
 | `hub_web.py` | **1.8** (1.8 : .ini chargé après la langue ; 1.7 : `hub_web_js` ; 1.6 : traduction, Z11) |
 | `serveur/appli/hub_web_js.py` | **1.0** (nouveau, JS1–JS2) |
 | `hub_courbes_rendu.py` | **1.2** (messages traduisibles) |
-| `hub_service_courbes.py` | **1.3** (« N° de ligne » traduit) |
+| `hub_service_courbes.py` | **1.4** (titres des fichiers proposés avec « / » ; 1.3 : « N° de ligne » traduit) |
 | `hub_web_courbes.py` | **1.2** (traduction, Z12) |
 | `test_hub_service_courbes.py` | **1.1** (chemins sûrs sous Windows) |
 | `hub_config_serveur.ini` | **1.3** (libellés anglais) |
@@ -455,8 +464,8 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `test_hub_echange.py` | **1.1** (passe sous Windows) |
 | `test_hub_service_prepomax.py` | **1.1** (tests à lien symbolique sautés sans le privilège Windows) |
 | `test_hub_vue3d.py` | **1.3** (P9–P11) |
-| `test_hub_gui_vue3d.py` | **1.2** (r2 avec « / » ; 1.1 : lot 3) |
-| `test_hub_service.py` | **1.4** (`rediriger_ini`, cas Windows) |
+| `test_hub_gui_vue3d.py` | **1.3** (repli de codec ; 1.2 : r2 avec « / » ; 1.1 : lot 3) |
+| `test_hub_service.py` | **1.5** (sauté sous Windows ; 1.4 : `rediriger_ini`, cas Windows) |
 | `test_hub_config_serveur.py` | **1.2** (chemins comparés comme sous Linux) |
 | `jeux_essai/vue3d/Impact.vtkhdf` | jeu d'essai (Kitware, ImpactA048 converti) |
 | `exemples/SIR-X/Impact SIR-X/` | étude exemple réelle (Louis, 2026-12-16) ; `.vtkhdf` non distribué (à régénérer) |

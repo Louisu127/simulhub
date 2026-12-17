@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-16 : vidéo sous Windows, cadence déclarée au flux et
+VERSION : 1.4 (2026-12-17 : repli sur MPEG-4 quand l'encodeur H.264 ne prend
+          pas la première image, voir U13) ; 1.3 (2026-12-16 : vidéo sous Windows, cadence déclarée au flux et
           nouvelle tentative d'envoi d'image, voir U13) ; 1.2 (2026-12-16 : interface traduisible (G29 de hub_gui) ; retours à la ligne du message « Fichier existant » corrigés) ; 1.1 (2026-12-16) — lot 3 : animation, échelle figée, temps affiché,
           incrustations, capture PNG et vidéo MP4 (U10–U13)
           1.0 (2026-12-16) — vue 3D de bureau, lot 2
@@ -79,6 +80,13 @@ U13 (1.1) Une vidéo est rendue image par image, hors temps réel : elle est
     déclarée au format du flux d'images (setStreamFrameRate), et une image
     refusée par un encodeur plein est renvoyée toutes les 50 ms en plus du
     signal readyToSendVideoFrame, qui peut être émis avant qu'on s'y abonne.
+    (1.4) Cela n'a pas suffi : sous Windows, l'encodeur H.264 du système
+    n'accepte jamais la première image. Si la première image n'est pas prise
+    dans DELAI_DEMARRAGE_MS, l'enregistrement est abandonné (fichier
+    temporaire effacé) et repris avec le codec suivant (MPEG-4). Invariant
+    révisé : H.264 si l'encodeur du poste le propose ET fonctionne, sinon
+    MPEG-4. Coût : jusqu'à DELAI_DEMARRAGE_MS d'attente de plus au début
+    d'un export sur un poste où H.264 est cassé.
 ================================================================================
 """
 
@@ -123,7 +131,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
@@ -188,11 +196,15 @@ class ErreurVideo(Exception):
     """Encodage impossible ou interrompu ; message pour l'utilisateur."""
 
 
-def codec_video():
-    """H.264 si le poste sait l'encoder, sinon MPEG-4 (U13).
+def codecs_video() -> list:
+    """Codecs MP4 que le poste annonce, par ordre de préférence (U13).
+
+    H.264 d'abord, puis MPEG-4. Un codec annoncé peut ne pas fonctionner
+    (cas de l'encodeur Media Foundation sous Windows) : EnregistreurVideo
+    passe alors au suivant.
 
     Returns:
-        (format de fichier, codec) de QMediaFormat.
+        liste non vide de codecs QMediaFormat.VideoCodec.
 
     Raises:
         ErreurVideo : Qt Multimedia absent ou aucun encodeur MP4.
@@ -202,11 +214,25 @@ def codec_video():
     except ImportError as erreur:
         raise ErreurVideo(tr("Qt Multimedia indisponible ({erreur}).").format(erreur=erreur)) from erreur
     conteneur = QMediaFormat(QMediaFormat.FileFormat.MPEG4)
-    codecs = conteneur.supportedVideoCodecs(QMediaFormat.ConversionMode.Encode)
-    for codec in (QMediaFormat.VideoCodec.H264, QMediaFormat.VideoCodec.MPEG4):
-        if codec in codecs:
-            return QMediaFormat.FileFormat.MPEG4, codec
-    raise ErreurVideo(tr("Aucun encodeur vidéo MP4 disponible sur ce poste."))
+    disponibles = conteneur.supportedVideoCodecs(QMediaFormat.ConversionMode.Encode)
+    codecs = [c for c in (QMediaFormat.VideoCodec.H264, QMediaFormat.VideoCodec.MPEG4)
+              if c in disponibles]
+    if not codecs:
+        raise ErreurVideo(tr("Aucun encodeur vidéo MP4 disponible sur ce poste."))
+    return codecs
+
+
+def codec_video():
+    """Codec préféré : H.264 si le poste l'annonce, sinon MPEG-4 (U13).
+
+    Returns:
+        (format de fichier, codec) de QMediaFormat.
+
+    Raises:
+        ErreurVideo : Qt Multimedia absent ou aucun encodeur MP4.
+    """
+    from PySide6.QtMultimedia import QMediaFormat
+    return QMediaFormat.FileFormat.MPEG4, codecs_video()[0]
 
 
 class EnregistreurVideo:
@@ -216,53 +242,101 @@ class EnregistreurVideo:
         video = EnregistreurVideo(chemin_temporaire, largeur, hauteur, ips)
         for image in images: video.ajouter(image)
         video.terminer()            # attend que le fichier soit fermé
+        contenu = video.chemin.read_bytes()   # peut différer de chemin_temporaire
 
     Le fichier est écrit par Qt lui-même : `chemin` doit donc être un
     emplacement temporaire (U12), jamais la destination finale.
     """
 
     DELAI_MS = 15000                       # attente maximale d'une étape de l'encodeur
+    # U13 (1.4) : attente de la PREMIERE image avant de changer de codec. Un
+    # encodeur qui marche la prend en quelques dizaines de millisecondes.
+    DELAI_DEMARRAGE_MS = 5000
 
     def __init__(self, chemin: Path, largeur: int, hauteur: int, ips: int) -> None:
-        from PySide6.QtMultimedia import (
-            QMediaCaptureSession, QMediaFormat, QMediaRecorder, QVideoFrameFormat,
-            QVideoFrameInput,
-        )
         if largeur <= 0 or hauteur <= 0 or largeur % 2 or hauteur % 2:
             raise ErreurVideo(tr("Taille d'image invalide pour une vidéo : {largeur} x {hauteur}.").format(largeur=largeur, hauteur=hauteur))
         if ips < 1:
             raise ErreurVideo(tr("La cadence doit valoir au moins 1 image par seconde."))
-        conteneur, codec = codec_video()
+        # Fichier réellement écrit : `chemin`, ou une variante « _essai2 » après
+        # un repli de codec (U13, 1.4). Le lire par video.chemin après terminer().
+        self._chemin_demande = Path(chemin)
+        self.chemin = self._chemin_demande
+        self._essai = 0
         self.taille = (largeur, hauteur)
         self.ips = int(ips)
         self.nombre = 0
         self.erreur = ""
+        # Codecs à essayer après celui en service (U13, 1.4).
+        self._codecs_restants = list(codecs_video())
+        self.codec = None
+        self._demarrer(self._codecs_restants.pop(0))
+
+    def _demarrer(self, codec) -> None:
+        """Prépare la chaîne Qt (entrée d'images -> enregistreur) avec `codec`."""
+        from PySide6.QtMultimedia import (
+            QMediaCaptureSession, QMediaFormat, QMediaRecorder, QVideoFrameFormat,
+            QVideoFrameInput,
+        )
+        largeur, hauteur = self.taille
+        self.codec = codec
+        self.erreur = ""
+        self._essai += 1
+        if self._essai > 1:
+            # Nouveau nom : sous Windows, l'ancien fichier peut rester tenu un
+            # moment par l'encodeur abandonné.
+            demande = self._chemin_demande
+            self.chemin = demande.with_name(f"{demande.stem}_essai{self._essai}{demande.suffix}")
         self._format = QVideoFrameFormat(QSize(largeur, hauteur),
                                          QVideoFrameFormat.PixelFormat.Format_RGBA8888)
         # U13 (1.3) : sans cadence sur le flux, Qt annonce « Invalid frameRate
-        # 0 » et l'encodeur Media Foundation de Windows se bloque.
+        # 0 » à l'encodeur.
         self._format.setStreamFrameRate(float(self.ips))
         self._entree = QVideoFrameInput(self._format)
         self._session = QMediaCaptureSession()
         self._session.setVideoFrameInput(self._entree)
         self._enregistreur = QMediaRecorder()
         self._session.setRecorder(self._enregistreur)
-        format_media = QMediaFormat(conteneur)
+        format_media = QMediaFormat(QMediaFormat.FileFormat.MPEG4)
         format_media.setVideoCodec(codec)
         self._enregistreur.setMediaFormat(format_media)
         self._enregistreur.setVideoFrameRate(self.ips)
         self._enregistreur.setVideoResolution(QSize(largeur, hauteur))
         self._enregistreur.setQuality(QMediaRecorder.Quality.VeryHighQuality)
-        self._enregistreur.setOutputLocation(QUrl.fromLocalFile(str(chemin)))
+        self._enregistreur.setOutputLocation(QUrl.fromLocalFile(str(self.chemin)))
         self._enregistreur.errorOccurred.connect(self._noter_erreur)
         self._Etat = QMediaRecorder.RecorderState
         self._enregistreur.record()
+
+    def _abandonner(self) -> None:
+        """Arrête l'enregistrement en cours sans erreur et efface son fichier.
+
+        Le fichier est dans le dossier temporaire (U12) : l'effacer ne touche
+        jamais une étude. S'il est encore tenu par l'encodeur, il reste : le
+        dossier temporaire entier est supprimé à la fin de l'export.
+        """
+        try:
+            self._enregistreur.errorOccurred.disconnect(self._noter_erreur)
+        except (RuntimeError, TypeError):
+            pass
+        self._enregistreur.stop()
+        limite = time.monotonic() + 2.0
+        while (self._enregistreur.recorderState() != self._Etat.StoppedState
+               and time.monotonic() < limite):
+            QApplication.processEvents(QEventLoop.AllEvents, 50)
+        self._session.setRecorder(None)
+        self._session.setVideoFrameInput(None)
+        try:
+            self.chemin.unlink(missing_ok=True)
+        except OSError:
+            pass            # encore tenu par l'encodeur ; voir la docstring
 
     def _noter_erreur(self, _code, message: str) -> None:
         self.erreur = message or tr("erreur de l'encodeur")
 
     def _attendre(self, condition: Callable[[], bool],
-                  relancer: Callable[[], None] | None = None) -> None:
+                  relancer: Callable[[], None] | None = None,
+                  delai_ms: int | None = None) -> None:
         """Fait tourner les événements Qt jusqu'à `condition`, ou délai dépassé.
 
         L'encodeur travaille dans ses propres fils et prévient le fil
@@ -271,7 +345,7 @@ class EnregistreurVideo:
         appelé à chaque tour (environ toutes les 50 ms) : il sert à renvoyer
         une image sans dépendre du seul signal de l'encodeur (U13, 1.3).
         """
-        limite = time.monotonic() + self.DELAI_MS / 1000
+        limite = time.monotonic() + (delai_ms or self.DELAI_MS) / 1000
         while not condition() and not self.erreur and time.monotonic() < limite:
             QApplication.processEvents(QEventLoop.AllEvents, 50)
             if relancer is not None and not condition():
@@ -297,6 +371,22 @@ class EnregistreurVideo:
         debut = self.nombre * 1_000_000 // self.ips                     # microsecondes
         trame.setStartTime(debut)
         trame.setEndTime((self.nombre + 1) * 1_000_000 // self.ips)
+        while True:
+            # Première image et un autre codec en réserve : délai court, puis
+            # repli sur le codec suivant (U13, 1.4). Ensuite, délai normal.
+            premiere = self.nombre == 0 and bool(self._codecs_restants)
+            try:
+                self._envoyer(trame, self.DELAI_DEMARRAGE_MS if premiere else None)
+                break
+            except ErreurVideo:
+                if not premiere:
+                    raise
+                self._abandonner()
+                self._demarrer(self._codecs_restants.pop(0))
+        self.nombre += 1
+
+    def _envoyer(self, trame, delai_ms: int | None) -> None:
+        """Confie une image à l'encodeur ; ErreurVideo s'il ne la prend pas."""
         envoyee = {"ok": self._entree.sendVideoFrame(trame)}
         if not envoyee["ok"]:
             # L'encodeur est plein ou pas encore prêt : on renvoie quand il le
@@ -309,12 +399,11 @@ class EnregistreurVideo:
                     envoyee["ok"] = self._entree.sendVideoFrame(trame)
             self._entree.readyToSendVideoFrame.connect(renvoyer)
             try:
-                self._attendre(lambda: envoyee["ok"], relancer=renvoyer)
+                self._attendre(lambda: envoyee["ok"], relancer=renvoyer, delai_ms=delai_ms)
             finally:
                 self._entree.readyToSendVideoFrame.disconnect(renvoyer)
         if self.erreur:
             raise ErreurVideo(tr("L'encodage vidéo a échoué : {erreur}").format(erreur=self.erreur))
-        self.nombre += 1
 
     def terminer(self) -> None:
         """Ferme le fichier et attend que Qt ait fini de l'écrire."""
@@ -772,7 +861,7 @@ class OngletVue3D(QWidget):
                 video.ajouter(image)
             video.terminer()
             progression.setValue(self.dernier_pas() + 1)
-            contenu = (dossier / "video.mp4").read_bytes()
+            contenu = video.chemin.read_bytes()        # U13 (1.4) : nom après repli
             return ecrire_fichier_neuf(destination, contenu)
         except (ErreurAction, ErreurVideo, self._ErreurVue3D, OSError) as erreur:
             self._avertir(tr("Vidéo impossible"), str(erreur))
