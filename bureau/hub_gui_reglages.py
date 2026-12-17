@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_gui_reglages.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-17 : onglet « Mises à jour », G32) ; 1.4 (2026-12-17 : onglet « Outils externes », installation depuis un zip, G31) ; 1.3 (2026-12-17 : réglages dans hub_config_local.ini, G30 ; import d'un ancien .ini ; version affichée) ; 1.2 (2026-12-16 : interface traduisible ; choix de la langue, appliqué au redémarrage) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
+VERSION : 1.6 (2026-12-17 : la confirmation de remplacement nomme les fichiers gardés) ;
+          1.5 (2026-12-17 : onglet « Mises à jour », G32) ; 1.4 (2026-12-17 : onglet « Outils externes », installation depuis un zip, G31) ; 1.3 (2026-12-17 : réglages dans hub_config_local.ini, G30 ; import d'un ancien .ini ; version affichée) ; 1.2 (2026-12-16 : interface traduisible ; choix de la langue, appliqué au redémarrage) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
 ================================================================================
 
 ROLE DU MODULE
@@ -117,7 +118,7 @@ from coeur.hub_version import lire_version
 
 from coeur.hub_langue import tr
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 # Catalogues de traduction (convention gettext, voir coeur/hub_langue) :
 # <racine de SimulHub>/langues/<code>/LC_MESSAGES/simulhub.po. Partie du
@@ -470,13 +471,20 @@ class FenetreReglages(QDialog):
             self.fenetre._erreur(tr("Archive refusée"), str(erreur))
             return
         if plan.remplace:
+            # IN2 de hub_installation : seuls les fichiers déclarés dans le
+            # .ini (conserver) survivent ; le dire, ou dire que rien ne survit.
+            if plan.conserves:
+                garde = tr("tout son contenu sera effacé, sauf ces fichiers de réglages :\n"
+                           "{liste}").format(liste="\n".join(f"  {c}" for c in plan.conserves))
+            else:
+                garde = tr("tout son contenu sera effacé, y compris les réglages que le\n"
+                           "programme y a enregistrés.")
             reponse = QMessageBox.question(
                 self, tr("Remplacer {dossier}").format(dossier=installable.dossier),
-                tr("Le dossier {chemin} existe déjà. Il sera REMPLACÉ, sans copie :\n"
-                   "tout son contenu sera effacé, y compris les réglages que le\n"
-                   "programme y a enregistrés.\n\n"
+                tr("Le dossier {chemin} existe déjà. Il sera REMPLACÉ :\n"
+                   "{garde}\n\n"
                    "{n} fichiers, {mo} Mo à extraire. Continuer ?").format(
-                    chemin=installable.chemin, n=plan.fichiers,
+                    chemin=installable.chemin, garde=garde, n=plan.fichiers,
                     mo=round(plan.octets / 1e6, 1)))
             if reponse != QMessageBox.Yes:
                 return

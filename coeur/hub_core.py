@@ -2,8 +2,16 @@
 """
 ================================================================================
 SimulHub — hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.9
+VERSION : 4.10
 ================================================================================
+
+CE QUI CHANGE EN VERSION 4.10 — FICHIERS CONSERVÉS À LA MISE À JOUR (2026-12-17)
+-------------------------------------------------------------------------------
+[outil:<id>] conserver : fichiers d'un outil externe qui contiennent les
+réglages de l'utilisateur (PrePoMax : settings.bin, materials.lib) et que
+l'onglet « Outils externes » doit garder quand il remplace le dossier de
+l'outil (IN2 de hub_installation). Le cœur ne fait que lire et vérifier la
+liste (I23) ; c'est hub_installation qui copie.
 
 CE QUI CHANGE EN VERSION 4.9 — SECTION [mise_a_jour] (2026-12-17)
 -----------------------------------------------------------------
@@ -306,6 +314,13 @@ INVARIANTS METIER
       (mêmes erreurs au chargement) ; c'est l'interface qui, en cas
       d'erreur, nomme les deux fichiers à vérifier.
       Le cœur ne fait que LIRE ce fichier ; seul hub_reglages l'écrit (R10).
+  I23 (VERSION 4.10) FICHIERS CONSERVÉS. [outil:<id>] conserver = a ; b\\c
+      liste des fichiers, RELATIFS au dossier de l'outil, que l'installation
+      d'une nouvelle version doit garder. Séparateur « ; ». « \\ » et « / »
+      acceptés, rangés en « / » (Outil.conserver). Refusés au chargement : un
+      chemin absolu, une lettre de lecteur, « .. », une {variable}. Une
+      entrée hors du dossier de l'outil permettrait sinon de copier n'importe
+      quel fichier du poste.
   I13 (NOUVEAU) Le cœur ne connaît QUE les faits observés sur le disque. Il
       ignore tout de l'avancement déclaré par l'utilisateur, qui est du ressort
       exclusif de hub_etat.py. C'est ce qui permet à l'interface de montrer les
@@ -331,7 +346,7 @@ from typing import Iterable
 from coeur import hub_langue
 from coeur.hub_langue import marquer, tr
 
-__version__ = "4.9"
+__version__ = "4.10"
 
 # Canaux de mise à jour acceptés dans [mise_a_jour] canal (VERSION 4.9).
 CANAUX_MAJ = ("stable", "developpement")
@@ -620,6 +635,9 @@ class Outil:
     # l'interface ouvre elle-même au lieu de lancer `commande`. Vide pour un
     # outil externe ordinaire.
     interne: str = ""
+    # (VERSION 4.10, I23) Fichiers à garder lors d'une nouvelle installation
+    # de l'outil, relatifs à son dossier, en « / ». Vide : rien de gardé.
+    conserver: list[str] = field(default_factory=list)
 
     def message_du_code(self, code: int) -> str:
         """Phrase expliquant un code de retour, ou chaîne vide si inconnu.
@@ -1351,6 +1369,33 @@ def _lire_phases(lecteur: configparser.ConfigParser,
     return phases
 
 
+def _lire_fichiers_conserves(brut: str | None, origine: str) -> list[str]:
+    """Lit « conserver = a ; b\\c » d'une section d'outil (I23).
+
+    Returns:
+        chemins relatifs en « / », dans l'ordre, sans doublon.
+
+    Raises:
+        ErreurConfiguration : chemin absolu, lecteur, « .. » ou {variable}.
+    """
+    resultat: list[str] = []
+    for morceau in (brut or "").split(";"):
+        valeur = morceau.strip().replace("\\", "/")
+        if not valeur:
+            continue
+        parties = [p for p in valeur.split("/") if p not in ("", ".")]
+        if (valeur.startswith("/") or re.match(r"^[A-Za-z]:", valeur)
+                or ".." in parties or "{" in valeur or not parties):
+            raise ErreurConfiguration(
+                tr("[{origine}] conserver : « {valeur} » doit être un chemin relatif "
+                   "au dossier de l'outil, sans « .. », sans lecteur ni variable.")
+                .format(origine=origine, valeur=morceau.strip()))
+        relatif = "/".join(parties)
+        if relatif not in resultat:
+            resultat.append(relatif)
+    return resultat
+
+
 def _lire_codes_retour(brut: str | None, origine: str) -> dict[int, str]:
     """Lit une table « code = explication », une entrée par ligne.
 
@@ -1947,6 +1992,7 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
                 (bloc.get(f"codes_retour_{langue}") if langue != hub_langue.LANGUE_SOURCE
                  else None) or bloc.get("codes_retour"), section),
             interne=interne,
+            conserver=_lire_fichiers_conserves(bloc.get("conserver"), section),
         )
 
     # Une phase qui lance un outil doit référencer un outil déclaré. Même

@@ -1,6 +1,6 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.19 (mis à jour le 2026-12-17 : dossiers vides des zips d'outils recréés ; v3.18 : vue 3D de bureau, courbe d'une sonde ; v3.17 : vue 3D de bureau, lot 4 — analyse ; v3.16 : page « Mises à jour » et setup.exe ; v3.15 : onglet « Outils externes », installation d'un programme depuis son zip ; v3.14 : installation et mises à jour, lot 0 — version affichée, réglages personnels séparés ; v3.13 : SimulHub ne démarrait plus, import manquant ; v3.12 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
+**Version de ce fichier : v3.20 (mis à jour le 2026-12-17 : réglages de PrePoMax gardés à la mise à jour, I23 ; v3.19 : dossiers vides des zips d'outils recréés ; v3.18 : vue 3D de bureau, courbe d'une sonde ; v3.17 : vue 3D de bureau, lot 4 — analyse ; v3.16 : page « Mises à jour » et setup.exe ; v3.15 : onglet « Outils externes », installation d'un programme depuis son zip ; v3.14 : installation et mises à jour, lot 0 — version affichée, réglages personnels séparés ; v3.13 : SimulHub ne démarrait plus, import manquant ; v3.12 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
@@ -9,13 +9,13 @@ Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `
 Version globale : **v7.4.1** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
 Depuis la v7.5, le setup.exe pose un Python embeddable dans `SimulHub\python\` ; les `.bat` acceptent encore le WinPython (`WPy64-*\python\`) des installations existantes. RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
 
-### v7.5 en cours — dossiers vides des zips d'outils (2026-12-17)
+### v7.5 en cours — installation des outils externes : dossiers vides, réglages gardés (2026-12-17)
 
 Constaté par Louis : après installation de PrePoMax par l'onglet « Outils externes », ouvrir un STEP donne « The work directory does not exist. ». L'extraction sautait les entrées « dossier » du zip, donc les dossiers vides (dans le code source de PrePoMax, le dossier de travail est lu dans son fichier de réglages, posé à côté de PrePoMax.exe).
 
 - **`coeur/hub_installation.py` 1.1 (IN7)** : les dossiers du zip sont recréés, vides compris, avec le même contrôle « zip slip » que les fichiers (IN4).
 - **`test_hub_installation.py` 1.1** : dossier vide recréé ; dossier vide en « .. » refusé. Suite sous Linux : **1113 passés, 9 ignorés**. **Pas vérifié avec le vrai zip de PrePoMax.**
-- Point ouvert, à discuter : IN2 remplace le dossier SANS copie. PrePoMax garde ses réglages (dossier de travail, CalculiX, processeurs) dans son propre dossier : une mise à jour par l'onglet les efface.
+- **Réglages gardés (demande de Louis, 2026-12-17)** : IN2 remplaçait le dossier sans rien copier, et effaçait donc les réglages de PrePoMax, rangés dans son propre dossier. Nouvelle clé `[outil:<id>] conserver` (**`hub_core.py` 4.10, I23**) : fichiers relatifs au dossier de l'outil, recopiés de l'ancien dossier dans le nouveau avant le remplacement (**`hub_installation.py` 1.2**, IN2 révisé). **`hub_config.ini` 4.12** : `conserver = settings.bin ; materials.lib` pour PrePoMax (noms tirés de son code source). Contrepartie : une bibliothèque de matériaux plus riche livrée avec une nouvelle version n'est pas prise. **`hub_gui_reglages.py` 1.6** : la confirmation nomme les fichiers gardés. Tests : `test_hub_core.py` 4.8 (3), `test_hub_installation.py` 1.2 (2). Catalogue anglais : 4 phrases. Suite sous Linux : **1122 passés, 9 ignorés**.
 
 ### v7.5 en cours — vue 3D de bureau : courbe d'une sonde au cours du temps (2026-12-17)
 
@@ -456,11 +456,11 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 
 | fichier | version |
 |---|---|
-| `hub_config.ini` | **4.11** ([mise_a_jour] ; 4.10 : dossiers_livres ; 4.9 : fichier local et clés personnelles, I22 ; 4.8 : libellés anglais ; 4.7 : racine r2 = étude exemple) |
-| `hub_core.py` | **4.9** (section [mise_a_jour] ; 4.8 : dossiers_livres ; 4.7 : I22 : fichier local de surcharge ; 4.6 : I21) |
+| `hub_config.ini` | **4.12** (conserver de PrePoMax, I23 ; 4.11 : [mise_a_jour] ; 4.10 : dossiers_livres ; 4.9 : fichier local et clés personnelles, I22 ; 4.8 : libellés anglais ; 4.7 : racine r2 = étude exemple) |
+| `hub_core.py` | **4.10** (I23 : fichiers conservés d'un outil ; 4.9 : section [mise_a_jour] ; 4.8 : dossiers_livres ; 4.7 : I22 : fichier local de surcharge ; 4.6 : I21) |
 | `hub_gui.py` | **6.7** (mises à jour, G33 ; 6.6 : version au titre, avertissements du local ; 6.5 : import de hub_langue rétabli ; 6.4 : interface traduisible, langue installée au démarrage, G29) |
 | `hub_gui_etude.py` | **1.2** (interface traduisible ; tailles et statuts dans la langue en service) |
-| `hub_gui_reglages.py` | **1.5** (onglet Mises à jour, G32 ; 1.4 : onglet Outils externes, G31 ; 1.3 : fichier local, G30, import d'un ancien .ini ; 1.2 : interface traduisible ; choix de la langue, G29) |
+| `hub_gui_reglages.py` | **1.6** (fichiers gardés nommés à la confirmation ; 1.5 : onglet Mises à jour, G32 ; 1.4 : onglet Outils externes, G31 ; 1.3 : fichier local, G30, import d'un ancien .ini ; 1.2 : interface traduisible ; choix de la langue, G29) |
 | `hub_carte.py` | **1.2** (interface traduisible) |
 | `hub_gui_courbes.py` | **1.10** (« N° de ligne » traduit à l'affichage) |
 | `hub_theme.py` | **1.3** (libellés des thèmes marqués pour la traduction) |
@@ -473,7 +473,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `hub_etat.py` | **1.6** (messages traduisibles) |
 | `hub_reglages.py` | **1.14** (préférence maj_verifier_au_demarrage ; 1.13 : R10–R12 : réglages dans le fichier local, migration ; 1.12 : messages traduisibles) |
 | `hub_version.py` | **1.0** (nouveau, VS1–VS4) |
-| `hub_installation.py` | **1.1** (IN7 : dossiers vides recréés ; 1.0 : IN1–IN6, installation d'un outil depuis son zip) |
+| `hub_installation.py` | **1.2** (IN2 révisé : réglages gardés ; 1.1 : IN7, dossiers vides recréés ; 1.0 : IN1–IN6, installation d'un outil depuis son zip) |
 | `hub_maj.py` | **1.0** (nouveau, MJ1–MJ6 : mise à jour de SimulHub) |
 | `maj_simulhub.py` (racine) | **1.0** (nouveau, MS1–MS3 : application de la mise à jour) |
 | `requirements-bureau.txt` | **1.0** (nouveau : paquets du bureau) |
@@ -481,10 +481,10 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `.github/workflows/installeur.yml` | **1.0** (nouveau, WI1–WI3 : construction du setup.exe) |
 | `.gitignore` | **1.4** |
 | `VERSION` | **7.5** (nouveau : version globale lue par l'application) |
-| `test_hub_core.py` | **4.7** (I22 ; 4.6 : I21) |
+| `test_hub_core.py` | **4.8** (I23 ; 4.7 : I22 ; 4.6 : I21) |
 | `test_hub_reglages_local.py` | **1.0** (nouveau, R10–R12) |
 | `test_hub_version.py` | **1.0** (nouveau) |
-| `test_hub_installation.py` | **1.1** (dossiers vides) |
+| `test_hub_installation.py` | **1.2** (réglages gardés ; 1.1 : dossiers vides) |
 | `test_hub_maj.py` | **1.1** (nouveau ; 1.1 : cohérence de l'installeur) |
 | `test_hub_actions.py` | 2.2 |
 | `test_hub_actions_courbes.py` | **1.0** (nouveau) |
@@ -573,7 +573,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 
 ## Invariants en vigueur
 
-I1–I22 (`hub_core`), A1–A9 (`hub_actions`), E1–E9 (`hub_etat`), O1–O7 (`hub_outils`), R1–R12 (`hub_reglages`), G1–G33 (`hub_gui`, G16 réécrit en 6.0 puis 6.3 ; G30–G32 dans `hub_gui_reglages`), M1–M7 (`hub_moniteur`), N1–N6 (`hub_notes`), T1–T16 (`hub_courbes`), W1–W17 (`hub_gui_courbes`), H1–H7 (`hub_theme`), J1–J4 (`hub_icones`), L1–L6 (`hub_carte`), V1–V6 (`hub_gui_etude`), P1–P11 (`vue3d/hub_vue3d`), U1–U13 (`hub_gui_vue3d`), VS1–VS4 (`hub_version`), IN1–IN7 (`hub_installation`), MJ1–MJ6 (`hub_maj`), MS1–MS3 (`maj_simulhub`), IS1–IS3 (`installeur/SimulHub.iss`), WI1–WI3 (workflow `installeur.yml`).
+I1–I23 (`hub_core`), A1–A9 (`hub_actions`), E1–E9 (`hub_etat`), O1–O7 (`hub_outils`), R1–R12 (`hub_reglages`), G1–G33 (`hub_gui`, G16 réécrit en 6.0 puis 6.3 ; G30–G32 dans `hub_gui_reglages`), M1–M7 (`hub_moniteur`), N1–N6 (`hub_notes`), T1–T16 (`hub_courbes`), W1–W17 (`hub_gui_courbes`), H1–H7 (`hub_theme`), J1–J4 (`hub_icones`), L1–L6 (`hub_carte`), V1–V6 (`hub_gui_etude`), P1–P11 (`vue3d/hub_vue3d`), U1–U13 (`hub_gui_vue3d`), VS1–VS4 (`hub_version`), IN1–IN7 (`hub_installation`), MJ1–MJ6 (`hub_maj`), MS1–MS3 (`maj_simulhub`), IS1–IS3 (`installeur/SimulHub.iss`), WI1–WI3 (workflow `installeur.yml`).
 
 Nouveaux en v7.5 (vue 3D de bureau) : P6–P11 (`vue3d/hub_vue3d`), U1–U13 (`hub_gui_vue3d`), G28 (`hub_gui`) ; G16 réécrit (cinq pages) ; I19 accepte « vue3d ».
 
