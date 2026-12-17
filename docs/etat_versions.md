@@ -1,6 +1,6 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.17 (mis à jour le 2026-12-17 : vue 3D de bureau, lot 4 — analyse ; v3.16 : page « Mises à jour » et setup.exe ; v3.15 : onglet « Outils externes », installation d'un programme depuis son zip ; v3.14 : installation et mises à jour, lot 0 — version affichée, réglages personnels séparés ; v3.13 : SimulHub ne démarrait plus, import manquant ; v3.12 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
+**Version de ce fichier : v3.18 (mis à jour le 2026-12-17 : vue 3D de bureau, courbe d'une sonde ; v3.17 : vue 3D de bureau, lot 4 — analyse ; v3.16 : page « Mises à jour » et setup.exe ; v3.15 : onglet « Outils externes », installation d'un programme depuis son zip ; v3.14 : installation et mises à jour, lot 0 — version affichée, réglages personnels séparés ; v3.13 : SimulHub ne démarrait plus, import manquant ; v3.12 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
@@ -8,6 +8,16 @@ Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `
 
 Version globale : **v7.4.1** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
 Depuis la v7.5, le setup.exe pose un Python embeddable dans `SimulHub\python\` ; les `.bat` acceptent encore le WinPython (`WPy64-*\python\`) des installations existantes. RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+
+### v7.5 en cours — vue 3D de bureau : courbe d'une sonde au cours du temps (2026-12-17)
+
+Demande de Louis : tracer une courbe directement dans la vue 3D (lot 4bis de la feuille de route, avancé).
+
+- **Nouveau `vue3d/hub_serie.py` 1.0 (S1–S5)** : valeur d'un élément ou d'un nœud (numéro RADIOSS) sur tous les pas, lue par **h5py**, une ligne par pas (VTK relirait le pas entier : des gigaoctets sur 400 pas). Rang contrôlé à chaque pas, NaN si le point manque, annulable.
+- **`vue3d/hub_vue3d.py` 1.6 (P17)** : `courbe_sonde()` : composante affichée (Von Mises…), temps affiché (origine, échelle).
+- **`bureau/hub_gui_vue3d.py` 1.6 (U17, U18)** : graphe matplotlib sous la vue, caché tant qu'il est vide ; chaque clic sur « Courbe de la sonde » ajoute une courbe ; trait vertical au pas affiché ; export CSV au format de l'assistant de courbes (`hub_courbes.octets_csv`), relisible par lui pour filtrer.
+- **`requirements-bureau.txt` 1.1** et **`Installer_dependances.bat` 1.4** : `h5py` (quelques Mo, BSD). Sans h5py, un message dit quoi installer.
+- Catalogue anglais : 19 phrases de plus. Tests : nouveau `test_hub_serie.py` 1.0 (11), `test_hub_vue3d.py` 1.5 (3), `test_hub_gui_vue3d.py` 1.5 (4). **1126 passés, 4 ignorés** sous Linux. Graphe vérifié sous Xvfb. **Pas essayé sous Windows.** README 1.14 / README.en 1.8.
 
 ### v7.5 en cours — vue 3D de bureau, lot 4 : analyse (2026-12-17)
 

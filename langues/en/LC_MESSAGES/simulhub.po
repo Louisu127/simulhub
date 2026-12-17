@@ -3005,7 +3005,7 @@ msgstr "Export {quoi}"
 msgid "Exporter {quoi} du graphe affiché, ou de tous les graphes (un fichier par graphe) ?"
 msgstr "Export {quoi} of the displayed chart, or of all charts (one file per chart)?"
 
-#: bureau/hub_gui_courbes.py
+#: bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py
 msgid "Export impossible"
 msgstr "Export failed"
 
@@ -3796,6 +3796,22 @@ msgstr "No MP4 video encoder available on this computer."
 msgid "erreur de l'encodeur"
 msgstr "encoder error"
 
+#: bureau/hub_gui_vue3d.py
+msgid "Exporter CSV…"
+msgstr "Export CSV…"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Enregistrer les courbes en CSV, au format de l'assistant de courbes (qui peut ensuite les filtrer). N'écrase jamais un fichier."
+msgstr "Save the curves as CSV, in the curve assistant's format (it can then filter them). Never overwrites a file."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Effacer les courbes"
+msgstr "Clear curves"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Retirer toutes les courbes et cacher le graphe."
+msgstr "Remove all curves and hide the chart."
+
 #: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
 msgid "Pièces"
 msgstr "Parts"
@@ -3937,6 +3953,14 @@ msgid "Retirer la sonde de la vue."
 msgstr "Remove the probe from the view."
 
 #: bureau/hub_gui_vue3d.py
+msgid "Courbe de la sonde"
+msgstr "Probe curve"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Trace le champ affiché à la sonde sur tous les pas, sous la vue. Chaque clic ajoute une courbe."
+msgstr "Plots the displayed field at the probe over all steps, below the view. Each click adds a curve."
+
+#: bureau/hub_gui_vue3d.py
 msgid "Repérer le min et le max"
 msgstr "Mark the min and max"
 
@@ -4053,6 +4077,18 @@ msgid "Tous les champs à la sonde"
 msgstr "All fields at the probe"
 
 #: bureau/hub_gui_vue3d.py
+msgid "Lecture de tous les pas…"
+msgstr "Reading all steps…"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Enregistrer les courbes"
+msgstr "Save curves"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Fichiers CSV (*.csv)"
+msgstr "CSV files (*.csv)"
+
+#: bureau/hub_gui_vue3d.py
 msgid "Enregistrer la capture"
 msgstr "Save the screenshot"
 
@@ -4153,6 +4189,10 @@ msgid "Enregistrer la vue en PNG, {FACTEUR_PNG} fois plus fine que l'écran. N'�
 msgstr "Save the view as PNG, {FACTEUR_PNG} times finer than the screen. Never overwrites an existing file."
 
 #: bureau/hub_gui_vue3d.py
+msgid "Courbe impossible"
+msgstr "Curve not possible"
+
+#: bureau/hub_gui_vue3d.py
 msgid "Origine et échelle du temps doivent être des nombres."
 msgstr "Time origin and scale must be numbers."
 
@@ -4195,6 +4235,10 @@ msgstr "{chemin}\n\nSimulHub never overwrites a file: choose another name."
 #: bureau/hub_gui_vue3d.py
 msgid "{piece} : min {mini:.4g} ({lieu} {id_min}), max {maxi:.4g} ({lieu} {id_max})"
 msgstr "{piece}: min {mini:.4g} ({lieu} {id_min}), max {maxi:.4g} ({lieu} {id_max})"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Le graphe a besoin de matplotlib ({erreur}). Lancez Installer_dependances.bat."
+msgstr "The chart needs matplotlib ({erreur}). Run Installer_dependances.bat."
 
 #: bureau/hub_gui_vue3d.py
 msgid "Pas {pas} sur {dernier_pas}…"
@@ -5393,6 +5437,34 @@ msgstr "(empty: dated name)"
 msgid "Enregistrer le modèle sous"
 msgstr "Save the template as"
 
+#: vue3d/hub_serie.py
+msgid "Pièce introuvable dans le fichier : {piece}"
+msgstr "Part not found in the file: {piece}"
+
+#: vue3d/hub_serie.py
+msgid "Lieu inconnu : {lieu}"
+msgstr "Unknown location: {lieu}"
+
+#: vue3d/hub_serie.py
+msgid "La courbe d'une sonde a besoin de la bibliothèque h5py, qui n'est pas installée ({erreur}). Lancez Installer_dependances.bat, puis relancez SimulHub."
+msgstr "A probe curve needs the h5py library, which is not installed ({erreur}). Run Installer_dependances.bat, then restart SimulHub."
+
+#: vue3d/hub_serie.py vue3d/hub_vue3d.py
+msgid "{fichier} n'est pas un fichier VTKHDF lisible."
+msgstr "{fichier} is not a readable VTKHDF file."
+
+#: vue3d/hub_serie.py
+msgid "La pièce {piece} n'a pas le champ {champ}."
+msgstr "Part {piece} has no field {champ}."
+
+#: vue3d/hub_serie.py
+msgid "La pièce {piece} n'a pas de numéros ({ids})."
+msgstr "Part {piece} has no numbers ({ids})."
+
+#: vue3d/hub_serie.py
+msgid "Numéro {numero} introuvable dans la pièce {piece}."
+msgstr "Number {numero} not found in part {piece}."
+
 #: vue3d/hub_vue3d.py
 msgid "Norme"
 msgstr "Magnitude"
@@ -5454,6 +5526,10 @@ msgid "XY (repère de l'élément)"
 msgstr "XY (element frame)"
 
 #: vue3d/hub_vue3d.py
+msgid "élément"
+msgstr "element"
+
+#: vue3d/hub_vue3d.py
 msgid "Le fichier ne contient aucune donnée."
 msgstr "The file contains no data."
 
@@ -5480,6 +5556,14 @@ msgstr "This file has no Displacement field (/ANIM/VECT/DISP): the deformation c
 #: vue3d/hub_vue3d.py
 msgid "Donnez un numéro d'élément ou de nœud."
 msgstr "Give an element or node number."
+
+#: vue3d/hub_vue3d.py
+msgid "Posez une sonde et choisissez un champ coloré."
+msgstr "Place a probe and choose a colored field."
+
+#: vue3d/hub_vue3d.py
+msgid "La sonde n'a pas de numéro de nœud pour un champ aux nœuds (ou d'élément pour un champ aux éléments)."
+msgstr "The probe has no node number for a nodal field (or no element number for an element field)."
 
 #: vue3d/hub_vue3d.py
 msgid "nœuds"
@@ -5514,20 +5598,12 @@ msgid "élément érodé"
 msgstr "eroded element"
 
 #: vue3d/hub_vue3d.py
-msgid "élément"
-msgstr "element"
-
-#: vue3d/hub_vue3d.py
 msgid "élément {numero}"
 msgstr "element {numero}"
 
 #: vue3d/hub_vue3d.py
 msgid "nœud {numero}"
 msgstr "node {numero}"
-
-#: vue3d/hub_vue3d.py
-msgid "{fichier} n'est pas un fichier VTKHDF lisible."
-msgstr "{fichier} is not a readable VTKHDF file."
 
 #: vue3d/hub_vue3d.py
 msgid "La pièce {piece} n'a pas de numéros d'éléments ni de nœuds : la sonde ne peut pas s'y poser."

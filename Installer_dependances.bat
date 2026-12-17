@@ -1,7 +1,7 @@
 @echo off
 rem =============================================================================
 rem SimulHub - installation des dependances
-rem version = 1.3 (2026-12-17) ; 1.3 : liste lue dans requirements-bureau.txt,
+rem version = 1.4 (2026-12-17) ; 1.4 : h5py (courbe d'une sonde de la vue 3D) ; 1.3 : liste lue dans requirements-bureau.txt,
 rem Python trouve par _trouver_python.bat ; 1.2 : vtk pour la page Vue 3D
 rem =============================================================================
 rem
@@ -26,6 +26,9 @@ rem openpyxl    assistant de courbes : lecture des classeurs .xlsx.
 rem vtk         page Vue 3D (1.2) : lecture des .vtkhdf et rendu 3D. Gros
 rem             paquet (80 Mo a telecharger, plusieurs centaines de Mo
 rem             installe). 9.5 au moins : version eprouvee par les tests.
+rem h5py        page Vue 3D (1.4) : courbe d'une sonde au cours du temps. Lit
+rem             une seule ligne par pas dans le .vtkhdf (VTK relirait le
+rem             pas entier). Petit paquet (quelques Mo).
 rem
 rem SimulHub demarre sans numpy, matplotlib ni openpyxl (G24) : seul
 rem l'assistant de courbes affiche alors un message. De meme sans vtk (G28) :
@@ -74,6 +77,8 @@ if errorlevel 1 echo ECHEC : matplotlib ^(ou sa liaison avec PySide6^)
 if errorlevel 1 echo ECHEC : openpyxl
 "%PYTHON%" -c "import vtkmodules.vtkIOHDF, vtkmodules.vtkRenderingOpenGL2; from vtkmodules.vtkCommonCore import vtkVersion; print('vtk        OK', vtkVersion.GetVTKVersion())"
 if errorlevel 1 echo ECHEC : vtk
+"%PYTHON%" -c "import h5py; print('h5py       OK', h5py.__version__)"
+if errorlevel 1 echo ECHEC : h5py
 
 echo.
 echo Termine.

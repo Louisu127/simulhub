@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-17 : lot 4, section Analyse, U14–U16) ; 1.3 (2026-12-17 : repli de codec vidéo, U13 1.4) ; 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
+VERSION : 1.5 (2026-12-17 : courbe de la sonde, U17–U18) ; 1.4 (2026-12-17 : lot 4, section Analyse, U14–U16) ; 1.3 (2026-12-17 : repli de codec vidéo, U13 1.4) ; 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
           écrit avec « / ») ; 1.1 (2026-12-16 : lot 3, animation, échelle figée, temps, exports, U10–U13) ; 1.0
 ================================================================================
 Tests de la page Vue 3D de bureau (hub_gui_vue3d, U1–U9) et de son
@@ -37,7 +37,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QWidget  # noqa: E402
 
 from bureau import hub_gui_vue3d as g  # noqa: E402
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 RACINE = Path(__file__).resolve().parents[1]
 FICHIER = RACINE / "jeux_essai" / "vue3d" / "Impact.vtkhdf"
@@ -666,3 +666,54 @@ def test_extremes_listes_et_reperes(onglet):
 def test_zone_sans_interacteur_ne_casse_pas(onglet):
     """U14, cas limite : la zone factice n'a pas d'interacteur, aucun observateur."""
     assert onglet.zone.fenetre.GetInteractor() is None
+
+
+# --- VERSION 1.5 : courbe de la sonde (U17, U18) ---------------------------------------
+
+def _sonde_sur_la_plaque(onglet):
+    _choisir_champ(onglet, TENSEUR)
+    plaque = next(p for p in onglet.vue.pieces if p.nom == "Plate_1")
+    numero = int(plaque.entree.GetCellData().GetArray("Element_ID").GetTuple1(5))
+    onglet.vue.poser_sonde("Plate_1", element=numero)
+    onglet.actualiser()
+
+
+def test_bouton_courbe_grise_sans_sonde(onglet):
+    assert not onglet.bouton_courbe.isEnabled()
+    _sonde_sur_la_plaque(onglet)
+    assert onglet.bouton_courbe.isEnabled()
+
+
+def test_courbes_ajoutees_puis_effacees(onglet):
+    pytest.importorskip("h5py")
+    pytest.importorskip("matplotlib")
+    _sonde_sur_la_plaque(onglet)
+    assert not onglet.graphe.isVisibleTo(onglet)
+    assert onglet.tracer_courbe_sonde() is not None
+    onglet.choix_composante.setCurrentIndex(onglet.choix_composante.findData("pression"))
+    onglet.tracer_courbe_sonde()
+    assert len(onglet.graphe.courbes) == 2 and onglet.graphe.isVisibleTo(onglet)
+    onglet.aller_au_pas(1)
+    assert list(onglet.graphe._trait.get_xdata()) == [1.0, 1.0]   # trait au pas affiché
+    onglet.graphe.effacer()
+    assert onglet.graphe.courbes == [] and not onglet.graphe.isVisibleTo(onglet)
+
+
+def test_courbe_impossible_dit_pourquoi(onglet, sans_dialogue):
+    _choisir_champ(onglet, "point:Velocity")
+    onglet.vue.poser_sonde("Plate_1", element=1)               # pas de nœud pour un champ aux nœuds
+    assert onglet.tracer_courbe_sonde() is None
+    assert sans_dialogue and onglet.graphe.courbes == []
+
+
+def test_export_csv_des_courbes(onglet, destination, tmp_path):
+    pytest.importorskip("h5py")
+    pytest.importorskip("matplotlib")
+    _sonde_sur_la_plaque(onglet)
+    onglet.tracer_courbe_sonde()
+    destination["chemin"] = str(tmp_path / "sonde")
+    ecrit = onglet.exporter_courbes_csv()
+    assert ecrit == (tmp_path / "sonde.csv").resolve()
+    texte = ecrit.read_bytes().decode("utf-8-sig")
+    assert "Von Mises" in texte and ";" in texte
+    assert onglet.exporter_courbes_csv() is None               # U11 : jamais d'écrasement

@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 1.13 (2026-12-17), pour SimulHub 7.5 en cours ; 1.13 : vue 3D, déformée, sonde, min / max ; 1.12 : setup.exe et page Mises à jour ; 1.11 : onglet Outils externes ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
+<!-- Version de ce fichier : 1.14 (2026-12-17), pour SimulHub 7.5 en cours ; 1.14 : courbe d'une sonde (hub_serie, h5py) ; 1.13 : vue 3D, déformée, sonde, min / max ; 1.12 : setup.exe et page Mises à jour ; 1.11 : onglet Outils externes ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
 
 *[English version](README.en.md)*
@@ -82,7 +82,8 @@ simulhub/
 │   └── hub_langue.py         traduction de l'interface (gettext, catalogues .po)
 │
 ├── vue3d/                    CŒUR 3D COMMUN (VTK) : ni Qt, ni trame ; coeur/ ne l'importe pas
-│   └── hub_vue3d.py          vue 3D d'un .vtkhdf (pas, champ et composante, érodés, coupe, pièces, déformée, sonde, min / max)
+│   ├── hub_vue3d.py          vue 3D d'un .vtkhdf (pas, champ et composante, érodés, coupe, pièces, déformée, sonde, min / max)
+│   └── hub_serie.py          valeur d'un point sur tous les pas (h5py), pour la courbe d'une sonde
 │
 ├── bureau/                   APPLICATION DE BUREAU (PySide6)
 │   ├── hub_gui.py            fenêtre principale (rail, pages Études / Calculs / Courbes / Vue 3D / Journal)

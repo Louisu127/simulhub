@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-17 : lot 4, déformée, composantes, sonde, min/max, P12–P16) ; 1.3 (2026-12-16 : incrustations, temps affiché, capture, P9–P11) ; 1.2 (2026-12-16 : lecture réduite, P8) ; 1.1 (2026-12-16 : module dans vue3d/ ; fenêtre fournie, P6–P7) ; 1.0 (2026-12-14)
+VERSION : 1.5 (2026-12-17 : courbe de la sonde, P17) ; 1.4 (2026-12-17 : lot 4, déformée, composantes, sonde, min/max, P12–P16) ; 1.3 (2026-12-16 : incrustations, temps affiché, capture, P9–P11) ; 1.2 (2026-12-16 : lecture réduite, P8) ; 1.1 (2026-12-16 : module dans vue3d/ ; fenêtre fournie, P6–P7) ; 1.0 (2026-12-14)
 ================================================================================
 Tests du pipeline des vues 3D (P1–P5) sur un vrai fichier du convertisseur
 Kitware (jeux_essai/vue3d/Impact.vtkhdf, voir son LISEZMOI). Aucun rendu
@@ -21,7 +21,7 @@ vtk = pytest.importorskip("vtkmodules.vtkIOHDF")
 
 from vue3d import hub_vue3d as v  # noqa: E402
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 FICHIER = Path(__file__).resolve().parents[1] / "jeux_essai" / "vue3d" / "Impact.vtkhdf"
 
@@ -642,3 +642,38 @@ def test_effacer_sonde(vue_neuve):
     vue_neuve.mettre_a_jour()
     vue_neuve.effacer_sonde()
     assert vue_neuve.sonde is None and not vue_neuve._reperes["sonde"].GetVisibility()
+
+
+# --- VERSION 1.5 : courbe de la sonde (P17) ---------------------------------------------
+
+def test_courbe_sonde_composante_et_temps_affiches(vue_neuve):
+    pytest.importorskip("h5py")
+    vue_neuve.choisir_champ(TENSEUR)
+    vue_neuve.mettre_a_jour()
+    mesure = vue_neuve.poser_sonde("Plate_1", element=_element_de_la_plaque(vue_neuve))
+    vue_neuve.regler_temps(origine=0.5, echelle=10, unite="ms")
+    courbe = vue_neuve.courbe_sonde()
+    assert courbe["x"] == pytest.approx([-5.0, 5.0])
+    assert courbe["y"][0] == pytest.approx(mesure["valeur"])     # Von Mises, comme la sonde
+    assert "Von Mises" in courbe["libelle"] and courbe["lieu"] == "cellule"
+
+
+def test_courbe_sonde_champ_aux_noeuds(vue_neuve):
+    pytest.importorskip("h5py")
+    vue_neuve.choisir_champ("point:Displacement")
+    vue_neuve.mettre_a_jour()
+    noeud = int(_np(_plaque(vue_neuve).entree, "NODE_ID")[3])
+    vue_neuve.poser_sonde("Plate_1", noeud=noeud)
+    courbe = vue_neuve.courbe_sonde()
+    attendu = np.linalg.norm(_np(_plaque(vue_neuve).entree, "Displacement")[3])
+    assert courbe["y"][0] == pytest.approx(attendu, rel=1e-5) and courbe["numero"] == noeud
+
+
+def test_courbe_sonde_refusee(vue_neuve):
+    """Cas limites : sans sonde, et sonde sans nœud pour un champ aux nœuds."""
+    vue_neuve.choisir_champ("point:Velocity")
+    with pytest.raises(v.ErreurVue3D):
+        vue_neuve.courbe_sonde()
+    vue_neuve.poser_sonde("Plate_1", element=_element_de_la_plaque(vue_neuve))
+    with pytest.raises(v.ErreurVue3D):
+        vue_neuve.courbe_sonde()
