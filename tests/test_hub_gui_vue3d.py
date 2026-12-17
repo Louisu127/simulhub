@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-17 : repli de codec vidéo, U13 1.4) ; 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
+VERSION : 1.4 (2026-12-17 : lot 4, section Analyse, U14–U16) ; 1.3 (2026-12-17 : repli de codec vidéo, U13 1.4) ; 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
           écrit avec « / ») ; 1.1 (2026-12-16 : lot 3, animation, échelle figée, temps, exports, U10–U13) ; 1.0
 ================================================================================
 Tests de la page Vue 3D de bureau (hub_gui_vue3d, U1–U9) et de son
@@ -37,7 +37,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QWidget  # noqa: E402
 
 from bureau import hub_gui_vue3d as g  # noqa: E402
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 RACINE = Path(__file__).resolve().parents[1]
 FICHIER = RACINE / "jeux_essai" / "vue3d" / "Impact.vtkhdf"
@@ -569,3 +569,100 @@ def test_video_vers_un_fichier_existant_refusee(onglet, destination, tmp_path, s
     destination["chemin"] = str(existant)
     assert onglet.exporter_video() is None
     assert existant.read_bytes() == b"ancien"
+
+
+# --- VERSION 1.4 : section Analyse (U14–U16) -------------------------------------------
+
+TENSEUR = "cellule:Strs Intg Point111  _3D"
+
+
+def _choisir_champ(onglet, cle):
+    onglet.choix_champ.setCurrentIndex(onglet.choix_champ.findData(cle))
+
+
+def test_composantes_suivent_le_champ(onglet):
+    """U16 : liste refaite au changement de champ, grisée pour un scalaire."""
+    _choisir_champ(onglet, TENSEUR)
+    assert onglet.choix_composante.isEnabled()
+    assert onglet.choix_composante.currentData() == "vm"
+    onglet.choix_composante.setCurrentIndex(onglet.choix_composante.findData("pression"))
+    assert onglet.vue.composante_affichee() == "pression"
+    _choisir_champ(onglet, "cellule:Part_ID")
+    assert onglet.choix_composante.count() == 0 and not onglet.choix_composante.isEnabled()
+
+
+def test_deformee_transmise_a_la_vue(onglet):
+    assert onglet.saisie_deformee.isEnabled()          # Impact.vtkhdf a Displacement
+    onglet.saisie_deformee.setValue(5.0)
+    assert onglet.vue.facteur_deformee == 5.0
+    assert not onglet.message_analyse.isVisibleTo(onglet)
+
+
+def test_deformee_refusee_affiche_le_message(onglet, monkeypatch):
+    monkeypatch.setattr(onglet.vue, "deformable", lambda: False)
+    onglet.saisie_deformee.setValue(2.0)
+    assert onglet.vue.facteur_deformee == 1.0
+    assert "Displacement" in onglet.message_analyse.text()
+
+
+def test_sonde_posee_puis_effacee(onglet, zones):
+    _choisir_champ(onglet, TENSEUR)
+    zones[-1].fenetre.SetSize(400, 300)
+    onglet.actualiser(recadrer=True)
+    rendus = zones[-1].rendus
+    mesure = onglet.sonder_en(200, 150)
+    assert mesure is not None
+    assert zones[-1].rendus == rendus + 1               # U15 : un rendu, pas de relecture
+    assert str(mesure["element"]) in onglet.etiquette_sonde.text()
+    assert onglet.bouton_tous_champs.isEnabled()
+    onglet.effacer_sonde()
+    assert onglet.vue.sonde is None and not onglet.bouton_tous_champs.isEnabled()
+
+
+def test_clic_sans_glisser_pose_la_sonde(onglet, monkeypatch):
+    """U14 : un clic pose la sonde, un glissé non, et rien sans la case."""
+    poses = []
+    monkeypatch.setattr(onglet, "sonder_en", lambda x, y: poses.append((x, y)))
+
+    class Interacteur:
+        def __init__(self, position):
+            self.position = position
+
+        def GetEventPosition(self):
+            return self.position
+
+    onglet._clic_appuye(Interacteur((100, 100)), "")
+    onglet._clic_relache(Interacteur((101, 100)), "")
+    assert poses == []                                  # case décochée
+    onglet.case_sonde.setChecked(True)
+    onglet._clic_appuye(Interacteur((100, 100)), "")
+    onglet._clic_relache(Interacteur((102, 99)), "")
+    onglet._clic_appuye(Interacteur((100, 100)), "")
+    onglet._clic_relache(Interacteur((140, 100)), "")   # glissé : rotation
+    assert poses == [(102, 99)]
+
+
+def test_tous_champs_dans_une_boite(onglet, monkeypatch):
+    montres = []
+    monkeypatch.setattr(QMessageBox, "information",
+                        lambda *args, **k: montres.append(args[2]) or QMessageBox.Ok)
+    assert onglet.montrer_tous_champs() == []           # sans sonde : rien
+    numero = int(onglet.vue.pieces[[p.nom for p in onglet.vue.pieces].index("Plate_1")]
+                 .entree.GetCellData().GetArray("Element_ID").GetTuple1(0))
+    onglet.vue.poser_sonde("Plate_1", element=numero)
+    valeurs = onglet.montrer_tous_champs()
+    assert valeurs and "Strs Intg Point111" in montres[-1]
+
+
+def test_extremes_listes_et_reperes(onglet):
+    _choisir_champ(onglet, TENSEUR)
+    assert "Plate_1" in onglet.etiquette_extremes.text()
+    onglet.case_extremes.setChecked(True)
+    assert onglet.vue.montrer_extremes and onglet.vue._reperes["max"].GetVisibility()
+    onglet.case_extremes.setChecked(False)
+    assert not onglet.vue._reperes["max"].GetVisibility()
+
+
+def test_zone_sans_interacteur_ne_casse_pas(onglet):
+    """U14, cas limite : la zone factice n'a pas d'interacteur, aucun observateur."""
+    assert onglet.zone.fenetre.GetInteractor() is None

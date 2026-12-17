@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-16 : incrustations, temps affiché, capture, P9–P11) ; 1.2 (2026-12-16 : lecture réduite, P8) ; 1.1 (2026-12-16 : module dans vue3d/ ; fenêtre fournie, P6–P7) ; 1.0 (2026-12-14)
+VERSION : 1.4 (2026-12-17 : lot 4, déformée, composantes, sonde, min/max, P12–P16) ; 1.3 (2026-12-16 : incrustations, temps affiché, capture, P9–P11) ; 1.2 (2026-12-16 : lecture réduite, P8) ; 1.1 (2026-12-16 : module dans vue3d/ ; fenêtre fournie, P6–P7) ; 1.0 (2026-12-14)
 ================================================================================
 Tests du pipeline des vues 3D (P1–P5) sur un vrai fichier du convertisseur
 Kitware (jeux_essai/vue3d/Impact.vtkhdf, voir son LISEZMOI). Aucun rendu
@@ -21,7 +21,7 @@ vtk = pytest.importorskip("vtkmodules.vtkIOHDF")
 
 from vue3d import hub_vue3d as v  # noqa: E402
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 FICHIER = Path(__file__).resolve().parents[1] / "jeux_essai" / "vue3d" / "Impact.vtkhdf"
 
@@ -233,8 +233,9 @@ def vue_neuve():
 def test_seul_le_champ_affiche_est_lu(vue_neuve):
     vue_neuve.choisir_champ("point:Velocity")
     plaque = next(p for p in vue_neuve.pieces if p.nom == "Plate_1")
-    assert _noms(plaque.entree.GetPointData()) == {"Velocity"}
-    assert _noms(plaque.entree.GetCellData()) == {"Erosion_status"}
+    # P14 (1.5) : les numéros RADIOSS sont lus aussi.
+    assert _noms(plaque.entree.GetPointData()) == {"Velocity", "NODE_ID"}
+    assert _noms(plaque.entree.GetCellData()) == {"Erosion_status", "Element_ID"}
 
 
 def test_changer_de_champ_relit_le_pas(vue_neuve):
@@ -242,7 +243,7 @@ def test_changer_de_champ_relit_le_pas(vue_neuve):
     vue_neuve.choisir_champ("point:Velocity")
     vue_neuve.choisir_champ("point:Displacement")
     plaque = next(p for p in vue_neuve.pieces if p.nom == "Plate_1")
-    assert _noms(plaque.entree.GetPointData()) == {"Displacement"}
+    assert _noms(plaque.entree.GetPointData()) == {"Displacement", "NODE_ID"}
     assert vue_neuve.pas == 1                      # le pas courant est gardé
 
 
@@ -250,8 +251,8 @@ def test_sans_champ_seul_erosion_est_lu(vue_neuve):
     """Cas limite : couleur unie, mais P3 a toujours son tableau."""
     vue_neuve.choisir_champ("")
     plaque = next(p for p in vue_neuve.pieces if p.nom == "Plate_1")
-    assert _noms(plaque.entree.GetPointData()) == set()
-    assert _noms(plaque.entree.GetCellData()) == {"Erosion_status"}
+    assert _noms(plaque.entree.GetPointData()) == {"NODE_ID"}
+    assert _noms(plaque.entree.GetCellData()) == {"Erosion_status", "Element_ID"}
 
 
 def test_liste_des_champs_complete_malgre_la_lecture_reduite(vue_neuve):
@@ -321,7 +322,7 @@ def test_incrustations_suivent_le_champ_et_le_temps(vue_incrustee):
     vue.choisir_champ("point:Velocity")
     vue.regler_temps(echelle=1000, unite="ms")
     vue.mettre_a_jour()
-    assert vue.barre.GetVisibility() and vue.barre.GetTitle() == "Velocity"
+    assert vue.barre.GetVisibility() and vue.barre.GetTitle() == "Norme"
     texte = vue.texte.GetInput()
     assert "Impact" in texte and "Velocity" in texte and texte.endswith("ms")
 
@@ -378,3 +379,266 @@ def test_resume_contient_le_temps_affiche(vue_neuve):
     resume = vue_neuve.resume()
     assert resume["temps_affiche"] == pytest.approx(resume["temps"] * 2)
     assert resume["texte_temps"].endswith(" u")
+
+
+# --- VERSION 1.4 : analyse (P12–P16) ---------------------------------------------------
+
+import json  # noqa: E402
+
+import numpy as np  # noqa: E402
+from vtkmodules.util import numpy_support  # noqa: E402
+
+TENSEUR = "cellule:Strs Intg Point111  _3D"
+
+
+def _np(donnees, nom, lieu="point"):
+    attributs = donnees.GetPointData() if lieu == "point" else donnees.GetCellData()
+    return numpy_support.vtk_to_numpy(attributs.GetArray(nom))
+
+
+def _plaque(vue):
+    return next(p for p in vue.pieces if p.nom == "Plate_1")
+
+
+# Grandeurs dérivées : fonctions pures (P13)
+
+def test_von_mises_traction_et_cisaillement():
+    traction = np.array([[100.0, 0, 0, 0, 0, 0]])
+    cisaillement = np.array([[0.0, 0, 0, 0, 0, 10.0]])      # XZ seul
+    assert v.valeurs_derivees(traction, v.TENSEUR_3D, "vm")[0] == pytest.approx(100.0)
+    assert v.valeurs_derivees(cisaillement, v.TENSEUR_3D, "vm")[0] == pytest.approx(10 * 3 ** 0.5)
+
+
+def test_von_mises_hydrostatique_nul_et_pression():
+    hydro = np.array([[-50.0, -50.0, -50.0, 0, 0, 0]])
+    assert v.valeurs_derivees(hydro, v.TENSEUR_3D, "vm")[0] == pytest.approx(0.0, abs=1e-12)
+    assert v.valeurs_derivees(hydro, v.TENSEUR_3D, "pression")[0] == pytest.approx(50.0)
+
+
+def test_principales_3d():
+    diagonal = np.array([[3.0, -1.0, 2.0, 0, 0, 0]])
+    assert [v.valeurs_derivees(diagonal, v.TENSEUR_3D, c)[0] for c in ("s1", "s2", "s3")] == \
+        pytest.approx([3.0, 2.0, -1.0])
+    cisaillement = np.array([[0.0, 0, 0, 5.0, 0, 0]])         # XY seul : +-5
+    assert v.valeurs_derivees(cisaillement, v.TENSEUR_3D, "s1")[0] == pytest.approx(5.0)
+    assert v.valeurs_derivees(cisaillement, v.TENSEUR_3D, "s3")[0] == pytest.approx(-5.0)
+
+
+def test_tenseur_2d_contraintes_planes():
+    traction = np.array([[200.0, 0.0, 0.0]])
+    assert v.valeurs_derivees(traction, v.TENSEUR_2D, "vm")[0] == pytest.approx(200.0)
+    biaxial = np.array([[100.0, 100.0, 0.0]])                 # equi-biaxial : VM = sigma
+    assert v.valeurs_derivees(biaxial, v.TENSEUR_2D, "vm")[0] == pytest.approx(100.0)
+    cisaillement = np.array([[0.0, 0.0, 4.0]])
+    assert v.valeurs_derivees(cisaillement, v.TENSEUR_2D, "s1")[0] == pytest.approx(4.0)
+    assert v.valeurs_derivees(cisaillement, v.TENSEUR_2D, "s2")[0] == pytest.approx(-4.0)
+    assert v.valeurs_derivees(cisaillement, v.TENSEUR_2D, "xy")[0] == pytest.approx(4.0)
+
+
+def test_vecteur_norme_et_composante():
+    a = np.array([[3.0, 4.0, 0.0]])
+    assert v.valeurs_derivees(a, v.VECTEUR, "norme")[0] == pytest.approx(5.0)
+    assert v.valeurs_derivees(a, v.VECTEUR, "y")[0] == pytest.approx(4.0)
+
+
+def test_derivees_cas_limites():
+    """Cas limites : aucune ligne, et code inconnu pour le genre."""
+    assert v.valeurs_derivees(np.empty((0, 6)), v.TENSEUR_3D, "s1").shape == (0,)
+    with pytest.raises(v.ErreurVue3D):
+        v.valeurs_derivees(np.ones((2, 3)), v.VECTEUR, "vm")
+    with pytest.raises(v.ErreurVue3D):
+        v.valeurs_derivees(np.ones((2, 9)), v.AUTRE, "c10")
+
+
+def test_genre_du_tableau():
+    assert v.genre_du_tableau(v.Champ("cellule", "Stress_3D"), 6) == v.TENSEUR_3D
+    assert v.genre_du_tableau(v.Champ("cellule", "Stress_2D"), 3) == v.TENSEUR_2D
+    assert v.genre_du_tableau(v.Champ("point", "Velocity"), 3) == v.VECTEUR
+    assert v.genre_du_tableau(v.Champ("cellule", "Plastic Strain_3D"), 1) == v.SCALAIRE
+    assert v.genre_du_tableau(v.Champ("cellule", "Tens_1D"), 9) == v.AUTRE
+
+
+# Composantes dans la vue (P13)
+
+def test_tenseur_en_von_mises_par_defaut(vue_neuve):
+    vue_neuve.choisir_champ(TENSEUR)
+    vue_neuve.mettre_a_jour()
+    assert vue_neuve.composante_affichee() == "vm"
+    assert "Von Mises" in vue_neuve.libelle_champ()
+    codes = [c for c, _ in vue_neuve.composantes()]
+    assert codes[:2] == ["vm", "pression"] and "xz" in codes
+
+
+def test_changer_de_composante_change_l_echelle(vue_neuve):
+    vue_neuve.choisir_champ(TENSEUR)
+    vue_neuve.mettre_a_jour()
+    von_mises = vue_neuve.plage
+    vue_neuve.choisir_composante("pression")
+    vue_neuve.mettre_a_jour()
+    assert vue_neuve.plage != von_mises and vue_neuve.plage[0] < 0 < von_mises[0]
+
+
+def test_composante_inconnue_revient_au_defaut(vue_neuve):
+    """Cas limite : un code d'un autre genre n'empêche pas d'afficher."""
+    vue_neuve.choisir_champ("point:Velocity")
+    vue_neuve.choisir_composante("vm")
+    vue_neuve.mettre_a_jour()
+    assert vue_neuve.composante_affichee() == "norme"
+
+
+def test_scalaire_sans_composante(vue_neuve):
+    vue_neuve.choisir_champ("cellule:Part_ID")
+    assert vue_neuve.composantes() == [] and vue_neuve.composante_affichee() == ""
+
+
+# Déformée (P12)
+
+def test_deformee_zero_rend_la_geometrie_initiale(vue_neuve):
+    vue_neuve.regler_deformee(0)
+    vue_neuve.mettre_a_jour()
+    plaque = _plaque(vue_neuve)
+    lues = numpy_support.vtk_to_numpy(plaque.entree.GetPoints().GetData())
+    deplacement = _np(plaque.entree, "Displacement")
+    montrees = numpy_support.vtk_to_numpy(plaque.preparee.GetPoints().GetData())
+    assert np.allclose(montrees, lues - deplacement, atol=1e-4)
+    # P12 : les données lues ne sont pas modifiées.
+    assert not np.allclose(lues, montrees)
+
+
+def test_deformee_amplifiee(vue_neuve):
+    vue_neuve.regler_deformee(3)
+    vue_neuve.mettre_a_jour()
+    plaque = _plaque(vue_neuve)
+    lues = numpy_support.vtk_to_numpy(plaque.entree.GetPoints().GetData())
+    montrees = numpy_support.vtk_to_numpy(plaque.preparee.GetPoints().GetData())
+    assert np.allclose(montrees, lues + 2 * _np(plaque.entree, "Displacement"), atol=1e-4)
+
+
+def test_displacement_lu_seulement_si_utile(vue_neuve):
+    vue_neuve.choisir_champ("point:Velocity")
+    assert "Displacement" not in _noms(_plaque(vue_neuve).entree.GetPointData())
+    vue_neuve.regler_deformee(2)
+    assert "Displacement" in _noms(_plaque(vue_neuve).entree.GetPointData())
+    vue_neuve.regler_deformee(1)
+    assert "Displacement" not in _noms(_plaque(vue_neuve).entree.GetPointData())
+
+
+def test_deformee_refusee_sans_displacement_ou_non_finie(vue_neuve, monkeypatch):
+    with pytest.raises(v.ErreurVue3D):
+        vue_neuve.regler_deformee(float("nan"))
+    monkeypatch.setattr(vue_neuve, "deformable", lambda: False)
+    with pytest.raises(v.ErreurVue3D):
+        vue_neuve.regler_deformee(5)
+    vue_neuve.regler_deformee(1)                      # 1 reste permis
+    assert vue_neuve.facteur_deformee == 1.0
+
+
+# Extrêmes (P16)
+
+def test_extremes_sur_tout_le_volume(vue_neuve):
+    vue_neuve.choisir_champ(TENSEUR)
+    vue_neuve.axe_coupe = "z"                         # la coupe ne change pas les extrêmes
+    vue_neuve.mettre_a_jour()
+    plaque = _plaque(vue_neuve)
+    brutes = _np(plaque.entree, "Strs Intg Point111  _3D", "cellule")
+    erosion = _np(plaque.entree, "Erosion_status", "cellule")
+    attendues = v.valeurs_derivees(brutes[erosion != 0], v.TENSEUR_3D, "vm")
+    extreme = next(e for e in vue_neuve.extremes_courants if e["piece"] == "Plate_1")
+    assert extreme["max"] == pytest.approx(attendues.max())
+    assert extreme["min"] == pytest.approx(attendues.min())
+    numeros = _np(plaque.entree, "Element_ID", "cellule")[erosion != 0]
+    assert extreme["id_max"] == int(numeros[np.argmax(attendues)])
+
+
+def test_extremes_ignorent_les_pieces_masquees_et_sans_champ(vue_neuve):
+    vue_neuve.choisir_champ(TENSEUR)
+    vue_neuve.montrer_piece("Plate_1", False)
+    vue_neuve.mettre_a_jour()
+    assert vue_neuve.extremes_courants == []         # seule la plaque a ce champ
+    assert vue_neuve.extremes_globaux() == (None, None)
+
+
+def test_reperes_min_max(vue_neuve):
+    vue_neuve.choisir_champ(TENSEUR)
+    vue_neuve.montrer_extremes = True
+    vue_neuve.mettre_a_jour()
+    _, haut = vue_neuve.extremes_globaux()
+    repere = vue_neuve._reperes["max"]
+    assert repere.GetVisibility()
+    assert list(repere.GetAttachmentPoint()) == pytest.approx(haut["position_max"])
+    vue_neuve.montrer_extremes = False
+    vue_neuve.placer_reperes()
+    assert not repere.GetVisibility()
+
+
+# Sonde (P14, P15)
+
+def _element_de_la_plaque(vue):
+    return int(_np(_plaque(vue).entree, "Element_ID", "cellule")[10])
+
+
+def test_sonde_par_numero_d_element(vue_neuve):
+    vue_neuve.choisir_champ(TENSEUR)
+    vue_neuve.mettre_a_jour()
+    numero = _element_de_la_plaque(vue_neuve)
+    mesure = vue_neuve.poser_sonde("Plate_1", element=numero)
+    brutes = _np(_plaque(vue_neuve).entree, "Strs Intg Point111  _3D", "cellule")[10]
+    assert mesure["trouvee"] and len(mesure["composantes"]) == 6
+    assert mesure["valeur"] == pytest.approx(v.valeurs_derivees(brutes[None, :], v.TENSEUR_3D, "vm")[0])
+    json.dumps(vue_neuve.resume())                     # toujours sérialisable
+
+
+def test_sonde_suit_l_element_d_un_pas_a_l_autre(vue_neuve):
+    vue_neuve.choisir_champ(TENSEUR)
+    numero = _element_de_la_plaque(vue_neuve)
+    vue_neuve.poser_sonde("Plate_1", element=numero)
+    vue_neuve.choisir_pas(1)
+    vue_neuve.mettre_a_jour()
+    assert vue_neuve.mesure["element"] == numero and vue_neuve.mesure["trouvee"]
+
+
+def test_sonde_refusee_sans_numero_ou_piece_inconnue(vue_neuve):
+    with pytest.raises(v.ErreurVue3D):
+        vue_neuve.poser_sonde("Plate_1")
+    with pytest.raises(v.ErreurVue3D):
+        vue_neuve.poser_sonde("Inconnue", element=1)
+
+
+def test_sonde_element_absent(vue_neuve):
+    """Cas limite : numéro qui n'existe pas, la sonde le dit sans planter."""
+    mesure = vue_neuve.poser_sonde("Plate_1", element=-12345)
+    assert not mesure["trouvee"] and mesure["valeur"] is None
+    assert "introuvable" in v.texte_mesure(mesure)
+
+
+def test_sonde_au_clic_au_centre_de_la_vue(vue_neuve):
+    vue_neuve.fenetre.SetSize(400, 300)
+    vue_neuve.mettre_a_jour()
+    vue_neuve.recadrer()
+    mesure = vue_neuve.sonder(200, 150)
+    assert mesure is not None and mesure["trouvee"]
+    assert mesure["element"] is not None and mesure["noeud"] is not None
+
+
+def test_sonde_au_clic_dans_le_vide(vue_neuve):
+    vue_neuve.fenetre.SetSize(400, 300)
+    vue_neuve.mettre_a_jour()
+    vue_neuve.recadrer()
+    assert vue_neuve.sonder(1, 1) is None and vue_neuve.sonde is None
+
+
+def test_sonde_tous_champs_relit_le_pas_complet(vue_neuve):
+    vue_neuve.choisir_champ("point:Velocity")
+    numero = _element_de_la_plaque(vue_neuve)
+    vue_neuve.poser_sonde("Plate_1", element=numero)
+    noms = {(c["lieu"], c["nom"]) for c in vue_neuve.sonde_tous_champs()}
+    assert ("cellule", "Strs Intg Point111  _3D") in noms
+    # Sans nœud désigné, aucun champ aux nœuds n'est donné.
+    assert not any(lieu == "point" for lieu, _ in noms)
+
+
+def test_effacer_sonde(vue_neuve):
+    vue_neuve.poser_sonde("Plate_1", element=_element_de_la_plaque(vue_neuve))
+    vue_neuve.mettre_a_jour()
+    vue_neuve.effacer_sonde()
+    assert vue_neuve.sonde is None and not vue_neuve._reperes["sonde"].GetVisibility()

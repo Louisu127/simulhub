@@ -4,6 +4,47 @@
 
 ---
 
+## 2026-12-17 — Version 7.5 (en cours) : vue 3D de bureau, lot 4 (analyse)
+
+### Le besoin
+
+Reprise du chantier vue 3D après la traduction et l'étude exemple (demande
+de Louis). Lot 4 de la feuille de route : déformée amplifiée, sonde, min /
+max, composantes de tenseur. La performance attend toujours les durées
+« Mesure » de Louis sur un vrai calcul.
+
+### Ce qui a été vérifié avant d'écrire
+
+- Les coordonnées des fichiers convertis sont déjà déformées : position −
+  Displacement donne la géométrie initiale (jeu d'essai Impact.vtkhdf).
+- Le convertisseur écrit les tenseurs des volumes en 6 composantes, ceux des
+  coques en 3, sous des noms en « _3D » / « _2D ». La documentation Altair
+  dit que les tenseurs de coques sont dans le repère de l'élément. L'ordre
+  des cisaillements n'est écrit nulle part : supposé XY, YZ, XZ (VTK).
+- Le deck moteur de l'étude exemple demande DISP, VEL, ACC, contacts,
+  tenseurs de contraintes (volumes et coques), EPSP, VONM, etc.
+
+### Livré
+
+Voir etat_versions v3.17 : hub_vue3d 1.5 (P12–P16), hub_gui_vue3d 1.5
+(U14–U16), 54 phrases anglaises, 36 tests de plus.
+
+### Piège trouvé
+
+Un observateur VTK ordinaire du relâchement du bouton gauche n'est jamais
+appelé quand le style trackball a pris le « focus » à l'appui (GrabFocus).
+Solution : observateurs passifs (PassiveObserverOn). Invisible dans les
+tests sans rendu, trouvé sous Xvfb avec le vrai widget.
+
+### À faire
+
+- Louis : essayer sous Windows (sonde, déformée, composantes sur
+  SIR-X_Recale1.vtkhdf), relever les durées « Mesure ».
+- Vérifier l'ordre des cisaillements sur un cas connu (par exemple un
+  élément en cisaillement pur XY), avant de se fier aux principales.
+
+---
+
 ## 2026-12-16 — Version 7.5 (en cours) : vue 3D intégrée au bureau, lots 1 et 2
 
 ### Le besoin

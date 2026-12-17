@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-17 : repli sur MPEG-4 quand l'encodeur H.264 ne prend
+VERSION : 1.5 (2026-12-17 : lot 4, section « Analyse » : composante, déformée
+          amplifiée, sonde au clic, min / max repérés (U14–U16)) ;
+          1.4 (2026-12-17 : repli sur MPEG-4 quand l'encodeur H.264 ne prend
           pas la première image, voir U13) ; 1.3 (2026-12-16 : vidéo sous Windows, cadence déclarée au flux et
           nouvelle tentative d'envoi d'image, voir U13) ; 1.2 (2026-12-16 : interface traduisible (G29 de hub_gui) ; retours à la ligne du message « Fichier existant » corrigés) ; 1.1 (2026-12-16) — lot 3 : animation, échelle figée, temps affiché,
           incrustations, capture PNG et vidéo MP4 (U10–U13)
@@ -16,7 +18,8 @@ ouvert, comme la page Courbes. Chaque onglet a trois zones :
 
     +-----------+--------------------------------+------------------+
     | Pièces    |                                | AFFICHAGE        |
-    | [x] Plate |        vue 3D (VTK)            | TEMPS            |
+    | [x] Plate |        vue 3D (VTK)            | ANALYSE          |
+    |           |                                | TEMPS            |
     | [x] Impac |  titre, temps, barre d'échelle | ANIMATION        |
     |           |  incrustés dans la scène       | EXPORT, mesures  |
     +-----------+--------------------------------+------------------+
@@ -87,6 +90,19 @@ U13 (1.1) Une vidéo est rendue image par image, hors temps réel : elle est
     révisé : H.264 si l'encodeur du poste le propose ET fonctionne, sinon
     MPEG-4. Coût : jusqu'à DELAI_DEMARRAGE_MS d'attente de plus au début
     d'un export sur un poste où H.264 est cassé.
+U14 (1.5) Sonde au clic : un clic gauche SANS glisser (moins de
+    SEUIL_CLIC_PX pixels entre l'appui et le relâchement) pose la sonde,
+    quand la case « Sonde au clic » est cochée. Glisser fait toujours
+    tourner la vue : les deux gestes ne se gênent pas. Les observateurs
+    sont posés sur l'interacteur de la fenêtre VTK ; une zone sans
+    interacteur (tests) n'en reçoit pas, la sonde se pose alors par
+    sonder_en().
+U15 (1.5) Poser la sonde ou montrer les repères ne relit rien et ne
+    recalcule pas les pièces (hub_vue3d.placer_reperes) : sur un gros
+    calcul, un clic doit rester immédiat. « Tous les champs ici » relit
+    le pas complet (P15) : curseur d'attente, à la demande seulement.
+U16 (1.5) La composante proposée dépend du champ (P13) : la liste est
+    refaite à chaque changement de champ et grisée pour un scalaire.
 ================================================================================
 """
 
@@ -106,6 +122,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
+    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -131,7 +148,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
@@ -433,6 +450,7 @@ class OngletVue3D(QWidget):
 
     FACTEUR_PNG = 2                        # capture deux fois plus fine que l'écran
     IPS_DEFAUT = 5
+    SEUIL_CLIC_PX = 3                      # U14 : au-delà, c'est un glissé
 
     def __init__(self, chemin: Path, fabrique_zone: Callable[[], ZoneRendu] = zone_rendu_vtk,
                  parent: QWidget | None = None) -> None:
@@ -448,8 +466,10 @@ class OngletVue3D(QWidget):
         self.duree_affichage = 0.0
         self.minuterie = QTimer(self)                                   # U10
         self.minuterie.timeout.connect(self._tic)
+        self._appui: tuple[int, int] | None = None                      # U14
         self._construire()
         self._remplir()
+        self._brancher_clic()
         self.actualiser(recadrer=True)
 
     # --- construction --------------------------------------------------------
@@ -493,6 +513,11 @@ class OngletVue3D(QWidget):
                                        "dans le fichier (plus rapide sur un gros calcul)."))
         self.choix_champ.currentIndexChanged.connect(self._champ_choisi)
         formulaire.addRow(tr("Champ"), self.choix_champ)
+        self.choix_composante = QComboBox()
+        self.choix_composante.setToolTip(tr("Grandeur tirée d'un vecteur ou d'un tenseur : norme, "
+                                            "composante, Von Mises, contraintes principales…"))
+        self.choix_composante.currentIndexChanged.connect(self._composante_choisie)
+        formulaire.addRow(tr("Composante"), self.choix_composante)
         self.etiquette_plage = QLabel()
         self.etiquette_plage.setProperty("role", "secondaire")
         formulaire.addRow(tr("Échelle"), self.etiquette_plage)
@@ -549,6 +574,56 @@ class OngletVue3D(QWidget):
         bouton_recadrer.setToolTip(tr("Remettre tout le modèle dans la vue."))
         bouton_recadrer.clicked.connect(lambda: self.actualiser(recadrer=True))
         formulaire.addRow("", bouton_recadrer)
+
+        # --- ANALYSE
+        self._section(formulaire, tr("Analyse"))
+        self.saisie_deformee = QDoubleSpinBox()
+        self.saisie_deformee.setRange(0.0, 10000.0)
+        self.saisie_deformee.setDecimals(2)
+        self.saisie_deformee.setValue(1.0)
+        self.saisie_deformee.setKeyboardTracking(False)
+        self.saisie_deformee.setToolTip(tr("Amplification de la déformée : 1 = telle que calculée, "
+                                           "0 = géométrie initiale, 10 = déplacements x 10. "
+                                           "Demande le champ Displacement."))
+        self.saisie_deformee.valueChanged.connect(self._deformee_reglee)
+        formulaire.addRow(tr("Déformée x"), self.saisie_deformee)
+        self.case_sonde = QCheckBox(tr("Sonde au clic"))
+        self.case_sonde.setToolTip(tr("Un clic sans glisser sur le modèle pose la sonde ; elle suit "
+                                      "l'élément d'un pas à l'autre. Glisser fait toujours tourner."))
+        formulaire.addRow("", self.case_sonde)
+        self.etiquette_sonde = QLabel(tr("Aucune sonde."))
+        self.etiquette_sonde.setProperty("role", "secondaire")
+        self.etiquette_sonde.setWordWrap(True)
+        self.etiquette_sonde.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        formulaire.addRow(tr("Sonde"), self.etiquette_sonde)
+        self.bouton_tous_champs = QPushButton(tr("Tous les champs ici…"))
+        self.bouton_tous_champs.setToolTip(tr("Relit le pas complet pour donner la valeur de tous "
+                                              "les champs à la sonde (plusieurs secondes sur un gros calcul)."))
+        self.bouton_tous_champs.clicked.connect(self.montrer_tous_champs)
+        self.bouton_effacer_sonde = QPushButton(tr("Effacer"))
+        self.bouton_effacer_sonde.setToolTip(tr("Retirer la sonde de la vue."))
+        self.bouton_effacer_sonde.clicked.connect(self.effacer_sonde)
+        ligne_sonde = QHBoxLayout()
+        ligne_sonde.addWidget(self.bouton_tous_champs)
+        ligne_sonde.addWidget(self.bouton_effacer_sonde)
+        formulaire.addRow("", ligne_sonde)
+        self.case_extremes = QCheckBox(tr("Repérer le min et le max"))
+        self.case_extremes.setToolTip(tr("Étiquettes sur l'élément (ou le nœud) du minimum et du "
+                                         "maximum, cherchés dans tout le volume, pas seulement en peau."))
+        self.case_extremes.toggled.connect(self._extremes_choisis)
+        formulaire.addRow("", self.case_extremes)
+        self.etiquette_extremes = QLabel()
+        self.etiquette_extremes.setProperty("role", "secondaire")
+        self.etiquette_extremes.setWordWrap(True)
+        self.etiquette_extremes.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.etiquette_extremes.setToolTip(tr("Min et max par pièce visible, au pas affiché, sur tout "
+                                              "le volume (la barre d'échelle ne voit que la peau)."))
+        formulaire.addRow(tr("Min / max"), self.etiquette_extremes)
+        self.message_analyse = QLabel()
+        self.message_analyse.setProperty("role", "erreur")
+        self.message_analyse.setWordWrap(True)
+        self.message_analyse.hide()
+        formulaire.addRow("", self.message_analyse)
 
         # --- TEMPS
         self._section(formulaire, tr("Temps"))
@@ -669,6 +744,24 @@ class OngletVue3D(QWidget):
         self.curseur_pas.setEnabled(dernier > 0)
         self.saisie_pas.setEnabled(dernier > 0)
         self.bouton_lire.setEnabled(dernier > 0)
+        deformable = self.vue.deformable()
+        self.saisie_deformee.setEnabled(deformable)
+        if not deformable:
+            self.saisie_deformee.setToolTip(tr("Ce fichier ne contient pas le champ Displacement "
+                                               "(/ANIM/VECT/DISP dans le deck moteur)."))
+        self._remplir_composantes()
+
+    def _remplir_composantes(self) -> None:
+        """Composantes du champ affiché (U16), grisées pour un scalaire."""
+        resume = self.vue.resume()
+        self.choix_composante.blockSignals(True)
+        self.choix_composante.clear()
+        for composante in resume["composantes"]:
+            self.choix_composante.addItem(composante["title"], composante["value"])
+        index = self.choix_composante.findData(resume["composante"])
+        self.choix_composante.setCurrentIndex(max(0, index))
+        self.choix_composante.setEnabled(self.choix_composante.count() > 0)
+        self.choix_composante.blockSignals(False)
 
     def dernier_pas(self) -> int:
         return max(0, self.vue.nombre_de_pas - 1)
@@ -688,7 +781,95 @@ class OngletVue3D(QWidget):
     def _champ_choisi(self, _index: int = 0) -> None:
         cle = self.choix_champ.currentData() or ""
         self._lire(lambda: self.vue.choisir_champ(cle))
+        self._remplir_composantes()                                     # U16
         self.actualiser()
+
+    def _composante_choisie(self, _index: int = 0) -> None:
+        self.vue.choisir_composante(self.choix_composante.currentData() or "")
+        self.actualiser()
+
+    def _deformee_reglee(self, facteur: float) -> None:
+        try:
+            self._lire(lambda: self.vue.regler_deformee(facteur))
+        except self._ErreurVue3D as erreur:
+            self._message_analyse(str(erreur))
+            return
+        self._message_analyse("")
+        self.actualiser()
+
+    def _message_analyse(self, texte: str) -> None:
+        self.message_analyse.setText(texte)
+        self.message_analyse.setVisible(bool(texte))
+
+    # --- sonde et extrêmes (U14, U15) -------------------------------------------
+
+    def _brancher_clic(self) -> None:
+        """Observateurs du clic de sonde sur l'interacteur VTK (U14)."""
+        interacteur = self.zone.fenetre.GetInteractor()
+        if interacteur is None:
+            return
+        # Observateurs PASSIFS : à l'appui, le style trackball prend le
+        # « focus » des évènements (GrabFocus) jusqu'au relâchement ; un
+        # observateur ordinaire ne recevrait alors jamais le relâchement
+        # (constaté sous Xvfb). Un observateur passif est toujours appelé et
+        # ne doit rien modifier de l'interaction : il ne fait que noter.
+        for evenement, geste in (("LeftButtonPressEvent", self._clic_appuye),
+                                 ("LeftButtonReleaseEvent", self._clic_relache)):
+            numero = interacteur.AddObserver(evenement, geste)
+            interacteur.GetCommand(numero).PassiveObserverOn()
+
+    def _clic_appuye(self, interacteur, _evenement) -> None:
+        self._appui = tuple(interacteur.GetEventPosition())
+
+    def _clic_relache(self, interacteur, _evenement) -> None:
+        appui, self._appui = self._appui, None
+        if appui is None or not self.case_sonde.isChecked():
+            return
+        x, y = interacteur.GetEventPosition()
+        if abs(x - appui[0]) <= self.SEUIL_CLIC_PX and abs(y - appui[1]) <= self.SEUIL_CLIC_PX:
+            self.sonder_en(x, y)
+
+    def sonder_en(self, x: int, y: int) -> dict | None:
+        """Pose la sonde sous le pixel (x, y) de la vue (origine en bas à
+        gauche, comme VTK). Ne relit rien (U15)."""
+        try:
+            mesure = self.vue.sonder(x, y)
+        except self._ErreurVue3D as erreur:
+            self._message_analyse(str(erreur))
+            return None
+        self._message_analyse("")
+        self.vue.placer_reperes()
+        self.zone.rendre()
+        self._etiquettes()
+        return mesure
+
+    def effacer_sonde(self) -> None:
+        self.vue.effacer_sonde()
+        self.zone.rendre()
+        self._etiquettes()
+
+    def montrer_tous_champs(self) -> list[dict]:
+        """Relit le pas complet et montre tous les champs à la sonde (U15)."""
+        if self.vue.sonde is None:
+            return []
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            valeurs = self.vue.sonde_tous_champs()
+        finally:
+            QApplication.restoreOverrideCursor()
+        lignes = []
+        for champ in valeurs:
+            lieu = tr("Nœud") if champ["lieu"] == "point" else tr("Élément")
+            texte = ", ".join(f"{v:.6g}" for v in champ["valeurs"])
+            lignes.append(f"{lieu} · {champ['nom']} : {texte}")
+        QMessageBox.information(self, tr("Tous les champs à la sonde"),
+                                "\n".join(lignes) or tr("Élément introuvable à ce pas."))
+        return valeurs
+
+    def _extremes_choisis(self, coche: bool) -> None:
+        self.vue.montrer_extremes = bool(coche)
+        self.vue.placer_reperes()
+        self.zone.rendre()
 
     def _pas_choisi(self, pas: int) -> None:
         self.aller_au_pas(pas)
@@ -903,6 +1084,29 @@ class OngletVue3D(QWidget):
         avec_coupe = bool(self.vue.axe_coupe)
         self.curseur_coupe.setEnabled(avec_coupe)
         self.case_inverser.setEnabled(avec_coupe)
+        self._etiquettes_analyse(resume)
+
+    def _etiquettes_analyse(self, resume: dict) -> None:
+        mesure = resume["sonde"]
+        if mesure is None:
+            self.etiquette_sonde.setText(tr("Aucune sonde."))
+        else:
+            from vue3d import hub_vue3d        # déjà importé à l'ouverture (U2)
+            texte = hub_vue3d.texte_mesure(mesure)
+            if mesure.get("composantes") and len(mesure["composantes"]) > 1:
+                texte += "\n" + tr("composantes : {valeurs}").format(
+                    valeurs=", ".join(f"{v:.4g}" for v in mesure["composantes"]))
+            self.etiquette_sonde.setText(texte)
+        self.bouton_tous_champs.setEnabled(mesure is not None)
+        self.bouton_effacer_sonde.setEnabled(mesure is not None)
+        lignes = []
+        for extreme in resume["extremes"]:
+            lieu = tr("nœud") if extreme["lieu"] == "point" else tr("élt")
+            lignes.append(tr("{piece} : min {mini:.4g} ({lieu} {id_min}), max {maxi:.4g} ({lieu} {id_max})").format(
+                piece=extreme["piece"], mini=extreme["min"], maxi=extreme["max"], lieu=lieu,
+                id_min=extreme["id_min"] if extreme["id_min"] is not None else "—",
+                id_max=extreme["id_max"] if extreme["id_max"] is not None else "—"))
+        self.etiquette_extremes.setText("\n".join(lignes) or "—")
 
     def titre_court(self) -> str:
         return self.chemin.name
