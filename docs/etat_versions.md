@@ -1,6 +1,6 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.12 (mis à jour le 2026-12-17 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
+**Version de ce fichier : v3.13 (mis à jour le 2026-12-17 : SimulHub ne démarrait plus, import manquant ; v3.12 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
@@ -16,7 +16,8 @@ Nouvel essai de Louis après la PR 15 : 3 échecs, 20 erreurs.
 - **20 erreurs dans `test_hub_service.py`** : la section [serveur] n'accepte que des chemins Linux (« /echange »), et c'est voulu. Aucun dossier temporaire Windows ne peut y entrer. Les tests du service sont donc sautés sous Windows, avec la raison (`test_hub_service.py` 1.5). Le contrôle du service n'est pas assoupli.
 - **`test_fichiers_proposes_de_l_etude`** : la liste des fichiers proposés montrait `resultats\csv\...` sous Windows. `hub_service_courbes.py` 1.4 écrit ces titres avec « / » sur tout système.
 - **2 tests vidéo** : l'encodeur H.264 de Windows (Media Foundation) ne prend jamais la première image, même avec la cadence déclarée. `hub_gui_vue3d.py` 1.4 : si la première image n'est pas prise en 5 s, l'enregistrement est abandonné et repris avec le codec suivant (MPEG-4), dans un fichier temporaire au nom différent. U13 révisé : H.264 si le poste l'annonce ET qu'il fonctionne. `test_hub_gui_vue3d.py` 1.3 : repli simulé sous Linux, et cas limite sans autre codec.
-- Catalogue anglais régénéré (ordre seulement). Suite complète sous Linux : **991 passés, 4 ignorés**. **Toujours pas vérifié sous Windows.**
+- **SimulHub ne démarrait plus** (constaté par Louis, 2026-12-17) : `principal()` de `hub_gui.py` utilisait `hub_langue` sans l'importer, depuis la PR 12 (6.4). Sous pythonw, aucun message. **`hub_gui.py` 6.5** : import ajouté. **`test_hub_gui.py` 1.6** : `test_principal_demarre` passe par `principal()` avec le .ini livré (les tests de fenêtre ne le faisaient pas). Recherche du même défaut (noms non définis, pyflakes) dans coeur, bureau, serveur, vue3d : aucun autre ; `outils/inp2rad/inp2rad.py` en a, non touché (outil tiers).
+- Catalogue anglais régénéré (ordre seulement). Suite complète sous Linux : **992 passés, 4 ignorés**. **Toujours pas vérifié sous Windows.**
 
 ### v7.5 en cours — suite de tests sous Windows (2026-12-16)
 
@@ -395,7 +396,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 |---|---|
 | `hub_config.ini` | **4.8** (libellés anglais ; 4.7 : racine r2 = étude exemple) |
 | `hub_core.py` | **4.6** (I21 : libellés traduits) |
-| `hub_gui.py` | **6.4** (interface traduisible, langue installée au démarrage, G29) |
+| `hub_gui.py` | **6.5** (import de hub_langue rétabli ; 6.4 : interface traduisible, langue installée au démarrage, G29) |
 | `hub_gui_etude.py` | **1.2** (interface traduisible ; tailles et statuts dans la langue en service) |
 | `hub_gui_reglages.py` | **1.2** (interface traduisible ; choix de la langue, G29) |
 | `hub_carte.py` | **1.2** (interface traduisible) |
@@ -414,7 +415,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `test_hub_actions_courbes.py` | **1.0** (nouveau) |
 | `test_hub_courbes.py` | **1.4** |
 | `test_hub_gui_courbes.py` | **1.5** |
-| `test_hub_gui.py` | **1.5** (r2 du .ini écrit avec « / » ; 1.4 : langue dans les réglages, fenêtre en anglais) |
+| `test_hub_gui.py` | **1.6** (démarrage par `principal()` ; 1.5 : r2 du .ini écrit avec « / » ; 1.4 : langue dans les réglages, fenêtre en anglais) |
 | `test_hub_carte.py` | **1.0** (nouveau) |
 | `test_hub_theme.py` | **1.1** |
 | `conftest.py` | **1.1** (fixture `liens_symboliques`) |

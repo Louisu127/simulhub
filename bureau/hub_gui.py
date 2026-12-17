@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 6.4 (2026-12-16 : interface traduisible, G29 ; langue installée au démarrage) ; 6.3 (2026-12-16 : page Vue 3D, G28 ; G16 : cinq pages) ; 6.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 6.1
+VERSION : 6.5 (2026-12-17 : import de hub_langue manquant, SimulHub ne démarrait plus) ;
+          6.4 (2026-12-16 : interface traduisible, G29 ; langue installée au démarrage) ; 6.3 (2026-12-16 : page Vue 3D, G28 ; G16 : cinq pages) ; 6.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 6.1
 ================================================================================
 
 ROLE DU MODULE
@@ -398,9 +399,13 @@ from coeur.hub_outils import (
     variables_pour_unite,
 )
 
+# principal() charge et installe le catalogue (G29) : il faut le module
+# entier, pas seulement tr(). Son oubli (6.4) empêchait tout démarrage, sans
+# message puisque SimulHub tourne sous pythonw ; voir test_principal_demarre.
+from coeur import hub_langue
 from coeur.hub_langue import tr
 
-__version__ = "6.4"
+__version__ = "6.5"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
