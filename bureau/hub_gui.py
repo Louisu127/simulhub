@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 6.7 (2026-12-17 : mises à jour — fermeture pour maj_simulhub.py, compte rendu et recherche au démarrage, G33) ;
+VERSION : 6.8 (2026-12-17 : page « Modèle » (pré-traitement) séparée de la Vue 3D
+          des résultats, G34) ;
+          6.7 (2026-12-17 : mises à jour — fermeture pour maj_simulhub.py, compte rendu et recherche au démarrage, G33) ;
           6.6 (2026-12-17 : version globale dans le titre, avertissements du fichier local au journal, I22) ;
           6.5 (2026-12-17 : import de hub_langue manquant, SimulHub ne démarrait plus) ;
           6.4 (2026-12-16 : interface traduisible, G29 ; langue installée au démarrage) ; 6.3 (2026-12-16 : page Vue 3D, G28 ; G16 : cinq pages) ; 6.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 6.1
@@ -143,7 +145,9 @@ INVARIANTS DE L'INTERFACE
   G16 (RÉÉCRIT EN 6.0) Navigation par le RAIL : quatre pages depuis la 6.1
       (Études, Calculs, Courbes, Journal), cinq depuis la 6.3 (Vue 3D, G28,
       affichée sous Courbes mais 5e dans la pile), un bouton coché par page,
-      raccourcis Ctrl+1 à Ctrl+5 (Ctrl+K mène aussi à Courbes). Rien ne change de page dans le dos de l'utilisateur : lancer un
+      raccourcis Ctrl+1 à Ctrl+5 (Ctrl+K mène aussi à Courbes). Six depuis
+      la 6.8 (Modèle, G34, affichée sous Études mais 6e dans la pile,
+      Ctrl+6). Rien ne change de page dans le dos de l'utilisateur : lancer un
       calcul NE bascule PAS sur la page Calculs (le bandeau de la page Études
       et le compteur « Calculs · n » du rail le montrent) ; seul « Voir la
       sortie » y mène. Il n'y a plus ni barre d'outils ni menu : chaque
@@ -303,6 +307,14 @@ ou, depuis le dossier du projet :
       resultat.json) est montré une fois, et la recherche d'une nouvelle
       version, si la préférence le demande, se fait en tâche de fond et
       n'affiche rien en cas d'échec.
+  G34 (6.8) PRÉ ET POST-TRAITEMENT SÉPARÉS (demande de Louis, 2026-12-17).
+      La page « Modèle » (hub_gui_modele.PageModele) reçoit les .rad et .inp,
+      la page « Vue 3D » les résultats ; chacune refuse les fichiers de
+      l'autre. L'outil interne « vue3d » (I19) aiguille selon l'extension
+      (est_modele de hub_gui_vue3d) : « Ouvrir avec… > Vue 3D SimulHub » sur
+      un starter mène donc à la page Modèle. Rail : Modèle sous Études (ordre
+      du travail), 6e dans la pile, Ctrl+6. Comme G28 : construite sans VTK,
+      onglets fermés après les questions de fermeture.
 ================================================================================
 """
 
@@ -353,7 +365,8 @@ from bureau.hub_gui_etude import (
     format_taille,
 )
 from bureau.hub_gui_reglages import DOMAINE_LANGUES, DOSSIER_LANGUES
-from bureau.hub_gui_vue3d import PageVue3D
+from bureau.hub_gui_modele import PageModele
+from bureau.hub_gui_vue3d import PageVue3D, est_modele
 from bureau.hub_moniteur import EtatTravail, MoniteurReduit
 from bureau.hub_notes import DialogueNotes, EntreeNote
 
@@ -418,7 +431,7 @@ from coeur import hub_langue
 from coeur.hub_langue import tr
 from coeur.hub_version import lire_version
 
-__version__ = "6.7"
+__version__ = "6.8"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
@@ -674,7 +687,9 @@ class FenetreSimulHub(QMainWindow):
     # en 6.1 : l'assistant de courbes y vit en sous-onglets (G24). La page
     # Vue 3D s'ajoute en 6.3 (G28), À LA FIN de la pile pour ne renuméroter
     # aucune page existante ; le rail la montre sous Courbes.
-    PAGE_ETUDES, PAGE_CALCULS, PAGE_COURBES, PAGE_JOURNAL, PAGE_VUE3D = range(5)
+    # La page Modèle s'ajoute en 6.8 (G34), elle aussi à la fin de la pile ;
+    # le rail la montre sous Études (ordre du travail : modèle, calcul, résultats).
+    PAGE_ETUDES, PAGE_CALCULS, PAGE_COURBES, PAGE_JOURNAL, PAGE_VUE3D, PAGE_MODELE = range(6)
 
     def __init__(self, config: Configuration) -> None:
         super().__init__()
@@ -756,7 +771,7 @@ class FenetreSimulHub(QMainWindow):
                "préférences, thème et branche principale de la carte."), self.ouvrir_reglages,
             "reglages")
         for numero, page in enumerate((self.PAGE_ETUDES, self.PAGE_CALCULS, self.PAGE_COURBES,
-                                       self.PAGE_JOURNAL, self.PAGE_VUE3D), 1):
+                                       self.PAGE_JOURNAL, self.PAGE_VUE3D, self.PAGE_MODELE), 1):
             self._action(tr("Page {numero}").format(numero=numero), f"Ctrl+{numero}", "", lambda p=page: self.montrer_page(p))
 
     def _bouton_rail(self, texte: str, icone: str, aide: str, page: int | None = None,
@@ -814,8 +829,13 @@ class FenetreSimulHub(QMainWindow):
             self.PAGE_VUE3D: self._bouton_rail(
                 tr("Vue 3D"), "vue3d", tr("Vue 3D des résultats .vtkhdf : champs, pas de temps, "
                    "érodés, coupe. Un sous-onglet par fichier (Ctrl+5)."), self.PAGE_VUE3D),
+            self.PAGE_MODELE: self._bouton_rail(
+                tr("Modèle"), "modele", tr("Pré-traitement : modèles .rad et .inp vus avant le "
+                   "calcul (pièces, groupes, matériaux). Un sous-onglet par fichier (Ctrl+6)."),
+                self.PAGE_MODELE),
         }
         colonne_rail.addWidget(self.boutons_pages[self.PAGE_ETUDES], 0, Qt.AlignHCenter)
+        colonne_rail.addWidget(self.boutons_pages[self.PAGE_MODELE], 0, Qt.AlignHCenter)
         colonne_rail.addWidget(self.boutons_pages[self.PAGE_CALCULS], 0, Qt.AlignHCenter)
         colonne_rail.addWidget(self.boutons_pages[self.PAGE_COURBES], 0, Qt.AlignHCenter)
         colonne_rail.addWidget(self.boutons_pages[self.PAGE_VUE3D], 0, Qt.AlignHCenter)
@@ -989,6 +1009,12 @@ class FenetreSimulHub(QMainWindow):
         self.page_vue3d.nombre_change.connect(lambda _n: self._actualiser_rail())
         self.pages.addWidget(self.page_vue3d)
 
+        # --- page Modèle : pré-traitement, séparé des résultats (G34, 6.8) ------
+        self.page_modele = PageModele(
+            dossier_depart=lambda: self.etude_courante.chemin if self.etude_courante else None)
+        self.page_modele.nombre_change.connect(lambda _n: self._actualiser_rail())
+        self.pages.addWidget(self.page_modele)
+
         self.montrer_page(self.PAGE_ETUDES)
         self.statusBar().showMessage(tr("Prêt."))
 
@@ -1016,6 +1042,9 @@ class FenetreSimulHub(QMainWindow):
         self.boutons_pages[self.PAGE_CALCULS].setText(tr("Calculs · {actifs}").format(actifs=actifs) if actifs else tr("Calculs"))
         vues = self.page_vue3d.nombre() if hasattr(self, "page_vue3d") else 0
         self.boutons_pages[self.PAGE_VUE3D].setText(tr("Vue 3D · {vues}").format(vues=vues) if vues else tr("Vue 3D"))
+        modeles = self.page_modele.nombre() if hasattr(self, "page_modele") else 0
+        self.boutons_pages[self.PAGE_MODELE].setText(
+            tr("Modèle · {modeles}").format(modeles=modeles) if modeles else tr("Modèle"))
         anomalies = len(self.journal)
         self.boutons_pages[self.PAGE_JOURNAL].setText(
             tr("Journal · {anomalies}").format(anomalies=anomalies) if anomalies else tr("Journal"))
@@ -2599,7 +2628,11 @@ class FenetreSimulHub(QMainWindow):
         La page affiche elle-même ses erreurs (VTK absent, fichier illisible) ;
         on ne change de page que si le fichier s'est ouvert.
         """
-        if self.page_vue3d.ouvrir(chemin) is not None:
+        # G34 : un modèle (.rad, .inp) va dans la page Modèle, le reste ici.
+        if est_modele(chemin):
+            if self.page_modele.ouvrir(chemin) is not None:
+                self.montrer_page(self.PAGE_MODELE)
+        elif self.page_vue3d.ouvrir(chemin) is not None:
             self.montrer_page(self.PAGE_VUE3D)
 
     # --- assistant de courbes (G24, VERSION 5.5) ------------------------------
@@ -2781,6 +2814,7 @@ class FenetreSimulHub(QMainWindow):
             self.tache_recherche_maj.wait(3000)
         # G28 : les vues 3D en dernier, une fois la fermeture décidée.
         self.page_vue3d.fermer_tout()
+        self.page_modele.fermer_tout()                                  # G34
         evenement.accept()
         # setQuitOnLastWindowClosed(False) est nécessaire au mode réduit (voir
         # principal) : Qt ne quitte donc plus de lui-même quand la dernière

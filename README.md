@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 1.14 (2026-12-17), pour SimulHub 7.5 en cours ; 1.14 : courbe d'une sonde (hub_serie, h5py) ; 1.13 : vue 3D, déformée, sonde, min / max ; 1.12 : setup.exe et page Mises à jour ; 1.11 : onglet Outils externes ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
+<!-- Version de ce fichier : 1.15 (2026-12-17), pour SimulHub 7.5 en cours ; 1.15 : voir un modèle .rad / .inp dans la vue 3D (hub_maillage, hub_modele, hub_gui_modele) ; 1.14 : courbe d'une sonde (hub_serie, h5py) ; 1.13 : vue 3D, déformée, sonde, min / max ; 1.12 : setup.exe et page Mises à jour ; 1.11 : onglet Outils externes ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
 
 *[English version](README.en.md)*
@@ -83,14 +83,17 @@ simulhub/
 │
 ├── vue3d/                    CŒUR 3D COMMUN (VTK) : ni Qt, ni trame ; coeur/ ne l'importe pas
 │   ├── hub_vue3d.py          vue 3D d'un .vtkhdf (pas, champ et composante, érodés, coupe, pièces, déformée, sonde, min / max)
-│   └── hub_serie.py          valeur d'un point sur tous les pas (h5py), pour la courbe d'une sonde
+│   ├── hub_serie.py          valeur d'un point sur tous les pas (h5py), pour la courbe d'une sonde
+│   ├── hub_maillage.py       lecture de la géométrie d'un .rad ou d'un .inp (sans VTK)
+│   └── hub_modele.py         vue 3D d'un modèle avant calcul (couleur par pièce, groupes, clic)
 │
 ├── bureau/                   APPLICATION DE BUREAU (PySide6)
-│   ├── hub_gui.py            fenêtre principale (rail, pages Études / Calculs / Courbes / Vue 3D / Journal)
+│   ├── hub_gui.py            fenêtre principale (rail, pages Études / Modèle / Calculs / Courbes / Vue 3D / Journal)
 │   ├── hub_gui_etude.py      page d'une étude
 │   ├── hub_carte.py          carte du pipeline
 │   ├── hub_gui_courbes.py    assistant de courbes
 │   ├── hub_gui_vue3d.py      page Vue 3D (VTK dans Qt, un sous-onglet par .vtkhdf)
+│   ├── hub_gui_modele.py     page Modèle : pré-traitement, un sous-onglet par .rad ou .inp
 │   ├── hub_gui_reglages.py   fenêtre des préférences
 │   ├── hub_notes.py          commentaires datés des phases
 │   ├── hub_moniteur.py       mode réduit pendant un calcul

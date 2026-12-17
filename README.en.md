@@ -1,4 +1,4 @@
-<!-- File version: 1.8 (2026-12-17). Translated from README.md version 1.14. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.9 (2026-12-17). Translated from README.md version 1.15. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -90,14 +90,17 @@ simulhub/
 │
 ├── vue3d/                    SHARED 3D CORE (VTK): no Qt, no trame; coeur/ does not import it
 │   ├── hub_vue3d.py          3D view of a .vtkhdf (time steps, field and component, eroded elements, clip, parts, deformation scale, probe, min / max)
-│   └── hub_serie.py          value of one point over all steps (h5py), for a probe curve
+│   ├── hub_serie.py          value of one point over all steps (h5py), for a probe curve
+│   ├── hub_maillage.py       reads the geometry of a .rad or .inp file (no VTK)
+│   └── hub_modele.py         3D view of a model before the run (colour per part, groups, click)
 │
 ├── bureau/                   DESKTOP APPLICATION (PySide6)
-│   ├── hub_gui.py            main window (rail, Studies / Runs / Curves / 3D view / Log pages)
+│   ├── hub_gui.py            main window (rail, Studies / Model / Runs / Curves / 3D view / Log pages)
 │   ├── hub_gui_etude.py      page of one study
 │   ├── hub_carte.py          pipeline map
 │   ├── hub_gui_courbes.py    curve assistant
 │   ├── hub_gui_vue3d.py      3D view page (VTK inside Qt, one sub-tab per .vtkhdf)
+│   ├── hub_gui_modele.py     Model page: pre-processing, one sub-tab per .rad or .inp
 │   ├── hub_gui_reglages.py   preferences window
 │   ├── hub_notes.py          dated comments on phases
 │   ├── hub_moniteur.py       compact mode during a run

@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-17 (soir) — Vue 3D, lot 5 : voir le modèle
+
+Louis choisit les lots 5 à 7 (pré-traitement) avant le chantier R ; il
+envisage à terme de se passer de PrePoMax (CAO et maillage : étude plus
+tard). Objections faites : le lot 5 ne dépend pas du cœur RadEdit (qui ne lit
+pas la géométrie) ; le lot 6 réutilisera matériaux et contacts de RadEdit,
+d'où l'ordre proposé 5 → R → 6 → 7. Carte : Louis choisit que SimulHub
+écrive dans le .rad aux lots 6–7, avec les garanties de rad_fichier.
+
+Lot 5 livré : lecteur maison (.rad et .inp, pas de meshio). Louis a demandé
+ensuite de séparer pré et post-traitement dans l'interface : page « Modèle »
+à part dans le rail (sous Études), la page Vue 3D garde les résultats. inp2rad garde les numéros : la bille a les mêmes nœuds
+et éléments en .rad et en .inp (test). Détail dans etat_versions v3.25.
+
+---
+
 ## 2026-12-17 (soir) — Vue 3D : onglet réorganisé, panneau des courbes, échelle de couleur
 
 Louis a essayé le lot 4 sous Windows sur un vrai calcul (bille) : fonctions

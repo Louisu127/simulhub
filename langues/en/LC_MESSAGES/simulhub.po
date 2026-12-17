@@ -1817,6 +1817,14 @@ msgstr "3D view"
 msgid "Vue 3D des résultats .vtkhdf : champs, pas de temps, érodés, coupe. Un sous-onglet par fichier (Ctrl+5)."
 msgstr "3D view of .vtkhdf results: fields, time steps, eroded elements, clip. One sub-tab per file (Ctrl+5)."
 
+#: bureau/hub_gui.py bureau/hub_gui_modele.py
+msgid "Modèle"
+msgstr "Model"
+
+#: bureau/hub_gui.py
+msgid "Pré-traitement : modèles .rad et .inp vus avant le calcul (pièces, groupes, matériaux). Un sous-onglet par fichier (Ctrl+6)."
+msgstr "Pre-processing: .rad and .inp models viewed before the run (parts, groups, materials). One sub-tab per file (Ctrl+6)."
+
 #: bureau/hub_gui.py
 msgid "Aucune anomalie."
 msgstr "No anomaly."
@@ -2100,6 +2108,10 @@ msgstr "Runs · {actifs}"
 #: bureau/hub_gui.py
 msgid "Vue 3D · {vues}"
 msgstr "3D view · {vues}"
+
+#: bureau/hub_gui.py
+msgid "Modèle · {modeles}"
+msgstr "Model · {modeles}"
 
 #: bureau/hub_gui.py
 msgid "Journal · {anomalies}"
@@ -3372,6 +3384,166 @@ msgstr "{n} archive(s) in this study. Files missing from the view may be in them
 msgid " ({n} fichiers)"
 msgstr " ({n} files)"
 
+#: bureau/hub_gui_modele.py
+msgid "Ouvrir un modèle .rad (starter) ou .inp dans un nouveau sous-onglet."
+msgstr "Open a .rad (starter) or .inp model in a new sub-tab."
+
+#: bureau/hub_gui_modele.py
+msgid "Aucun modèle ouvert. Depuis une étude : clic droit sur un starter (_0000.rad) ou un .inp, « Ouvrir avec… > Vue 3D SimulHub », ou « Ouvrir un fichier… »."
+msgstr "No model open. From a study: right-click a starter (_0000.rad) or an .inp, “Open with… > SimulHub 3D view”, or “Open a file…”."
+
+#: bureau/hub_gui_modele.py
+msgid "Ouvrir un modèle"
+msgstr "Open a model"
+
+#: bureau/hub_gui_modele.py
+msgid "Modèles (*.rad *.inp)"
+msgstr "Models (*.rad *.inp)"
+
+#: bureau/hub_gui_modele.py
+msgid "{fichier} n'est pas un modèle (.rad, .inp) : un résultat s'ouvre dans la page Vue 3D."
+msgstr "{fichier} is not a model (.rad, .inp): results open in the 3D view page."
+
+#: bureau/hub_gui_modele.py
+msgid "Cliquez sur le modèle, ou choisissez une pièce dans la liste."
+msgstr "Click on the model, or pick a part in the list."
+
+#: bureau/hub_gui_modele.py
+msgid "Arêtes"
+msgstr "Edges"
+
+#: bureau/hub_gui_modele.py
+msgid "Dessiner les arêtes des éléments."
+msgstr "Draw element edges."
+
+#: bureau/hub_gui_modele.py
+msgid "Désigner au clic"
+msgstr "Pick on click"
+
+#: bureau/hub_gui_modele.py
+msgid "Un clic sans glisser sur le modèle donne sa pièce, l'élément et le nœud le plus proche."
+msgstr "A click without dragging on the model gives its part, the element and the nearest node."
+
+#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Recadrer"
+msgstr "Reset view"
+
+#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Vues"
+msgstr "Views"
+
+#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Capture PNG…"
+msgstr "PNG screenshot…"
+
+#: bureau/hub_gui_modele.py
+msgid "MODÈLE"
+msgstr "MODEL"
+
+#: bureau/hub_gui_modele.py
+msgid "SÉLECTION"
+msgstr "SELECTION"
+
+#: bureau/hub_gui_modele.py
+msgid "Effacer la sélection"
+msgstr "Clear selection"
+
+#: bureau/hub_gui_modele.py
+msgid "Montrer toutes les pièces"
+msgstr "Show all parts"
+
+#: bureau/hub_gui_modele.py
+msgid "Cacher tous les groupes"
+msgstr "Hide all groups"
+
+#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Enregistrer la capture"
+msgstr "Save the screenshot"
+
+#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Images PNG (*.png)"
+msgstr "PNG images (*.png)"
+
+#: bureau/hub_gui_modele.py
+msgid "Non lus (non affichés) :"
+msgstr "Not read (not shown):"
+
+#: bureau/hub_gui_modele.py
+msgid "Avertissements :"
+msgstr "Warnings:"
+
+#: bureau/hub_gui_modele.py
+msgid "Pièces et groupes"
+msgstr "Parts and groups"
+
+#: bureau/hub_gui_modele.py
+msgid "Nombre"
+msgstr "Count"
+
+#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Pièces"
+msgstr "Parts"
+
+#: bureau/hub_gui_modele.py
+msgid "Groupes de nœuds"
+msgstr "Node groups"
+
+#: bureau/hub_gui_modele.py
+msgid "Isoler cette pièce"
+msgstr "Isolate this part"
+
+#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Fichier existant"
+msgstr "Existing file"
+
+#: bureau/hub_gui_modele.py
+msgid "Pièce {numero} : {nom}"
+msgstr "Part {numero}: {nom}"
+
+#: bureau/hub_gui_modele.py
+msgid "{nombre} éléments"
+msgstr "{nombre} elements"
+
+#: bureau/hub_gui_modele.py
+msgid "{noeuds} nœuds, {elements} éléments"
+msgstr "{noeuds} nodes, {elements} elements"
+
+#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Capture impossible"
+msgstr "Screenshot failed"
+
+#: bureau/hub_gui_modele.py
+msgid "Titre : {titre}"
+msgstr "Title: {titre}"
+
+#: bureau/hub_gui_modele.py
+msgid "Élément {numero} ({carte})"
+msgstr "Element {numero} ({carte})"
+
+#: bureau/hub_gui_modele.py
+msgid "Nœud {numero} : {x:.6g}, {y:.6g}, {z:.6g}"
+msgstr "Node {numero}: {x:.6g}, {y:.6g}, {z:.6g}"
+
+#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "{chemin}\n\nSimulHub n'écrase jamais un fichier : choisissez un autre nom."
+msgstr "{chemin}\n\nSimulHub never overwrites a file: choose another name."
+
+#: bureau/hub_gui_modele.py
+msgid "Groupe {genre}"
+msgstr "Group {genre}"
+
+#: bureau/hub_gui_modele.py
+msgid "Groupe de type {genre} : non lu, ne peut pas être montré."
+msgstr "Group of type {genre}: not read, cannot be shown."
+
+#: bureau/hub_gui_modele.py
+msgid "Propriété {numero} {nom}"
+msgstr "Property {numero} {nom}"
+
+#: bureau/hub_gui_modele.py
+msgid "Matériau {numero} {nom}"
+msgstr "Material {numero} {nom}"
+
 #: bureau/hub_gui_reglages.py
 msgid "Réglages de SimulHub"
 msgstr "SimulHub settings"
@@ -3777,6 +3949,22 @@ msgid "Résultats VTKHDF (*.vtkhdf *.hdf)"
 msgstr "VTKHDF results (*.vtkhdf *.hdf)"
 
 #: bureau/hub_gui_vue3d.py
+msgid "Ouvrir un résultat .vtkhdf dans un nouveau sous-onglet."
+msgstr "Open a .vtkhdf result in a new sub-tab."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Aucun fichier ouvert. Depuis une étude : double-clic sur une animation convertie (.vtkhdf), ou « Ouvrir un fichier… »."
+msgstr "No file open. From a study: double-click a converted animation (.vtkhdf), or \"Open a file…\"."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Ouvrir un résultat 3D"
+msgstr "Open a 3D result"
+
+#: bureau/hub_gui_vue3d.py
+msgid "{fichier} est un modèle : il s'ouvre dans la page Modèle."
+msgstr "{fichier} is a model: it opens in the Model page."
+
+#: bureau/hub_gui_vue3d.py
 msgid "La vue 3D a besoin de la bibliothèque VTK, qui n'est pas installée dans le Python de SimulHub ({erreur}).\n\nLancez Installer_dependances.bat, puis relancez SimulHub."
 msgstr "The 3D view needs the VTK library, which is not installed in the SimulHub Python ({erreur}).\n\nRun Installer_dependances.bat, then start SimulHub again."
 
@@ -3837,10 +4025,6 @@ msgid "Plan normal à Z"
 msgstr "Plane normal to Z"
 
 #: bureau/hub_gui_vue3d.py
-msgid "SimulHub — Vue 3D"
-msgstr "SimulHub — 3D view"
-
-#: bureau/hub_gui_vue3d.py
 msgid "Aucun encodeur vidéo MP4 disponible sur ce poste."
 msgstr "No MP4 video encoder available on this computer."
 
@@ -3896,25 +4080,13 @@ msgstr "Probe on click"
 msgid "Enfoncé : un clic sans glisser sur le modèle pose la sonde ; elle suit l'élément d'un pas à l'autre. Glisser fait toujours tourner."
 msgstr "Pressed: a click without dragging on the model places the probe; it follows the element from one step to the next. Dragging still rotates."
 
-#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Recadrer"
-msgstr "Reset view"
-
 #: bureau/hub_gui_vue3d.py
 msgid "Remettre tout le modèle dans la vue."
 msgstr "Fit the whole model in the view."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Vues"
-msgstr "Views"
-
-#: bureau/hub_gui_vue3d.py
 msgid "Regarder le modèle selon un axe (P19 de hub_vue3d)."
 msgstr "Look at the model along an axis."
-
-#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Pièces"
-msgstr "Parts"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Décochez une pièce pour la masquer. Clic droit : isoler, tout montrer."
@@ -4177,10 +4349,6 @@ msgid "Retirer la sonde de la vue (les courbes restent)."
 msgstr "Remove the probe from the view (curves stay)."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Capture PNG…"
-msgstr "PNG screenshot…"
-
-#: bureau/hub_gui_vue3d.py
 msgid "Vidéo MP4…"
 msgstr "MP4 video…"
 
@@ -4221,14 +4389,6 @@ msgid "Fichiers CSV (*.csv)"
 msgstr "CSV files (*.csv)"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Enregistrer la capture"
-msgstr "Save the screenshot"
-
-#: bureau/hub_gui_vue3d.py
-msgid "Images PNG (*.png)"
-msgstr "PNG images (*.png)"
-
-#: bureau/hub_gui_vue3d.py
 msgid "Enregistrer la vidéo"
 msgstr "Save the video"
 
@@ -4249,16 +4409,12 @@ msgid "Ouvrir un fichier…"
 msgstr "Open a file…"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Ouvrir un résultat .vtkhdf dans un nouveau sous-onglet."
-msgstr "Open a .vtkhdf result in a new sub-tab."
+msgid "SimulHub — Vue 3D"
+msgstr "SimulHub — 3D view"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Aucun fichier ouvert. Depuis une étude : double-clic sur une animation convertie (.vtkhdf), ou « Ouvrir un fichier… »."
-msgstr "No file open. From a study: double-click a converted animation (.vtkhdf), or \"Open a file…\"."
-
-#: bureau/hub_gui_vue3d.py
-msgid "Ouvrir un résultat 3D"
-msgstr "Open a 3D result"
+msgid "SimulHub — Modèle"
+msgstr "SimulHub — Model"
 
 #: bureau/hub_gui_vue3d.py
 msgid "La cadence doit valoir au moins 1 image par seconde."
@@ -4321,10 +4477,6 @@ msgid "Pause"
 msgstr "Pause"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Fichier existant"
-msgstr "Existing file"
-
-#: bureau/hub_gui_vue3d.py
 msgid " (figée)"
 msgstr " (fixed)"
 
@@ -4347,10 +4499,6 @@ msgstr "Curve not possible"
 #: bureau/hub_gui_vue3d.py
 msgid "Origine et échelle du temps doivent être des nombres."
 msgstr "Time origin and scale must be numbers."
-
-#: bureau/hub_gui_vue3d.py
-msgid "Capture impossible"
-msgstr "Screenshot failed"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Vidéo impossible"
@@ -4383,10 +4531,6 @@ msgstr "Video encoding failed: {erreur}"
 #: bureau/hub_gui_vue3d.py
 msgid "Isoler « {piece} »"
 msgstr "Isolate \"{piece}\""
-
-#: bureau/hub_gui_vue3d.py
-msgid "{chemin}\n\nSimulHub n'écrase jamais un fichier : choisissez un autre nom."
-msgstr "{chemin}\n\nSimulHub never overwrites a file: choose another name."
 
 #: bureau/hub_gui_vue3d.py
 msgid "{piece} : min {mini:.4g} ({lieu} {id_min}), max {maxi:.4g} ({lieu} {id_max})"
@@ -5593,6 +5737,86 @@ msgstr "(empty: dated name)"
 msgid "Enregistrer le modèle sous"
 msgstr "Save the template as"
 
+#: vue3d/hub_maillage.py
+msgid "Format de modèle non pris en charge : {fichier} (.rad ou .inp attendu)."
+msgstr "Unsupported model format: {fichier} (.rad or .inp expected)."
+
+#: vue3d/hub_maillage.py
+msgid "(sans ensemble)"
+msgstr "(no set)"
+
+#: vue3d/hub_maillage.py
+msgid "(avertissements suivants non détaillés)"
+msgstr "(further warnings not listed)"
+
+#: vue3d/hub_maillage.py
+msgid "Inclusion en boucle ignorée : {fichier}"
+msgstr "Circular include ignored: {fichier}"
+
+#: vue3d/hub_maillage.py
+msgid "Élément incomplet en fin de carte ({ou})"
+msgstr "Incomplete element at end of card ({ou})"
+
+#: vue3d/hub_maillage.py
+msgid "Élément incomplet ({ou})"
+msgstr "Incomplete element ({ou})"
+
+#: vue3d/hub_maillage.py
+msgid "Aucun nœud lu dans {fichier}."
+msgstr "No node read in {fichier}."
+
+#: vue3d/hub_maillage.py
+msgid "Lecture impossible de {fichier} : {erreur}"
+msgstr "Cannot read {fichier}: {erreur}"
+
+#: vue3d/hub_maillage.py
+msgid "Élément {numero} : nœud manquant ({ou})"
+msgstr "Element {numero}: missing node ({ou})"
+
+#: vue3d/hub_maillage.py
+msgid "Élément illisible ({ou}) : {ligne}"
+msgstr "Unreadable element ({ou}): {ligne}"
+
+#: vue3d/hub_maillage.py
+msgid "Ligne illisible ({ou}) : {ligne}"
+msgstr "Unreadable line ({ou}): {ligne}"
+
+#: vue3d/hub_maillage.py
+msgid "Fichier inclus introuvable : {fichier}"
+msgstr "Included file not found: {fichier}"
+
+#: vue3d/hub_maillage.py
+msgid "Ligne de nœud illisible ({ou}) : {ligne}"
+msgstr "Unreadable node line ({ou}): {ligne}"
+
+#: vue3d/hub_maillage.py
+msgid "Ligne de /PART illisible ({ou})"
+msgstr "Unreadable /PART line ({ou})"
+
+#: vue3d/hub_maillage.py
+msgid "Ligne de /GRNOD illisible ({ou})"
+msgstr "Unreadable /GRNOD line ({ou})"
+
+#: vue3d/hub_modele.py vue3d/hub_vue3d.py
+msgid "élément {numero}"
+msgstr "element {numero}"
+
+#: vue3d/hub_modele.py vue3d/hub_vue3d.py
+msgid "nœud {numero}"
+msgstr "node {numero}"
+
+#: vue3d/hub_modele.py
+msgid "{nombre} élément(s) citent un nœud absent : non affichés."
+msgstr "{nombre} element(s) refer to a missing node: not shown."
+
+#: vue3d/hub_modele.py
+msgid "Le groupe {numero} ne peut pas être montré (type non lu)."
+msgstr "Group {numero} cannot be shown (type not read)."
+
+#: vue3d/hub_modele.py
+msgid "Pièce {numero} {nom}"
+msgstr "Part {numero} {nom}"
+
 #: vue3d/hub_serie.py
 msgid "Pièce introuvable dans le fichier : {piece}"
 msgstr "Part not found in the file: {piece}"
@@ -5788,14 +6012,6 @@ msgstr "The number of labels must be from 2 to 20."
 #: vue3d/hub_vue3d.py
 msgid "Le nombre de chiffres doit aller de 1 à 8."
 msgstr "The number of digits must be from 1 to 8."
-
-#: vue3d/hub_vue3d.py
-msgid "élément {numero}"
-msgstr "element {numero}"
-
-#: vue3d/hub_vue3d.py
-msgid "nœud {numero}"
-msgstr "node {numero}"
 
 #: vue3d/hub_vue3d.py
 msgid "La pièce {piece} n'a pas de numéros d'éléments ni de nœuds : la sonde ne peut pas s'y poser."

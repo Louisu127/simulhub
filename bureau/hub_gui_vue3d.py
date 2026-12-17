@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-17 : nouvel agencement validé par Louis (U20) ;
+VERSION : 1.9 (2026-12-17 : les modèles .rad et .inp s'ouvrent dans un onglet
+          « modèle », bureau/hub_gui_modele (U21)) ;
+          1.8 (2026-12-17 : nouvel agencement validé par Louis (U20) ;
           échelle de couleur réglable, vues selon les axes, isoler une pièce) ;
           1.7 (2026-12-17 : panneau des courbes : une ligne par courbe
           (montrer, renommer, retirer), plusieurs graphes en onglets, courbe
@@ -138,6 +140,11 @@ U18 (1.6) Export CSV des courbes : même format que l'assistant de courbes
     (hub_courbes.octets_csv, deux colonnes par courbe, « ; » et virgule
     décimale), donc relisible par lui pour filtrer (CFC) ; écrit par
     ecrire_fichier_neuf (U11).
+U21 (1.9) Pré et post-traitement SÉPARÉS (demande de Louis, 2026-12-17) :
+    un fichier .rad ou .inp (EXTENSIONS_MODELE) s'ouvre dans la page
+    « Modèle » (bureau/hub_gui_modele.PageModele, qui hérite de PageVue3D),
+    jamais ici ; cette page le refuse avec un message. Les deux pages ont
+    les mêmes règles d'onglets (U5, U6).
 ================================================================================
 """
 
@@ -186,12 +193,21 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
 # l'installation de la langue (G29 de hub_gui).
 FILTRE_FICHIERS = marquer("Résultats VTKHDF (*.vtkhdf *.hdf)")
+# U21 : extensions des modèles, ouverts dans la page Modèle (bureau/hub_gui_modele).
+EXTENSIONS_MODELE = (".rad", ".inp")
+# Textes de la page des résultats (la page Modèle a les siens, U21).
+TITRE_PAGE = marquer("Vue 3D")
+BULLE_OUVRIR = marquer("Ouvrir un résultat .vtkhdf dans un nouveau sous-onglet.")
+AIDE_VIDE = marquer("Aucun fichier ouvert. Depuis une étude : double-clic sur une animation "
+                    "convertie (.vtkhdf), ou « Ouvrir un fichier… ».")
+TITRE_DIALOGUE = marquer("Ouvrir un résultat 3D")
+MESSAGE_MAUVAISE_PAGE = marquer("{fichier} est un modèle : il s'ouvre dans la page Modèle.")
 MESSAGE_SANS_VTK = marquer(
     "La vue 3D a besoin de la bibliothèque VTK, qui n'est pas installée "
     "dans le Python de SimulHub ({erreur}).\n\n"
@@ -1695,14 +1711,30 @@ class OngletVue3D(QWidget):
 # La page : des onglets
 # =============================================================================
 
+def est_modele(chemin: Path) -> bool:
+    """Vrai pour un fichier ouvert en onglet « modèle » (U21)."""
+    return Path(chemin).suffix.lower() in EXTENSIONS_MODELE
+
+
 class PageVue3D(QWidget):
     """Page « Vue 3D » du rail (G28 de hub_gui) : un sous-onglet par fichier.
 
     `fabrique_zone` crée la zone de rendu de chaque onglet : le widget VTK
     par défaut, une zone sans OpenGL dans les tests.
+
+    U21 : la page Modèle (bureau/hub_gui_modele.PageModele) en hérite ; elle
+    change les textes (constantes de classe), les fichiers acceptés
+    (accepte) et l'onglet créé (_creer_onglet).
     """
 
     nombre_change = Signal(int)            # nombre d'onglets ouverts
+    TITRE = TITRE_PAGE
+    BULLE_OUVRIR = BULLE_OUVRIR
+    AIDE_VIDE = AIDE_VIDE
+    TITRE_DIALOGUE = TITRE_DIALOGUE
+    FILTRE = FILTRE_FICHIERS
+    MESSAGE_MAUVAISE_PAGE = MESSAGE_MAUVAISE_PAGE
+    ICONE = "vue3d"
 
     def __init__(self, dossier_depart: Callable[[], Path | None] | None = None,
                  parent: QWidget | None = None) -> None:
@@ -1712,18 +1744,16 @@ class PageVue3D(QWidget):
         colonne = QVBoxLayout(self)
         colonne.setContentsMargins(16, 14, 16, 12)
         haut = QHBoxLayout()
-        titre = QLabel(tr("Vue 3D"))
+        titre = QLabel(tr(self.TITRE))  # LG8-ok
         titre.setProperty("role", "titre_liste")
         haut.addWidget(titre, 1)
         bouton_ouvrir = QPushButton(tr("Ouvrir un fichier…"))
         hub_theme.poser_icone(bouton_ouvrir, "dossier_ouvert")
-        bouton_ouvrir.setToolTip(tr("Ouvrir un résultat .vtkhdf dans un nouveau sous-onglet."))
+        bouton_ouvrir.setToolTip(tr(self.BULLE_OUVRIR))  # LG8-ok
         bouton_ouvrir.clicked.connect(self.choisir_fichier)
         haut.addWidget(bouton_ouvrir)
         colonne.addLayout(haut)
-        self.aucun_fichier = QLabel(
-            tr("Aucun fichier ouvert. Depuis une étude : double-clic sur une animation "
-               "convertie (.vtkhdf), ou « Ouvrir un fichier… »."))
+        self.aucun_fichier = QLabel(tr(self.AIDE_VIDE))  # LG8-ok
         self.aucun_fichier.setProperty("role", "vide")
         self.aucun_fichier.setWordWrap(True)
         colonne.addWidget(self.aucun_fichier)
@@ -1737,7 +1767,7 @@ class PageVue3D(QWidget):
 
     # --- ouverture -----------------------------------------------------------
 
-    def onglet_de(self, chemin: Path) -> OngletVue3D | None:
+    def onglet_de(self, chemin: Path):
         """Onglet déjà ouvert sur ce fichier (U5), ou None."""
         cible = Path(chemin).resolve()
         for index in range(self.onglets.count()):
@@ -1746,7 +1776,7 @@ class PageVue3D(QWidget):
                 return onglet
         return None
 
-    def ouvrir(self, chemin: Path) -> OngletVue3D | None:
+    def ouvrir(self, chemin: Path):
         """Ouvre un fichier dans un sous-onglet, ou montre celui qui l'a déjà.
 
         Returns:
@@ -1756,28 +1786,40 @@ class PageVue3D(QWidget):
         if deja is not None:
             self.onglets.setCurrentWidget(deja)
             return deja
+        if not self.accepte(chemin):                                      # U21
+            self._avertir(tr("Ouverture impossible"),
+                          tr(self.MESSAGE_MAUVAISE_PAGE).format(fichier=Path(chemin).name))  # LG8-ok
+            return None
         try:
-            from vue3d import hub_vue3d                                   # U2
-            onglet = OngletVue3D(Path(chemin), fabrique_zone=self.fabrique_zone)
+            from vue3d import hub_maillage, hub_vue3d                     # U2
+            onglet = self._creer_onglet(Path(chemin))
         except ImportError as erreur:     # VTK absent : vue3d ou le widget Qt de VTK
             self._avertir(tr("Vue 3D indisponible"),
                           tr(MESSAGE_SANS_VTK).format(erreur=erreur))  # LG8-ok
             return None
-        except hub_vue3d.ErreurVue3D as erreur:
+        except (hub_vue3d.ErreurVue3D, hub_maillage.ErreurMaillage) as erreur:
             self._avertir(tr("Ouverture impossible"), str(erreur))
             return None
-        index = self.onglets.addTab(onglet, hub_theme.icone("vue3d"), onglet.titre_court())
+        index = self.onglets.addTab(onglet, hub_theme.icone(self.ICONE), onglet.titre_court())
         self.onglets.setTabToolTip(index, str(onglet.chemin))
         self.onglets.setCurrentIndex(index)
         self._actualiser()
         return onglet
 
+    def accepte(self, chemin: Path) -> bool:
+        """Vrai si le fichier s'ouvre dans CETTE page (U21 : pas un modèle)."""
+        return not est_modele(chemin)
+
+    def _creer_onglet(self, chemin: Path):
+        """L'onglet d'un fichier (U2 : VTK importé ici seulement)."""
+        return OngletVue3D(chemin, fabrique_zone=self.fabrique_zone)
+
     def choisir_fichier(self) -> None:
         """Bouton « Ouvrir un fichier… »."""
         depart = self._dossier_depart()
         chemin, _ = QFileDialog.getOpenFileName(
-            self, tr("Ouvrir un résultat 3D"), str(depart) if depart else "",
-            tr(FILTRE_FICHIERS))  # LG8-ok
+            self, tr(self.TITRE_DIALOGUE), str(depart) if depart else "",  # LG8-ok
+            tr(self.FILTRE))  # LG8-ok
         if chemin:
             self.ouvrir(Path(chemin))
 
@@ -1831,14 +1873,28 @@ def principal(arguments: list[str]) -> int:
     # G29 de hub_gui : la langue avant toute fenêtre (charger ne lève jamais).
     from bureau.hub_gui_reglages import DOMAINE_LANGUES, DOSSIER_LANGUES
     hub_langue.installer(hub_langue.charger(DOSSIER_LANGUES, DOMAINE_LANGUES, langue))
-    page = PageVue3D()
-    page.setWindowTitle(tr("SimulHub — Vue 3D"))
-    page.resize(1360, 860)
-    for argument in arguments:
-        page.ouvrir(Path(argument))
-    page.show()
+    # U21 : résultats et modèles dans deux fenêtres distinctes, comme les deux
+    # pages de SimulHub. Sans argument, la page des résultats seule.
+    modeles = [Path(a) for a in arguments if est_modele(Path(a))]
+    resultats = [Path(a) for a in arguments if not est_modele(Path(a))]
+    pages = []
+    if resultats or not modeles:
+        page = PageVue3D()
+        page.setWindowTitle(tr("SimulHub — Vue 3D"))
+        pages.append((page, resultats))
+    if modeles:
+        from bureau.hub_gui_modele import PageModele
+        page = PageModele()
+        page.setWindowTitle(tr("SimulHub — Modèle"))
+        pages.append((page, modeles))
+    for page, chemins in pages:
+        page.resize(1360, 860)
+        for chemin in chemins:
+            page.ouvrir(chemin)
+        page.show()
     retour = application.exec()
-    page.fermer_tout()
+    for page, _chemins in pages:
+        page.fermer_tout()
     return retour
 
 
