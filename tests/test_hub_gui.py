@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-17 : Réglages écrit dans le fichier local, G30 ; version au titre) ; 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
+VERSION : 1.8 (2026-12-17 : onglet Outils externes, G31) ; 1.7 (2026-12-17 : Réglages écrit dans le fichier local, G30 ; version au titre) ; 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
           1.4 (2026-12-16 : langue de l'interface, G29) ; 1.3 (2026-12-16 : page Vue 3D, G28 ; G16 à cinq pages) ; 1.2
 ================================================================================
 
@@ -71,7 +71,7 @@ from coeur.hub_core import charger_configuration  # noqa: E402
 from coeur.hub_etat import STATUT_A_REFAIRE, STATUT_FAIT, lire_etat  # noqa: E402
 from coeur.hub_reglages import lire_preferences  # noqa: E402
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 ICI = Path(__file__).resolve().parents[1]
 
@@ -495,6 +495,39 @@ def test_reglages_ecrits_dans_le_fichier_local(fenetre):
     # Les champs non modifiés (commandes d'outils, racines) n'y sont pas.
     assert "commande" not in texte and "r1 =" not in texte
     assert charger_configuration(ini).seuil_repli == 12
+
+
+def test_installation_d_un_outil_depuis_un_zip(fenetre, sans_dialogue, monkeypatch, tmp_path):
+    """G31 : zip choisi, vérifié, extrait dans un fil, état mis à jour ; un
+    dossier existant n'est remplacé qu'après confirmation (IN2)."""
+    import time
+    import zipfile
+    from PySide6.QtWidgets import QFileDialog
+    from bureau.hub_gui_reglages import FenetreReglages
+    archive = tmp_path / "ParaView-6.zip"
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr("ParaView-6.0-Windows/bin/paraview.exe", b"x")
+    monkeypatch.setattr(QFileDialog, "getOpenFileName",
+                        lambda *a, **k: (str(archive), ""))
+    boite = FenetreReglages(fenetre)
+    installable, etat, _ = boite.etats_outils["ParaView"]
+    assert etat.text() == "Absent"
+
+    def installer():
+        boite.installer_outil(installable)
+        limite = time.time() + 10
+        while boite.tache_installation is not None and time.time() < limite:
+            QApplication.processEvents()
+            time.sleep(0.01)
+
+    installer()
+    assert etat.text() == "Installé"
+    assert (installable.chemin / "bin" / "paraview.exe").is_file()
+    # Déjà installé : la question est posée, « Non » (sans_dialogue) arrête tout.
+    (installable.chemin / "a_garder.txt").write_text("x")
+    installer()
+    assert ("question", "Remplacer ParaView") in sans_dialogue
+    assert (installable.chemin / "a_garder.txt").exists()
 
 
 def test_version_dans_le_titre(fenetre):

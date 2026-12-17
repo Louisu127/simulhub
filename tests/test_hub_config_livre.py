@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_config_livre.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-17 : .ini lu sans réglages personnels ; fichier local et clés personnelles, .ini 4.9) ; 1.7 (2026-12-16 : libellés anglais des deux .ini livrés, I21, .ini 4.8) ; 1.6 (2026-12-16 : racine de l'étude exemple, .ini 4.7) ; 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
+VERSION : 1.9 (2026-12-17 : dossiers livrés et outils installables, .ini 4.10) ; 1.8 (2026-12-17 : .ini lu sans réglages personnels ; fichier local et clés personnelles, .ini 4.9) ; 1.7 (2026-12-16 : libellés anglais des deux .ini livrés, I21, .ini 4.8) ; 1.6 (2026-12-16 : racine de l'étude exemple, .ini 4.7) ; 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
 ================================================================================
 
 CE QUE CE FICHIER VERIFIE
@@ -36,7 +36,7 @@ import pytest
 from coeur import hub_core
 from coeur.hub_core import charger_configuration, classer
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 INI = Path(__file__).resolve().parents[1] / "hub_config.ini"
 
@@ -162,4 +162,20 @@ def test_fichier_local_et_cles_personnelles(config):
     assert not oublis, f"clés modifiables non couvertes par cles_personnelles : {oublis}"
     # Et aucune règle du pipeline n'est déclarée personnelle (R12).
     assert not est_personnelle("etape:modele", "motif", motifs)
+
+
+def test_dossiers_livres_et_outils_installables(config):
+    """.ini 4.10 (IN3 de hub_installation) : les dossiers de outils/ livrés
+    dans le dépôt sont déclarés, donc jamais remplacés par un zip ; et
+    l'onglet « Outils externes » propose bien les programmes externes.
+    On ne parcourt PAS outils/ sur le disque : sur un poste réel il contient
+    aussi PrePoMax, ParaView..., installés à côté."""
+    from coeur.hub_installation import outils_installables
+    livres = {d.lower() for d in config.dossiers_livres}
+    assert {"radedit", "vtkhdf", "inp2rad", "langues", "veilleur"} <= livres
+    for dossier in config.dossiers_livres:
+        assert (INI.parent / "outils" / dossier).is_dir(), dossier
+    dossiers = [i.dossier for i in outils_installables(config)]
+    assert {"PrePoMax", "ParaView", "OpenRADIOSS", "Notepad++"} <= set(dossiers)
+    assert not livres & {d.lower() for d in dossiers}
 

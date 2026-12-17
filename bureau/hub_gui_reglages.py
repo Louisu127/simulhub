@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_reglages.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-17 : réglages dans hub_config_local.ini, G30 ; import d'un ancien .ini ; version affichée) ; 1.2 (2026-12-16 : interface traduisible ; choix de la langue, appliqué au redémarrage) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
+VERSION : 1.4 (2026-12-17 : onglet « Outils externes », installation depuis un zip, G31) ; 1.3 (2026-12-17 : réglages dans hub_config_local.ini, G30 ; import d'un ancien .ini ; version affichée) ; 1.2 (2026-12-16 : interface traduisible ; choix de la langue, appliqué au redémarrage) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
 ================================================================================
 
 ROLE DU MODULE
@@ -46,6 +46,13 @@ INVARIANTS (ceux de hub_gui qui la concernent, rappelés ici)
       livrées que l'utilisateur n'a pas touchées : une correction du livré
       dans une mise à jour ne lui parviendrait plus. Un champ vidé est
       envoyé vide : il rend la valeur livrée (ou retire la racine).
+  G31 (1.4) Onglet « Outils externes » : l'installation d'un programme depuis
+      son zip passe ENTIÈREMENT par hub_installation (IN1–IN6). L'interface
+      vérifie l'archive d'abord (analyser_zip, sans écrire), demande
+      confirmation quand un dossier existant va être remplacé SANS COPIE
+      (choix de Louis, 2026-12-17), puis extrait dans un fil à part avec une
+      barre d'avancement et un bouton Annuler. La boîte Réglages ne se ferme
+      pas pendant l'extraction.
 ================================================================================
 """
 
@@ -63,6 +70,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMessageBox,
+    QProgressDialog,
     QPushButton,
     QScrollArea,
     QSpinBox,
@@ -72,6 +80,7 @@ from PySide6.QtWidgets import (
 )
 from pathlib import Path
 
+from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QFont
 
 from bureau import hub_theme
@@ -87,17 +96,52 @@ from coeur.hub_reglages import (
     migrer_reglages,
     sauvegarder_reglages,
 )
+from coeur.hub_installation import (
+    ErreurInstallation,
+    analyser_zip,
+    installer_depuis_zip,
+    outils_installables,
+)
 from coeur.hub_version import lire_version
 
 from coeur.hub_langue import tr
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 # Catalogues de traduction (convention gettext, voir coeur/hub_langue) :
 # <racine de SimulHub>/langues/<code>/LC_MESSAGES/simulhub.po. Partie du
 # logiciel, pas réglable dans le .ini. hub_gui les lit au démarrage.
 DOSSIER_LANGUES = Path(__file__).resolve().parents[1] / "langues"
 DOMAINE_LANGUES = "simulhub"
+
+
+class TacheInstallation(QThread):
+    """Extraction d'un zip d'outil dans un fil à part (G31).
+
+    Le fil n'écrit rien lui-même : il appelle hub_installation (IN1–IN6) et
+    rend le résultat par signaux, seuls messagers sûrs entre fils Qt.
+    """
+
+    avancement = Signal(int, int)      # octets écrits, octets au total
+    termine = Signal(list, str)        # remarques, message d'erreur ou ""
+
+    def __init__(self, chemin_zip, installable, config, parent=None) -> None:
+        super().__init__(parent)
+        self.chemin_zip = chemin_zip
+        self.installable = installable
+        self.config = config
+        self.arret_demande = False
+
+    def run(self) -> None:  # noqa: D401 — nom imposé par Qt
+        try:
+            remarques = installer_depuis_zip(
+                self.chemin_zip, self.installable, self.config,
+                sur_avancement=lambda fait, total: self.avancement.emit(fait, total),
+                doit_arreter=lambda: self.arret_demande)
+        except ErreurInstallation as erreur:
+            self.termine.emit([], str(erreur))
+            return
+        self.termine.emit(remarques, "")
 
 
 class FenetreReglages(QDialog):
@@ -153,6 +197,7 @@ class FenetreReglages(QDialog):
         onglets.addTab(self._onglet_racines(), tr("Racines"))
         onglets.addTab(self._onglet_outils(), tr("Outils"))
         onglets.addTab(self._onglet_environnements(), tr("Environnements"))
+        onglets.addTab(self._onglet_outils_externes(), tr("Outils externes"))
         onglets.addTab(self._onglet_preferences(), tr("Préférences"))
 
         boutons = QDialogButtonBox(
@@ -322,6 +367,122 @@ class FenetreReglages(QDialog):
             formulaire.addRow(QLabel(tr("Aucun environnement déclaré.")))
         return page
 
+    def _onglet_outils_externes(self) -> QWidget:
+        """Programmes externes installables depuis leur zip (G31)."""
+        page, formulaire = self._page()
+        aide = QLabel(tr(
+            "Choisissez l'archive .zip téléchargée d'un programme : SimulHub\n"
+            "l'extrait au bon endroit dans le dossier des outils, d'après les\n"
+            "commandes déclarées dans la configuration.\n"
+            "\n"
+            "Si le programme est déjà installé, son dossier est REMPLACÉ, sans\n"
+            "copie : tout son contenu est effacé, y compris les réglages que le\n"
+            "programme y aurait enregistrés. Fermez le programme avant.\n"
+            "Les programmes livrés en installeur (.exe) ne sont pas pris en charge."))
+        formulaire.addRow(aide)
+        self.etats_outils: dict[str, tuple] = {}
+        self.tache_installation: TacheInstallation | None = None
+        try:
+            installables = outils_installables(self.config)
+        except ErreurInstallation:
+            installables = []
+        for installable in installables:
+            etat = QLabel()
+            etat.setWordWrap(True)
+            etat.setToolTip(tr("Utilisé par : {outils}\nDossier : {chemin}\nExécutables attendus : {exe}").format(
+                outils=", ".join(installable.libelles), chemin=installable.chemin,
+                exe=", ".join(installable.executables)))
+            bouton = QPushButton(tr("Installer depuis un zip…"))
+            bouton.clicked.connect(lambda _=False, i=installable: self.installer_outil(i))
+            ligne = QHBoxLayout()
+            ligne.setContentsMargins(0, 0, 0, 0)
+            ligne.addWidget(etat, 1)
+            ligne.addWidget(bouton)
+            conteneur = QWidget()
+            conteneur.setLayout(ligne)
+            formulaire.addRow(installable.dossier, conteneur)
+            self.etats_outils[installable.dossier] = (installable, etat, bouton)
+            self._afficher_etat_outil(installable.dossier)
+        if not installables:
+            formulaire.addRow(QLabel(tr("Aucun programme externe déclaré.")))
+        return page
+
+    def _afficher_etat_outil(self, dossier: str) -> None:
+        """Installé, absent ou incomplet, d'après le disque."""
+        installable, etat, _ = self.etats_outils[dossier]
+        if installable.installe:
+            etat.setText(tr("Installé"))
+        elif not installable.chemin.exists():
+            etat.setText(tr("Absent"))
+        else:
+            etat.setText(tr("Incomplet : il manque {liste}").format(
+                liste=", ".join(installable.manquants)))
+
+    def installer_outil(self, installable) -> None:
+        """Choix du zip, vérification, confirmation, puis extraction (G31)."""
+        if self.tache_installation is not None:
+            return                      # une installation à la fois
+        chemin, _ = QFileDialog.getOpenFileName(
+            self, tr("Archive de {dossier}").format(dossier=installable.dossier),
+            str(Path.home()), tr("Archives zip (*.zip)"))
+        if not chemin:
+            return
+        try:
+            plan = analyser_zip(Path(chemin), installable, self.config)
+        except ErreurInstallation as erreur:
+            self.fenetre._erreur(tr("Archive refusée"), str(erreur))
+            return
+        if plan.remplace:
+            reponse = QMessageBox.question(
+                self, tr("Remplacer {dossier}").format(dossier=installable.dossier),
+                tr("Le dossier {chemin} existe déjà. Il sera REMPLACÉ, sans copie :\n"
+                   "tout son contenu sera effacé, y compris les réglages que le\n"
+                   "programme y a enregistrés.\n\n"
+                   "{n} fichiers, {mo} Mo à extraire. Continuer ?").format(
+                    chemin=installable.chemin, n=plan.fichiers,
+                    mo=round(plan.octets / 1e6, 1)))
+            if reponse != QMessageBox.Yes:
+                return
+
+        progression = QProgressDialog(
+            tr("Extraction de {dossier}…").format(dossier=installable.dossier),
+            tr("Annuler"), 0, 1000, self)
+        progression.setWindowTitle(tr("Installation"))
+        progression.setMinimumDuration(0)
+        tache = TacheInstallation(Path(chemin), installable, self.config, self)
+        self.tache_installation = tache
+        self.progression = progression
+
+        def avancer(fait: int, total: int) -> None:
+            progression.setValue(int(1000 * fait / total) if total else 1000)
+
+        def annuler() -> None:
+            tache.arret_demande = True
+
+        def fin(remarques: list, erreur: str) -> None:
+            progression.reset()
+            tache.wait()
+            self.tache_installation = None
+            self._afficher_etat_outil(installable.dossier)
+            if erreur:
+                self.fenetre._erreur(tr("Installation impossible"), erreur)
+            else:
+                QMessageBox.information(
+                    self, tr("Installation"),
+                    "\n\n".join([tr("{dossier} est installé.").format(dossier=installable.dossier)]
+                                + remarques))
+
+        tache.avancement.connect(avancer)
+        tache.termine.connect(fin)
+        progression.canceled.connect(annuler)
+        tache.start()
+
+    def reject(self) -> None:  # noqa: N802 — nom imposé par Qt
+        """Pas de fermeture pendant une extraction (G31)."""
+        if self.tache_installation is not None:
+            return
+        super().reject()
+
     def _onglet_preferences(self) -> QWidget:
         page, formulaire = self._page()
         libelles = {
@@ -475,6 +636,8 @@ class FenetreReglages(QDialog):
         Le .ini ensuite, en une seule écriture vérifiée — si elle échoue, rien
         n'est modifié et la boîte reste ouverte pour corriger.
         """
+        if self.tache_installation is not None:
+            return                      # G31 : extraction en cours
         try:
             for cle, case in self.cases.items():
                 self.fenetre.preferences.definir(cle, case.isChecked())

@@ -2,8 +2,14 @@
 """
 ================================================================================
 SimulHub — hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.7
+VERSION : 4.8
 ================================================================================
+
+CE QUI CHANGE EN VERSION 4.8 — DOSSIERS D'OUTILS LIVRÉS (2026-12-17)
+--------------------------------------------------------------------
+[general] dossiers_livres : dossiers de {outils} qui font partie de SimulHub
+(RadEdit, inp2rad...). Le cœur ne fait que les lire (Configuration.
+dossiers_livres) ; hub_installation refuse de les remplacer (IN3).
 
 CE QUI CHANGE EN VERSION 4.7 — RÉGLAGES PERSONNELS SÉPARÉS (2026-12-17)
 -----------------------------------------------------------------------
@@ -319,7 +325,7 @@ from typing import Iterable
 from coeur import hub_langue
 from coeur.hub_langue import marquer, tr
 
-__version__ = "4.7"
+__version__ = "4.8"
 
 # Identifiant de l'étape fourre-tout (invariant I6). Le préfixe « _ » évite
 # toute collision avec un identifiant défini par l'utilisateur.
@@ -984,6 +990,10 @@ class Configuration:
     # l'interface ajoute à son journal.
     chemin_local: Path | None = None
     avertissements: list[str] = field(default_factory=list)
+    # (VERSION 4.8) Dossiers de {outils} livrés avec SimulHub, que
+    # l'installation d'outils ne doit jamais remplacer (IN3 de
+    # hub_installation). Noms tels qu'écrits dans le .ini.
+    dossiers_livres: list[str] = field(default_factory=list)
 
     # --- accès aux étapes ----------------------------------------------------
 
@@ -1694,6 +1704,7 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
                                   "general", "profondeur_etude")
     dossiers_ignores = {d.lower() for d in _en_liste(general.get("dossiers_ignores"))}
     prefixe_ignore = general.get("prefixe_ignore", "_").strip()
+    dossiers_livres = _en_liste(general.get("dossiers_livres"))
 
     # Variables de chemin disponibles dans tout le fichier (I17). Calculées
     # ici, une fois, à partir du chemin RÉEL du .ini : c'est ce qui rend
@@ -1988,6 +1999,7 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
         racines_brutes=racines_brutes,
         chemin_local=chemin_local,
         avertissements=avertissements,
+        dossiers_livres=dossiers_livres,
     )
 
 
