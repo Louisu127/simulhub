@@ -19,7 +19,8 @@ Demande de Louis : un assistant d'installation et un outil interne de mise à jo
 - `.gitignore` 1.3 (`hub_config_local.ini`). Catalogue anglais complété (19 phrases).
 - Tests : `test_hub_reglages_local.py` 1.0 et `test_hub_version.py` 1.0 (nouveaux), `test_hub_core.py` 4.7 (I22), `test_hub_gui.py` 1.7, `test_hub_config_livre.py` 1.8 (les clés personnelles couvrent tout ce que Réglages modifie), `test_hub_config_serveur.py` 1.3 et `test_hub_etude_exemple.py` 1.2 (livré lu sans le local du poste). Suite complète sous Linux : **1036 passés, 4 ignorés**. **Pas vérifié sous Windows.**
 - **Passage sur le poste de Louis** : avant de copier la nouvelle version, garder une copie de son `hub_config.ini` actuel (ou utiliser `hub_config.ini.sauvegarde`), puis Réglages > « Importer les réglages d'un ancien fichier… ».
-- Reste à faire : même séparation pour `rad_config.ini` de RadEdit ; lot 1 (page Mises à jour) ; lot 2 (`setup.exe`).
+- **RadEdit** : même séparation (`rad_config.ini` 0.14 → `rad_config_local.ini`, `rad_config.py` 0.13 N6, `rad_reglages.py` 0.2 R7), voir `outils/RadEdit/etat_versions.md` v1.12. Pas de migration automatique côté RadEdit.
+- Reste à faire : lot 1 (page Mises à jour) ; lot 2 (`setup.exe`).
 
 ### v7.5 en cours — suite de tests sous Windows, second passage (2026-12-17)
 
