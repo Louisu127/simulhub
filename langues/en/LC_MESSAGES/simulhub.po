@@ -4141,8 +4141,8 @@ msgid "Regarder le modèle selon un axe (P19 de hub_vue3d)."
 msgstr "Look at the model along an axis."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Décochez une pièce pour la masquer. Clic droit : isoler, tout montrer."
-msgstr "Uncheck a part to hide it. Right-click: isolate, show all."
+msgid "Pièces : décochez pour masquer, clic droit pour isoler. Sonde, graphe ou coupe : un clic montre son réglage."
+msgstr "Parts: untick to hide, right-click to isolate. Probe, chart or cut: a click shows its setting."
 
 #: bureau/hub_gui_vue3d.py
 msgid "Premier pas."
@@ -4401,6 +4401,10 @@ msgid "Retirer la sonde de la vue (les courbes restent)."
 msgstr "Remove the probe from the view (curves stay)."
 
 #: bureau/hub_gui_vue3d.py
+msgid "Image et vidéo"
+msgstr "Image and video"
+
+#: bureau/hub_gui_vue3d.py
 msgid "Vidéo MP4…"
 msgstr "MP4 video…"
 
@@ -4409,16 +4413,12 @@ msgid "Enregistrer tous les pas en vidéo MP4, à la cadence choisie, image par 
 msgstr "Save all steps as an MP4 video, at the chosen rate, frame by frame. Never overwrites an existing file."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Durées du dernier changement (U8) : utiles pour juger la vitesse sur un gros calcul."
-msgstr "Durations of the last change (U8): useful to judge speed on a large run."
-
-#: bureau/hub_gui_vue3d.py
 msgid "Mesure"
 msgstr "Timing"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Tout montrer"
-msgstr "Show all"
+msgid "Durées du dernier changement (U8) : utiles pour juger la vitesse sur un gros calcul."
+msgstr "Durations of the last change (U8): useful to judge speed on a large run."
 
 #: bureau/hub_gui_vue3d.py
 msgid "(couleur unie)"
@@ -4493,6 +4493,14 @@ msgid "Déformée x"
 msgstr "Deformation x"
 
 #: bureau/hub_gui_vue3d.py
+msgid "Sondes"
+msgstr "Probes"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Coupes"
+msgstr "Cuts"
+
+#: bureau/hub_gui_vue3d.py
 msgid "Valeur du bas de l'échelle figée."
 msgstr "Bottom value of the fixed scale."
 
@@ -4503,6 +4511,14 @@ msgstr "Top value of the fixed scale."
 #: bureau/hub_gui_vue3d.py
 msgid "à"
 msgstr "to"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Tout montrer"
+msgstr "Show all"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Supprimer la coupe"
+msgstr "Remove the cut"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Ce fichier ne contient pas le champ Displacement (/ANIM/VECT/DISP dans le deck moteur)."
@@ -4541,8 +4557,16 @@ msgid "élt"
 msgstr "elem."
 
 #: bureau/hub_gui_vue3d.py
+msgid "Résultat"
+msgstr "Result"
+
+#: bureau/hub_gui_vue3d.py
 msgid "Enregistrer la vue en PNG, {FACTEUR_PNG} fois plus fine que l'écran. N'écrase jamais un fichier existant."
 msgstr "Save the view as PNG, {FACTEUR_PNG} times finer than the screen. Never overwrites an existing file."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Sonde posée au clic ; elle suit l'élément d'un pas à l'autre."
+msgstr "Probe placed by clicking; it follows the element from one step to the next."
 
 #: bureau/hub_gui_vue3d.py
 msgid "Courbe impossible"
@@ -4585,8 +4609,24 @@ msgid "Isoler « {piece} »"
 msgstr "Isolate \"{piece}\""
 
 #: bureau/hub_gui_vue3d.py
+msgid "élément {element} · {piece}"
+msgstr "element {element} · {piece}"
+
+#: bureau/hub_gui_vue3d.py
+msgid "{plan} à {position} %"
+msgstr "{plan} at {position} %"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Couleur de la pièce quand aucun champ n'est affiché."
+msgstr "Colour of the part when no field is shown."
+
+#: bureau/hub_gui_vue3d.py
 msgid "{piece} : min {mini:.4g} ({lieu} {id_min}), max {maxi:.4g} ({lieu} {id_max})"
 msgstr "{piece}: min {mini:.4g} ({lieu} {id_min}), max {maxi:.4g} ({lieu} {id_max})"
+
+#: bureau/hub_gui_vue3d.py
+msgid "{graphe} · {n} courbe(s)"
+msgstr "{graphe} · {n} curve(s)"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Le graphe a besoin de matplotlib ({erreur}). Lancez Installer_dependances.bat."
@@ -6100,6 +6140,9 @@ msgstr "Component {numero}"
 #: vue3d/hub_vue3d.py
 msgid "Nœuds : "
 msgstr "Nodes: "
+
+#~ msgid "Décochez une pièce pour la masquer. Clic droit : isoler, tout montrer."
+#~ msgstr "Uncheck a part to hide it. Right-click: isolate, show all."
 
 #~ msgid "Exporter CSV…"
 #~ msgstr "Export CSV…"

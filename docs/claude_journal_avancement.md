@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-17 (soir) — Refonte de l'interface, lot RF2 : établi commun de l'analyse
+
+RF1 fusionné (PR #28). RF2 : l'onglet des résultats est rebâti sur des briques
+communes (bureau/hub_etabli) : arbre Pièces / Sondes / Courbes / Coupes à
+gauche, réglages en sections repliables à droite. Sans champ, chaque pièce
+a sa couleur (pastille dans l'arbre). La page Modèle n'est pas touchée (choix
+de Louis : modélisation et analyse ne se présentent pas pareil). La page
+Courbes rejoindra l'établi au lot RF3. Détail dans etat_versions v3.27.
+
 ## 2026-12-17 (soir) — Refonte de l'interface, lot RF1 : rail rangé et barre d'étude
 
 Mise au clair du vocabulaire avec Louis : « chantier R » = cœur RadEdit

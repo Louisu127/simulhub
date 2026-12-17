@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-17 : nouvel agencement U20, échelle de couleur, vues) ; 1.6 (2026-12-17 : panneau des courbes, U19) ; 1.5 (2026-12-17 : courbe de la sonde, U17–U18) ; 1.4 (2026-12-17 : lot 4, section Analyse, U14–U16) ; 1.3 (2026-12-17 : repli de codec vidéo, U13 1.4) ; 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
+VERSION : 1.8 (2026-12-17 : établi commun, arbre et sections repliables, U23) ; 1.7 (2026-12-17 : nouvel agencement U20, échelle de couleur, vues) ; 1.6 (2026-12-17 : panneau des courbes, U19) ; 1.5 (2026-12-17 : courbe de la sonde, U17–U18) ; 1.4 (2026-12-17 : lot 4, section Analyse, U14–U16) ; 1.3 (2026-12-17 : repli de codec vidéo, U13 1.4) ; 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
           écrit avec « / ») ; 1.1 (2026-12-16 : lot 3, animation, échelle figée, temps, exports, U10–U13) ; 1.0
 ================================================================================
 Tests de la page Vue 3D de bureau (hub_gui_vue3d, U1–U9) et de son
@@ -149,7 +149,8 @@ def test_page_vide(page):
 
 def test_ouverture_remplit_l_onglet(page, onglet):
     assert page.nombre() == 1 and page.aucun_fichier.isHidden()
-    assert onglet.liste_pieces.count() == 4
+    assert len(onglet.lignes_pieces()) == 4
+    assert onglet.arbre.groupe("pieces").text(1) == "4"
     assert onglet.choix_champ.count() == 1 + len(onglet.vue.champs())    # + couleur unie
     assert (onglet.curseur_pas.minimum(), onglet.curseur_pas.maximum()) == (0, 1)
     assert onglet.zone.widget is not None
@@ -232,9 +233,9 @@ def test_meme_pas_ne_relit_pas(onglet, monkeypatch):
 
 
 def test_piece_decochee_masquee(onglet):
-    element = onglet.liste_pieces.item(0)
-    element.setCheckState(Qt.Unchecked)
-    piece = next(p for p in onglet.vue.pieces if p.nom == element.text())
+    element = onglet.lignes_pieces()[0]
+    element.setCheckState(0, Qt.Unchecked)
+    piece = next(p for p in onglet.vue.pieces if p.nom == element.text(0))
     assert not piece.visible
     assert not piece.acteur.GetVisibility()
 
@@ -825,8 +826,9 @@ def test_isoler_puis_tout_montrer(onglet):
     onglet.isoler_piece("Plate_1")
     visibles = {p.nom for p in onglet.vue.pieces if p.visible}
     assert visibles == {"Plate_1"}
-    assert onglet.liste_pieces.item(0).checkState() == Qt.Unchecked or \
-        onglet.liste_pieces.item(0).text() == "Plate_1"
+    for element in onglet.lignes_pieces():
+        attendu = Qt.Checked if element.text(0) == "Plate_1" else Qt.Unchecked
+        assert element.checkState(0) == attendu
     onglet.isoler_piece(None)
     assert all(p.visible for p in onglet.vue.pieces)
 
@@ -836,3 +838,57 @@ def test_lecteur_premier_et_dernier_pas(onglet):
     assert onglet.vue.pas == onglet.dernier_pas()
     onglet.aller_au_pas(0)
     assert onglet.vue.pas == 0
+
+
+# --- VERSION 1.8 : établi commun (U23) -----------------------------------------------
+
+def test_arbre_en_quatre_groupes(onglet):
+    """U23 : Pièces, Sondes, Courbes, Coupes ; rien d'autre que les pièces à l'ouverture."""
+    arbre = onglet.arbre
+    titres = [arbre.topLevelItem(i).text(0) for i in range(arbre.topLevelItemCount())]
+    assert titres == ["Pièces", "Sondes", "Courbes", "Coupes"]
+    assert [arbre.groupe(c).text(1) for c in ("sondes", "courbes", "coupes")] == ["0", "0", "0"]
+
+
+def test_pastille_couleur_de_la_piece(onglet):
+    """P20 : sans champ, la pièce prend la couleur de sa pastille."""
+    from vue3d import hub_vue3d
+    onglet.choix_champ.setCurrentIndex(0)                       # couleur unie
+    premiere = onglet.vue.pieces[0]
+    assert premiere.acteur.GetProperty().GetColor() == pytest.approx(hub_vue3d.COULEURS_PIECES[0])
+    assert not onglet.lignes_pieces()[0].icon(0).isNull()
+
+
+def test_coupe_dans_l_arbre_et_clic_mene_au_reglage(onglet):
+    onglet.choix_coupe.setCurrentIndex(1)
+    lignes = onglet.arbre.lignes("coupes")
+    assert len(lignes) == 1 and "%" in lignes[0].text(0)
+    onglet.onglets_reglages.sections["coupe"].replier(True)
+    onglet.onglets_reglages.setCurrentIndex(2)
+    onglet._ligne_choisie(lignes[0])
+    assert onglet.onglets_reglages.currentIndex() == 0
+    assert not onglet.onglets_reglages.sections["coupe"].est_repliee()
+    onglet.choix_coupe.setCurrentIndex(0)
+    assert onglet.arbre.lignes("coupes") == []
+
+
+def test_sonde_et_graphes_dans_l_arbre(onglet):
+    onglet.vue.sonde = {"piece": "Plate_1", "element": 7, "noeud": 3}
+    onglet._actualiser_arbre()
+    sondes = onglet.arbre.lignes("sondes")
+    assert len(sondes) == 1 and "7" in sondes[0].text(0) and "Plate_1" in sondes[0].text(0)
+    onglet._ligne_choisie(sondes[0])
+    assert onglet.onglets_reglages.tabText(onglet.onglets_reglages.currentIndex()) == "Sonde"
+    onglet.graphe.ajouter({"x": [0, 1], "y": [1, 2], "libelle": "a", "cle": "a"})
+    onglet.graphe.nouveau_graphe()
+    courbes = onglet.arbre.lignes("courbes")
+    assert [c.text(0) for c in courbes] == ["Graphe 1 · 1 courbe(s)", "Graphe 2 · 0 courbe(s)"]
+    onglet._ligne_choisie(courbes[0])
+    assert onglet.graphe.actif == 0
+
+
+def test_temps_affiche_replie_d_office(onglet):
+    """U23 : section rarement utile repliée ; ses réglages restent (ET3)."""
+    sections = onglet.onglets_reglages.sections
+    assert sections["temps"].est_repliee() and not sections["echelle"].est_repliee()
+    assert onglet.saisie_echelle.text() == "1"
