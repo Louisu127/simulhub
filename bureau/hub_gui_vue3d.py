@@ -2,7 +2,10 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-17 : courbe de la sonde au cours du temps, dans un
+VERSION : 1.7 (2026-12-17 : panneau des courbes : une ligne par courbe
+          (montrer, renommer, retirer), plusieurs graphes en onglets, courbe
+          identique remplacée au lieu d'être doublée (U19)) ;
+          1.6 (2026-12-17 : courbe de la sonde au cours du temps, dans un
           graphe sous la vue (U17, U18)) ;
           1.5 (2026-12-17 : lot 4, section « Analyse » : composante, déformée
           amplifiée, sonde au clic, min / max repérés (U14–U16)) ;
@@ -111,6 +114,14 @@ U17 (1.6) Courbe de la sonde : tracée dans un graphe SOUS la vue (même
     « Effacer » les retire toutes. Un trait vertical suit le pas affiché.
     matplotlib est importé à la première courbe seulement (comme VTK, U2).
     La lecture de tous les pas (P17) montre sa progression et s'annule.
+U19 (1.7) Panneau des courbes : chaque courbe a sa ligne (case pour la
+    montrer, double-clic pour la renommer, Suppr ou « Retirer »). Plusieurs
+    graphes, en onglets (« + » en ajoute un, la croix le ferme ; le dernier
+    ne se ferme pas). Une courbe est ajoutée au graphe ACTIF ; une courbe de
+    même clé (pièce, lieu, numéro, champ, composante) y est remplacée et non
+    doublée. Le panneau se cache quand il n'a plus de courbe. Les couleurs
+    des courbes sont celles du cycle de matplotlib : ce sont des données du
+    graphe, pas du thème (G25 ne s'y applique pas, comme pour la page Courbes).
 U18 (1.6) Export CSV des courbes : même format que l'assistant de courbes
     (hub_courbes.octets_csv, deux colonnes par courbe, « ; » et virgule
     décimale), donc relisible par lui pour filtrer (CFC) ; écrit par
@@ -149,6 +160,7 @@ from PySide6.QtWidgets import (
     QSlider,
     QSpinBox,
     QSplitter,
+    QTabBar,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -160,7 +172,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
@@ -452,64 +464,223 @@ def _nombre(texte: str) -> float | None:
         return None
 
 
-class GrapheSonde(QWidget):
-    """Graphe des courbes de sonde, sous la vue (U17). matplotlib n'est
-    importé qu'à la première courbe."""
+class PanneauCourbes(QWidget):
+    """Panneau des courbes de sonde, sous la vue (U17, U19) : à gauche la
+    liste des courbes du graphe actif (une ligne chacune), à droite le
+    graphe. Plusieurs graphes, en onglets. matplotlib n'est importé qu'à la
+    première courbe."""
+
+    ajout_demande = Signal()
+    csv_demande = Signal()
+    vide = Signal()                  # plus aucune courbe, un seul graphe : l'onglet cache le panneau
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.courbes: list[dict] = []
+        self.graphes: list[list[dict]] = [[]]
+        self.actif = 0
         self.unite = ""
         self._figure = None
         self._toile = None
         self._trait = None
         self._temps: float | None = None
-        colonne = QVBoxLayout(self)
-        colonne.setContentsMargins(4, 0, 4, 4)
-        self._colonne = colonne
+        self._couleurs: list[str] = []
+        self._numero_graphe = 1
+
+        rangee = QHBoxLayout(self)
+        rangee.setContentsMargins(4, 0, 4, 4)
+        gauche = QWidget()
+        gauche.setMaximumWidth(320)
+        colonne = QVBoxLayout(gauche)
+        colonne.setContentsMargins(4, 4, 4, 0)
+        entete = QHBoxLayout()
+        titre = QLabel(tr("Courbes"))
+        titre.setProperty("role", "titre_liste")
+        entete.addWidget(titre)
+        entete.addStretch(1)
+        self.bouton_ajouter = QPushButton(tr("+ Sonde actuelle"))
+        self.bouton_ajouter.setToolTip(tr("Ajoute au graphe actif la courbe du champ affiché à la "
+                                          "sonde. La même courbe déjà présente est remplacée, pas doublée."))
+        self.bouton_ajouter.clicked.connect(self.ajout_demande)
+        entete.addWidget(self.bouton_ajouter)
+        colonne.addLayout(entete)
+
+        self.onglets = QTabBar()
+        self.onglets.setTabsClosable(True)
+        self.onglets.setExpanding(False)
+        self.onglets.addTab(tr("Graphe {numero}").format(numero=1))
+        self.onglets.addTab("+")
+        self.onglets.setTabToolTip(1, tr("Nouveau graphe"))
+        self._cacher_fermeture(1)
+        self._cacher_fermeture(0)
+        self.onglets.currentChanged.connect(self._onglet_choisi)
+        self.onglets.tabCloseRequested.connect(self.fermer_graphe)
+        colonne.addWidget(self.onglets)
+
+        self.liste = QListWidget()
+        self.liste.setToolTip(tr("Case : montrer ou cacher. Double-clic : renommer. "
+                                 "Suppr : retirer la courbe."))
+        self.liste.setSelectionMode(QListWidget.ExtendedSelection)
+        self.liste.itemChanged.connect(self._ligne_modifiee)
+        colonne.addWidget(self.liste, 1)
+
         boutons = QHBoxLayout()
-        self.bouton_csv = QPushButton(tr("Exporter CSV…"))
+        self.bouton_supprimer = QPushButton(tr("Retirer"))
+        self.bouton_supprimer.setToolTip(tr("Retirer les courbes sélectionnées."))
+        self.bouton_supprimer.clicked.connect(self.supprimer_selection)
+        self.bouton_vider = QPushButton(tr("Vider"))
+        self.bouton_vider.setToolTip(tr("Retirer toutes les courbes du graphe actif."))
+        self.bouton_vider.clicked.connect(self.vider)
+        self.bouton_csv = QPushButton(tr("CSV…"))
         hub_theme.poser_icone(self.bouton_csv, "exporter")
-        self.bouton_csv.setToolTip(tr("Enregistrer les courbes en CSV, au format de l'assistant "
-                                      "de courbes (qui peut ensuite les filtrer). N'écrase jamais un fichier."))
-        self.bouton_effacer = QPushButton(tr("Effacer les courbes"))
-        self.bouton_effacer.setToolTip(tr("Retirer toutes les courbes et cacher le graphe."))
-        self.bouton_effacer.clicked.connect(self.effacer)
-        boutons.addStretch(1)
-        boutons.addWidget(self.bouton_csv)
-        boutons.addWidget(self.bouton_effacer)
+        self.bouton_csv.setToolTip(tr("Enregistrer les courbes du graphe actif en CSV, au format de "
+                                      "l'assistant de courbes (qui peut ensuite les filtrer). "
+                                      "N'écrase jamais un fichier."))
+        self.bouton_csv.clicked.connect(self.csv_demande)
+        for bouton in (self.bouton_supprimer, self.bouton_vider, self.bouton_csv):
+            boutons.addWidget(bouton)
         colonne.addLayout(boutons)
+        rangee.addWidget(gauche)
+
+        self.zone_graphe = QVBoxLayout()
+        self.zone_graphe.setContentsMargins(0, 0, 0, 0)
+        rangee.addLayout(self.zone_graphe, 1)
+        self._actualiser_boutons()
+
+    # --- graphes (onglets) ---------------------------------------------------
+
+    def _cacher_fermeture(self, index: int) -> None:
+        for cote in (QTabBar.RightSide, QTabBar.LeftSide):
+            bouton = self.onglets.tabButton(index, cote)
+            if bouton is not None:
+                bouton.resize(0, 0)
+                bouton.hide()
+
+    def _montrer_fermetures(self) -> None:
+        """Croix sur chaque graphe s'il y en a plusieurs, jamais sur « + »."""
+        plusieurs = len(self.graphes) > 1
+        for index in range(len(self.graphes)):
+            for cote in (QTabBar.RightSide, QTabBar.LeftSide):
+                bouton = self.onglets.tabButton(index, cote)
+                if bouton is not None:
+                    bouton.setVisible(plusieurs)
+                    if plusieurs:
+                        bouton.resize(bouton.sizeHint())
+        self._cacher_fermeture(len(self.graphes))
+
+    @property
+    def courbes(self) -> list[dict]:
+        """Courbes du graphe actif."""
+        return self.graphes[self.actif]
+
+    def nouveau_graphe(self) -> int:
+        """Ajoute un graphe vide et le rend actif ; rend son rang."""
+        self._numero_graphe += 1
+        self.graphes.append([])
+        rang = len(self.graphes) - 1
+        self.onglets.blockSignals(True)
+        self.onglets.insertTab(rang, tr("Graphe {numero}").format(numero=self._numero_graphe))
+        self.onglets.setCurrentIndex(rang)
+        self.onglets.blockSignals(False)
+        self.actif = rang
+        self._montrer_fermetures()
+        self._rafraichir()
+        return rang
+
+    def _onglet_choisi(self, index: int) -> None:
+        if index == len(self.graphes):                        # l'onglet « + »
+            self.nouveau_graphe()
+            return
+        if 0 <= index < len(self.graphes):
+            self.actif = index
+            self._rafraichir()
+
+    def fermer_graphe(self, index: int) -> None:
+        """Ferme un graphe et ses courbes (jamais le dernier, ni « + »)."""
+        if len(self.graphes) <= 1 or not 0 <= index < len(self.graphes):
+            return
+        del self.graphes[index]
+        self.onglets.blockSignals(True)
+        self.onglets.removeTab(index)
+        self.actif = min(self.actif if self.actif < index else max(0, self.actif - 1),
+                         len(self.graphes) - 1)
+        self.onglets.setCurrentIndex(self.actif)
+        self.onglets.blockSignals(False)
+        self._montrer_fermetures()
+        self._rafraichir()
+
+    # --- courbes --------------------------------------------------------------
 
     def _preparer(self) -> None:
         if self._figure is not None:
             return
         import os
         os.environ.setdefault("QT_API", "pyside6")        # même précaution que les courbes
+        import matplotlib
         from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
         from matplotlib.figure import Figure
+        from matplotlib.colors import to_hex
+        # Couleurs du cycle en « #rrggbb » : le cycle peut contenir des tuples.
+        self._couleurs = [to_hex(c) for c in
+                          matplotlib.rcParams["axes.prop_cycle"].by_key().get("color", [])] or ["#1f77b4"]
         self._figure = Figure(figsize=(6, 2.2), layout="constrained")
         self._toile = FigureCanvasQTAgg(self._figure)
         self._toile.setMinimumHeight(200)
-        self._colonne.insertWidget(0, self._toile, 1)
+        self.zone_graphe.addWidget(self._toile)
 
-    def ajouter(self, courbe: dict, unite: str = "") -> None:
-        """Ajoute une courbe {"x", "y", "libelle"} et redessine.
+    def _couleur_libre(self) -> str:
+        """Première couleur du cycle que le graphe actif n'utilise pas."""
+        prises = {c["couleur"] for c in self.courbes}
+        return next((c for c in self._couleurs if c not in prises),
+                    self._couleurs[len(self.courbes) % len(self._couleurs)])
+
+    def ajouter(self, courbe: dict, unite: str = "") -> dict:
+        """Ajoute une courbe {"x", "y", "libelle", "legende", "cle"} au graphe
+        actif (U19). Une courbe de même clé (même point, champ, composante)
+        est REMPLACÉE, en gardant son nom, sa couleur et sa visibilité.
 
         Raises:
             ImportError : matplotlib absent.
         """
         self._preparer()
-        self.courbes.append(courbe)
         self.unite = unite or ""
-        self._dessiner()
+        cle = courbe.get("cle") or courbe["libelle"]
+        for existante in self.courbes:
+            if existante["cle"] == cle:
+                existante.update(x=courbe["x"], y=courbe["y"], libelle=courbe["libelle"])
+                self._rafraichir()
+                return existante
+        ligne = {"x": courbe["x"], "y": courbe["y"], "libelle": courbe["libelle"],
+                 "nom": courbe.get("legende") or courbe["libelle"], "cle": cle,
+                 "couleur": self._couleur_libre(), "visible": True}
+        self.courbes.append(ligne)
+        self._rafraichir()
+        return ligne
 
-    def effacer(self) -> None:
-        self.courbes = []
-        self._trait = None
-        if self._figure is not None:
-            self._figure.clear()
-            self._toile.draw_idle()
-        self.hide()
+    def supprimer_selection(self) -> None:
+        rangs = sorted({self.liste.row(e) for e in self.liste.selectedItems()}, reverse=True)
+        for rang in rangs:
+            del self.courbes[rang]
+        self._rafraichir()
+
+    def vider(self) -> None:
+        """Retire les courbes du graphe actif."""
+        self.courbes.clear()
+        self._rafraichir()
+
+    def keyPressEvent(self, evenement) -> None:  # noqa: N802 (nom imposé par Qt)
+        if evenement.key() in (Qt.Key_Delete, Qt.Key_Backspace):
+            self.supprimer_selection()
+            return
+        super().keyPressEvent(evenement)
+
+    def _ligne_modifiee(self, element: QListWidgetItem) -> None:
+        rang = self.liste.row(element)
+        if not 0 <= rang < len(self.courbes):
+            return
+        courbe = self.courbes[rang]
+        courbe["visible"] = element.checkState() == Qt.Checked
+        courbe["nom"] = element.text().strip() or courbe["libelle"]
+        self._dessiner()
 
     def marquer_temps(self, temps: float) -> None:
         """Trait vertical au temps affiché (U17)."""
@@ -518,17 +689,53 @@ class GrapheSonde(QWidget):
             self._trait.set_xdata([temps, temps])
             self._toile.draw_idle()
 
+    def a_des_courbes(self) -> bool:
+        return any(self.graphes)
+
+    # --- affichage ------------------------------------------------------------
+
+    def _actualiser_boutons(self) -> None:
+        avec = bool(self.courbes)
+        self.bouton_supprimer.setEnabled(avec)
+        self.bouton_vider.setEnabled(avec)
+        self.bouton_csv.setEnabled(avec)
+
+    def _rafraichir(self) -> None:
+        """Refait la liste du graphe actif, puis le dessin."""
+        from PySide6.QtGui import QColor, QIcon, QPixmap
+        self.liste.blockSignals(True)
+        self.liste.clear()
+        for courbe in self.courbes:
+            element = QListWidgetItem(courbe["nom"])
+            element.setFlags(element.flags() | Qt.ItemIsUserCheckable | Qt.ItemIsEditable)
+            element.setCheckState(Qt.Checked if courbe["visible"] else Qt.Unchecked)
+            element.setToolTip(courbe["libelle"])
+            # Couleur de la courbe (une donnée du graphe, pas du thème : G25).
+            pastille = QPixmap(14, 4)
+            pastille.fill(QColor(courbe["couleur"]))
+            element.setIcon(QIcon(pastille))
+            self.liste.addItem(element)
+        self.liste.blockSignals(False)
+        self._actualiser_boutons()
+        self._dessiner()
+        if not self.a_des_courbes() and len(self.graphes) == 1:
+            self.vide.emit()
+
     def _dessiner(self) -> None:
+        if self._figure is None:
+            return
         self._figure.clear()
         axe = self._figure.add_subplot(111)
-        for courbe in self.courbes:
+        visibles = [c for c in self.courbes if c["visible"]]
+        for courbe in visibles:
             axe.plot(courbe["x"], courbe["y"], marker=".", markersize=4, linewidth=1.2,
-                     label=courbe.get("legende") or courbe["libelle"])
+                     color=courbe["couleur"], label=courbe["nom"])
         # Petites polices : le graphe est bas (un tiers de la hauteur).
         axe.tick_params(labelsize=8)
         axe.set_xlabel(tr("Temps") + (f" ({self.unite})" if self.unite else ""), fontsize=9)
         axe.grid(True, alpha=0.3)
-        axe.legend(fontsize=7, loc="best", framealpha=0.8)
+        if visibles:
+            axe.legend(fontsize=7, loc="best", framealpha=0.8)
         self._trait = axe.axvline(self._temps if self._temps is not None else 0.0,
                                   linestyle="--", linewidth=1, color="0.5")
         self._toile.draw_idle()
@@ -595,8 +802,10 @@ class OngletVue3D(QWidget):
         # Centre : la vue, et sous elle le graphe des courbes de sonde (U17).
         centre = QSplitter(Qt.Vertical)
         centre.addWidget(self.zone.widget)
-        self.graphe = GrapheSonde()
-        self.graphe.bouton_csv.clicked.connect(self.exporter_courbes_csv)
+        self.graphe = PanneauCourbes()
+        self.graphe.csv_demande.connect(self.exporter_courbes_csv)
+        self.graphe.ajout_demande.connect(self.tracer_courbe_sonde)
+        self.graphe.vide.connect(self.graphe.hide)
         self.graphe.hide()
         centre.addWidget(self.graphe)
         centre.setStretchFactor(0, 3)
@@ -1021,7 +1230,7 @@ class OngletVue3D(QWidget):
                                         tr("Fichiers CSV (*.csv)"), ".csv")
         if destination is None:
             return None
-        series = [hub_courbes.SerieCalculee(rang=i, libelle=c["libelle"],
+        series = [hub_courbes.SerieCalculee(rang=i, libelle=c["nom"],
                                             x=np.asarray(c["x"], dtype=float),
                                             y=np.asarray(c["y"], dtype=float))
                   for i, c in enumerate(self.graphe.courbes)]

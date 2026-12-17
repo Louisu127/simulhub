@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-17 : courbe de la sonde au cours du temps, P17) ;
+VERSION : 1.7 (2026-12-17 : clé de la courbe de sonde, P17) ;
+          1.6 (2026-12-17 : courbe de la sonde au cours du temps, P17) ;
           1.5 (2026-12-17 : lot 4, analyse : déformée amplifiée, composantes et
           grandeurs dérivées des tenseurs, sonde, min/max (P12–P16)) ;
           1.4 (2026-12-16 : messages affichés traduisibles par tr() (coeur.hub_langue)) ; 1.3 (2026-12-16) — incrustations (barre d'échelle, titre, temps),
@@ -174,7 +175,7 @@ import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 CHAMP_EROSION = "Erosion_status"
 # Noms écrits par le convertisseur Kitware (format, pas règle de nommage).
@@ -991,6 +992,8 @@ class Vue3D:
             "legende": f"{self.sonde['piece']} {lieu} {numero} · "
                        f"{dict(self.composantes()).get(self.composante_affichee(), '') or self.champ.nom}",
             "piece": self.sonde["piece"], "lieu": self.champ.lieu, "numero": int(numero),
+            # Même point, champ et composante = même courbe (U19 du bureau).
+            "cle": f"{self.sonde['piece']}|{self.champ.cle}|{numero}|{self.composante_affichee()}",
         }
 
     # --- repères (P16) -------------------------------------------------------------
