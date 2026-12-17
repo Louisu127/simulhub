@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_etude_exemple.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-16 : source du modèle de courbes) ; 1.0 : création
+VERSION : 1.2 (2026-12-17 : .ini lu sans réglages personnels, I22) ; 1.1 (2026-12-16 : source du modèle de courbes) ; 1.0 : création
 ================================================================================
 
 ROLE DU MODULE
@@ -58,7 +58,7 @@ import pytest
 from coeur import hub_core
 from coeur.hub_core import ETAPE_NON_CLASSE, charger_configuration, scanner
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 RACINE_DEPOT = Path(__file__).resolve().parents[1]
 INI = RACINE_DEPOT / "hub_config.ini"
@@ -80,7 +80,7 @@ def config():
         pytest.skip("hub_config.ini ou étude exemple absents")
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(hub_core, "_ANTISLASH_REFUSE", False)
-        cfg = charger_configuration(INI)
+        cfg = charger_configuration(INI, avec_local=False)
     cfg.racines = [RACINE_EXEMPLES]
     return cfg
 

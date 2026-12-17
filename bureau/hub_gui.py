@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 6.5 (2026-12-17 : import de hub_langue manquant, SimulHub ne démarrait plus) ;
+VERSION : 6.6 (2026-12-17 : version globale dans le titre, avertissements du fichier local au journal, I22) ;
+          6.5 (2026-12-17 : import de hub_langue manquant, SimulHub ne démarrait plus) ;
           6.4 (2026-12-16 : interface traduisible, G29 ; langue installée au démarrage) ; 6.3 (2026-12-16 : page Vue 3D, G28 ; G16 : cinq pages) ; 6.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 6.1
 ================================================================================
 
@@ -387,7 +388,7 @@ from coeur.hub_etat import (
     prochaine_phase,
     resume,
 )
-from coeur.hub_reglages import lire_preferences
+from coeur.hub_reglages import chemin_local_de, lire_preferences
 from coeur.hub_outils import (
     Execution,
     construire_environnement,
@@ -404,8 +405,9 @@ from coeur.hub_outils import (
 # message puisque SimulHub tourne sous pythonw ; voir test_principal_demarre.
 from coeur import hub_langue
 from coeur.hub_langue import tr
+from coeur.hub_version import lire_version
 
-__version__ = "6.5"
+__version__ = "6.6"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
@@ -691,7 +693,10 @@ class FenetreSimulHub(QMainWindow):
         # ouvre, et rien ne les fermerait quand on quitte.
         self.assistants_courbes: list = []
 
-        self.setWindowTitle("SimulHub")
+        # Version globale (VS1 de coeur/hub_version) : savoir d'un coup d'œil
+        # quelle version tourne, avant de chercher pourquoi une correction
+        # récente n'apparaît pas.
+        self.setWindowTitle(f"SimulHub {lire_version()}")
         self.resize(1360, 860)
         self._construire_actions()
         self._construire_corps()
@@ -1015,6 +1020,10 @@ class FenetreSimulHub(QMainWindow):
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             self.projets, self.journal = scanner(self.config)
+            # I22 c : sections du fichier local ignorées (renommées par une
+            # mise à jour). Non bloquant, mais à montrer : l'utilisateur
+            # croirait sinon son réglage appliqué.
+            self.journal = list(self.config.avertissements) + self.journal
         except ErreurSimulHub as erreur:  # G3
             QApplication.restoreOverrideCursor()
             self._erreur(tr("Scan impossible"), str(erreur))
@@ -2808,10 +2817,18 @@ def principal() -> int:
     try:
         config = charger_configuration(chemin_ini)
     except ErreurSimulHub as erreur:
+        # I22 : l'erreur peut venir du fichier livré OU des réglages
+        # personnels ; on nomme les deux quand le second existe.
+        try:
+            local = chemin_local_de(chemin_ini)
+        except ErreurSimulHub:
+            local = None
+        a_corriger = (f"{local}\n{tr('ou')} {chemin_ini}"
+                      if local is not None and local.is_file() else str(chemin_ini))
         QMessageBox.critical(
             None,
             tr("Configuration invalide"),
-            tr("{erreur}\n\nCorrigez {chemin_ini} puis relancez SimulHub.").format(erreur=erreur, chemin_ini=chemin_ini),
+            tr("{erreur}\n\nCorrigez {chemin_ini} puis relancez SimulHub.").format(erreur=erreur, chemin_ini=a_corriger),
         )
         return 1
     # Préférence de l'utilisateur. Un fichier de préférences illisible donne

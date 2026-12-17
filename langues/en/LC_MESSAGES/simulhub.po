@@ -270,6 +270,14 @@ msgid "[{origine}] : « {valeur} » contient un antislash. Sur ce système (Linu
 msgstr "[{origine}]: \"{valeur}\" contains a backslash. On this system (Linux), the backslash is not a folder separator: this path would not be found and the study tree would stay empty without any other message. Write the path with \"/\", for example \"/etudes\". {{disque}} is empty outside Windows."
 
 #: coeur/hub_core.py
+msgid "[general] fichier_local = « {valeur} » : un simple nom de fichier est attendu (il est cherché à côté de {nom_ini})."
+msgstr "[general] fichier_local = \"{valeur}\": a plain file name is expected (it is looked for next to {nom_ini})."
+
+#: coeur/hub_core.py
+msgid "Réglages personnels illisibles : {fichier}"
+msgstr "Unreadable personal settings: {fichier}"
+
+#: coeur/hub_core.py
 msgid "Fichier de configuration introuvable : {chemin_ini}"
 msgstr "Configuration file not found: {chemin_ini}"
 
@@ -316,6 +324,18 @@ msgstr "[{origine}]: codes_retour must not declare code 0, which means success."
 #: coeur/hub_core.py
 msgid "Environnement déclaré deux fois : « {identifiant} »."
 msgstr "Environment declared twice: \"{identifiant}\"."
+
+#: coeur/hub_core.py
+msgid "[{section}] {cle} = « {valeur} » : un nombre entier est attendu."
+msgstr "[{section}] {cle} = \"{valeur}\": an integer is expected."
+
+#: coeur/hub_core.py
+msgid "Réglages personnels illisibles ({fichier}) : {erreur}"
+msgstr "Unreadable personal settings ({fichier}): {erreur}"
+
+#: coeur/hub_core.py
+msgid "{fichier} : section [{section}] inconnue de la configuration livrée, ignorée."
+msgstr "{fichier}: section [{section}] is unknown to the shipped configuration, ignored."
 
 #: coeur/hub_core.py
 msgid "Configuration illisible : {erreur}"
@@ -388,6 +408,10 @@ msgstr "[{section}]: the key \"{ancienne}\" was moved to the [outil:...] section
 #: coeur/hub_core.py
 msgid "[{origine}] : codes_retour, « {code} » n'est pas un nombre entier."
 msgstr "[{origine}]: codes_retour, \"{code}\" is not an integer."
+
+#: coeur/hub_core.py
+msgid "{fichier} : la clé fichier_local n'est lue que dans le fichier livré, ignorée."
+msgstr "{fichier}: the fichier_local key is only read from the shipped file, ignored."
 
 #: coeur/hub_core.py
 msgid "[{section}] : expression régulière invalide « {motif} » ({erreur})."
@@ -1306,6 +1330,10 @@ msgid "Écriture impossible dans {fichier_sortie} ({erreur})"
 msgstr "Cannot write to {fichier_sortie} ({erreur})"
 
 #: coeur/hub_reglages.py
+msgid "Choisissez l'ANCIEN fichier de configuration, pas celui en service."
+msgstr "Choose the OLD configuration file, not the one in use."
+
+#: coeur/hub_reglages.py
 msgid "Préférences inattendues : valeurs par défaut utilisées."
 msgstr "Unexpected preferences: default values used."
 
@@ -1316,6 +1344,10 @@ msgstr "Preferences in format {format_lu}, while this version knows format {FORM
 #: coeur/hub_reglages.py
 msgid "Section [{section}] absente de {fichier}. Ajoutez-la à la main : une section nouvelle demande aussi des commentaires qui expliquent à quoi elle sert."
 msgstr "Section [{section}] missing from {fichier}. Add it by hand: a new section also needs comments that explain what it is for."
+
+#: coeur/hub_reglages.py
+msgid "{fichier} ne déclare pas de fichier local ([general] fichier_local) : rien à migrer."
+msgstr "{fichier} declares no local file ([general] fichier_local): nothing to migrate."
 
 #: coeur/hub_reglages.py
 msgid "Préférence inconnue : « {cle} »."
@@ -1881,7 +1913,7 @@ msgstr "Destination"
 msgid "Sous-dossier de l'étude :"
 msgstr "Sub-folder of the study:"
 
-#: bureau/hub_gui.py
+#: bureau/hub_gui.py bureau/hub_gui_reglages.py
 msgid "Import impossible"
 msgstr "Import failed"
 
@@ -2032,6 +2064,10 @@ msgstr "Archive created: {chemin}"
 #: bureau/hub_gui.py
 msgid "{n} traitement(s) en cours : {noms}.\n\nQuitter va les interrompre et laisser des fichiers de sortie incomplets.\n\nQuitter quand même ?"
 msgstr "{n} job(s) running: {noms}.\n\nQuitting will stop them and leave incomplete output files.\n\nQuit anyway?"
+
+#: bureau/hub_gui.py
+msgid "ou"
+msgstr "or"
 
 #: bureau/hub_gui.py
 msgid "{erreur}\n\nCorrigez {chemin_ini} puis relancez SimulHub."
@@ -3353,6 +3389,26 @@ msgid "Lignes gardées dans la sortie"
 msgstr "Lines kept in the output"
 
 #: bureau/hub_gui_reglages.py
+msgid "Ancien fichier de configuration"
+msgstr "Old configuration file"
+
+#: bureau/hub_gui_reglages.py
+msgid "Configuration SimulHub (*.ini *.sauvegarde);;Tous les fichiers (*)"
+msgstr "SimulHub configuration (*.ini *.sauvegarde);;All files (*)"
+
+#: bureau/hub_gui_reglages.py
+msgid "Import des réglages"
+msgstr "Settings import"
+
+#: bureau/hub_gui_reglages.py
+msgid "Importer les réglages d'un ancien fichier…"
+msgstr "Import settings from an old file…"
+
+#: bureau/hub_gui_reglages.py
+msgid "Reprend les racines, chemins d'outils et environnements d'un ancien\nhub_config.ini (ou de sa copie .sauvegarde). Les règles du pipeline\nne sont jamais reprises : les différences sont seulement listées."
+msgstr "Takes the roots, tool paths and environments from an old\nhub_config.ini (or its .sauvegarde copy). Pipeline rules are\nnever taken over: differences are only listed."
+
+#: bureau/hub_gui_reglages.py
 msgid "Relatif au dossier de SimulHub. Résolu en : "
 msgstr "Relative to the SimulHub folder. Resolved to: "
 
@@ -3381,6 +3437,14 @@ msgid "La nouvelle langue s'appliquera au prochain démarrage de SimulHub."
 msgstr "The new language will apply the next time SimulHub starts."
 
 #: bureau/hub_gui_reglages.py
+msgid "Import terminé."
+msgstr "Import complete."
+
+#: bureau/hub_gui_reglages.py
+msgid "Aucun réglage personnel à reprendre."
+msgstr "No personal setting to take over."
+
+#: bureau/hub_gui_reglages.py
 msgid "Nouvelle racine (r{libre})"
 msgstr "New root (r{libre})"
 
@@ -3397,8 +3461,12 @@ msgid "Configuration non enregistrée"
 msgstr "Configuration not saved"
 
 #: bureau/hub_gui_reglages.py
-msgid "Fichier modifié : {chemin_ini}\nUne sauvegarde .sauvegarde est créée avant chaque enregistrement."
-msgstr "File modified: {chemin_ini}\nA .sauvegarde backup is created before each save."
+msgid "Réglages repris : {n}"
+msgstr "Settings taken over: {n}"
+
+#: bureau/hub_gui_reglages.py
+msgid "SimulHub {version}. Fichier modifié : {chemin_ini}\nUne sauvegarde .sauvegarde est créée avant chaque enregistrement."
+msgstr "SimulHub {version}. File modified: {chemin_ini}\nA .sauvegarde backup is made before each save."
 
 #: bureau/hub_gui_reglages.py
 msgid "Racine {numero} ({cle})"
@@ -3415,6 +3483,10 @@ msgstr "As in the .ini ({libelle})"
 #: bureau/hub_gui_reglages.py
 msgid "Outil — {libelle}"
 msgstr "Tool — {libelle}"
+
+#: bureau/hub_gui_reglages.py
+msgid "Différences NON reprises (règles du pipeline, à vérifier à la main si vous les aviez modifiées) : {n}"
+msgstr "Differences NOT taken over (pipeline rules, check by hand if you had changed them): {n}"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Résultats VTKHDF (*.vtkhdf *.hdf)"
@@ -4992,3 +5064,6 @@ msgstr "Elements: "
 #: vue3d/hub_vue3d.py
 msgid "Nœuds : "
 msgstr "Nodes: "
+
+#~ msgid "Fichier modifié : {chemin_ini}\nUne sauvegarde .sauvegarde est créée avant chaque enregistrement."
+#~ msgstr "File modified: {chemin_ini}\nA .sauvegarde backup is created before each save."

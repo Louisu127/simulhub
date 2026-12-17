@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_reglages.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-16 : interface traduisible ; choix de la langue, appliqué au redémarrage) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
+VERSION : 1.3 (2026-12-17 : réglages dans hub_config_local.ini, G30 ; import d'un ancien .ini ; version affichée) ; 1.2 (2026-12-16 : interface traduisible ; choix de la langue, appliqué au redémarrage) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
 ================================================================================
 
 ROLE DU MODULE
@@ -40,6 +40,12 @@ INVARIANTS (ceux de hub_gui qui la concernent, rappelés ici)
   G29 Textes affichés par tr() (coeur/hub_langue). La langue choisie ici est
       une préférence, appliquée au REDÉMARRAGE (hub_gui l'installe avant de
       construire la fenêtre).
+  G30 (1.3) La boîte affiche les valeurs EFFECTIVES (livré + local, I22) et
+      n'envoie à hub_reglages que les champs MODIFIÉS depuis l'ouverture.
+      Envoyer tous les champs recopierait dans le fichier local des valeurs
+      livrées que l'utilisateur n'a pas touchées : une correction du livré
+      dans une mise à jour ne lui parviendrait plus. Un champ vidé est
+      envoyé vide : il rend la valeur livrée (ou retire la racine).
 ================================================================================
 """
 
@@ -51,10 +57,13 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QFileDialog,
     QFormLayout,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QMessageBox,
+    QPushButton,
     QScrollArea,
     QSpinBox,
     QTabWidget,
@@ -72,14 +81,17 @@ from coeur.hub_reglages import (
     MAXIMUM_LIGNES_SORTIE,
     MAXIMUM_PARALLELE,
     ErreurReglages,
-    definir_valeurs_ini,
-    lire_valeurs_ini,
-    sauvegarder_ini,
+    chemin_local_de,
+    enregistrer_reglages,
+    lire_valeurs_effectives,
+    migrer_reglages,
+    sauvegarder_reglages,
 )
+from coeur.hub_version import lire_version
 
 from coeur.hub_langue import tr
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 # Catalogues de traduction (convention gettext, voir coeur/hub_langue) :
 # <racine de SimulHub>/langues/<code>/LC_MESSAGES/simulhub.po. Partie du
@@ -113,6 +125,9 @@ class FenetreReglages(QDialog):
         self.resize(760, 560)
 
         self.champs: dict[tuple[str, str], QLineEdit] = {}
+        # G30 : texte de chaque champ à l'ouverture, pour n'envoyer que les
+        # champs modifiés.
+        self.textes_initiaux: dict[tuple[str, str], str] = {}
         self.cases: dict[str, QCheckBox] = {}
 
         # G18 : le texte du fichier, lu une fois, sert de source d'affichage à
@@ -121,7 +136,7 @@ class FenetreReglages(QDialog):
         # Un .ini illisible ici n'est pas bloquant : la boîte retombe sur les
         # valeurs du cœur, et l'enregistrement, lui, échouera avec un message.
         try:
-            brut = lire_valeurs_ini(self.config.chemin_ini)
+            brut = lire_valeurs_effectives(self.config.chemin_ini)   # G30
         except ErreurReglages:
             brut = {}
         self.brut: dict[str, list[tuple[str, str]]] = brut
@@ -150,11 +165,32 @@ class FenetreReglages(QDialog):
 
         colonne = QVBoxLayout(self)
         colonne.addWidget(onglets)
+        # Le fichier réellement écrit : le local s'il est déclaré (I22, R10).
+        try:
+            local = chemin_local_de(self.config.chemin_ini)
+        except ErreurReglages:
+            local = None
+        self.chemin_local = local
         colonne.addWidget(QLabel(
-            tr("Fichier modifié : {chemin_ini}\n"
-               "Une sauvegarde .sauvegarde est créée avant chaque enregistrement.").format(chemin_ini=self.config.chemin_ini)
+            tr("SimulHub {version}. Fichier modifié : {chemin_ini}\n"
+               "Une sauvegarde .sauvegarde est créée avant chaque enregistrement.").format(
+                version=lire_version(),
+                chemin_ini=local if local is not None else self.config.chemin_ini)
         ))
-        colonne.addWidget(boutons)
+        bas = QHBoxLayout()
+        if local is not None:
+            # R12 : reprise unique des réglages d'un ancien hub_config.ini,
+            # celui d'avant la séparation livré / local.
+            importer = QPushButton(tr("Importer les réglages d'un ancien fichier…"))
+            importer.setToolTip(tr(
+                "Reprend les racines, chemins d'outils et environnements d'un ancien\n"
+                "hub_config.ini (ou de sa copie .sauvegarde). Les règles du pipeline\n"
+                "ne sont jamais reprises : les différences sont seulement listées."))
+            importer.clicked.connect(self.importer_ancien)
+            bas.addWidget(importer)
+        bas.addStretch(1)
+        bas.addWidget(boutons)
+        colonne.addLayout(bas)
 
     # --- construction des onglets -------------------------------------------
 
@@ -181,6 +217,7 @@ class FenetreReglages(QDialog):
         if aide:
             edition.setToolTip(aide)
         self.champs[(section, cle)] = edition
+        self.textes_initiaux[(section, cle)] = edition.text().strip()
         formulaire.addRow(libelle, edition)
 
     def _onglet_general(self) -> QWidget:
@@ -473,14 +510,18 @@ class FenetreReglages(QDialog):
             self.fenetre._erreur(tr("Préférences non enregistrées"), str(erreur))
             return
 
+        # G30 : seuls les champs modifiés. Un champ vidé est envoyé vide (rend
+        # la valeur livrée, ou retire la racine) ; hub_reglages l'ignore quand
+        # le .ini livré ne déclare pas de fichier local (ancien fonctionnement).
         modifications = [
             (section, cle, edition.text().strip())
             for (section, cle), edition in self.champs.items()
-            if edition.text().strip()  # une racine laissée vide n'est pas créée
+            if edition.text().strip() != self.textes_initiaux.get((section, cle), "")
         ]
         try:
-            sauvegarder_ini(self.config.chemin_ini)
-            definir_valeurs_ini(self.config.chemin_ini, modifications)
+            if modifications:
+                sauvegarder_reglages(self.config.chemin_ini)
+                enregistrer_reglages(self.config.chemin_ini, modifications)
         except ErreurReglages as erreur:
             self.fenetre._erreur(tr("Configuration non enregistrée"), str(erreur))
             return
@@ -497,4 +538,37 @@ class FenetreReglages(QDialog):
                 self.fenetre, tr("Langue de l'interface"),
                 tr("La nouvelle langue s'appliquera au prochain démarrage de SimulHub."))
 
+    def importer_ancien(self) -> None:
+        """Reprend les réglages personnels d'un ancien hub_config.ini (R12).
 
+        Après la reprise, la boîte se ferme comme après un enregistrement :
+        la fenêtre principale recharge alors la configuration. Les champs
+        affichés ici seraient sinon périmés, et un « Enregistrer » ensuite
+        écraserait la reprise avec les anciennes valeurs affichées.
+        """
+        chemin, _ = QFileDialog.getOpenFileName(
+            self, tr("Ancien fichier de configuration"),
+            str(self.config.chemin_ini.parent),
+            tr("Configuration SimulHub (*.ini *.sauvegarde);;Tous les fichiers (*)"))
+        if not chemin:
+            return
+        try:
+            rapport = migrer_reglages(Path(chemin), self.config.chemin_ini)
+        except ErreurReglages as erreur:
+            self.fenetre._erreur(tr("Import impossible"), str(erreur))
+            return
+        lignes = [tr("Réglages repris : {n}").format(n=len(rapport.reprises))]
+        lignes += [f"  [{section}] {cle} = {valeur}" for section, cle, valeur in rapport.reprises]
+        if rapport.ecartees:
+            lignes.append("")
+            lignes.append(tr("Différences NON reprises (règles du pipeline, à vérifier "
+                             "à la main si vous les aviez modifiées) : {n}").format(n=len(rapport.ecartees)))
+            lignes += [f"  [{section}] {cle}" for section, cle, _, _ in rapport.ecartees]
+        boite = QMessageBox(self)
+        boite.setWindowTitle(tr("Import des réglages"))
+        boite.setText(tr("Import terminé.") if rapport.reprises
+                      else tr("Aucun réglage personnel à reprendre."))
+        boite.setDetailedText("\n".join(lignes))
+        boite.exec()
+        if rapport.reprises:
+            self.accept()

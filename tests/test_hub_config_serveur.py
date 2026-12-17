@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_config_serveur.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-16) — 1.1 : page Courbes ; 1.2 : chemins comparés
+VERSION : 1.3 (2026-12-17) — 1.3 : .ini de bureau lu sans réglages personnels (I22) ; 1.1 : page Courbes ; 1.2 : chemins comparés
           comme sous Linux, la suite tournant aussi sous Windows
 ================================================================================
 
@@ -36,7 +36,7 @@ from coeur import hub_core
 from coeur.hub_core import charger_configuration, classer
 from coeur import hub_echange
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 ICI = Path(__file__).resolve().parents[1]
 INI_SERVEUR = ICI / "hub_config_serveur.ini"
@@ -60,7 +60,7 @@ def bureau():
         pytest.skip("hub_config.ini absent")
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(hub_core, "_ANTISLASH_REFUSE", False)
-        return charger_configuration(INI_BUREAU)
+        return charger_configuration(INI_BUREAU, avec_local=False)
 
 
 def test_aucun_antislash_dans_le_fichier():

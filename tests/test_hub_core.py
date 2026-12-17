@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.6 (2026-12-16 : libellés traduits, I21) ; 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
+VERSION : 4.7 (2026-12-17 : fichier local de surcharge, I22) ; 4.6 (2026-12-16 : libellés traduits, I21) ; 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
 ================================================================================
 
 ROLE DU MODULE
@@ -58,6 +58,7 @@ from coeur.hub_core import (
     Configuration,
     ErreurConfiguration,
     charger_configuration,
+    chemin_fichier_local,
     classer,
     scanner,
     toutes_les_etudes,
@@ -1425,3 +1426,87 @@ def test_codes_retour_traduits_valides_comme_les_autres(tmp_path):
     chemin = ecrire_ini(tmp_path, tmp_path / "simu", ini)
     with pytest.raises(ErreurConfiguration):
         charger_configuration(chemin, langue="en")
+
+
+# =============================================================================
+# I22 — fichier local de surcharge (VERSION 4.7)
+# =============================================================================
+
+def _ini_avec_local(tmp_path, racine, local: str | None):
+    """.ini livré qui déclare hub_config_local.ini, plus ce local s'il est donné."""
+    contenu = INI_MINIMAL.replace(
+        "prefixe_ignore = _\n", "prefixe_ignore = _\nfichier_local = local.ini\n", 1)
+    chemin = ecrire_ini(tmp_path, racine, contenu)
+    if local is not None:
+        (tmp_path / "local.ini").write_text(local, encoding="utf-8")
+    return chemin
+
+
+def test_local_absent_n_est_pas_une_erreur(tmp_path):
+    racine = tmp_path / "etudes"
+    config = charger_configuration(_ini_avec_local(tmp_path, racine, None))
+    assert config.chemin_local == tmp_path / "local.ini"
+    assert config.racines == [racine]
+    assert config.avertissements == []
+
+
+def test_sans_fichier_local_declare_rien_ne_change(tmp_path):
+    config = config_pour(tmp_path, tmp_path / "etudes")
+    assert config.chemin_local is None
+
+
+def test_local_remplace_une_cle_du_livre(tmp_path):
+    config = charger_configuration(_ini_avec_local(
+        tmp_path, tmp_path / "etudes", "[general]\nprofondeur_etude = 1\n"))
+    assert config.profondeur_etude == 1
+    # Les autres clés de la section restent celles du livré.
+    assert config.prefixe_ignore == "_"
+
+
+def test_racines_du_local_remplacent_toutes_les_racines(tmp_path):
+    autre = tmp_path / "autre"
+    config = charger_configuration(_ini_avec_local(
+        tmp_path, tmp_path / "etudes",
+        f"[racines]\nr7 = {autre.as_posix()}\n"))
+    assert config.racines == [autre]
+
+
+def test_racines_vides_dans_le_local_retirent_les_racines_livrees(tmp_path):
+    # Cas limite : l'utilisateur a retiré toutes les racines.
+    config = charger_configuration(_ini_avec_local(
+        tmp_path, tmp_path / "etudes", "[racines]\n"))
+    assert config.racines == []
+
+
+def test_section_inconnue_du_local_ignoree_et_signalee(tmp_path):
+    config = charger_configuration(_ini_avec_local(
+        tmp_path, tmp_path / "etudes",
+        "[outil:disparu]\ncommande = x\n[general]\nfichier_local = autre.ini\n"))
+    assert "outil:disparu" not in config.outils
+    assert len(config.avertissements) == 2
+    assert any("outil:disparu" in a for a in config.avertissements)
+    # d) fichier_local n'est lu que dans le livré.
+    assert config.chemin_local == tmp_path / "local.ini"
+
+
+def test_valeur_invalide_du_local_refusee_au_chargement(tmp_path):
+    with pytest.raises(ErreurConfiguration):
+        charger_configuration(_ini_avec_local(
+            tmp_path, tmp_path / "etudes", "[general]\nprofondeur_etude = beaucoup\n"))
+
+
+def test_local_mal_forme_refuse(tmp_path):
+    with pytest.raises(ErreurConfiguration):
+        charger_configuration(_ini_avec_local(
+            tmp_path, tmp_path / "etudes", "cle_sans_section = 1\n"))
+
+
+@pytest.mark.parametrize("valeur", ["sous/local.ini", "..\\local.ini", ".."])
+def test_fichier_local_doit_etre_un_simple_nom(tmp_path, valeur):
+    with pytest.raises(ErreurConfiguration):
+        chemin_fichier_local(tmp_path / "config.ini", valeur)
+
+
+def test_fichier_local_vide_vaut_aucun(tmp_path):
+    assert chemin_fichier_local(tmp_path / "config.ini", "  ") is None
+

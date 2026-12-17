@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 1.9 (2026-12-16), pour SimulHub 7.5 en cours ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
+<!-- Version de ce fichier : 1.10 (2026-12-17), pour SimulHub 7.5 en cours ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
 
 *[English version](README.en.md)*
@@ -140,10 +140,12 @@ Les modules s'importent comme des paquets : `from coeur import hub_core`, `from 
 1. Copier le dossier du dépôt (ou le zip d'une livraison) sur le disque, par exemple le SSD externe.
 2. Placer WinPython dans `WPy64-313130\`.
 3. Lancer `Installer_dependances.bat` : il installe PySide6, numpy, matplotlib, openpyxl, vtk (page Vue 3D, plusieurs centaines de Mo), pytest et pygments, puis vérifie chaque import.
-4. Adapter `hub_config.ini` :
-   - section `[racines]` : où sont les études ;
-   - sections `[outil:…]` : chemins des logiciels ;
-   - sections `[environnement:…]` : variables d'OpenRADIOSS, dont `OMP_NUM_THREADS`.
+4. Adapter les réglages dans SimulHub, menu Réglages :
+   - onglet Racines : où sont les études ;
+   - onglet Outils : chemins des logiciels ;
+   - onglet Environnements : variables d'OpenRADIOSS, dont `OMP_NUM_THREADS`.
+
+   Ces réglages sont enregistrés dans `hub_config_local.ini`, qui ne contient que vos écarts. `hub_config.ini` est livré avec SimulHub et remplacé à chaque mise à jour : ne le modifiez plus à la main. Venant d'une version plus ancienne, gardez une copie de votre ancien `hub_config.ini`, puis Réglages > « Importer les réglages d'un ancien fichier… ». La version installée s'affiche dans le titre de la fenêtre (fichier `VERSION`).
 
 Les chemins du `.ini` s'écrivent avec trois variables, pour que SimulHub reste déplaçable d'un PC à l'autre :
 
