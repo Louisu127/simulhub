@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 6.7 (2026-12-17 : mises à jour — fermeture pour maj_simulhub.py, compte rendu et recherche au démarrage, G33) ;
+VERSION : 6.8 (2026-12-17 : bulle de la page Vue 3D : modèles .rad / .inp aussi) ;
+          6.7 (2026-12-17 : mises à jour — fermeture pour maj_simulhub.py, compte rendu et recherche au démarrage, G33) ;
           6.6 (2026-12-17 : version globale dans le titre, avertissements du fichier local au journal, I22) ;
           6.5 (2026-12-17 : import de hub_langue manquant, SimulHub ne démarrait plus) ;
           6.4 (2026-12-16 : interface traduisible, G29 ; langue installée au démarrage) ; 6.3 (2026-12-16 : page Vue 3D, G28 ; G16 : cinq pages) ; 6.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 6.1
@@ -418,7 +419,7 @@ from coeur import hub_langue
 from coeur.hub_langue import tr
 from coeur.hub_version import lire_version
 
-__version__ = "6.7"
+__version__ = "6.8"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
@@ -812,8 +813,9 @@ class FenetreSimulHub(QMainWindow):
                 tr("Journal"), "journal", tr("Anomalies relevées pendant le dernier scan du disque "
                    "(Ctrl+4)."), self.PAGE_JOURNAL),
             self.PAGE_VUE3D: self._bouton_rail(
-                tr("Vue 3D"), "vue3d", tr("Vue 3D des résultats .vtkhdf : champs, pas de temps, "
-                   "érodés, coupe. Un sous-onglet par fichier (Ctrl+5)."), self.PAGE_VUE3D),
+                tr("Vue 3D"), "vue3d", tr("Vue 3D des résultats .vtkhdf (champs, pas de temps, "
+                   "érodés, coupe) et des modèles .rad / .inp. Un sous-onglet par fichier "
+                   "(Ctrl+5)."), self.PAGE_VUE3D),
         }
         colonne_rail.addWidget(self.boutons_pages[self.PAGE_ETUDES], 0, Qt.AlignHCenter)
         colonne_rail.addWidget(self.boutons_pages[self.PAGE_CALCULS], 0, Qt.AlignHCenter)

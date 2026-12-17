@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-17 : nouvel agencement validé par Louis (U20) ;
+VERSION : 1.9 (2026-12-17 : les modèles .rad et .inp s'ouvrent dans un onglet
+          « modèle », bureau/hub_gui_modele (U21)) ;
+          1.8 (2026-12-17 : nouvel agencement validé par Louis (U20) ;
           échelle de couleur réglable, vues selon les axes, isoler une pièce) ;
           1.7 (2026-12-17 : panneau des courbes : une ligne par courbe
           (montrer, renommer, retirer), plusieurs graphes en onglets, courbe
@@ -138,6 +140,10 @@ U18 (1.6) Export CSV des courbes : même format que l'assistant de courbes
     (hub_courbes.octets_csv, deux colonnes par courbe, « ; » et virgule
     décimale), donc relisible par lui pour filtrer (CFC) ; écrit par
     ecrire_fichier_neuf (U11).
+U21 (1.9) Un fichier .rad ou .inp (EXTENSIONS_MODELE) s'ouvre dans un onglet
+    « modèle » (bureau/hub_gui_modele, lot 5 : voir le modèle avant calcul) ;
+    tout autre fichier dans un onglet de résultats. La page traite les deux
+    pareil (U5, U6) : chemin, titre_court(), fermer(), arreter_animation().
 ================================================================================
 """
 
@@ -186,12 +192,15 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
 # l'installation de la langue (G29 de hub_gui).
-FILTRE_FICHIERS = marquer("Résultats VTKHDF (*.vtkhdf *.hdf)")
+FILTRE_FICHIERS = marquer("Résultats et modèles (*.vtkhdf *.hdf *.rad *.inp);;"
+                          "Résultats VTKHDF (*.vtkhdf *.hdf);;Modèles (*.rad *.inp)")
+# U21 : extensions ouvertes en onglet « modèle » (bureau/hub_gui_modele).
+EXTENSIONS_MODELE = (".rad", ".inp")
 MESSAGE_SANS_VTK = marquer(
     "La vue 3D a besoin de la bibliothèque VTK, qui n'est pas installée "
     "dans le Python de SimulHub ({erreur}).\n\n"
@@ -1695,6 +1704,11 @@ class OngletVue3D(QWidget):
 # La page : des onglets
 # =============================================================================
 
+def est_modele(chemin: Path) -> bool:
+    """Vrai pour un fichier ouvert en onglet « modèle » (U21)."""
+    return Path(chemin).suffix.lower() in EXTENSIONS_MODELE
+
+
 class PageVue3D(QWidget):
     """Page « Vue 3D » du rail (G28 de hub_gui) : un sous-onglet par fichier.
 
@@ -1717,13 +1731,15 @@ class PageVue3D(QWidget):
         haut.addWidget(titre, 1)
         bouton_ouvrir = QPushButton(tr("Ouvrir un fichier…"))
         hub_theme.poser_icone(bouton_ouvrir, "dossier_ouvert")
-        bouton_ouvrir.setToolTip(tr("Ouvrir un résultat .vtkhdf dans un nouveau sous-onglet."))
+        bouton_ouvrir.setToolTip(tr("Ouvrir un résultat .vtkhdf, ou un modèle .rad / .inp, "
+                                    "dans un nouveau sous-onglet."))
         bouton_ouvrir.clicked.connect(self.choisir_fichier)
         haut.addWidget(bouton_ouvrir)
         colonne.addLayout(haut)
         self.aucun_fichier = QLabel(
             tr("Aucun fichier ouvert. Depuis une étude : double-clic sur une animation "
-               "convertie (.vtkhdf), ou « Ouvrir un fichier… »."))
+               "convertie (.vtkhdf), « Ouvrir avec… > Vue 3D SimulHub » sur un starter "
+               "(_0000.rad) ou un .inp, ou « Ouvrir un fichier… »."))
         self.aucun_fichier.setProperty("role", "vide")
         self.aucun_fichier.setWordWrap(True)
         colonne.addWidget(self.aucun_fichier)
@@ -1737,7 +1753,7 @@ class PageVue3D(QWidget):
 
     # --- ouverture -----------------------------------------------------------
 
-    def onglet_de(self, chemin: Path) -> OngletVue3D | None:
+    def onglet_de(self, chemin: Path):
         """Onglet déjà ouvert sur ce fichier (U5), ou None."""
         cible = Path(chemin).resolve()
         for index in range(self.onglets.count()):
@@ -1746,7 +1762,7 @@ class PageVue3D(QWidget):
                 return onglet
         return None
 
-    def ouvrir(self, chemin: Path) -> OngletVue3D | None:
+    def ouvrir(self, chemin: Path):
         """Ouvre un fichier dans un sous-onglet, ou montre celui qui l'a déjà.
 
         Returns:
@@ -1757,13 +1773,17 @@ class PageVue3D(QWidget):
             self.onglets.setCurrentWidget(deja)
             return deja
         try:
-            from vue3d import hub_vue3d                                   # U2
-            onglet = OngletVue3D(Path(chemin), fabrique_zone=self.fabrique_zone)
+            from vue3d import hub_maillage, hub_vue3d                     # U2
+            if est_modele(chemin):                                        # U21
+                from bureau.hub_gui_modele import OngletModele
+                onglet = OngletModele(Path(chemin), fabrique_zone=self.fabrique_zone)
+            else:
+                onglet = OngletVue3D(Path(chemin), fabrique_zone=self.fabrique_zone)
         except ImportError as erreur:     # VTK absent : vue3d ou le widget Qt de VTK
             self._avertir(tr("Vue 3D indisponible"),
                           tr(MESSAGE_SANS_VTK).format(erreur=erreur))  # LG8-ok
             return None
-        except hub_vue3d.ErreurVue3D as erreur:
+        except (hub_vue3d.ErreurVue3D, hub_maillage.ErreurMaillage) as erreur:
             self._avertir(tr("Ouverture impossible"), str(erreur))
             return None
         index = self.onglets.addTab(onglet, hub_theme.icone("vue3d"), onglet.titre_court())
@@ -1776,7 +1796,7 @@ class PageVue3D(QWidget):
         """Bouton « Ouvrir un fichier… »."""
         depart = self._dossier_depart()
         chemin, _ = QFileDialog.getOpenFileName(
-            self, tr("Ouvrir un résultat 3D"), str(depart) if depart else "",
+            self, tr("Ouvrir un résultat ou un modèle"), str(depart) if depart else "",
             tr(FILTRE_FICHIERS))  # LG8-ok
         if chemin:
             self.ouvrir(Path(chemin))
