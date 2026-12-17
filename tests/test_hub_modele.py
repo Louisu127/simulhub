@@ -2,10 +2,10 @@
 """
 ================================================================================
 SimulHub — test_hub_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17 : lot 5 de la vue 3D)
+VERSION : 1.0 (2026-12-17 : lot 5 de la vue 3D ; page Modèle séparée)
 ================================================================================
 Tests de vue3d/hub_modele (MO1–MO6) et de l'onglet « modèle » du bureau
-(bureau/hub_gui_modele, GM1–GM5 ; U21 de hub_gui_vue3d). Fenêtre VTK hors
+(bureau/hub_gui_modele, GM1–GM6 ; U21 de hub_gui_vue3d). Fenêtre VTK hors
 écran ; le clic est vérifié par un vrai Render() hors écran quand il est
 possible, sinon par selectionner(). Ignoré sans VTK.
 ================================================================================
@@ -150,7 +150,8 @@ def page():
         return g.ZoneRendu(widget=QWidget(), fenetre=fenetre, rendre=lambda: rendus.append(1),
                            fermer=lambda: None)
 
-    page = g.PageVue3D()
+    from bureau.hub_gui_modele import PageModele
+    page = PageModele()
     page.fabrique_zone = fabrique
     page.messages = []
     original = QMessageBox.warning
@@ -163,8 +164,26 @@ def page():
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
+def test_page_modele_refuse_un_resultat(page, tmp_path):
+    """GM6 : la page Modèle n'ouvre pas un .vtkhdf, et le dit."""
+    assert page.ouvrir(tmp_path / "calcul.vtkhdf") is None
+    assert page.nombre() == 0
+    assert "Vue 3D" in page.messages[-1][1]
+
+
+def test_page_resultats_refuse_un_modele(page, cube):
+    """U21 : la page Vue 3D n'ouvre pas un .rad, et nomme la page Modèle."""
+    from bureau.hub_gui_vue3d import PageVue3D
+    resultats = PageVue3D()
+    try:
+        assert resultats.ouvrir(cube) is None and resultats.nombre() == 0
+        assert "page Modèle" in page.messages[-1][1]
+    finally:
+        resultats.deleteLater()
+
+
 def test_page_ouvre_un_rad_en_onglet_modele(page, cube):
-    """U21 : .rad -> onglet « modèle » ; même fichier jamais ouvert deux fois (U5)."""
+    """GM6 : .rad -> onglet « modèle » ; même fichier jamais ouvert deux fois (U5)."""
     from bureau.hub_gui_modele import OngletModele
     onglet = page.ouvrir(cube)
     assert isinstance(onglet, OngletModele)

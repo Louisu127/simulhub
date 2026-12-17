@@ -95,12 +95,12 @@ simulhub/
 │   └── hub_modele.py         3D view of a model before the run (colour per part, groups, click)
 │
 ├── bureau/                   DESKTOP APPLICATION (PySide6)
-│   ├── hub_gui.py            main window (rail, Studies / Runs / Curves / 3D view / Log pages)
+│   ├── hub_gui.py            main window (rail, Studies / Model / Runs / Curves / 3D view / Log pages)
 │   ├── hub_gui_etude.py      page of one study
 │   ├── hub_carte.py          pipeline map
 │   ├── hub_gui_courbes.py    curve assistant
 │   ├── hub_gui_vue3d.py      3D view page (VTK inside Qt, one sub-tab per .vtkhdf)
-│   ├── hub_gui_modele.py     "model" tab of the 3D view page (.rad, .inp)
+│   ├── hub_gui_modele.py     Model page: pre-processing, one sub-tab per .rad or .inp
 │   ├── hub_gui_reglages.py   preferences window
 │   ├── hub_notes.py          dated comments on phases
 │   ├── hub_moniteur.py       compact mode during a run

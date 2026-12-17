@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.9 (2026-12-17 : onglet Mises à jour, G32, G33) ; 1.8 (2026-12-17 : onglet Outils externes, G31) ; 1.7 (2026-12-17 : Réglages écrit dans le fichier local, G30 ; version au titre) ; 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
+VERSION : 1.10 (2026-12-17 : page Modèle séparée de la Vue 3D, G34) ;
+          1.9 (2026-12-17 : onglet Mises à jour, G32, G33) ; 1.8 (2026-12-17 : onglet Outils externes, G31) ; 1.7 (2026-12-17 : Réglages écrit dans le fichier local, G30 ; version au titre) ; 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
           1.4 (2026-12-16 : langue de l'interface, G29) ; 1.3 (2026-12-16 : page Vue 3D, G28 ; G16 à cinq pages) ; 1.2
 ================================================================================
 
@@ -71,7 +72,7 @@ from coeur.hub_core import charger_configuration  # noqa: E402
 from coeur.hub_etat import STATUT_A_REFAIRE, STATUT_FAIT, lire_etat  # noqa: E402
 from coeur.hub_reglages import lire_preferences  # noqa: E402
 
-__version__ = "1.9"
+__version__ = "1.10"
 
 ICI = Path(__file__).resolve().parents[1]
 
@@ -338,7 +339,7 @@ def test_choix_d_outil_memorise(fenetre):
 def test_pages_du_rail(fenetre):
     """G16 (réécrit en 6.0) : chaque page a son bouton coché ; Vue 3D en 6.3."""
     for page in (fenetre.PAGE_CALCULS, fenetre.PAGE_COURBES, fenetre.PAGE_JOURNAL,
-                 fenetre.PAGE_VUE3D, fenetre.PAGE_ETUDES):
+                 fenetre.PAGE_VUE3D, fenetre.PAGE_MODELE, fenetre.PAGE_ETUDES):
         fenetre.montrer_page(page)
         assert fenetre.pages.currentIndex() == page
         assert fenetre.boutons_pages[page].isChecked()
@@ -347,7 +348,7 @@ def test_pages_du_rail(fenetre):
 def test_raccourcis_de_la_fenetre(fenetre):
     raccourcis = {a.shortcut().toString() for a in fenetre.actions()}
     assert {"F5", "Ctrl+M", "Ctrl+K", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4",
-            "Ctrl+5"} <= raccourcis
+            "Ctrl+5", "Ctrl+6"} <= raccourcis
 
 
 def test_page_vue3d_vide_sans_vtk_au_demarrage(fenetre):
@@ -355,6 +356,30 @@ def test_page_vue3d_vide_sans_vtk_au_demarrage(fenetre):
     assert fenetre.pages.widget(fenetre.PAGE_VUE3D) is fenetre.page_vue3d
     assert fenetre.page_vue3d.nombre() == 0
     assert fenetre.boutons_pages[fenetre.PAGE_VUE3D].text() == "Vue 3D"
+
+
+def test_page_modele_separee_vide_au_demarrage(fenetre):
+    """G34 : page Modèle à part, vide, placée sous Études dans le rail."""
+    assert fenetre.pages.widget(fenetre.PAGE_MODELE) is fenetre.page_modele
+    assert fenetre.page_modele.nombre() == 0
+    assert fenetre.boutons_pages[fenetre.PAGE_MODELE].text() == "Modèle"
+    rail = fenetre.boutons_pages[fenetre.PAGE_ETUDES].parentWidget().layout()
+    ordre = [rail.indexOf(fenetre.boutons_pages[p]) for p in
+             (fenetre.PAGE_ETUDES, fenetre.PAGE_MODELE, fenetre.PAGE_CALCULS)]
+    assert ordre == sorted(ordre)
+
+
+def test_outil_vue3d_aiguille_modele_et_resultat(fenetre, monkeypatch):
+    """G34 : un .rad ou un .inp va dans la page Modèle, un .vtkhdf dans la Vue 3D."""
+    ouverts = []
+    monkeypatch.setattr(fenetre.page_modele, "ouvrir", lambda c: ouverts.append(("modele", c.name)) or 1)
+    monkeypatch.setattr(fenetre.page_vue3d, "ouvrir", lambda c: ouverts.append(("vue3d", c.name)) or 1)
+    fenetre.ouvrir_vue3d(Path("x_0000.rad"))
+    assert fenetre.pages.currentIndex() == fenetre.PAGE_MODELE
+    fenetre.ouvrir_vue3d(Path("x.INP"))
+    fenetre.ouvrir_vue3d(Path("x.vtkhdf"))
+    assert fenetre.pages.currentIndex() == fenetre.PAGE_VUE3D
+    assert ouverts == [("modele", "x_0000.rad"), ("modele", "x.INP"), ("vue3d", "x.vtkhdf")]
 
 
 def test_mode_reduit_masque_sans_fermer(fenetre):
@@ -376,7 +401,7 @@ def test_rail_icones_et_descriptions(fenetre):
     boutons = [b for b in fenetre.rail.findChildren(QToolButton)
                if b.property("role") == "rail_bouton"]
     assert {b.text().split(" ·")[0] for b in boutons} == {
-        "Études", "Calculs", "Courbes", "Journal", "Vue 3D", "Réduire", "Réglages"}
+        "Études", "Modèle", "Calculs", "Courbes", "Journal", "Vue 3D", "Réduire", "Réglages"}
     for bouton in boutons:
         assert bouton.property(hub_theme.PROPRIETE_ICONE)
         assert bouton.toolTip() and bouton.toolTip() != bouton.text()

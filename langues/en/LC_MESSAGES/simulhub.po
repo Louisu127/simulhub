@@ -1814,8 +1814,16 @@ msgid "Vue 3D"
 msgstr "3D view"
 
 #: bureau/hub_gui.py
-msgid "Vue 3D des résultats .vtkhdf (champs, pas de temps, érodés, coupe) et des modèles .rad / .inp. Un sous-onglet par fichier (Ctrl+5)."
-msgstr "3D view of .vtkhdf results (fields, time steps, eroded elements, cut) and of .rad / .inp models. One sub-tab per file (Ctrl+5)."
+msgid "Vue 3D des résultats .vtkhdf : champs, pas de temps, érodés, coupe. Un sous-onglet par fichier (Ctrl+5)."
+msgstr "3D view of .vtkhdf results: fields, time steps, eroded elements, clip. One sub-tab per file (Ctrl+5)."
+
+#: bureau/hub_gui.py bureau/hub_gui_modele.py
+msgid "Modèle"
+msgstr "Model"
+
+#: bureau/hub_gui.py
+msgid "Pré-traitement : modèles .rad et .inp vus avant le calcul (pièces, groupes, matériaux). Un sous-onglet par fichier (Ctrl+6)."
+msgstr "Pre-processing: .rad and .inp models viewed before the run (parts, groups, materials). One sub-tab per file (Ctrl+6)."
 
 #: bureau/hub_gui.py
 msgid "Aucune anomalie."
@@ -2100,6 +2108,10 @@ msgstr "Runs · {actifs}"
 #: bureau/hub_gui.py
 msgid "Vue 3D · {vues}"
 msgstr "3D view · {vues}"
+
+#: bureau/hub_gui.py
+msgid "Modèle · {modeles}"
+msgstr "Model · {modeles}"
 
 #: bureau/hub_gui.py
 msgid "Journal · {anomalies}"
@@ -3373,6 +3385,26 @@ msgid " ({n} fichiers)"
 msgstr " ({n} files)"
 
 #: bureau/hub_gui_modele.py
+msgid "Ouvrir un modèle .rad (starter) ou .inp dans un nouveau sous-onglet."
+msgstr "Open a .rad (starter) or .inp model in a new sub-tab."
+
+#: bureau/hub_gui_modele.py
+msgid "Aucun modèle ouvert. Depuis une étude : clic droit sur un starter (_0000.rad) ou un .inp, « Ouvrir avec… > Vue 3D SimulHub », ou « Ouvrir un fichier… »."
+msgstr "No model open. From a study: right-click a starter (_0000.rad) or an .inp, “Open with… > SimulHub 3D view”, or “Open a file…”."
+
+#: bureau/hub_gui_modele.py
+msgid "Ouvrir un modèle"
+msgstr "Open a model"
+
+#: bureau/hub_gui_modele.py
+msgid "Modèles (*.rad *.inp)"
+msgstr "Models (*.rad *.inp)"
+
+#: bureau/hub_gui_modele.py
+msgid "{fichier} n'est pas un modèle (.rad, .inp) : un résultat s'ouvre dans la page Vue 3D."
+msgstr "{fichier} is not a model (.rad, .inp): results open in the 3D view page."
+
+#: bureau/hub_gui_modele.py
 msgid "Cliquez sur le modèle, ou choisissez une pièce dans la liste."
 msgstr "Click on the model, or pick a part in the list."
 
@@ -3913,8 +3945,24 @@ msgid "{dossier} est installé."
 msgstr "{dossier} is installed."
 
 #: bureau/hub_gui_vue3d.py
-msgid "Résultats et modèles (*.vtkhdf *.hdf *.rad *.inp);;Résultats VTKHDF (*.vtkhdf *.hdf);;Modèles (*.rad *.inp)"
-msgstr "Results and models (*.vtkhdf *.hdf *.rad *.inp);;VTKHDF results (*.vtkhdf *.hdf);;Models (*.rad *.inp)"
+msgid "Résultats VTKHDF (*.vtkhdf *.hdf)"
+msgstr "VTKHDF results (*.vtkhdf *.hdf)"
+
+#: bureau/hub_gui_vue3d.py
+msgid "Ouvrir un résultat .vtkhdf dans un nouveau sous-onglet."
+msgstr "Open a .vtkhdf result in a new sub-tab."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Aucun fichier ouvert. Depuis une étude : double-clic sur une animation convertie (.vtkhdf), ou « Ouvrir un fichier… »."
+msgstr "No file open. From a study: double-click a converted animation (.vtkhdf), or \"Open a file…\"."
+
+#: bureau/hub_gui_vue3d.py
+msgid "Ouvrir un résultat 3D"
+msgstr "Open a 3D result"
+
+#: bureau/hub_gui_vue3d.py
+msgid "{fichier} est un modèle : il s'ouvre dans la page Modèle."
+msgstr "{fichier} is a model: it opens in the Model page."
 
 #: bureau/hub_gui_vue3d.py
 msgid "La vue 3D a besoin de la bibliothèque VTK, qui n'est pas installée dans le Python de SimulHub ({erreur}).\n\nLancez Installer_dependances.bat, puis relancez SimulHub."
@@ -3975,10 +4023,6 @@ msgstr "Plane normal to Y"
 #: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
 msgid "Plan normal à Z"
 msgstr "Plane normal to Z"
-
-#: bureau/hub_gui_vue3d.py
-msgid "SimulHub — Vue 3D"
-msgstr "SimulHub — 3D view"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Aucun encodeur vidéo MP4 disponible sur ce poste."
@@ -4365,16 +4409,12 @@ msgid "Ouvrir un fichier…"
 msgstr "Open a file…"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Ouvrir un résultat .vtkhdf, ou un modèle .rad / .inp, dans un nouveau sous-onglet."
-msgstr "Open a .vtkhdf result, or a .rad / .inp model, in a new sub-tab."
+msgid "SimulHub — Vue 3D"
+msgstr "SimulHub — 3D view"
 
 #: bureau/hub_gui_vue3d.py
-msgid "Aucun fichier ouvert. Depuis une étude : double-clic sur une animation convertie (.vtkhdf), « Ouvrir avec… > Vue 3D SimulHub » sur un starter (_0000.rad) ou un .inp, ou « Ouvrir un fichier… »."
-msgstr "No file open. From a study: double-click a converted animation (.vtkhdf), “Open with… > SimulHub 3D view” on a starter (_0000.rad) or an .inp, or “Open a file…”."
-
-#: bureau/hub_gui_vue3d.py
-msgid "Ouvrir un résultat ou un modèle"
-msgstr "Open a result or a model"
+msgid "SimulHub — Modèle"
+msgstr "SimulHub — Model"
 
 #: bureau/hub_gui_vue3d.py
 msgid "La cadence doit valoir au moins 1 image par seconde."
@@ -6008,21 +6048,6 @@ msgstr "Component {numero}"
 #: vue3d/hub_vue3d.py
 msgid "Nœuds : "
 msgstr "Nodes: "
-
-#~ msgid "Vue 3D des résultats .vtkhdf : champs, pas de temps, érodés, coupe. Un sous-onglet par fichier (Ctrl+5)."
-#~ msgstr "3D view of .vtkhdf results: fields, time steps, eroded elements, clip. One sub-tab per file (Ctrl+5)."
-
-#~ msgid "Résultats VTKHDF (*.vtkhdf *.hdf)"
-#~ msgstr "VTKHDF results (*.vtkhdf *.hdf)"
-
-#~ msgid "Ouvrir un résultat .vtkhdf dans un nouveau sous-onglet."
-#~ msgstr "Open a .vtkhdf result in a new sub-tab."
-
-#~ msgid "Aucun fichier ouvert. Depuis une étude : double-clic sur une animation convertie (.vtkhdf), ou « Ouvrir un fichier… »."
-#~ msgstr "No file open. From a study: double-click a converted animation (.vtkhdf), or \"Open a file…\"."
-
-#~ msgid "Ouvrir un résultat 3D"
-#~ msgstr "Open a 3D result"
 
 #~ msgid "Exporter CSV…"
 #~ msgstr "Export CSV…"

@@ -88,12 +88,12 @@ simulhub/
 │   └── hub_modele.py         vue 3D d'un modèle avant calcul (couleur par pièce, groupes, clic)
 │
 ├── bureau/                   APPLICATION DE BUREAU (PySide6)
-│   ├── hub_gui.py            fenêtre principale (rail, pages Études / Calculs / Courbes / Vue 3D / Journal)
+│   ├── hub_gui.py            fenêtre principale (rail, pages Études / Modèle / Calculs / Courbes / Vue 3D / Journal)
 │   ├── hub_gui_etude.py      page d'une étude
 │   ├── hub_carte.py          carte du pipeline
 │   ├── hub_gui_courbes.py    assistant de courbes
 │   ├── hub_gui_vue3d.py      page Vue 3D (VTK dans Qt, un sous-onglet par .vtkhdf)
-│   ├── hub_gui_modele.py     onglet « modèle » de la page Vue 3D (.rad, .inp)
+│   ├── hub_gui_modele.py     page Modèle : pré-traitement, un sous-onglet par .rad ou .inp
 │   ├── hub_gui_reglages.py   fenêtre des préférences
 │   ├── hub_notes.py          commentaires datés des phases
 │   ├── hub_moniteur.py       mode réduit pendant un calcul

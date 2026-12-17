@@ -202,7 +202,7 @@ class VueModele(Vue3D):
             self.groupes_modele[numero] = _GroupeModele(numero, poly, couleur, self.renderer)
         self.titre = maillage.titre or chemin.name
         self.mettre_a_jour()
-        self.recadrer()
+        self.orienter("iso")             # vue d'ensemble, recadrée (P19)
 
     def _vider(self) -> None:
         for objet in list(self.pieces_modele.values()) + list(self.groupes_modele.values()):

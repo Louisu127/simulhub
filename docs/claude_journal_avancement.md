@@ -13,8 +13,9 @@ pas la géométrie) ; le lot 6 réutilisera matériaux et contacts de RadEdit,
 d'où l'ordre proposé 5 → R → 6 → 7. Carte : Louis choisit que SimulHub
 écrive dans le .rad aux lots 6–7, avec les garanties de rad_fichier.
 
-Lot 5 livré : lecteur maison (.rad et .inp, pas de meshio), onglet « modèle »
-dans la page Vue 3D. inp2rad garde les numéros : la bille a les mêmes nœuds
+Lot 5 livré : lecteur maison (.rad et .inp, pas de meshio). Louis a demandé
+ensuite de séparer pré et post-traitement dans l'interface : page « Modèle »
+à part dans le rail (sous Études), la page Vue 3D garde les résultats. inp2rad garde les numéros : la bille a les mêmes nœuds
 et éléments en .rad et en .inp (test). Détail dans etat_versions v3.25.
 
 ---

@@ -2,14 +2,17 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17 : lot 5 de la vue 3D, « voir le modèle »)
+VERSION : 1.0 (2026-12-17 : lot 5 de la vue 3D, « voir le modèle » ; page
+          Modèle séparée de la Vue 3D des résultats)
 ================================================================================
 
 ROLE DU MODULE
 --------------
-Onglet « modèle » de la page Vue 3D : un .rad (starter) ou un .inp ouvert
-AVANT calcul, pour le vérifier. Même agencement que l'onglet des résultats
-(U20 de hub_gui_vue3d), en plus simple :
+Page « Modèle » du rail (pré-traitement, G34 de hub_gui), SÉPARÉE de la page
+Vue 3D des résultats (demande de Louis, 2026-12-17) : un sous-onglet par .rad
+(starter) ou .inp ouvert AVANT calcul, pour le vérifier. Chaque onglet a le
+même agencement que l'onglet des résultats (U20 de hub_gui_vue3d), en plus
+simple :
 
     +------------------------------------------------------------------+
     | [x] Arêtes  [x] Désigner au clic   Recadrer  Vues  Capture PNG…   |
@@ -24,8 +27,9 @@ PLACE DANS L'ARCHITECTURE
 -------------------------
     vue3d/hub_maillage.py   lecture du .rad / .inp
     vue3d/hub_modele.py     objets VTK, couleurs, clic
-    bureau/hub_gui_modele.py  CE MODULE : affichage, en Qt
-    bureau/hub_gui_vue3d.py   la page : ouvre ici les .rad et .inp (U21)
+    bureau/hub_gui_modele.py  CE MODULE : page Modèle et ses onglets, en Qt
+    bureau/hub_gui_vue3d.py   page des résultats, dont PageModele hérite (U21)
+    bureau/hub_gui.py         rail : page Modèle (G34)
 
 INVARIANTS
 ----------
@@ -43,6 +47,10 @@ GM4 Mêmes gestes que l'onglet des résultats : clic sans glisser pour
 GM5 Ce qui n'a pas été lu est montré (MA3 de hub_maillage) : cartes non
     lues et avertissements dans le panneau « Modèle », groupes d'un type
     non lu grisés dans la liste.
+GM6 Pré et post-traitement séparés : PageModele n'ouvre que les .rad et
+    .inp (EXTENSIONS_MODELE de hub_gui_vue3d) ; un autre fichier est refusé
+    avec un message qui nomme la page Vue 3D. C'est la page qui recevra
+    l'édition du modèle (lots 6 et 7).
 ================================================================================
 """
 
@@ -59,11 +67,22 @@ from PySide6.QtWidgets import (
 )
 
 from bureau import hub_theme
-from bureau.hub_gui_vue3d import VUES, ZoneRendu, zone_rendu_vtk
+from bureau.hub_gui_vue3d import VUES, PageVue3D, ZoneRendu, est_modele, zone_rendu_vtk
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
-from coeur.hub_langue import tr
+from coeur.hub_langue import marquer, tr
 
 __version__ = "1.0"
+
+# Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
+TITRE_PAGE = marquer("Modèle")
+BULLE_OUVRIR = marquer("Ouvrir un modèle .rad (starter) ou .inp dans un nouveau sous-onglet.")
+AIDE_VIDE = marquer("Aucun modèle ouvert. Depuis une étude : clic droit sur un starter "
+                    "(_0000.rad) ou un .inp, « Ouvrir avec… > Vue 3D SimulHub », ou "
+                    "« Ouvrir un fichier… ».")
+TITRE_DIALOGUE = marquer("Ouvrir un modèle")
+FILTRE = marquer("Modèles (*.rad *.inp)")
+MESSAGE_MAUVAISE_PAGE = marquer("{fichier} n'est pas un modèle (.rad, .inp) : "
+                                "un résultat s'ouvre dans la page Vue 3D.")
 
 # Rôle des lignes de l'arbre (données attachées à la colonne 0).
 ROLE = Qt.UserRole
@@ -431,3 +450,30 @@ def texte_selection_detaille(selection: dict | None) -> str:
         lignes.append(tr("Nœud {numero} : {x:.6g}, {y:.6g}, {z:.6g}").format(
             numero=selection["noeud"], x=x, y=y, z=z))
     return "\n".join(lignes)
+
+
+# =============================================================================
+# La page Modèle (GM6)
+# =============================================================================
+
+class PageModele(PageVue3D):
+    """Page « Modèle » du rail : un sous-onglet par .rad ou .inp (GM6).
+
+    Mêmes règles d'onglets que la page Vue 3D (U5, U6), dont elle hérite ;
+    seuls les textes, les fichiers acceptés et l'onglet créé changent.
+    """
+
+    TITRE = TITRE_PAGE
+    BULLE_OUVRIR = BULLE_OUVRIR
+    AIDE_VIDE = AIDE_VIDE
+    TITRE_DIALOGUE = TITRE_DIALOGUE
+    FILTRE = FILTRE
+    MESSAGE_MAUVAISE_PAGE = MESSAGE_MAUVAISE_PAGE
+    ICONE = "modele"
+
+    def accepte(self, chemin: Path) -> bool:
+        """Vrai pour un .rad ou un .inp seulement."""
+        return est_modele(chemin)
+
+    def _creer_onglet(self, chemin: Path) -> OngletModele:
+        return OngletModele(chemin, fabrique_zone=self.fabrique_zone)
