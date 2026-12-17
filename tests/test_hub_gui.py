@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
+VERSION : 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
           1.4 (2026-12-16 : langue de l'interface, G29) ; 1.3 (2026-12-16 : page Vue 3D, G28 ; G16 à cinq pages) ; 1.2
 ================================================================================
 
@@ -71,7 +71,7 @@ from coeur.hub_core import charger_configuration  # noqa: E402
 from coeur.hub_etat import STATUT_A_REFAIRE, STATUT_FAIT, lire_etat  # noqa: E402
 from coeur.hub_reglages import lire_preferences  # noqa: E402
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 ICI = Path(__file__).resolve().parents[1]
 
@@ -606,3 +606,37 @@ def test_double_clic_sur_un_modele_ouvre_la_page(fenetre, avec_courbes, installa
     assert fenetre.pages.currentIndex() == fenetre.PAGE_COURBES
     assert fenetre.onglets_courbes.count() == 1
     assert fenetre.assistants_courbes[0].chemin_modele.name == "SIR-XT01.courbes.json"
+
+
+# --- VERSION 1.6 : démarrage réel --------------------------------------------
+
+def test_principal_demarre(application, monkeypatch, sans_dialogue):
+    """principal(), ce que lance Lancer_SimulHub.bat, va jusqu'à la boucle Qt.
+
+    Le 2026-12-17, un import oublié (hub_langue) faisait échouer principal()
+    avant toute fenêtre : sous pythonw, SimulHub « ne démarrait pas », sans
+    message, alors que tous les tests de fenêtre passaient (ils construisent
+    FenetreSimulHub sans passer par principal()). Ici on passe par principal()
+    avec le vrai .ini livré ; seules la création de la QApplication (une seule
+    par processus) et la boucle d'événements sont remplacées.
+    """
+    from coeur import hub_core
+    monkeypatch.setattr(hub_core, "_ANTISLASH_REFUSE", False)   # .ini de bureau (I20)
+    # QApplication(sys.argv) rend l'application déjà créée ; tout le reste
+    # (méthodes statiques comme setOverrideCursor) va à la vraie classe.
+    class _Meta(type(QApplication)):
+        def __call__(cls, *_):
+            return application
+
+        def __getattr__(cls, nom):
+            return getattr(QApplication, nom)
+
+    monkeypatch.setattr(hub_gui, "QApplication", _Meta("QApplicationUnique", (), {}))
+    monkeypatch.setattr(application, "exec", lambda: 0, raising=False)
+    ouvertes = []
+    monkeypatch.setattr(hub_gui.FenetreSimulHub, "show", lambda self: ouvertes.append(self))
+    assert hub_gui.principal() == 0
+    assert len(ouvertes) == 1 and sans_dialogue == []          # aucune erreur affichée
+    for fenetre in ouvertes:
+        fenetre.deleteLater()
+
