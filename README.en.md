@@ -1,4 +1,4 @@
-<!-- File version: 1.4 (2026-12-17). Translated from README.md version 1.10. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.5 (2026-12-17). Translated from README.md version 1.11. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -151,6 +151,8 @@ Modules are imported as packages: `from coeur import hub_core`, `from bureau.hub
    - Roots tab: where the studies are;
    - Tools tab: paths of the programs;
    - Environments tab: OpenRADIOSS variables, including `OMP_NUM_THREADS`.
+
+   External programs (PrePoMax, ParaView, OpenRADIOSS, Notepad++) are installed from their downloaded zip: Settings > "External tools" tab > "Install from a zip…". SimulHub extracts them in the right place in `outils\`. An existing folder is replaced, after confirmation.
 
    These settings are saved in `hub_config_local.ini`, which only holds what you changed. `hub_config.ini` ships with SimulHub and is replaced by every update: do not edit it by hand any more. Coming from an older version, keep a copy of your old `hub_config.ini`, then Settings > "Import settings from an old file…". The installed version shows in the window title (`VERSION` file).
 

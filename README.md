@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 1.10 (2026-12-17), pour SimulHub 7.5 en cours ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
+<!-- Version de ce fichier : 1.11 (2026-12-17), pour SimulHub 7.5 en cours ; 1.11 : onglet Outils externes ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
 
 *[English version](README.en.md)*
@@ -144,6 +144,8 @@ Les modules s'importent comme des paquets : `from coeur import hub_core`, `from 
    - onglet Racines : où sont les études ;
    - onglet Outils : chemins des logiciels ;
    - onglet Environnements : variables d'OpenRADIOSS, dont `OMP_NUM_THREADS`.
+
+   Les programmes externes (PrePoMax, ParaView, OpenRADIOSS, Notepad++) s'installent depuis leur zip téléchargé : Réglages > onglet « Outils externes » > « Installer depuis un zip… ». SimulHub les extrait au bon endroit dans `outils\`. Un dossier déjà présent est remplacé, après confirmation.
 
    Ces réglages sont enregistrés dans `hub_config_local.ini`, qui ne contient que vos écarts. `hub_config.ini` est livré avec SimulHub et remplacé à chaque mise à jour : ne le modifiez plus à la main. Venant d'une version plus ancienne, gardez une copie de votre ancien `hub_config.ini`, puis Réglages > « Importer les réglages d'un ancien fichier… ». La version installée s'affiche dans le titre de la fenêtre (fichier `VERSION`).
 

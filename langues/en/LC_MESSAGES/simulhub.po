@@ -1297,6 +1297,54 @@ msgstr "The phase \"{identifiant_phase}\" is malformed in the state file; no com
 msgid "« {libelle} » est déclarée à faire, mais {n} fichier(s) correspondant(s) existent déjà."
 msgstr "\"{libelle}\" is marked to do, but {n} matching file(s) already exist."
 
+#: coeur/hub_installation.py
+msgid "Aucun exécutable attendu : rien à vérifier dans l'archive."
+msgstr "No expected executable: nothing to check in the archive."
+
+#: coeur/hub_installation.py
+msgid "Cette archive ne contient pas {liste} : ce n'est pas le bon programme, ou pas la version Windows en zip."
+msgstr "This archive does not contain {liste}: it is not the right program, or not the Windows zip version."
+
+#: coeur/hub_installation.py
+msgid "{chemin} n'est pas directement dans le dossier des outils."
+msgstr "{chemin} is not directly in the tools folder."
+
+#: coeur/hub_installation.py
+msgid "{dossier} est livré avec SimulHub : il ne s'installe pas depuis un zip."
+msgstr "{dossier} ships with SimulHub: it is not installed from a zip."
+
+#: coeur/hub_installation.py
+msgid "Archive refusée : l'entrée « {nom} » sortirait du dossier de destination."
+msgstr "Archive refused: entry \"{nom}\" would leave the destination folder."
+
+#: coeur/hub_installation.py
+msgid "Archive illisible : {chemin} ({erreur})"
+msgstr "Unreadable archive: {chemin} ({erreur})"
+
+#: coeur/hub_installation.py
+msgid "Extraction incomplète, il manque : {liste}."
+msgstr "Incomplete extraction, missing: {liste}."
+
+#: coeur/hub_installation.py
+msgid "Extraction impossible ({erreur}). L'ancien dossier n'a pas été modifié."
+msgstr "Extraction failed ({erreur}). The old folder was not changed."
+
+#: coeur/hub_installation.py
+msgid "Impossible de mettre le nouveau dossier en place ({erreur})."
+msgstr "Could not put the new folder in place ({erreur})."
+
+#: coeur/hub_installation.py
+msgid "L'ancien dossier n'a pas pu être effacé entièrement ({erreur}) : supprimez {chemin} à la main."
+msgstr "The old folder could not be fully deleted ({erreur}): delete {chemin} by hand."
+
+#: coeur/hub_installation.py
+msgid "Impossible de remplacer {dossier} ({erreur}). Le programme est peut-être ouvert : fermez-le et recommencez. L'ancien dossier n'a pas été modifié."
+msgstr "Could not replace {dossier} ({erreur}). The program may be open: close it and try again. The old folder was not changed."
+
+#: coeur/hub_installation.py
+msgid "Installation arrêtée."
+msgstr "Installation stopped."
+
 #: coeur/hub_outils.py
 msgid "(système) {nom}"
 msgstr "(system) {nom}"
@@ -3277,6 +3325,10 @@ msgid "Environnements"
 msgstr "Environments"
 
 #: bureau/hub_gui_reglages.py
+msgid "Outils externes"
+msgstr "External tools"
+
+#: bureau/hub_gui_reglages.py
 msgid "Préférences"
 msgstr "Preferences"
 
@@ -3323,6 +3375,18 @@ msgstr "Number of files."
 #: bureau/hub_gui_reglages.py
 msgid "Squelette d'une nouvelle étude"
 msgstr "Skeleton of a new study"
+
+#: bureau/hub_gui_reglages.py
+msgid "Choisissez l'archive .zip téléchargée d'un programme : SimulHub\nl'extrait au bon endroit dans le dossier des outils, d'après les\ncommandes déclarées dans la configuration.\n\nSi le programme est déjà installé, son dossier est REMPLACÉ, sans\ncopie : tout son contenu est effacé, y compris les réglages que le\nprogramme y aurait enregistrés. Fermez le programme avant.\nLes programmes livrés en installeur (.exe) ne sont pas pris en charge."
+msgstr "Choose the downloaded .zip archive of a program: SimulHub\nextracts it in the right place in the tools folder, based on the\ncommands declared in the configuration.\n\nIf the program is already installed, its folder is REPLACED, with no\ncopy: all its content is deleted, including settings the program\nmay have saved there. Close the program first.\nPrograms shipped as an installer (.exe) are not supported."
+
+#: bureau/hub_gui_reglages.py
+msgid "Archives zip (*.zip)"
+msgstr "Zip archives (*.zip)"
+
+#: bureau/hub_gui_reglages.py
+msgid "Installation"
+msgstr "Installation"
 
 #: bureau/hub_gui_reglages.py
 msgid "Convertir les résultats automatiquement à la fin d'un calcul\n(sinon, la conversion est proposée)"
@@ -3425,6 +3489,14 @@ msgid "Variables posées pour les processus lancés, sans toucher aux\nvariables
 msgstr "Variables set for the launched processes, without touching the\nvariables of the computer. The PATH key is prepended, never\nreplaced; its folders are separated by semicolons.\n\nValues are shown AS WRITTEN in the file.\nUse {outils}, {simulhub} or {disque} rather than an absolute\npath: the drive letter changes from one machine to another.\nA variable can also reuse a variable declared higher\nup in the same section, e.g. {OPENRADIOSS_PATH}."
 
 #: bureau/hub_gui_reglages.py
+msgid "Installer depuis un zip…"
+msgstr "Install from a zip…"
+
+#: bureau/hub_gui_reglages.py
+msgid "Installé"
+msgstr "Installed"
+
+#: bureau/hub_gui_reglages.py
 msgid "Comme le .ini"
 msgstr "As in the .ini"
 
@@ -3457,6 +3529,30 @@ msgid "Aucun environnement déclaré."
 msgstr "No environment declared."
 
 #: bureau/hub_gui_reglages.py
+msgid "Aucun programme externe déclaré."
+msgstr "No external program declared."
+
+#: bureau/hub_gui_reglages.py
+msgid "Absent"
+msgstr "Missing"
+
+#: bureau/hub_gui_reglages.py
+msgid "Archive de {dossier}"
+msgstr "{dossier} archive"
+
+#: bureau/hub_gui_reglages.py
+msgid "Archive refusée"
+msgstr "Archive refused"
+
+#: bureau/hub_gui_reglages.py
+msgid "Extraction de {dossier}…"
+msgstr "Extracting {dossier}…"
+
+#: bureau/hub_gui_reglages.py
+msgid "Installation impossible"
+msgstr "Installation failed"
+
+#: bureau/hub_gui_reglages.py
 msgid "Configuration non enregistrée"
 msgstr "Configuration not saved"
 
@@ -3477,6 +3573,18 @@ msgid "Identifiant : {identifiant}"
 msgstr "Identifier: {identifiant}"
 
 #: bureau/hub_gui_reglages.py
+msgid "Utilisé par : {outils}\nDossier : {chemin}\nExécutables attendus : {exe}"
+msgstr "Used by: {outils}\nFolder: {chemin}\nExpected executables: {exe}"
+
+#: bureau/hub_gui_reglages.py
+msgid "Remplacer {dossier}"
+msgstr "Replace {dossier}"
+
+#: bureau/hub_gui_reglages.py
+msgid "Le dossier {chemin} existe déjà. Il sera REMPLACÉ, sans copie :\ntout son contenu sera effacé, y compris les réglages que le\nprogramme y a enregistrés.\n\n{n} fichiers, {mo} Mo à extraire. Continuer ?"
+msgstr "Folder {chemin} already exists. It will be REPLACED, with no copy:\nall its content will be deleted, including settings the\nprogram saved there.\n\n{n} files, {mo} MB to extract. Continue?"
+
+#: bureau/hub_gui_reglages.py
 msgid "Comme le .ini ({libelle})"
 msgstr "As in the .ini ({libelle})"
 
@@ -3487,6 +3595,14 @@ msgstr "Tool — {libelle}"
 #: bureau/hub_gui_reglages.py
 msgid "Différences NON reprises (règles du pipeline, à vérifier à la main si vous les aviez modifiées) : {n}"
 msgstr "Differences NOT taken over (pipeline rules, check by hand if you had changed them): {n}"
+
+#: bureau/hub_gui_reglages.py
+msgid "Incomplet : il manque {liste}"
+msgstr "Incomplete: missing {liste}"
+
+#: bureau/hub_gui_reglages.py
+msgid "{dossier} est installé."
+msgstr "{dossier} is installed."
 
 #: bureau/hub_gui_vue3d.py
 msgid "Résultats VTKHDF (*.vtkhdf *.hdf)"
