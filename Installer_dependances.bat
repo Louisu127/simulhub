@@ -1,7 +1,8 @@
 @echo off
 rem =============================================================================
 rem SimulHub - installation des dependances
-rem version = 1.2 (2026-12-16) ; 1.2 : vtk pour la page Vue 3D
+rem version = 1.3 (2026-12-17) ; 1.3 : liste lue dans requirements-bureau.txt,
+rem Python trouve par _trouver_python.bat ; 1.2 : vtk pour la page Vue 3D
 rem =============================================================================
 rem
 rem CONTEXTE POUR REPRISE
@@ -33,6 +34,10 @@ rem
 rem Le convertisseur VTKHDF (outils\VTKHDF) a son propre install.bat ; il n'est
 rem pas touche ici.
 rem
+rem (1.3) La liste des paquets est dans requirements-bureau.txt : c'est la
+rem SEULE liste, lue aussi par setup.exe et par la mise a jour (qui relance
+rem pip quand elle change). Les explications ci-dessus restent ici.
+rem
 rem Les paquets sont installes EN UNE SEULE COMMANDE pour que pip resolve leurs
 rem versions ensemble. Les imports sont verifies SEPAREMENT : un import groupe
 rem masquerait lequel a echoue.
@@ -40,23 +45,15 @@ rem ============================================================================
 
 setlocal
 set "DOSSIER=%~dp0"
-rem Meme interpreteur que Lancer_SimulHub.bat. Si WinPython est mis a jour,
-rem corriger aussi cette ligne.
-set "PYTHON=%DOSSIER%WPy64-313130\python\python.exe"
-
-if not exist "%PYTHON%" (
-    echo Python portable introuvable :
-    echo   %PYTHON%
-    echo Corrigez la variable PYTHON dans ce fichier .bat.
-    pause
-    exit /b 1
-)
+rem Meme interpreteur que Lancer_SimulHub.bat (_trouver_python.bat).
+call "%DOSSIER%_trouver_python.bat"
+if errorlevel 1 ( pause & exit /b 1 )
+set "PYTHON=%PYTHON_DOSSIER%\python.exe"
 
 echo Interpreteur : "%PYTHON%"
 echo.
 echo === Installation des dependances ===
-"%PYTHON%" -m pip install --no-warn-script-location ^
-    PySide6 pytest pygments numpy "matplotlib>=3.7" openpyxl "vtk>=9.5"
+"%PYTHON%" -m pip install --no-warn-script-location -r "%DOSSIER%requirements-bureau.txt"
 if errorlevel 1 echo ECHEC de pip : voir les messages ci-dessus.
 
 echo.

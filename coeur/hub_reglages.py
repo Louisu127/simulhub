@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_reglages.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.13 (2026-12-17 : réglages personnels dans hub_config_local.ini, R10–R12, migration) ; 1.12 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 1.11 (2026-12-16 : préférence « langue ») ; 1.10 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.9
+VERSION : 1.14 (2026-12-17 : préférence « maj_verifier_au_demarrage ») ; 1.13 (2026-12-17 : réglages personnels dans hub_config_local.ini, R10–R12, migration) ; 1.12 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 1.11 (2026-12-16 : préférence « langue ») ; 1.10 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.9
 ================================================================================
 
 ROLE DU MODULE
@@ -156,7 +156,7 @@ from coeur.hub_core import ErreurSimulHub
 
 from coeur.hub_langue import tr
 
-__version__ = "1.13"
+__version__ = "1.14"
 
 NOM_PREFERENCES = "hub_preferences.json"
 
@@ -189,6 +189,10 @@ DEFAUTS = {
     # Enchaîner les conversions déclarées par la phase dès que le calcul se
     # termine bien. Si faux, l'interface le propose au lieu de le faire.
     "conversion_automatique": False,
+    # (1.14) Chercher une nouvelle version de SimulHub au démarrage (une
+    # requête à GitHub, en tâche de fond, silencieuse en cas d'échec ; voir
+    # coeur/hub_maj). Le résultat s'affiche dans la barre d'état.
+    "maj_verifier_au_demarrage": True,
     # SANS EFFET depuis hub_gui 6.0 (SimulHub 7.0) : gardée pour relire les
     # anciens fichiers de préférences sans erreur.
     # Identifiants des phases repliées dans la vue processus.

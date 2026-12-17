@@ -1,7 +1,8 @@
 @echo off
 rem =============================================================================
 rem SimulHub - lancement des tests
-rem version = 1.1 (2026-12-14) - 1.1 : tests ranges dans tests\
+rem version = 1.2 (2026-12-17) - 1.2 : Python trouve par _trouver_python.bat ;
+rem 1.1 : tests ranges dans tests\
 rem =============================================================================
 rem
 rem CONTEXTE POUR REPRISE
@@ -20,15 +21,9 @@ rem ============================================================================
 
 setlocal
 set "DOSSIER=%~dp0"
-set "PYTHON=%DOSSIER%WPy64-313130\python\python.exe"
-
-if not exist "%PYTHON%" (
-    echo Python portable introuvable :
-    echo   %PYTHON%
-    echo Corrigez la variable PYTHON dans ce fichier .bat.
-    pause
-    exit /b 1
-)
+call "%DOSSIER%_trouver_python.bat"
+if errorlevel 1 ( pause & exit /b 1 )
+set "PYTHON=%PYTHON_DOSSIER%\python.exe"
 
 rem cd sur la racine : pytest.ini y est.
 cd /d "%DOSSIER%"

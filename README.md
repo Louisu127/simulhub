@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 1.11 (2026-12-17), pour SimulHub 7.5 en cours ; 1.11 : onglet Outils externes ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
+<!-- Version de ce fichier : 1.12 (2026-12-17), pour SimulHub 7.5 en cours ; 1.12 : setup.exe et page Mises à jour ; 1.11 : onglet Outils externes ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
 
 *[English version](README.en.md)*
@@ -121,7 +121,8 @@ simulhub/
 │   ├── contexte_projet.md    besoin, décisions d'architecture, feuille de route
 │   ├── claude_journal_avancement.md
 │   └── serveur/              INSTALLATION_SERVEUR.md, MISE_A_JOUR.md
-└── .github/workflows/images.yml   construction des images du serveur
+├── installeur/SimulHub.iss   assistant d'installation (Inno Setup)
+└── .github/workflows/          images.yml (images du serveur), installeur.yml (setup.exe)
 ```
 
 Les modules s'importent comme des paquets : `from coeur import hub_core`, `from bureau.hub_gui_courbes import …`. Il faut donc que la **racine du dépôt** soit dans le chemin de Python. C'est le cas avec `python -m bureau.hub_gui` lancé depuis la racine, avec un script de la racine (`lancer_courbes.py`), et sous pytest (`pythonpath = .`). Lancer `bureau\hub_gui.py` directement ne marche pas.
@@ -132,15 +133,18 @@ Les modules s'importent comme des paquets : `from coeur import hub_core`, `from 
 
 ### Prérequis
 
-- Windows, Python 3.13 portable : WinPython attendu dans `WPy64-313130\` à la racine. C'est la seule ligne à changer dans les `.bat` si le dossier diffère.
+- Windows. Python 3.13 : l'installeur pose un Python embeddable officiel dans `python\`. Une installation plus ancienne avec WinPython dans `WPy64-*\` reste reconnue par les `.bat` (`_trouver_python.bat` cherche `python\`, puis `WPy64-*\`).
 - Les logiciels du pipeline, installés à part : PrePoMax, OpenRADIOSS, ParaView, le convertisseur VTKHDF. Ils ne sont pas dans le dépôt.
 
 ### Installation
 
-1. Copier le dossier du dépôt (ou le zip d'une livraison) sur le disque, par exemple le SSD externe.
-2. Placer WinPython dans `WPy64-313130\`.
-3. Lancer `Installer_dependances.bat` : il installe PySide6, numpy, matplotlib, openpyxl, vtk (page Vue 3D, plusieurs centaines de Mo), pytest et pygments, puis vérifie chaque import.
-4. Adapter les réglages dans SimulHub, menu Réglages :
+**Avec l'assistant (conseillé).** Télécharger `SimulHub-<version>-setup.exe` dans la page [Releases](https://github.com/Louisu127/simulhub/releases) du dépôt et le lancer. Aucun droit administrateur n'est demandé ; le dossier peut être sur un SSD externe. L'assistant copie SimulHub, pose Python dans `python\`, puis **télécharge** les paquets (PySide6, numpy, matplotlib, openpyxl, vtk, pytest, pygments, liste dans `requirements-bureau.txt`) : il faut Internet pendant l'installation, compter plusieurs minutes. Option : préparer aussi RadEdit (son propre Python). Raccourci dans le menu Démarrer, et sur le Bureau si coché.
+
+**À la main.** Copier le dossier du dépôt, placer un Python 3.13 dans `python\` (ou WinPython dans `WPy64-*\`), puis lancer `Installer_dependances.bat`, qui installe `requirements-bureau.txt` et vérifie chaque import.
+
+**Ensuite**, dans tous les cas :
+
+Adapter les réglages dans SimulHub, menu Réglages :
    - onglet Racines : où sont les études ;
    - onglet Outils : chemins des logiciels ;
    - onglet Environnements : variables d'OpenRADIOSS, dont `OMP_NUM_THREADS`.
@@ -148,6 +152,12 @@ Les modules s'importent comme des paquets : `from coeur import hub_core`, `from 
    Les programmes externes (PrePoMax, ParaView, OpenRADIOSS, Notepad++) s'installent depuis leur zip téléchargé : Réglages > onglet « Outils externes » > « Installer depuis un zip… ». SimulHub les extrait au bon endroit dans `outils\`. Un dossier déjà présent est remplacé, après confirmation.
 
    Ces réglages sont enregistrés dans `hub_config_local.ini`, qui ne contient que vos écarts. `hub_config.ini` est livré avec SimulHub et remplacé à chaque mise à jour : ne le modifiez plus à la main. Venant d'une version plus ancienne, gardez une copie de votre ancien `hub_config.ini`, puis Réglages > « Importer les réglages d'un ancien fichier… ». La version installée s'affiche dans le titre de la fenêtre (fichier `VERSION`).
+
+### Mises à jour
+
+Réglages > onglet « Mises à jour ». Deux canaux : **stable** (dernière release publiée) ou **développement** (état actuel de la branche `main`, moins éprouvé). « Rechercher une mise à jour » interroge GitHub ; « Télécharger et installer » prépare la nouvelle version, ferme SimulHub, la met en place puis relance SimulHub. Une recherche discrète a lieu au démarrage (case à décocher), et une nouvelle version s'annonce dans la barre d'état.
+
+Ce qu'une mise à jour ne touche jamais : vos réglages (`hub_config_local.ini`, préférences, fichiers personnels de RadEdit), `python\`, `WPy64-*\`, `exemples\`, les programmes installés dans `outils\` et, bien sûr, les études. L'ancienne version est gardée dans `_maj\` (les deux dernières) : un bouton permet d'y revenir. Si `requirements-bureau.txt` a changé, les paquets sont mis à jour avant la relance (Internet nécessaire). Le compte rendu de la dernière mise à jour est dans `_maj\journal.txt`.
 
 Les chemins du `.ini` s'écrivent avec trois variables, pour que SimulHub reste déplaçable d'un PC à l'autre :
 
@@ -273,7 +283,10 @@ Chaque module commence par un en-tête **« CONTEXTE POUR REPRISE DU CODE »** :
 | L | hub_carte | C | proxy et compose |
 | W | hub_gui_courbes | B | image prepomax |
 | N | hub_notes | G1–G3 | workflow images.yml |
-| M | hub_moniteur | | |
+| M | hub_moniteur | MJ | hub_maj |
+| VS | hub_version | MS | maj_simulhub |
+| IN | hub_installation | IS1–IS3 | installeur SimulHub.iss |
+| | | WI1–WI3 | workflow installeur.yml |
 | H | hub_theme | | |
 | J | hub_icones | | |
 

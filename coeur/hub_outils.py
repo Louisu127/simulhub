@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_outils.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 3.5 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 3.4 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 3.3
+VERSION : 3.6 (2026-12-17 : lancer_programme, pour la mise à jour de SimulHub) ; 3.5 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 3.4 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 3.3
 ================================================================================
 
 ROLE DU MODULE
@@ -152,7 +152,7 @@ from coeur.hub_core import (
 
 from coeur.hub_langue import tr
 
-__version__ = "3.5"
+__version__ = "3.6"
 
 
 class ErreurOutil(ErreurSimulHub):
@@ -370,6 +370,17 @@ def _lancer_detache(arguments: list[str], dossier_travail: Path | None,
         subprocess.Popen(arguments, **options)  # noqa: S603 — arguments contrôlés, shell=False
     except OSError as erreur:
         raise ErreurOutil(tr("Lancement impossible :\n{liste}\n\n{erreur}").format(liste=' '.join(arguments), erreur=erreur)) from erreur
+
+
+def lancer_programme(arguments: list[str], dossier_travail: Path | None = None) -> None:
+    """Lance un programme détaché, sans l'attendre (VERSION 3.6, O1, O2).
+
+    Sert au processus de mise à jour (maj_simulhub.py), lancé par l'interface
+    au moment où SimulHub se ferme : il doit lui survivre. L'environnement est
+    celui de SimulHub (O5). Lève ErreurOutil si le lancement échoue.
+    """
+    _verifier_executable(arguments)
+    _lancer_detache(arguments, dossier_travail)
 
 
 class Execution:

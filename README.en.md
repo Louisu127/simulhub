@@ -1,4 +1,4 @@
-<!-- File version: 1.5 (2026-12-17). Translated from README.md version 1.11. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.6 (2026-12-17). Translated from README.md version 1.12. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -128,7 +128,8 @@ simulhub/
 │   ├── contexte_projet.md    needs, architecture decisions, roadmap
 │   ├── claude_journal_avancement.md
 │   └── serveur/              INSTALLATION_SERVEUR.md, MISE_A_JOUR.md (+ .en.md)
-└── .github/workflows/images.yml   build of the server images
+├── installeur/SimulHub.iss   installation wizard (Inno Setup)
+└── .github/workflows/          images.yml (server images), installeur.yml (setup.exe)
 ```
 
 Modules are imported as packages: `from coeur import hub_core`, `from bureau.hub_gui_courbes import …`. The **repository root** must therefore be on Python's path. This is the case with `python -m bureau.hub_gui` run from the root, with a script at the root (`lancer_courbes.py`), and under pytest (`pythonpath = .`). Running `bureau\hub_gui.py` directly does not work.
@@ -139,15 +140,18 @@ Modules are imported as packages: `from coeur import hub_core`, `from bureau.hub
 
 ### Requirements
 
-- Windows, portable Python 3.13: WinPython is expected in `WPy64-313130\` at the root. This is the only line to change in the `.bat` files if the folder differs.
+- Windows. Python 3.13: the installer puts an official embeddable Python in `python\`. An older install with WinPython in `WPy64-*\` is still recognised by the `.bat` files (`_trouver_python.bat` looks for `python\`, then `WPy64-*\`).
 - The pipeline programs, installed separately: PrePoMax, OpenRADIOSS, ParaView, the VTKHDF converter. They are not in the repository.
 
 ### Installation
 
-1. Copy the repository folder (or the zip of a delivery) to the disk, for example the external SSD.
-2. Put WinPython in `WPy64-313130\`.
-3. Run `Installer_dependances.bat`: it installs PySide6, numpy, matplotlib, openpyxl, vtk (3D view page, several hundred MB), pytest and pygments, then checks each import.
-4. Adapt the settings in SimulHub, Settings menu:
+**With the wizard (recommended).** Download `SimulHub-<version>-setup.exe` from the repository's [Releases](https://github.com/Louisu127/simulhub/releases) page and run it. No administrator rights are needed; the folder can be on an external SSD. The wizard copies SimulHub, puts Python in `python\`, then **downloads** the packages (PySide6, numpy, matplotlib, openpyxl, vtk, pytest, pygments, listed in `requirements-bureau.txt`): Internet is needed during installation, allow several minutes. Option: prepare RadEdit too (its own Python). Shortcut in the Start menu, and on the Desktop if ticked.
+
+**By hand.** Copy the repository folder, put a Python 3.13 in `python\` (or WinPython in `WPy64-*\`), then run `Installer_dependances.bat`, which installs `requirements-bureau.txt` and checks each import.
+
+**Then**, in every case:
+
+Adapt the settings in SimulHub, Settings menu:
    - Roots tab: where the studies are;
    - Tools tab: paths of the programs;
    - Environments tab: OpenRADIOSS variables, including `OMP_NUM_THREADS`.
@@ -155,6 +159,12 @@ Modules are imported as packages: `from coeur import hub_core`, `from bureau.hub
    External programs (PrePoMax, ParaView, OpenRADIOSS, Notepad++) are installed from their downloaded zip: Settings > "External tools" tab > "Install from a zip…". SimulHub extracts them in the right place in `outils\`. An existing folder is replaced, after confirmation.
 
    These settings are saved in `hub_config_local.ini`, which only holds what you changed. `hub_config.ini` ships with SimulHub and is replaced by every update: do not edit it by hand any more. Coming from an older version, keep a copy of your old `hub_config.ini`, then Settings > "Import settings from an old file…". The installed version shows in the window title (`VERSION` file).
+
+### Updates
+
+Settings > "Updates" tab. Two channels: **stable** (latest published release) or **development** (current state of the `main` branch, less tested). "Check for updates" asks GitHub; "Download and install" prepares the new version, closes SimulHub, puts it in place and starts SimulHub again. A quiet check runs at start-up (checkbox to untick), and a new version shows in the status bar.
+
+What an update never touches: your settings (`hub_config_local.ini`, preferences, RadEdit's personal files), `python\`, `WPy64-*\`, `exemples\`, the programs installed in `outils\` and, of course, the studies. The old version is kept in `_maj\` (the last two): a button takes you back to it. If `requirements-bureau.txt` changed, the packages are updated before the restart (Internet needed). The report of the last update is in `_maj\journal.txt`.
 
 Paths in the `.ini` are written with three variables, so that SimulHub can move from one PC to another:
 
@@ -280,7 +290,10 @@ Each module starts with a **"CONTEXTE POUR REPRISE DU CODE"** header (context fo
 | L | hub_carte | C | proxy and compose |
 | W | hub_gui_courbes | B | prepomax image |
 | N | hub_notes | G1–G3 | images.yml workflow |
-| M | hub_moniteur | | |
+| M | hub_moniteur | MJ | hub_maj |
+| VS | hub_version | MS | maj_simulhub |
+| IN | hub_installation | IS1–IS3 | installer SimulHub.iss |
+| | | WI1–WI3 | workflow installeur.yml |
 | H | hub_theme | | |
 | J | hub_icones | | |
 

@@ -1,0 +1,113 @@
+# =============================================================================
+# SimulHub — .github/workflows/installeur.yml — version 1.0 (2026-12-17)
+# =============================================================================
+# CONTEXTE POUR REPRISE DU CODE
+#
+# Construit l'assistant d'installation Windows (SimulHub-<version>-setup.exe)
+# à partir de installeur/SimulHub.iss, et le joint à la release GitHub.
+# Choix de Louis (2026-12-17) : Inno Setup + page « Mises à jour » dans
+# SimulHub ; le setup.exe sert à la PREMIÈRE installation, les versions
+# suivantes passent par Réglages > Mises à jour.
+#
+# Déroulé :
+#   1. lit la version de la release (« v7.5 » ou « 7.5 ») ou celle donnée à la
+#      main, et la compare au fichier VERSION du dépôt ;
+#   2. télécharge le Python embeddable officiel (version figée ci-dessous) et
+#      get-pip.py, puis corrige le fichier ._pth (".." et "import site") ;
+#   3. installe Inno Setup et compile le script ;
+#   4. joint le setup.exe à la release (ou le garde comme artefact du
+#      workflow pour un lancement manuel sans release).
+#
+# Invariants :
+#   WI1. Le numéro de la release doit être celui du fichier VERSION : sinon
+#       l'outil de mise à jour croirait toujours qu'une version plus récente
+#       existe (ou jamais). Un écart arrête le workflow AVANT de construire.
+#   WI2. Le Python embarqué est une version FIGÉE (PYTHON_VERSION) : changer
+#       de version se fait ici, exprès, jamais « la dernière » au hasard.
+#       Les paquets pip, eux, sont téléchargés chez l'utilisateur pendant
+#       l'installation (requirements-bureau.txt).
+#   WI3. Ce workflow ne touche ni au serveur ni à la branche « deploiement ».
+#       ATTENTION : la même étiquette déclenche aussi images.yml, qui
+#       redéploie le serveur.
+# =============================================================================
+name: Installeur Windows
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à construire (ex. 7.5), doit égaler le fichier VERSION"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  PYTHON_VERSION: "3.13.13"   # WI2
+
+jobs:
+  setup:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+
+      - name: Version (WI1)
+        id: version
+        env:
+          ETIQUETTE: ${{ github.event.release.tag_name || inputs.version }}
+        run: |
+          $version = $env:ETIQUETTE -replace '^v', ''
+          $fichier = (Get-Content VERSION -Raw).Trim()
+          if ($version -ne $fichier) {
+            Write-Error "La release porte $version mais le fichier VERSION dit $fichier. Mettre VERSION à jour avant de publier."
+            exit 1
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Python embeddable et get-pip
+        run: |
+          $construction = "construction"
+          New-Item -ItemType Directory -Force "$construction\python" | Out-Null
+          $zip = "python-$env:PYTHON_VERSION-embed-amd64.zip"
+          Invoke-WebRequest "https://www.python.org/ftp/python/$env:PYTHON_VERSION/$zip" -OutFile "$construction\$zip"
+          Expand-Archive "$construction\$zip" -DestinationPath "$construction\python"
+          Invoke-WebRequest "https://bootstrap.pypa.io/get-pip.py" -OutFile "$construction\get-pip.py"
+          # ._pth : ".." rend SimulHub importable (python\ est un sous-dossier),
+          # "import site" active Lib\site-packages, où pip installera.
+          $pth = Get-ChildItem "$construction\python\python*._pth" | Select-Object -First 1
+          if (-not $pth) { Write-Error "Fichier ._pth introuvable"; exit 1 }
+          $lignes = Get-Content $pth.FullName | ForEach-Object { $_ -replace '^#\s*import site', 'import site' }
+          if ($lignes -notcontains '..') { $lignes += '..' }
+          if ($lignes -notcontains 'import site') { $lignes += 'import site' }
+          Set-Content $pth.FullName $lignes -Encoding ascii
+          Get-Content $pth.FullName
+
+      - name: Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Compilation
+        run: |
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { Write-Error "ISCC.exe introuvable"; exit 1 }
+          & $iscc.FullName "/DVersionSimulHub=${{ steps.version.outputs.version }}" "/DSource=$PWD" "/DConstruction=$PWD\construction" installeur\SimulHub.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Joindre à la release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "construction\SimulHub-${{ steps.version.outputs.version }}-setup.exe" --clobber
+
+      - name: Garder comme artefact (lancement manuel)
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SimulHub-${{ steps.version.outputs.version }}-setup
+          path: construction/SimulHub-${{ steps.version.outputs.version }}-setup.exe

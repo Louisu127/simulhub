@@ -1,0 +1,11 @@
+# SimulHub bureau — paquets Python — version 1.0 (2026-12-17)
+# Liste UNIQUE, lue par Installer_dependances.bat, par l'installeur (setup.exe)
+# et par la mise à jour (maj_simulhub.py relance pip quand ce fichier change).
+# Détail des raisons de chaque paquet : en-tête d'Installer_dependances.bat.
+PySide6
+numpy
+matplotlib>=3.7
+openpyxl
+vtk>=9.5
+pytest
+pygments
