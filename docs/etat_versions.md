@@ -1,13 +1,26 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.15 (mis à jour le 2026-12-17 : onglet « Outils externes », installation d'un programme depuis son zip ; v3.14 : installation et mises à jour, lot 0 — version affichée, réglages personnels séparés ; v3.13 : SimulHub ne démarrait plus, import manquant ; v3.12 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
+**Version de ce fichier : v3.16 (mis à jour le 2026-12-17 : page « Mises à jour » et setup.exe ; v3.15 : onglet « Outils externes », installation d'un programme depuis son zip ; v3.14 : installation et mises à jour, lot 0 — version affichée, réglages personnels séparés ; v3.13 : SimulHub ne démarrait plus, import manquant ; v3.12 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
 ## État courant
 
 Version globale : **v7.4.1** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
-SimulHub reste sur son WinPython (`SimulHub\WPy64-313130\python\`). RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+Depuis la v7.5, le setup.exe pose un Python embeddable dans `SimulHub\python\` ; les `.bat` acceptent encore le WinPython (`WPy64-*\python\`) des installations existantes. RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+
+### v7.5 en cours — page « Mises à jour » et assistant d'installation setup.exe (2026-12-17)
+
+Lots 1 et 2 de l'étude d'installation, livrés ensemble (demande de Louis : « un seul lot »).
+
+- **`coeur/hub_maj.py` 1.0 (MJ1–MJ6, nouveau)** : interroge GitHub (canal **stable** = dernière release, canal **développement** = dernier commit de `main`), télécharge l'archive dans `_maj\`, la prépare (dossier de tête retiré, zip slip refusé, fichiers essentiels contrôlés), puis l'applique : sauvegarde de l'ancienne version dans `_maj\ancienne_<version>_<horodatage>` (2 gardées), copie, suppression des seuls fichiers listés par le manifeste de la version précédente (une première mise à jour ne supprime rien), retour à l'ancienne en cas d'erreur. Motifs protégés lus dans `[mise_a_jour] proteges` du .ini, plus les dossiers des outils installables : réglages personnels, `python\`, `WPy64-*\`, `exemples\`, `.git`, fichiers personnels de RadEdit.
+- **`maj_simulhub.py` 1.0 (MS1–MS3, nouveau, racine)** : processus lancé à la fermeture de SimulHub ; attend la fin du PID (2 min au plus, sinon abandon sans rien toucher), applique, lance pip si `requirements-bureau.txt` a changé, écrit le compte rendu, relance SimulHub. Aussi utilisé pour revenir à une sauvegarde (`--retour`).
+- **`hub_config.ini` 4.11** : section `[mise_a_jour]` (`depot`, `canal`, `proteges`) ; `mise_a_jour.canal` dans les clés personnelles. **`hub_core.py` 4.9** : `Configuration.maj_depot`, `maj_canal`, `maj_proteges`, canal contrôlé. **`hub_reglages.py` 1.14** : préférence `maj_verifier_au_demarrage`. **`hub_outils.py` 3.6** : `lancer_programme` (lancement détaché d'une liste d'arguments, O1/O2/O5).
+- **`hub_gui_reglages.py` 1.5 (G32)** : onglet « Mises à jour » (version installée, canal, recherche, téléchargement et installation, notes de version, retour à une sauvegarde, recherche au démarrage). **`hub_gui.py` 6.7 (G33)** : fermeture propre puis lancement de `maj_simulhub.py`, compte rendu de la dernière mise à jour au démarrage, recherche discrète en tâche de fond avec annonce dans la barre d'état.
+- **Lanceurs** : nouveau `_trouver_python.bat` 1.0 (cherche `python\`, puis `WPy64-*\`) ; `Lancer_SimulHub.bat` 1.2, `Lancer_tests.bat` 1.2, `Installer_dependances.bat` 1.3 (installe `requirements-bureau.txt` 1.0, nouveau, liste unique partagée avec l'installeur et la mise à jour).
+- **Assistant d'installation** : `installeur/SimulHub.iss` 1.0 (Inno Setup, IS1–IS3) : sans droits administrateur, dossier au choix (SSD externe possible), Python embeddable officiel dans `python\`, pip puis paquets téléchargés pendant l'installation, option RadEdit, raccourcis. `.github/workflows/installeur.yml` 1.0 (WI1–WI3) : à la publication d'une release, construit `SimulHub-<version>-setup.exe` sous Windows (Python 3.13.13 figé) et le joint à la release ; refuse une release dont le numéro diffère du fichier `VERSION`. **La même étiquette lance aussi `images.yml` (redéploiement du serveur).**
+- `.gitignore` 1.4 (`/python/`, `_maj/`, `construction/`). Catalogue anglais complété (39 phrases).
+- Tests : `test_hub_maj.py` 1.1 (nouveau, 17 tests sans réseau), `test_hub_gui.py` 1.9. Suite complète sous Linux : voir la PR. **Rien de vérifié sous Windows ; workflow et Inno Setup jamais lancés (pas de Windows ici) : la première release servira d'essai.**
 
 ### v7.5 en cours — onglet « Outils externes » : installer un programme depuis son zip (2026-12-17)
 
@@ -417,11 +430,11 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 
 | fichier | version |
 |---|---|
-| `hub_config.ini` | **4.10** (dossiers_livres ; 4.9 : fichier local et clés personnelles, I22 ; 4.8 : libellés anglais ; 4.7 : racine r2 = étude exemple) |
-| `hub_core.py` | **4.8** (dossiers_livres ; 4.7 : I22 : fichier local de surcharge ; 4.6 : I21) |
-| `hub_gui.py` | **6.6** (version au titre, avertissements du local ; 6.5 : import de hub_langue rétabli ; 6.4 : interface traduisible, langue installée au démarrage, G29) |
+| `hub_config.ini` | **4.11** ([mise_a_jour] ; 4.10 : dossiers_livres ; 4.9 : fichier local et clés personnelles, I22 ; 4.8 : libellés anglais ; 4.7 : racine r2 = étude exemple) |
+| `hub_core.py` | **4.9** (section [mise_a_jour] ; 4.8 : dossiers_livres ; 4.7 : I22 : fichier local de surcharge ; 4.6 : I21) |
+| `hub_gui.py` | **6.7** (mises à jour, G33 ; 6.6 : version au titre, avertissements du local ; 6.5 : import de hub_langue rétabli ; 6.4 : interface traduisible, langue installée au démarrage, G29) |
 | `hub_gui_etude.py` | **1.2** (interface traduisible ; tailles et statuts dans la langue en service) |
-| `hub_gui_reglages.py` | **1.4** (onglet Outils externes, G31 ; 1.3 : fichier local, G30, import d'un ancien .ini ; 1.2 : interface traduisible ; choix de la langue, G29) |
+| `hub_gui_reglages.py` | **1.5** (onglet Mises à jour, G32 ; 1.4 : onglet Outils externes, G31 ; 1.3 : fichier local, G30, import d'un ancien .ini ; 1.2 : interface traduisible ; choix de la langue, G29) |
 | `hub_carte.py` | **1.2** (interface traduisible) |
 | `hub_gui_courbes.py` | **1.10** (« N° de ligne » traduit à l'affichage) |
 | `hub_theme.py` | **1.3** (libellés des thèmes marqués pour la traduction) |
@@ -429,22 +442,29 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `hub_courbes.py` | **1.7** (messages et page « À propos » traduisibles) |
 | `hub_moniteur.py` | **1.2** (interface traduisible) |
 | `hub_notes.py` | **1.1** (interface traduisible) |
-| `hub_outils.py` | **3.5** (messages traduisibles) |
+| `hub_outils.py` | **3.6** (`lancer_programme` ; 3.5 : messages traduisibles) |
 | `hub_actions.py` | **2.9** (messages traduisibles) |
 | `hub_etat.py` | **1.6** (messages traduisibles) |
-| `hub_reglages.py` | **1.13** (R10–R12 : réglages dans le fichier local, migration ; 1.12 : messages traduisibles) |
+| `hub_reglages.py` | **1.14** (préférence maj_verifier_au_demarrage ; 1.13 : R10–R12 : réglages dans le fichier local, migration ; 1.12 : messages traduisibles) |
 | `hub_version.py` | **1.0** (nouveau, VS1–VS4) |
 | `hub_installation.py` | **1.0** (nouveau, IN1–IN6 : installation d'un outil depuis son zip) |
+| `hub_maj.py` | **1.0** (nouveau, MJ1–MJ6 : mise à jour de SimulHub) |
+| `maj_simulhub.py` (racine) | **1.0** (nouveau, MS1–MS3 : application de la mise à jour) |
+| `requirements-bureau.txt` | **1.0** (nouveau : paquets du bureau) |
+| `installeur/SimulHub.iss` | **1.0** (nouveau, IS1–IS3 : setup.exe Inno Setup) |
+| `.github/workflows/installeur.yml` | **1.0** (nouveau, WI1–WI3 : construction du setup.exe) |
+| `.gitignore` | **1.4** |
 | `VERSION` | **7.5** (nouveau : version globale lue par l'application) |
 | `test_hub_core.py` | **4.7** (I22 ; 4.6 : I21) |
 | `test_hub_reglages_local.py` | **1.0** (nouveau, R10–R12) |
 | `test_hub_version.py` | **1.0** (nouveau) |
 | `test_hub_installation.py` | **1.0** (nouveau) |
+| `test_hub_maj.py` | **1.1** (nouveau ; 1.1 : cohérence de l'installeur) |
 | `test_hub_actions.py` | 2.2 |
 | `test_hub_actions_courbes.py` | **1.0** (nouveau) |
 | `test_hub_courbes.py` | **1.4** |
 | `test_hub_gui_courbes.py` | **1.5** |
-| `test_hub_gui.py` | **1.8** (onglet Outils externes ; 1.7 : Réglages écrit le local ; version au titre ; 1.6 : démarrage par `principal()` ; 1.5 : r2 du .ini écrit avec « / » ; 1.4 : langue dans les réglages, fenêtre en anglais) |
+| `test_hub_gui.py` | **1.9** (onglet Mises à jour ; 1.8 : onglet Outils externes ; 1.7 : Réglages écrit le local ; version au titre ; 1.6 : démarrage par `principal()` ; 1.5 : r2 du .ini écrit avec « / » ; 1.4 : langue dans les réglages, fenêtre en anglais) |
 | `test_hub_carte.py` | **1.0** (nouveau) |
 | `test_hub_theme.py` | **1.1** |
 | `conftest.py` | **1.1** (fixture `liens_symboliques`) |
@@ -456,11 +476,12 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `test_hub_reglages.py` | **1.7** |
 | `jeux_essai/courbes/SIR-XT01_Recale1.csv` | jeu d'essai réel (2026-11-18) |
 | `pytest.ini` | **1.1** (rangement en paquets, 2026-12-14) |
-| `Installer_dependances.bat` | **1.2** (vtk 9.5 au moins) |
-| `Lancer_tests.bat` | **1.1** (rangement en paquets, 2026-12-14) |
-| `Lancer_SimulHub.bat` | **1.1** (`-m bureau.hub_gui`) |
+| `Installer_dependances.bat` | **1.3** (requirements-bureau.txt ; 1.2 : vtk 9.5 au moins) |
+| `_trouver_python.bat` | **1.0** (nouveau : python\ puis WPy64-*\) |
+| `Lancer_tests.bat` | **1.2** (_trouver_python.bat ; 1.1 : rangement en paquets) |
+| `Lancer_SimulHub.bat` | **1.2** (_trouver_python.bat ; 1.1 : `-m bureau.hub_gui`) |
 | `lancer_courbes.py` | **1.0** (nouveau) |
-| `README.md` (racine du dépôt) | **1.11** (1.11 : onglet Outils externes ; 1.10 : réglages dans hub_config_local.ini ; 1.9 : libellés du .ini traduits ; 1.8 : interface en français ou en anglais ; 1.2 : section « Ce que SimulHub vous apporte » ; 1.1 : licence MIT, dépôt public) ; `README.en.md` **1.5** |
+| `README.md` (racine du dépôt) | **1.12** (1.12 : setup.exe et page Mises à jour ; 1.11 : onglet Outils externes ; 1.10 : réglages dans hub_config_local.ini ; 1.9 : libellés du .ini traduits ; 1.8 : interface en français ou en anglais ; 1.2 : section « Ce que SimulHub vous apporte » ; 1.1 : licence MIT, dépôt public) ; `README.en.md` **1.6** |
 | `LICENSE` | MIT (choix de Louis, 2026-12-14, avant passage du dépôt en public) |
 | `coeur/__init__.py`, `bureau/__init__.py`, `serveur/__init__.py` | **1.0** (nouveaux) |
 | `serveur/appli/__init__.py` | **1.1** (vue 3D partie dans `vue3d/`) |
@@ -526,7 +547,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 
 ## Invariants en vigueur
 
-I1–I22 (`hub_core`), A1–A9 (`hub_actions`), E1–E9 (`hub_etat`), O1–O7 (`hub_outils`), R1–R12 (`hub_reglages`), G1–G31 (`hub_gui`, G16 réécrit en 6.0 puis 6.3 ; G30–G31 dans `hub_gui_reglages`), M1–M7 (`hub_moniteur`), N1–N6 (`hub_notes`), T1–T16 (`hub_courbes`), W1–W17 (`hub_gui_courbes`), H1–H7 (`hub_theme`), J1–J4 (`hub_icones`), L1–L6 (`hub_carte`), V1–V6 (`hub_gui_etude`), P1–P11 (`vue3d/hub_vue3d`), U1–U13 (`hub_gui_vue3d`), VS1–VS4 (`hub_version`), IN1–IN6 (`hub_installation`).
+I1–I22 (`hub_core`), A1–A9 (`hub_actions`), E1–E9 (`hub_etat`), O1–O7 (`hub_outils`), R1–R12 (`hub_reglages`), G1–G33 (`hub_gui`, G16 réécrit en 6.0 puis 6.3 ; G30–G32 dans `hub_gui_reglages`), M1–M7 (`hub_moniteur`), N1–N6 (`hub_notes`), T1–T16 (`hub_courbes`), W1–W17 (`hub_gui_courbes`), H1–H7 (`hub_theme`), J1–J4 (`hub_icones`), L1–L6 (`hub_carte`), V1–V6 (`hub_gui_etude`), P1–P11 (`vue3d/hub_vue3d`), U1–U13 (`hub_gui_vue3d`), VS1–VS4 (`hub_version`), IN1–IN6 (`hub_installation`), MJ1–MJ6 (`hub_maj`), MS1–MS3 (`maj_simulhub`), IS1–IS3 (`installeur/SimulHub.iss`), WI1–WI3 (workflow `installeur.yml`).
 
 Nouveaux en v7.5 (vue 3D de bureau) : P6–P11 (`vue3d/hub_vue3d`), U1–U13 (`hub_gui_vue3d`), G28 (`hub_gui`) ; G16 réécrit (cinq pages) ; I19 accepte « vue3d ».
 

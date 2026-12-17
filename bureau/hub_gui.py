@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 6.6 (2026-12-17 : version globale dans le titre, avertissements du fichier local au journal, I22) ;
+VERSION : 6.7 (2026-12-17 : mises à jour — fermeture pour maj_simulhub.py, compte rendu et recherche au démarrage, G33) ;
+          6.6 (2026-12-17 : version globale dans le titre, avertissements du fichier local au journal, I22) ;
           6.5 (2026-12-17 : import de hub_langue manquant, SimulHub ne démarrait plus) ;
           6.4 (2026-12-16 : interface traduisible, G29 ; langue installée au démarrage) ; 6.3 (2026-12-16 : page Vue 3D, G28 ; G16 : cinq pages) ; 6.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 6.1
 ================================================================================
@@ -293,6 +294,15 @@ LANCEMENT
     Lancer_SimulHub.bat
 ou, depuis le dossier du projet :
     WPy64-313130\\\\python\\\\pythonw.exe hub_gui.py
+  G33 (6.7) MISE À JOUR. La fenêtre ne remplace jamais un fichier de
+      SimulHub : quitter_pour_maj mémorise les arguments de maj_simulhub.py
+      et ferme la fenêtre par le chemin ordinaire (closeEvent : confirmations,
+      traitements en cours). principal() ne lance le processus qu'APRÈS la
+      fin de la boucle Qt ; si la fermeture est refusée, rien n'est lancé. Au
+      démarrage, le compte rendu de la dernière application (_maj/
+      resultat.json) est montré une fois, et la recherche d'une nouvelle
+      version, si la préférence le demande, se fait en tâche de fond et
+      n'affiche rien en cas d'échec.
 ================================================================================
 """
 
@@ -394,6 +404,7 @@ from coeur.hub_outils import (
     construire_environnement,
     decouper,
     lancer_et_suivre,
+    lancer_programme,
     ouvrir_dossier,
     ouvrir_fichier,
     resoudre,
@@ -407,7 +418,7 @@ from coeur import hub_langue
 from coeur.hub_langue import tr
 from coeur.hub_version import lire_version
 
-__version__ = "6.6"
+__version__ = "6.7"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
@@ -697,6 +708,10 @@ class FenetreSimulHub(QMainWindow):
         # quelle version tourne, avant de chercher pourquoi une correction
         # récente n'apparaît pas.
         self.setWindowTitle(f"SimulHub {lire_version()}")
+        # G33 : arguments de maj_simulhub.py, lancé par principal() une fois
+        # la boucle Qt terminée ; None tant qu'aucune mise à jour n'est demandée.
+        self.maj_a_lancer: tuple[list[str], Path] | None = None
+        self.tache_recherche_maj = None
         self.resize(1360, 860)
         self._construire_actions()
         self._construire_corps()
@@ -2761,6 +2776,9 @@ class FenetreSimulHub(QMainWindow):
         if self.moniteur is not None:
             moniteur, self.moniteur = self.moniteur, None
             moniteur.close()
+        if self.tache_recherche_maj is not None:
+            # G33 : un QThread détruit en cours de route fait planter Qt.
+            self.tache_recherche_maj.wait(3000)
         # G28 : les vues 3D en dernier, une fois la fermeture décidée.
         self.page_vue3d.fermer_tout()
         evenement.accept()
@@ -2769,6 +2787,41 @@ class FenetreSimulHub(QMainWindow):
         # fenêtre se ferme, et sans cet appel le processus resterait vivant,
         # invisible, avec ses fils.
         QApplication.quit()
+
+    # --- mise à jour (G33) ---------------------------------------------------
+
+    def quitter_pour_maj(self, arguments: list[str], dossier: Path) -> None:
+        """Ferme SimulHub pour laisser maj_simulhub.py appliquer la mise à jour."""
+        self.maj_a_lancer = (arguments, dossier)
+        QTimer.singleShot(0, self._fermer_pour_maj)
+
+    def _fermer_pour_maj(self) -> None:
+        if not self.close():
+            self.maj_a_lancer = None
+            self.statusBar().showMessage(tr("Mise à jour annulée : SimulHub ne s'est pas fermé."))
+
+    def verifier_maj_en_fond(self) -> None:
+        """Recherche silencieuse d'une nouvelle version au démarrage (G33)."""
+        if not self.config.maj_depot or not self.preferences.get("maj_verifier_au_demarrage"):
+            return
+        from coeur import hub_maj
+        from bureau.hub_gui_reglages import TacheFond
+        racine = Path(self.config.chemin_ini).parent
+        depot, canal = self.config.maj_depot, self.config.maj_canal
+        tache = TacheFond(lambda _a, _s: hub_maj.interroger(
+            depot, canal, hub_maj.lire_installee(racine)), self)
+        self.tache_recherche_maj = tache
+
+        def fin(disponible, erreur: str) -> None:
+            tache.wait()
+            self.tache_recherche_maj = None
+            if erreur or disponible is None or not disponible.plus_recente:
+                return
+            etiquette = QLabel(tr("Mise à jour disponible : {version} (Réglages > Mises à jour)").format(
+                version=disponible.version))
+            self.statusBar().addPermanentWidget(etiquette)
+        tache.termine.connect(fin)
+        tache.start()
 
     def _erreur(self, titre: str, message: str) -> None:
         """Présentation unique des erreurs (G3).
@@ -2840,7 +2893,23 @@ def principal() -> int:
     # le dire (dans la barre d'état : rien n'empêche de travailler).
     if catalogue.messages:
         fenetre.statusBar().showMessage(" ; ".join(catalogue.messages))
-    return application.exec()
+    # G33 : compte rendu de la dernière mise à jour, une seule fois.
+    from coeur import hub_maj
+    resultat = hub_maj.lire_et_effacer_resultat(dossier)
+    if resultat is not None:
+        if resultat.ok:
+            fenetre.statusBar().showMessage(resultat.message)
+        else:
+            QMessageBox.warning(fenetre, tr("Mise à jour"), resultat.message)
+    fenetre.verifier_maj_en_fond()
+    code = application.exec()
+    if fenetre.maj_a_lancer is not None:
+        arguments, racine = fenetre.maj_a_lancer
+        try:
+            lancer_programme(arguments, racine)
+        except ErreurSimulHub as erreur:
+            hub_maj.journaliser(racine, f"lancement de la mise à jour impossible : {erreur}")
+    return code
 
 
 if __name__ == "__main__":

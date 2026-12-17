@@ -290,6 +290,10 @@ msgid "[etat] dossier = « {dossier_etat} » ne commence pas par le préfixe d'e
 msgstr "[etat] dossier = \"{dossier_etat}\" does not start with the exclusion prefix \"{prefixe_ignore}\": the state files would show up as study files."
 
 #: coeur/hub_core.py
+msgid "[mise_a_jour] canal = « {canal} » : valeurs acceptées : {liste}."
+msgstr "[mise_a_jour] canal = \"{canal}\": accepted values: {liste}."
+
+#: coeur/hub_core.py
 msgid "Branche déclarée deux fois : « {identifiant} »."
 msgstr "Branch declared twice: \"{identifiant}\"."
 
@@ -1345,6 +1349,54 @@ msgstr "Could not replace {dossier} ({erreur}). The program may be open: close i
 msgid "Installation arrêtée."
 msgstr "Installation stopped."
 
+#: coeur/hub_maj.py
+msgid "Aucun dépôt dans [mise_a_jour] depot : mises à jour indisponibles."
+msgstr "No repository in [mise_a_jour] depot: updates unavailable."
+
+#: coeur/hub_maj.py
+msgid "Rien à installer : la version préparée est vide."
+msgstr "Nothing to install: the prepared version is empty."
+
+#: coeur/hub_maj.py
+msgid "Aucune release publiée sur {depot}."
+msgstr "No release published on {depot}."
+
+#: coeur/hub_maj.py
+msgid "Ce n'est pas une version de SimulHub complète : il manque {liste}."
+msgstr "This is not a complete SimulHub version: missing {liste}."
+
+#: coeur/hub_maj.py
+msgid "SimulHub {version} est installé."
+msgstr "SimulHub {version} is installed."
+
+#: coeur/hub_maj.py
+msgid "GitHub ne répond pas ({erreur}). Vérifiez la connexion."
+msgstr "GitHub does not answer ({erreur}). Check the connection."
+
+#: coeur/hub_maj.py
+msgid "Téléchargement arrêté."
+msgstr "Download stopped."
+
+#: coeur/hub_maj.py
+msgid "Téléchargement impossible ({erreur})."
+msgstr "Download failed ({erreur})."
+
+#: coeur/hub_maj.py
+msgid "Archive de mise à jour illisible ({erreur})."
+msgstr "Unreadable update archive ({erreur})."
+
+#: coeur/hub_maj.py
+msgid "Sauvegarde impossible ({erreur}) : rien n'a été modifié."
+msgstr "Backup failed ({erreur}): nothing was changed."
+
+#: coeur/hub_maj.py
+msgid "Mise à jour interrompue ({erreur}). L'ancienne version a été remise en place."
+msgstr "Update interrupted ({erreur}). The previous version was put back."
+
+#: coeur/hub_maj.py
+msgid "Archive refusée : l'entrée « {nom} » sortirait du dossier."
+msgstr "Archive refused: entry \"{nom}\" would leave the folder."
+
 #: coeur/hub_outils.py
 msgid "(système) {nom}"
 msgstr "(system) {nom}"
@@ -1846,8 +1898,16 @@ msgid "Des traitements sont en cours"
 msgstr "Jobs are running"
 
 #: bureau/hub_gui.py
+msgid "Mise à jour annulée : SimulHub ne s'est pas fermé."
+msgstr "Update cancelled: SimulHub did not close."
+
+#: bureau/hub_gui.py
 msgid "Configuration invalide"
 msgstr "Invalid configuration"
+
+#: bureau/hub_gui.py bureau/hub_gui_reglages.py
+msgid "Mise à jour"
+msgstr "Update"
 
 #: bureau/hub_gui.py
 msgid "{libelle} — en cours…"
@@ -2112,6 +2172,10 @@ msgstr "Archive created: {chemin}"
 #: bureau/hub_gui.py
 msgid "{n} traitement(s) en cours : {noms}.\n\nQuitter va les interrompre et laisser des fichiers de sortie incomplets.\n\nQuitter quand même ?"
 msgstr "{n} job(s) running: {noms}.\n\nQuitting will stop them and leave incomplete output files.\n\nQuit anyway?"
+
+#: bureau/hub_gui.py
+msgid "Mise à jour disponible : {version} (Réglages > Mises à jour)"
+msgstr "Update available: {version} (Settings > Updates)"
 
 #: bureau/hub_gui.py
 msgid "ou"
@@ -3329,6 +3393,10 @@ msgid "Outils externes"
 msgstr "External tools"
 
 #: bureau/hub_gui_reglages.py
+msgid "Mises à jour"
+msgstr "Updates"
+
+#: bureau/hub_gui_reglages.py
 msgid "Préférences"
 msgstr "Preferences"
 
@@ -3387,6 +3455,50 @@ msgstr "Zip archives (*.zip)"
 #: bureau/hub_gui_reglages.py
 msgid "Installation"
 msgstr "Installation"
+
+#: bureau/hub_gui_reglages.py
+msgid "Version installée"
+msgstr "Installed version"
+
+#: bureau/hub_gui_reglages.py
+msgid "Stable : dernière version publiée"
+msgstr "Stable: latest published version"
+
+#: bureau/hub_gui_reglages.py
+msgid "Développement : branche main, chaque PR fusionnée"
+msgstr "Development: main branch, every merged PR"
+
+#: bureau/hub_gui_reglages.py
+msgid "Canal suivi"
+msgstr "Channel"
+
+#: bureau/hub_gui_reglages.py
+msgid "Chercher une nouvelle version au démarrage"
+msgstr "Look for a new version at startup"
+
+#: bureau/hub_gui_reglages.py
+msgid "Rechercher une mise à jour"
+msgstr "Check for updates"
+
+#: bureau/hub_gui_reglages.py
+msgid "Télécharger et installer"
+msgstr "Download and install"
+
+#: bureau/hub_gui_reglages.py
+msgid "Pas encore recherché."
+msgstr "Not checked yet."
+
+#: bureau/hub_gui_reglages.py
+msgid "SimulHub se ferme, remplace ses fichiers puis redémarre. Les études,\nles réglages personnels, les préférences et les outils externes ne\nsont jamais touchés. La version remplacée est gardée dans _maj\\."
+msgstr "SimulHub closes, replaces its files, then restarts. Studies,\npersonal settings, preferences and external tools are never\ntouched. The replaced version is kept in _maj\\."
+
+#: bureau/hub_gui_reglages.py
+msgid "Recherche en cours…"
+msgstr "Checking…"
+
+#: bureau/hub_gui_reglages.py
+msgid "Revenir en arrière"
+msgstr "Roll back"
 
 #: bureau/hub_gui_reglages.py
 msgid "Convertir les résultats automatiquement à la fin d'un calcul\n(sinon, la conversion est proposée)"
@@ -3497,6 +3609,14 @@ msgid "Installé"
 msgstr "Installed"
 
 #: bureau/hub_gui_reglages.py
+msgid "Des traitements sont en cours : attendez leur fin avant de mettre SimulHub à jour (il doit redémarrer)."
+msgstr "Jobs are running: wait for them to finish before updating SimulHub (it must restart)."
+
+#: bureau/hub_gui_reglages.py
+msgid "Des traitements sont en cours : attendez leur fin."
+msgstr "Jobs are running: wait for them to finish."
+
+#: bureau/hub_gui_reglages.py
 msgid "Comme le .ini"
 msgstr "As in the .ini"
 
@@ -3553,6 +3673,22 @@ msgid "Installation impossible"
 msgstr "Installation failed"
 
 #: bureau/hub_gui_reglages.py
+msgid " (branche main, {commit})"
+msgstr " (main branch, {commit})"
+
+#: bureau/hub_gui_reglages.py
+msgid "Mise à jour impossible"
+msgstr "Update failed"
+
+#: bureau/hub_gui_reglages.py
+msgid "Téléchargement de {version}…"
+msgstr "Downloading {version}…"
+
+#: bureau/hub_gui_reglages.py
+msgid "SimulHub va se fermer, remettre la version {version}, puis redémarrer. Continuer ?"
+msgstr "SimulHub will close, put back version {version}, then restart. Continue?"
+
+#: bureau/hub_gui_reglages.py
 msgid "Configuration non enregistrée"
 msgstr "Configuration not saved"
 
@@ -3585,6 +3721,18 @@ msgid "Le dossier {chemin} existe déjà. Il sera REMPLACÉ, sans copie :\ntout 
 msgstr "Folder {chemin} already exists. It will be REPLACED, with no copy:\nall its content will be deleted, including settings the\nprogram saved there.\n\n{n} files, {mo} MB to extract. Continue?"
 
 #: bureau/hub_gui_reglages.py
+msgid "Revenir à la version précédente ({version})"
+msgstr "Go back to the previous version ({version})"
+
+#: bureau/hub_gui_reglages.py
+msgid "Installer {version}"
+msgstr "Install {version}"
+
+#: bureau/hub_gui_reglages.py
+msgid "SimulHub va se fermer, installer {version}, puis redémarrer.\nLes réglages non enregistrés de cette boîte seront perdus.\n\nContinuer ?"
+msgstr "SimulHub will close, install {version}, then restart.\nUnsaved settings in this dialog will be lost.\n\nContinue?"
+
+#: bureau/hub_gui_reglages.py
 msgid "Comme le .ini ({libelle})"
 msgstr "As in the .ini ({libelle})"
 
@@ -3599,6 +3747,14 @@ msgstr "Differences NOT taken over (pipeline rules, check by hand if you had cha
 #: bureau/hub_gui_reglages.py
 msgid "Incomplet : il manque {liste}"
 msgstr "Incomplete: missing {liste}"
+
+#: bureau/hub_gui_reglages.py
+msgid "Nouvelle version disponible : {version}"
+msgstr "New version available: {version}"
+
+#: bureau/hub_gui_reglages.py
+msgid "SimulHub est à jour ({version})."
+msgstr "SimulHub is up to date ({version})."
 
 #: bureau/hub_gui_reglages.py
 msgid "{dossier} est installé."

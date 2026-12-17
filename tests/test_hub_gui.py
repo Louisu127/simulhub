@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-17 : onglet Outils externes, G31) ; 1.7 (2026-12-17 : Réglages écrit dans le fichier local, G30 ; version au titre) ; 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
+VERSION : 1.9 (2026-12-17 : onglet Mises à jour, G32, G33) ; 1.8 (2026-12-17 : onglet Outils externes, G31) ; 1.7 (2026-12-17 : Réglages écrit dans le fichier local, G30 ; version au titre) ; 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
           1.4 (2026-12-16 : langue de l'interface, G29) ; 1.3 (2026-12-16 : page Vue 3D, G28 ; G16 à cinq pages) ; 1.2
 ================================================================================
 
@@ -71,7 +71,7 @@ from coeur.hub_core import charger_configuration  # noqa: E402
 from coeur.hub_etat import STATUT_A_REFAIRE, STATUT_FAIT, lire_etat  # noqa: E402
 from coeur.hub_reglages import lire_preferences  # noqa: E402
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 ICI = Path(__file__).resolve().parents[1]
 
@@ -530,6 +530,52 @@ def test_installation_d_un_outil_depuis_un_zip(fenetre, sans_dialogue, monkeypat
     assert (installable.chemin / "a_garder.txt").exists()
 
 
+def test_onglet_mises_a_jour(fenetre, sans_dialogue, monkeypatch, tmp_path):
+    """G32 : recherche puis installation ; l'interface ne remplace aucun
+    fichier, elle confie les arguments de maj_simulhub.py à la fenêtre (G33)."""
+    import time
+    from coeur import hub_maj
+    from bureau.hub_gui_reglages import FenetreReglages
+    dispo = hub_maj.Disponible(canal="stable", version="v99.0", commit="", date="",
+                               notes="Nouveautés", url_zip="https://exemple/zip",
+                               plus_recente=True)
+    monkeypatch.setattr(hub_maj, "interroger", lambda *a, **k: dispo)
+    prepare = tmp_path / "nouvelle"
+    monkeypatch.setattr(hub_maj, "telecharger", lambda *a, **k: tmp_path / "t.zip")
+    monkeypatch.setattr(hub_maj, "preparer", lambda *a, **k: prepare)
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.Yes)
+    demandes = []
+    monkeypatch.setattr(fenetre, "quitter_pour_maj", lambda arguments, dossier: demandes.append(arguments))
+    boite = FenetreReglages(fenetre)
+
+    def attendre():
+        limite = time.time() + 10
+        while boite.tache_maj is not None and time.time() < limite:
+            QApplication.processEvents()
+            time.sleep(0.01)
+
+    boite.rechercher_maj()
+    attendre()
+    assert "v99.0" in boite.etat_maj.text()
+    assert boite.bouton_installer_maj.isEnabled()
+    boite.installer_maj()
+    attendre()
+    assert len(demandes) == 1
+    arguments = demandes[0]
+    assert arguments[1] == str(prepare / "maj_simulhub.py")
+    assert arguments[arguments.index("--source") + 1] == str(prepare)
+
+
+def test_canal_de_mise_a_jour_dans_le_fichier_local(fenetre):
+    from bureau.hub_gui_reglages import FenetreReglages
+    boite = FenetreReglages(fenetre)
+    boite.choix_canal.setCurrentIndex(boite.choix_canal.findData("developpement"))
+    boite.enregistrer()
+    local = fenetre.config.chemin_ini.parent / "hub_config_local.ini"
+    assert "canal = developpement" in local.read_text(encoding="utf-8")
+    assert charger_configuration(fenetre.config.chemin_ini).maj_canal == "developpement"
+
+
 def test_version_dans_le_titre(fenetre):
     from coeur.hub_version import lire_version
     assert fenetre.windowTitle() == f"SimulHub {lire_version()}"
@@ -691,6 +737,8 @@ def test_principal_demarre(application, monkeypatch, sans_dialogue):
     monkeypatch.setattr(application, "exec", lambda: 0, raising=False)
     ouvertes = []
     monkeypatch.setattr(hub_gui.FenetreSimulHub, "show", lambda self: ouvertes.append(self))
+    # G33 : pas de requête à GitHub pendant les tests.
+    monkeypatch.setattr(hub_gui.FenetreSimulHub, "verifier_maj_en_fond", lambda self: None)
     assert hub_gui.principal() == 0
     assert len(ouvertes) == 1 and sans_dialogue == []          # aucune erreur affichée
     for fenetre in ouvertes:

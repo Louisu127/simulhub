@@ -2,8 +2,14 @@
 """
 ================================================================================
 SimulHub — hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.8
+VERSION : 4.9
 ================================================================================
+
+CE QUI CHANGE EN VERSION 4.9 — SECTION [mise_a_jour] (2026-12-17)
+-----------------------------------------------------------------
+Dépôt GitHub, canal suivi (stable / developpement) et chemins protégés des
+mises à jour de SimulHub. Le cœur ne fait que les lire et vérifier le canal ;
+c'est hub_maj qui s'en sert.
 
 CE QUI CHANGE EN VERSION 4.8 — DOSSIERS D'OUTILS LIVRÉS (2026-12-17)
 --------------------------------------------------------------------
@@ -325,7 +331,10 @@ from typing import Iterable
 from coeur import hub_langue
 from coeur.hub_langue import marquer, tr
 
-__version__ = "4.8"
+__version__ = "4.9"
+
+# Canaux de mise à jour acceptés dans [mise_a_jour] canal (VERSION 4.9).
+CANAUX_MAJ = ("stable", "developpement")
 
 # Identifiant de l'étape fourre-tout (invariant I6). Le préfixe « _ » évite
 # toute collision avec un identifiant défini par l'utilisateur.
@@ -994,6 +1003,11 @@ class Configuration:
     # l'installation d'outils ne doit jamais remplacer (IN3 de
     # hub_installation). Noms tels qu'écrits dans le .ini.
     dossiers_livres: list[str] = field(default_factory=list)
+    # (VERSION 4.9) Section [mise_a_jour] : dépôt « proprio/nom » (vide =
+    # mises à jour indisponibles), canal (CANAUX_MAJ) et motifs protégés.
+    maj_depot: str = ""
+    maj_canal: str = "stable"
+    maj_proteges: list[str] = field(default_factory=list)
 
     # --- accès aux étapes ----------------------------------------------------
 
@@ -1731,6 +1745,18 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
                "apparaîtraient comme des fichiers d'étude.").format(dossier_etat=dossier_etat, prefixe_ignore=prefixe_ignore)
         )
 
+    # --- section [mise_a_jour] (VERSION 4.9) ---------------------------------
+    # Lue ici pour que toute la configuration reste centralisée (I9), utilisée
+    # par hub_maj. Les motifs protégés s'écrivent sur plusieurs lignes :
+    # configparser rend alors des sauts de ligne, traités comme des virgules.
+    maj = lecteur["mise_a_jour"] if lecteur.has_section("mise_a_jour") else {}
+    maj_depot = maj.get("depot", "").strip()
+    maj_canal = maj.get("canal", "stable").strip().lower() or "stable"
+    if maj_canal not in CANAUX_MAJ:
+        raise ErreurConfiguration(
+            tr("[mise_a_jour] canal = « {canal} » : valeurs acceptées : {liste}.").format(canal=maj_canal, liste=", ".join(CANAUX_MAJ)))
+    maj_proteges = _en_liste(maj.get("proteges", "").replace("\n", ","))
+
     # --- section [interface] -------------------------------------------------
     # Seul réglage purement visuel de la configuration. Il est ici et non dans
     # hub_gui.py pour que toute la configuration reste dans un seul fichier
@@ -2000,6 +2026,9 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
         chemin_local=chemin_local,
         avertissements=avertissements,
         dossiers_livres=dossiers_livres,
+        maj_depot=maj_depot,
+        maj_canal=maj_canal,
+        maj_proteges=maj_proteges,
     )
 
 
