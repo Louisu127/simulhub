@@ -354,6 +354,10 @@ msgid "[{section}] : champ « motif » manquant."
 msgstr "[{section}]: missing \"motif\" field."
 
 #: coeur/hub_core.py
+msgid "[{section}] : page = « {page} » inconnue. Valeurs acceptées : {liste}."
+msgstr "[{section}]: unknown page = « {page} ». Accepted values: {liste}."
+
+#: coeur/hub_core.py
 msgid "[{section}] : masquer_en_sortie n'a de sens qu'avec sortie_de."
 msgstr "[{section}]: masquer_en_sortie only makes sense with sortie_de."
 
@@ -1826,6 +1830,18 @@ msgid "Pré-traitement : modèles .rad et .inp vus avant le calcul (pièces, gro
 msgstr "Pre-processing: .rad and .inp models viewed before the run (parts, groups, materials). One sub-tab per file (Ctrl+6)."
 
 #: bureau/hub_gui.py
+msgid "PRÉ"
+msgstr "PRE"
+
+#: bureau/hub_gui.py
+msgid "CALCUL"
+msgstr "SOLVE"
+
+#: bureau/hub_gui.py
+msgid "POST"
+msgstr "POST"
+
+#: bureau/hub_gui.py
 msgid "Aucune anomalie."
 msgstr "No anomaly."
 
@@ -2232,6 +2248,42 @@ msgstr "{libelle} — failed ({explication})"
 #: bureau/hub_gui.py
 msgid "{libelle} — code de retour {code}"
 msgstr "{libelle} — return code {code}"
+
+#: bureau/hub_gui_contexte.py
+msgid "Changer d'étude dans le même projet. Autre projet : page Études (Ctrl+1)."
+msgstr "Switch to another study of the same project. Other project: Studies page (Ctrl+1)."
+
+#: bureau/hub_gui_contexte.py
+msgid "Aucune étude sélectionnée"
+msgstr "No study selected"
+
+#: bureau/hub_gui_contexte.py
+msgid "Choisissez une étude dans la page Études (Ctrl+1)."
+msgstr "Pick a study on the Studies page (Ctrl+1)."
+
+#: bureau/hub_gui_contexte.py
+msgid "Afficher la sortie du traitement de cette étude."
+msgstr "Show the output of this study's job."
+
+#: bureau/hub_gui_contexte.py
+msgid "Autres fichiers de l'étude pour cette page."
+msgstr "Other files of the study for this page."
+
+#: bureau/hub_gui_contexte.py
+msgid "{projet} › {etude}"
+msgstr "{projet} › {etude}"
+
+#: bureau/hub_gui_contexte.py
+msgid "Voir : {traitement}"
+msgstr "Show: {traitement}"
+
+#: bureau/hub_gui_contexte.py
+msgid "Ouvrir {chemin} dans cette page."
+msgstr "Open {chemin} in this page."
+
+#: bureau/hub_gui_contexte.py
+msgid "+{n}"
+msgstr "+{n}"
 
 #: bureau/hub_gui_courbes.py
 msgid "Tracer"

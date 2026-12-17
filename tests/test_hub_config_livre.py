@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_config_livre.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.9 (2026-12-17 : dossiers livrés et outils installables, .ini 4.10) ; 1.8 (2026-12-17 : .ini lu sans réglages personnels ; fichier local et clés personnelles, .ini 4.9) ; 1.7 (2026-12-16 : libellés anglais des deux .ini livrés, I21, .ini 4.8) ; 1.6 (2026-12-16 : racine de l'étude exemple, .ini 4.7) ; 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
+VERSION : 1.10 (2026-12-17 : pages des étapes pour la barre d'étude, .ini 4.15) ; 1.9 (2026-12-17 : dossiers livrés et outils installables, .ini 4.10) ; 1.8 (2026-12-17 : .ini lu sans réglages personnels ; fichier local et clés personnelles, .ini 4.9) ; 1.7 (2026-12-16 : libellés anglais des deux .ini livrés, I21, .ini 4.8) ; 1.6 (2026-12-16 : racine de l'étude exemple, .ini 4.7) ; 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
 ================================================================================
 
 CE QUE CE FICHIER VERIFIE
@@ -112,6 +112,15 @@ def test_vue3d_interne_par_defaut_des_vtkhdf(config):
     assert config.etape("vtkhdf_animation").outil_defaut == "vue3d"
     assert config.etape("vtk_animation").outil_defaut == "paraview"
     assert "paraview" in config.outils
+
+
+def test_pages_des_etapes(config):
+    """I24 (.ini 4.15) : quelles étapes la barre d'étude propose, par page.
+    Le moteur (_0001.rad) n'est PAS un modèle : il n'a pas de maillage."""
+    pages = {e.identifiant: e.page for e in config.etapes if e.page}
+    assert pages == {"entree_inp": "modele", "starter": "modele",
+                     "vtkhdf_animation": "vue3d",
+                     "csv_courbes": "courbes", "modele_courbes": "courbes"}
 
 
 @pytest.mark.parametrize("nom", ["hub_config.ini", "hub_config_serveur.ini"])

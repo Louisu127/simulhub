@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.9 (2026-12-17 : les modèles .rad et .inp s'ouvrent dans un onglet
+VERSION : 2.0 (2026-12-17 : refonte RF1 — la page sait fermer et rouvrir
+          les onglets d'une étude (U22)) ;
+          1.9 (2026-12-17 : les modèles .rad et .inp s'ouvrent dans un onglet
           « modèle », bureau/hub_gui_modele (U21)) ;
           1.8 (2026-12-17 : nouvel agencement validé par Louis (U20) ;
           échelle de couleur réglable, vues selon les axes, isoler une pièce) ;
@@ -145,6 +147,12 @@ U21 (1.9) Pré et post-traitement SÉPARÉS (demande de Louis, 2026-12-17) :
     « Modèle » (bureau/hub_gui_modele.PageModele, qui hérite de PageVue3D),
     jamais ici ; cette page le refuse avec un message. Les deux pages ont
     les mêmes règles d'onglets (U5, U6).
+U22 (2.0) Onglets rangés par étude (refonte RF1, demande de Louis) : la page
+    sait dire quels fichiers sont ouverts (chemins_ouverts, chemin_courant),
+    fermer une liste de fichiers (fermer_chemins) et les rouvrir
+    (rouvrir). C'est hub_gui qui décide QUAND (G35) ; la page ne connaît pas
+    les études. Rouvrir n'affiche aucun message : un fichier qui ne s'ouvre
+    plus est sauté (la page reste utilisable).
 ================================================================================
 """
 
@@ -193,7 +201,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.9"
+__version__ = "2.0"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
@@ -1839,6 +1847,37 @@ class PageVue3D(QWidget):
         """Ferme tous les onglets (fin de SimulHub)."""
         while self.onglets.count():
             self.fermer_onglet(0)
+
+    # --- onglets rangés par étude (U22) ---------------------------------------
+
+    def chemins_ouverts(self) -> list[Path]:
+        """Fichiers ouverts, dans l'ordre des onglets."""
+        return [self.onglets.widget(i).chemin for i in range(self.onglets.count())]
+
+    def chemin_courant(self) -> Path | None:
+        """Fichier de l'onglet affiché, ou None sans onglet."""
+        onglet = self.onglets.currentWidget()
+        return onglet.chemin if onglet is not None else None
+
+    def fermer_chemins(self, chemins: list[Path]) -> None:
+        """Ferme les onglets de ces fichiers (les autres restent)."""
+        cibles = {Path(c).resolve() for c in chemins}
+        for index in reversed(range(self.onglets.count())):
+            if self.onglets.widget(index).chemin.resolve() in cibles:
+                self.fermer_onglet(index)
+
+    def rouvrir(self, chemins: list[Path], courant: Path | None = None) -> None:
+        """Rouvre des onglets, sans message (U22), puis affiche `courant`."""
+        avertir, self._avertir = self._avertir, lambda _t, _m: None
+        try:
+            for chemin in chemins:
+                self.ouvrir(chemin)
+        finally:
+            self._avertir = avertir
+        if courant is not None:
+            onglet = self.onglet_de(courant)
+            if onglet is not None:
+                self.onglets.setCurrentWidget(onglet)
 
     # --- divers ------------------------------------------------------------------
 

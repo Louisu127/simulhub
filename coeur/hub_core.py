@@ -2,8 +2,16 @@
 """
 ================================================================================
 SimulHub — hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.10
+VERSION : 4.11
 ================================================================================
+
+CE QUI CHANGE EN VERSION 4.11 — PAGE D'UNE ÉTAPE (2026-12-17)
+-------------------------------------------------------------
+Clé optionnelle `page` d'une [etape:…] : la page de travail de SimulHub
+bureau où ces fichiers sont proposés dans la barre d'étude (seconde refonte
+graphique, A2). Valeurs : PAGES_ETAPE. Le cœur lit, vérifie, et trie les
+fichiers d'une étude par page (Etude.fichiers_pour_page) ; l'interface
+affiche (I24).
 
 CE QUI CHANGE EN VERSION 4.10 — FICHIERS CONSERVÉS À LA MISE À JOUR (2026-12-17)
 -------------------------------------------------------------------------------
@@ -321,6 +329,13 @@ INVARIANTS METIER
       chemin absolu, une lettre de lecteur, « .. », une {variable}. Une
       entrée hors du dossier de l'outil permettrait sinon de copier n'importe
       quel fichier du poste.
+  I24 (VERSION 4.11) PAGE D'UNE ÉTAPE. [etape:<id>] page = modele | vue3d |
+      courbes (PAGES_ETAPE) : la page de bureau qui PROPOSE ces fichiers dans
+      sa barre d'étude. Vide (défaut) = proposé nulle part. Une autre valeur
+      empêche le démarrage, avec un message : une faute de frappe ne doit
+      pas faire disparaître des fichiers en silence. La clé ne décide RIEN
+      d'autre (ni l'outil ouvert, ni le classement) ; le nom de la page vient
+      du .ini et non du code, règle du projet.
   I13 (NOUVEAU) Le cœur ne connaît QUE les faits observés sur le disque. Il
       ignore tout de l'avancement déclaré par l'utilisateur, qui est du ressort
       exclusif de hub_etat.py. C'est ce qui permet à l'interface de montrer les
@@ -346,7 +361,7 @@ from typing import Iterable
 from coeur import hub_langue
 from coeur.hub_langue import marquer, tr
 
-__version__ = "4.10"
+__version__ = "4.11"
 
 # Canaux de mise à jour acceptés dans [mise_a_jour] canal (VERSION 4.9).
 CANAUX_MAJ = ("stable", "developpement")
@@ -384,6 +399,9 @@ SORTIES_VALIDES = (SORTIE_FICHIER, SORTIE_FLUX, SORTIE_ARGUMENT)
 # « courbes » : l'assistant de courbes, ouvert dans la page Courbes.
 # « vue3d »   : (4.5) la vue 3D des .vtkhdf, ouverte dans la page Vue 3D.
 OUTILS_INTERNES = ("courbes", "vue3d")
+
+# (VERSION 4.11, I24) Pages de bureau qui proposent des fichiers d'étude.
+PAGES_ETAPE = ("modele", "vue3d", "courbes")
 
 # Sorties pour lesquelles SimulHub nomme lui-même le fichier produit, et pour
 # lesquelles `extension_sortie` est donc obligatoire.
@@ -504,6 +522,8 @@ class Etape:
                       produit, tout en conservant le lien. Voir I8.
         outil_defaut: identifiant de l'outil ouvert au double-clic. Vide = on
                       laisse l'association de fichiers du système décider.
+        page        : (4.11, I24) page de bureau qui propose ces fichiers dans
+                      sa barre d'étude ; "" = aucune.
     """
 
     identifiant: str
@@ -516,6 +536,7 @@ class Etape:
     sorties: tuple[str, ...]
     masquer_en_sortie: bool
     outil_defaut: str
+    page: str = ""
 
     @property
     def phases(self) -> tuple[str, ...]:
@@ -922,6 +943,14 @@ class _PorteurDeFichiers:
             contenu.entrees.sort(key=lambda f: f.nom_affiche.lower())
             contenu.sorties.sort(key=lambda f: f.nom_affiche.lower())
         return groupes
+
+    def fichiers_pour_page(self, config: Configuration, page: str) -> list[Fichier]:
+        """Fichiers proposés par une page de bureau (I24), triés par chemin
+        relatif. Une page inconnue ne propose rien (aucune erreur : c'est le
+        chargement du .ini qui refuse une page inconnue)."""
+        etapes = {e.identifiant for e in config.etapes if page and e.page == page}
+        trouves = [f for f in self.fichiers if f.etape in etapes]
+        return sorted(trouves, key=lambda f: (f.sous_chemin.lower(), f.nom.lower()))
 
     def fichiers_de_phase(self, config: Configuration,
                           identifiant_phase: str) -> list[Fichier]:
@@ -1872,6 +1901,12 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
                         tr("[{section}] : {role} référence la phase "
                            "« {identifiant_phase} », qui n'est déclarée nulle part.").format(section=section, role=role, identifiant_phase=identifiant_phase)
                     )
+        # I24 : page de bureau qui propose ces fichiers.
+        page = bloc.get("page", "").strip().lower()
+        if page and page not in PAGES_ETAPE:
+            raise ErreurConfiguration(
+                tr("[{section}] : page = « {page} » inconnue. Valeurs acceptées : {liste}.")
+                .format(section=section, page=page, liste=", ".join(PAGES_ETAPE)))
         masquer = _en_booleen(bloc.get("masquer_en_sortie", "non"))
         if masquer and not sorties_etape:
             raise ErreurConfiguration(
@@ -1890,6 +1925,7 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
                 sorties=tuple(sorties_etape),
                 masquer_en_sortie=masquer,
                 outil_defaut=bloc.get("outil_defaut", "").strip(),
+                page=page,
             )
         )
     if not etapes:

@@ -1,4 +1,4 @@
-<!-- File version: 1.9 (2026-12-17). Translated from README.md version 1.15. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.10 (2026-12-17). Translated from README.md version 1.16. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -95,7 +95,8 @@ simulhub/
 │   └── hub_modele.py         3D view of a model before the run (colour per part, groups, click)
 │
 ├── bureau/                   DESKTOP APPLICATION (PySide6)
-│   ├── hub_gui.py            main window (rail, Studies / Model / Runs / Curves / 3D view / Log pages)
+│   ├── hub_gui.py            main window (rail grouped Pre / Solve / Post: Studies, Model, Runs, 3D view, Curves; Log at the bottom)
+│   ├── hub_gui_contexte.py   study bar above the pages, tabs kept per study
 │   ├── hub_gui_etude.py      page of one study
 │   ├── hub_carte.py          pipeline map
 │   ├── hub_gui_courbes.py    curve assistant

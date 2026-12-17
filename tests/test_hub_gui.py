@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.10 (2026-12-17 : page Modèle séparée de la Vue 3D, G34) ;
+VERSION : 1.11 (2026-12-17 : refonte RF1 — rail rangé, barre d'étude, onglets rangés par étude, G35) ;
+          1.10 (2026-12-17 : page Modèle séparée de la Vue 3D, G34) ;
           1.9 (2026-12-17 : onglet Mises à jour, G32, G33) ; 1.8 (2026-12-17 : onglet Outils externes, G31) ; 1.7 (2026-12-17 : Réglages écrit dans le fichier local, G30 ; version au titre) ; 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
           1.4 (2026-12-16 : langue de l'interface, G29) ; 1.3 (2026-12-16 : page Vue 3D, G28 ; G16 à cinq pages) ; 1.2
 ================================================================================
@@ -64,7 +65,7 @@ from pathlib import Path  # noqa: E402
 
 import pytest  # noqa: E402
 from PySide6.QtCore import QCoreApplication, QEvent  # noqa: E402
-from PySide6.QtWidgets import QApplication, QDialog, QMessageBox  # noqa: E402
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QWidget  # noqa: E402
 
 from bureau import hub_gui  # noqa: E402
 from bureau import hub_theme  # noqa: E402
@@ -380,6 +381,141 @@ def test_outil_vue3d_aiguille_modele_et_resultat(fenetre, monkeypatch):
     fenetre.ouvrir_vue3d(Path("x.vtkhdf"))
     assert fenetre.pages.currentIndex() == fenetre.PAGE_VUE3D
     assert ouverts == [("modele", "x_0000.rad"), ("modele", "x.INP"), ("vue3d", "x.vtkhdf")]
+
+
+# =============================================================================
+# Refonte RF1 : rail rangé, barre d'étude, onglets par étude (G16 6.9, G35)
+# =============================================================================
+
+def test_rail_range_par_usage_journal_en_bas(fenetre):
+    """G16 (6.9) : Études, PRÉ Modèle, CALCUL Calculs, POST Vue 3D et Courbes ;
+    Journal sous l'espace libre, avec Réduire et Réglages."""
+    rail = fenetre.rail.layout()
+    position = {p: rail.indexOf(fenetre.boutons_pages[p]) for p in fenetre.boutons_pages}
+    groupes = [rail.indexOf(e) for e in fenetre.groupes_rail]
+    assert [e.text() for e in fenetre.groupes_rail] == ["PRÉ", "CALCUL", "POST"]
+    assert (position[fenetre.PAGE_ETUDES] < groupes[0] < position[fenetre.PAGE_MODELE]
+            < groupes[1] < position[fenetre.PAGE_CALCULS] < groupes[2]
+            < position[fenetre.PAGE_VUE3D] < position[fenetre.PAGE_COURBES]
+            < position[fenetre.PAGE_JOURNAL])
+    # Entre Courbes et Journal : l'espace libre du rail.
+    espace = [i for i in range(rail.count()) if rail.itemAt(i).spacerItem() is not None
+              and rail.itemAt(i).spacerItem().expandingDirections()]
+    assert espace and position[fenetre.PAGE_COURBES] < espace[-1] < position[fenetre.PAGE_JOURNAL]
+    # Le raccourci du Journal ne change pas.
+    fenetre.montrer_page(fenetre.PAGE_JOURNAL)
+    assert fenetre.boutons_pages[fenetre.PAGE_JOURNAL].isChecked()
+
+
+def test_barre_etude_masquee_sur_etudes_et_journal(fenetre):
+    """G35 a : la barre est sur les pages de travail seulement."""
+    _ouvrir_etude(fenetre)
+    for page in (fenetre.PAGE_ETUDES, fenetre.PAGE_JOURNAL):
+        fenetre.montrer_page(page)
+        assert fenetre.barre_etude.isHidden()
+    for page in (fenetre.PAGE_MODELE, fenetre.PAGE_CALCULS, fenetre.PAGE_COURBES,
+                 fenetre.PAGE_VUE3D):
+        fenetre.montrer_page(page)
+        assert not fenetre.barre_etude.isHidden()
+
+
+def test_barre_etude_propose_les_fichiers_de_la_page(fenetre):
+    """G35 a, I24 : le starter sur la page Modèle, rien sur la Vue 3D (pas de
+    .vtkhdf), et le menu propose les études du projet."""
+    _ouvrir_etude(fenetre)
+    fenetre.montrer_page(fenetre.PAGE_MODELE)
+    barre = fenetre.barre_etude
+    assert barre.bouton_etude.text() == "SIR-X › SIR-XT01"
+    assert barre.textes_fichiers() == ["SIR-XT01_0000.rad"]
+    assert barre.suivi.text()
+    assert [a.text() for a in barre.menu_etudes.actions()] == ["SIR-XT01", "SIR-XT02_mousse"]
+    fenetre.montrer_page(fenetre.PAGE_VUE3D)
+    assert barre.textes_fichiers() == []
+
+
+def test_barre_etude_sans_etude(fenetre):
+    """Cas limite : un projet sélectionné, aucune étude."""
+    fenetre.arbre.setCurrentItem(_element(fenetre, "P205"))
+    fenetre.montrer_page(fenetre.PAGE_MODELE)
+    assert fenetre.barre_etude.bouton_etude.text() == "Aucune étude sélectionnée"
+    assert fenetre.barre_etude.textes_fichiers() == []
+    assert [a.text() for a in fenetre.barre_etude.menu_etudes.actions()] == ["impact_v1"]
+
+
+def test_barre_etude_change_d_etude_et_ouvre_un_fichier(fenetre, monkeypatch):
+    """G35 a : le menu sélectionne l'étude ; un bouton ouvre dans la page."""
+    ouverts = []
+    monkeypatch.setattr(fenetre.page_modele, "ouvrir", lambda c: ouverts.append(c.name))
+    _ouvrir_etude(fenetre)
+    fenetre.montrer_page(fenetre.PAGE_MODELE)
+    fenetre.barre_etude.boutons_fichiers[0].click()
+    assert ouverts == ["SIR-XT01_0000.rad"]
+    fenetre.barre_etude.menu_etudes.actions()[1].trigger()
+    assert fenetre.etude_courante.nom == "SIR-XT02_mousse"
+    assert fenetre.pages.currentIndex() == fenetre.PAGE_MODELE
+
+
+class _OngletFactice(QWidget):
+    """Onglet sans VTK : seulement ce que PageVue3D lui demande."""
+
+    def __init__(self, chemin):
+        super().__init__()
+        self.chemin = Path(chemin)
+
+    def titre_court(self):
+        return self.chemin.name
+
+    def fermer(self):
+        pass
+
+
+def test_onglets_fermes_et_rouverts_par_etude(fenetre, installation, monkeypatch, tmp_path):
+    """G35 b : changer d'étude ferme ses onglets, revenir les rouvre ; un
+    fichier hors étude reste ouvert ; F5 ne ferme rien."""
+    _, etude = installation
+    a = etude / "calcul" / "SIR-XT01.vtkhdf"
+    a.write_bytes(b"essai")
+    b = etude.parent / "SIR-XT02_mousse" / "mousse.vtkhdf"
+    b.write_bytes(b"essai")
+    hors = tmp_path / "ailleurs.vtkhdf"
+    hors.write_bytes(b"essai")
+    fenetre.rafraichir()
+    page = fenetre.page_vue3d
+    monkeypatch.setattr(page, "_creer_onglet", _OngletFactice)
+
+    _ouvrir_etude(fenetre)
+    page.ouvrir(a)
+    page.ouvrir(hors)
+    page.onglets.setCurrentIndex(0)
+    fenetre.rafraichir()
+    assert [c.name for c in page.chemins_ouverts()] == ["SIR-XT01.vtkhdf", "ailleurs.vtkhdf"]
+
+    _ouvrir_etude(fenetre, "SIR-XT02_mousse")
+    assert [c.name for c in page.chemins_ouverts()] == ["ailleurs.vtkhdf"]
+    page.ouvrir(b)
+
+    _ouvrir_etude(fenetre)
+    assert [c.name for c in page.chemins_ouverts()] == ["ailleurs.vtkhdf", "SIR-XT01.vtkhdf"]
+    assert page.chemin_courant().name == "SIR-XT01.vtkhdf"
+
+    _ouvrir_etude(fenetre, "SIR-XT02_mousse")
+    assert sorted(c.name for c in page.chemins_ouverts()) == ["ailleurs.vtkhdf", "mousse.vtkhdf"]
+
+
+def test_onglet_d_un_fichier_efface_oublie(fenetre, installation, monkeypatch, sans_dialogue):
+    """CX5 et U22 : au retour, un fichier effacé n'est pas rouvert, sans message."""
+    _, etude = installation
+    a = etude / "calcul" / "SIR-XT01.vtkhdf"
+    a.write_bytes(b"essai")
+    fenetre.rafraichir()
+    monkeypatch.setattr(fenetre.page_vue3d, "_creer_onglet", _OngletFactice)
+    _ouvrir_etude(fenetre)
+    fenetre.page_vue3d.ouvrir(a)
+    _ouvrir_etude(fenetre, "SIR-XT02_mousse")
+    a.unlink()
+    _ouvrir_etude(fenetre)
+    assert fenetre.page_vue3d.nombre() == 0
+    assert sans_dialogue == []
 
 
 def test_mode_reduit_masque_sans_fermer(fenetre):
