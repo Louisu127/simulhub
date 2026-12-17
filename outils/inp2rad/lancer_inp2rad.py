@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — lancer_inp2rad.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0
+VERSION : 1.1
 ================================================================================
 
 ROLE DU MODULE
@@ -55,6 +55,16 @@ TROIS PROBLEMES QUE CETTE ENVELOPPE RESOUT
    Il faut `--ecraser` pour passer outre. C'est la meme regle que l'invariant
    A2 de hub_actions : aucun ecrasement silencieux.
 
+4. TKINTER ABSENT (VERSION 1.1, constate par Louis le 2026-12-17). inp2rad.py
+   importe tkinter des sa premiere ligne, mais ne s'en sert que lance seul,
+   sans argument (choix du fichier dans une fenetre). Le Python embeddable
+   officiel que pose l'installeur de SimulHub n'a PAS tkinter : l'import
+   echouait (« No module named 'tkinter' », code 3) avant toute conversion.
+   Solution : si tkinter manque, on enregistre dans sys.modules des modules
+   de remplacement vides. L'import passe ; un usage reel (impossible par
+   cette enveloppe, qui n'execute pas leur bloc __main__) leverait une
+   erreur claire au lieu d'un plantage obscur.
+
 CODES DE RETOUR
 ---------------
     0   conversion reussie
@@ -84,9 +94,10 @@ import argparse
 import builtins
 import importlib.util
 import sys
+import types
 from pathlib import Path
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 # Nom du fichier d'Altair, attendu dans le meme dossier que cette enveloppe.
 NOM_CONVERTISSEUR = "inp2rad.py"
@@ -119,6 +130,55 @@ def _neutraliser_les_pauses() -> None:
     fichier reste identique a celui d'Altair, donc remplacable tel quel.
     """
     builtins.input = lambda *args, **kwargs: ""
+
+
+# Modules de tkinter qu'inp2rad.py importe en tete de fichier :
+# « import tkinter as tk » et « from tkinter import filedialog, messagebox ».
+MODULES_TKINTER = ("tkinter", "tkinter.filedialog", "tkinter.messagebox")
+
+
+class _TkinterAbsent(types.ModuleType):
+    """Remplacant d'un module de tkinter, quand ce Python n'a pas tkinter.
+
+    L'import du module reussit. Toute utilisation (tk.Tk(), filedialog...)
+    leve une ImportError qui dit pourquoi, au lieu d'une AttributeError
+    incomprehensible.
+    """
+
+    def __getattr__(self, nom: str):
+        # Appele seulement pour un attribut absent : les sous-modules
+        # (filedialog, messagebox) sont poses a la main et ne passent pas ici.
+        if nom.startswith("__"):
+            raise AttributeError(nom)
+        raise ImportError(
+            f"tkinter n'est pas installe dans ce Python ({self.__name__}.{nom}). "
+            f"Il ne sert qu'a la fenetre de choix d'inp2rad.py lance seul."
+        )
+
+
+def _suppleer_tkinter() -> bool:
+    """Pose des modules tkinter de remplacement si ce Python n'en a pas.
+
+    Le Python embeddable officiel est livre sans tkinter. inp2rad.py
+    l'importe en tete de fichier sans s'en servir dans notre mode (voir
+    en-tete, point 4). Un vrai tkinter present n'est jamais remplace.
+
+    Returns:
+        True si des remplacants ont ete poses, False si tkinter est la.
+    """
+    try:
+        import tkinter  # noqa: F401 - on teste seulement sa presence
+        return False
+    except ImportError:
+        pass
+    racine = _TkinterAbsent("tkinter")
+    for nom in MODULES_TKINTER[1:]:
+        sous_module = _TkinterAbsent(nom)
+        sys.modules[nom] = sous_module
+        # « from tkinter import filedialog » lit l'attribut de la racine.
+        setattr(racine, nom.rsplit(".", 1)[1], sous_module)
+    sys.modules["tkinter"] = racine
+    return True
 
 
 def _charger_convertisseur(dossier: Path):
@@ -185,6 +245,8 @@ def convertir(chemin_inp: Path, version_rad: int, ecraser: bool,
 
     # --- preparation du convertisseur ---------------------------------------
     _neutraliser_les_pauses()
+    if _suppleer_tkinter():
+        print("(tkinter absent de ce Python : remplace, il ne sert pas ici.)")
     try:
         convertisseur = _charger_convertisseur(Path(__file__).resolve().parent)
     except (FileNotFoundError, ImportError) as erreur:
