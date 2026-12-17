@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-17 : courbe de la sonde, P17) ; 1.4 (2026-12-17 : lot 4, déformée, composantes, sonde, min/max, P12–P16) ; 1.3 (2026-12-16 : incrustations, temps affiché, capture, P9–P11) ; 1.2 (2026-12-16 : lecture réduite, P8) ; 1.1 (2026-12-16 : module dans vue3d/ ; fenêtre fournie, P6–P7) ; 1.0 (2026-12-14)
+VERSION : 1.6 (2026-12-17 : échelle de couleur P18, vues P19) ; 1.5 (2026-12-17 : courbe de la sonde, P17) ; 1.4 (2026-12-17 : lot 4, déformée, composantes, sonde, min/max, P12–P16) ; 1.3 (2026-12-16 : incrustations, temps affiché, capture, P9–P11) ; 1.2 (2026-12-16 : lecture réduite, P8) ; 1.1 (2026-12-16 : module dans vue3d/ ; fenêtre fournie, P6–P7) ; 1.0 (2026-12-14)
 ================================================================================
 Tests du pipeline des vues 3D (P1–P5) sur un vrai fichier du convertisseur
 Kitware (jeux_essai/vue3d/Impact.vtkhdf, voir son LISEZMOI). Aucun rendu
@@ -21,7 +21,7 @@ vtk = pytest.importorskip("vtkmodules.vtkIOHDF")
 
 from vue3d import hub_vue3d as v  # noqa: E402
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 FICHIER = Path(__file__).resolve().parents[1] / "jeux_essai" / "vue3d" / "Impact.vtkhdf"
 
@@ -677,3 +677,75 @@ def test_courbe_sonde_refusee(vue_neuve):
     vue_neuve.poser_sonde("Plate_1", element=_element_de_la_plaque(vue_neuve))
     with pytest.raises(v.ErreurVue3D):
         vue_neuve.courbe_sonde()
+
+
+# --- VERSION 1.6 : échelle de couleur (P18), vues selon les axes (P19) -----------------
+
+def test_palette_inversee_et_bandes(vue_neuve):
+    vue_neuve.regler_couleurs(palette="gris", bandes=4)
+    assert vue_neuve.table.GetNumberOfTableValues() == 4
+    assert vue_neuve.table.GetTableValue(0)[:3] == pytest.approx((0, 0, 0))
+    vue_neuve.regler_couleurs(inverser=True)
+    assert vue_neuve.table.GetTableValue(0)[:3] == pytest.approx((1, 1, 1))
+    vue_neuve.regler_couleurs(bandes=0)
+    assert vue_neuve.table.GetNumberOfTableValues() == 256
+
+
+def test_couleurs_ne_changent_pas_les_valeurs(vue_neuve):
+    """P18 : seules les couleurs changent, pas les extrêmes ni la plage."""
+    vue_neuve.choisir_champ(TENSEUR)
+    vue_neuve.mettre_a_jour()
+    avant = (vue_neuve.plage, [dict(e) for e in vue_neuve.extremes_courants])
+    vue_neuve.regler_couleurs(palette="viridis", bandes=8, gris_hors_plage=True)
+    vue_neuve.mettre_a_jour()
+    assert (vue_neuve.plage, vue_neuve.extremes_courants) == avant
+
+
+def test_gris_hors_plage(vue_neuve):
+    vue_neuve.regler_couleurs(gris_hors_plage=True)
+    assert vue_neuve.table.GetUseAboveRangeColor() and vue_neuve.table.GetUseBelowRangeColor()
+
+
+def test_log_refuse_si_plage_non_positive(vue_neuve):
+    """Cas limite : bas de plage <= 0, la table reste linéaire avec un message."""
+    vue_neuve.plage_figee = (-1.0, 10.0)
+    vue_neuve.regler_couleurs(log=True)
+    vue_neuve.mettre_a_jour()
+    assert vue_neuve.table.GetScale() == 0 and vue_neuve.message_couleurs
+    vue_neuve.plage_figee = (1.0, 1000.0)
+    vue_neuve.mettre_a_jour()
+    assert vue_neuve.table.GetScale() == 1 and not vue_neuve.message_couleurs
+
+
+def test_reglages_de_couleur_invalides(vue_neuve):
+    for kwargs in ({"palette": "inconnue"}, {"bandes": -1}, {"bandes": 65}):
+        with pytest.raises(v.ErreurVue3D):
+            vue_neuve.regler_couleurs(**kwargs)
+    for kwargs in ({"nombre": 1}, {"notation": "romaine"}, {"chiffres": 0}):
+        with pytest.raises(v.ErreurVue3D):
+            vue_neuve.regler_etiquettes(**kwargs)
+
+
+def test_format_et_etiquettes_de_la_barre(vue_incrustee):
+    vue_incrustee.regler_etiquettes(nombre=7, notation="scientifique", chiffres=2)
+    assert vue_incrustee.barre.GetLabelFormat() == "%-.2e"
+    assert vue_incrustee.barre.GetNumberOfLabels() == 7
+    vue_incrustee.regler_couleurs(bandes=10)
+    assert vue_incrustee.barre.GetNumberOfLabels() == 11          # une par limite de bande
+    vue_incrustee.regler_etiquettes(notation="decimale", chiffres=1)
+    assert vue_incrustee.barre.GetLabelFormat() == "%-.1f"
+
+
+@pytest.mark.parametrize("direction", ["+x", "-y", "+z", "iso"])
+def test_orienter(vue_neuve, direction):
+    vue_neuve.mettre_a_jour()
+    vue_neuve.orienter(direction)
+    camera = vue_neuve.renderer.GetActiveCamera()
+    visee = np.array(camera.GetFocalPoint()) - np.array(camera.GetPosition())
+    attendue = np.array(v.ORIENTATIONS[direction][0], dtype=float)
+    assert np.allclose(visee / np.linalg.norm(visee), attendue / np.linalg.norm(attendue), atol=1e-6)
+
+
+def test_orientation_inconnue(vue_neuve):
+    with pytest.raises(v.ErreurVue3D):
+        vue_neuve.orienter("haut")
