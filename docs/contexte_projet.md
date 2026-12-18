@@ -4,7 +4,7 @@
 et l'état d'avancement. À relire et à corriger quand une décision change :
 c'est lui qui évite de refaire les mêmes discussions.*
 
-État : **version 6.3** (2026-12-18 : chantier R, cœur de RadEdit partagé dans `radcoeur/` et un seul Python, section 7). Avant : la version 6 a refondu la conversion des animations :
+État : **version 6.4** (2026-12-18 : lot 6a, fin de la lecture seule pour le seul starter .rad depuis la page Modèle, copie de travail et original dans `_inp2rad/`, section 2 ; 6.3 : chantier R, cœur de RadEdit partagé dans `radcoeur/` et un seul Python, section 7). Avant : la version 6 a refondu la conversion des animations :
 une phase peut proposer **plusieurs outils interchangeables**, et la façon dont
 un outil consomme ses entrées et produit ses sorties est décrite sur l'**outil**,
 plus sur la phase. Le convertisseur VTKHDF de Kitware est l'outil par défaut des
@@ -109,6 +109,15 @@ non interactives — seul, en lot, et sur plusieurs études à la fois.
   fichiers, écrit son propre fichier d'état, ses réglages, et des archives. Il
   ne modifie et ne déplace **jamais un fichier de simulation**. La seule
   suppression possible est l'archivage-purge, encadrée (section 11).
+  **Une seule exception (v6.4, lot 6a, décision de Louis du 2026-12-17)** :
+  la page Modèle peut modifier le **starter .rad** (`*_0000.rad`) ouvert, sur
+  demande explicite (« Enregistrer… » après aperçu des lignes changées), et
+  seulement par `radcoeur.rad_fichier` (écriture atomique, sauvegarde dans
+  `_radedit`, contrôle de fidélité, refus si le fichier a changé sur le
+  disque). Jamais un résultat, un listing, un .inp ni un fichier inclus.
+  Ce .rad est la **copie de travail** ; l'**original** de la conversion
+  inp2rad est rangé dans `_inp2rad/` (choix de Louis du 2026-12-18), et une
+  reconversion ne remplace plus une copie de travail modifiée.
 - **Volume.** ~20 études par projet, jusqu'à 500 fichiers pour les plus grosses,
   en majorité des animations. Local sur SSD externe : la latence disque n'est
   pas le facteur, le nombre de lignes affichées et le débit d'écriture le sont.
@@ -462,7 +471,7 @@ décisions écartées, section 7.
 | Boucle d'itération gérée par l'état, pas la structure | Un graphe aurait imposé un affichage de graphe pour un besoin qui tient dans un statut |
 | Fichier d'état par étude, dans `_simulhub\` | Le disque ne peut rien dire de la branche CalculiX |
 | Trois modules d'écriture aux règles distinctes | actions n'écrase rien, etat réécrit ses métadonnées, reglages édite le `.ini` |
-| Aucun écrasement d'un fichier de simulation | Seul endroit où l'utilisateur perdrait du travail. Règle stricte |
+| Aucun écrasement d'un fichier de simulation | Seul endroit où l'utilisateur perdrait du travail. Règle stricte. Exception unique depuis la v6.4 : le starter .rad, depuis la page Modèle (section 2) |
 | Écritures atomiques (temporaire puis `os.replace`) | Une coupure ne laisse pas un fichier à moitié écrit |
 | Un état/une archive illisible n'est jamais écrasé | Perdre des données en silence est pire que ne rien afficher |
 | Édition du `.ini` chirurgicale (jamais configparser) | Préserver les 300 lignes de commentaires du fichier |
@@ -494,6 +503,7 @@ décisions écartées, section 7.
 | **(v6.2) Plafond de lignes sur la sortie d'un travail** | **Seul poste qui grandissait vraiment pendant un calcul long** |
 | **(v6.3, chantier R) Cœur de RadEdit partagé dans `radcoeur/`, RadEdit passe « Legacy »** | **Le pré-traitement de SimulHub (lots 6 et 7) réutilise cartes, matériaux, contacts et l'écriture sûre de `rad_fichier` au lieu de les recopier. Fin de la règle « RadEdit strictement autonome » : il ne marche plus hors de SimulHub. Legacy = lançable, tests verts, plus de nouvelles fonctions (choix de Louis, 2026-12-16 et 2026-12-18)** |
 | **(v6.3) Un seul Python pour SimulHub et RadEdit** | **RadEdit ne pouvant plus vivre seul, un second interpréteur ne servait plus à rien. Coût : PySide6 est figé avec pyside6-scintilla (`requirements-bureau.txt`), les deux montent ensemble (choix de Louis, 2026-12-18)** |
+| **(v6.4, lot 6a) Le starter .rad se modifie depuis la page Modèle ; original dans `_inp2rad/`** | **Le pré-traitement maison doit pouvoir changer le modèle (choix de Louis, 2026-12-17). Copie de travail au même nom et dans le même dossier, car le starter exige que le nom du fichier suive le nom du calcul de /BEGIN ; l'original à part protège les modifications d'une reconversion forcée (choix de Louis, 2026-12-18)** |
 
 ### Décisions écartées
 

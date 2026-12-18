@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_theme.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-17 : refonte RF3 — rôle « barre_outils » déclaré) ; 1.5 (2026-12-17 : refonte RF2 — rôles « section_titre » et « arbre_etabli ») ; 1.4 (2026-12-17 : refonte RF1 — rôles « rail_groupe », « barre_etude », « barre_etude_titre », « barre_etude_fichier ») ; 1.3 (2026-12-16 : libellés des thèmes marqués pour la traduction) ; 1.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.1
+VERSION : 1.7 (2026-12-18 : bouton « primaire » grisé quand il est désactivé, lot 6a) ; 1.6 (2026-12-17 : refonte RF3 — rôle « barre_outils » déclaré) ; 1.5 (2026-12-17 : refonte RF2 — rôles « section_titre » et « arbre_etabli ») ; 1.4 (2026-12-17 : refonte RF1 — rôles « rail_groupe », « barre_etude », « barre_etude_titre », « barre_etude_fichier ») ; 1.3 (2026-12-16 : libellés des thèmes marqués pour la traduction) ; 1.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.1
 ================================================================================
 
 ROLE DU MODULE
@@ -105,7 +105,7 @@ from bureau import hub_icones
 
 from coeur.hub_langue import marquer
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 # Les trois choix offerts à l'utilisateur (préférence « theme » de
 # hub_reglages, qui garde sa propre copie de cette liste pour rester sans Qt ;
@@ -402,6 +402,9 @@ def feuille_de_style(jetons: Jetons) -> str:
         f"QPushButton[role=\"primaire\"] {{ color: {j.sur_accent}; background: {j.accent}; "
         f"border-color: {j.accent}; font-weight: 600; }}",
         f"QPushButton[role=\"primaire\"]:hover {{ background: {j.accent_survol}; }}",
+        # 1.7 : sans cette règle, un bouton primaire désactivé restait bleu.
+        f"QPushButton[role=\"primaire\"]:disabled {{ color: {j.texte_desactive}; "
+        f"background: {j.surface2}; border-color: {j.bordure}; font-weight: 400; }}",
         # --- champs de saisie (les listes déroulantes restent à Fusion, H7) ---
         f"QLineEdit {{ color: {j.texte}; background: {j.surface}; "
         f"border: 1px solid {j.bordure}; border-radius: 6px; padding: 4px 8px; "

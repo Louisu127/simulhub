@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-12-18 — Lot 6a : changer le matériau et la propriété d'une pièce
+
+Chantier R fusionné (PR #31). Étude du lot 6 validée par Louis. Il propose
+une copie de travail pour que la reconversion par inp2rad n'efface plus les
+modifications ; retenu : l'original va dans `_inp2rad/`, le .rad garde son
+nom et sa place (le starter exige que le nom suive /BEGIN). La page Modèle
+change le matériau ou la propriété d'une pièce parmi les cartes du fichier
+principal, avec aperçu, confirmation, sauvegarde et refus si le fichier a
+changé ailleurs. Fin de la lecture seule pour le seul starter, actée dans
+contexte_projet 6.4. Détail dans etat_versions v3.30.
+
 ## 2026-12-18 — Chantier R : cœur de RadEdit partagé, un seul Python
 
 État des lieux montré à Louis avant tout déplacement

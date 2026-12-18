@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 1.19 (2026-12-18), pour SimulHub 7.5 en cours ; 1.19 : cœur de RadEdit partagé (radcoeur/), RadEdit sur le Python de SimulHub ; 1.18 : assistant de courbes dans l'établi commun ; 1.17 : établi commun de l'analyse (hub_etabli) ; 1.16 : rail rangé Pré / Calcul / Post et barre d'étude (hub_gui_contexte) ; 1.15 : voir un modèle .rad / .inp dans la vue 3D (hub_maillage, hub_modele, hub_gui_modele) ; 1.14 : courbe d'une sonde (hub_serie, h5py) ; 1.13 : vue 3D, déformée, sonde, min / max ; 1.12 : setup.exe et page Mises à jour ; 1.11 : onglet Outils externes ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
+<!-- Version de ce fichier : 1.20 (2026-12-18), pour SimulHub 7.5 en cours ; 1.20 : page Modèle, changer matériau et propriété d'une pièce, original dans _inp2rad ; 1.19 : cœur de RadEdit partagé (radcoeur/), RadEdit sur le Python de SimulHub ; 1.18 : assistant de courbes dans l'établi commun ; 1.17 : établi commun de l'analyse (hub_etabli) ; 1.16 : rail rangé Pré / Calcul / Post et barre d'étude (hub_gui_contexte) ; 1.15 : voir un modèle .rad / .inp dans la vue 3D (hub_maillage, hub_modele, hub_gui_modele) ; 1.14 : courbe d'une sonde (hub_serie, h5py) ; 1.13 : vue 3D, déformée, sonde, min / max ; 1.12 : setup.exe et page Mises à jour ; 1.11 : onglet Outils externes ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
 
 *[English version](README.en.md)*
@@ -29,7 +29,7 @@ Une simulation dynamique, ce n'est pas qu'un calcul. C'est une foule de fichiers
 
 **Des courbes prêtes pour un rapport.** Filtres CFC, opérations entre courbes, facteurs d'échelle, spectre, plusieurs graphes et plusieurs axes. Le tracé est enregistré comme un modèle réutilisable, à côté des résultats. Les exports se font en PNG, JPEG, CSV ou en export autonome.
 
-**Vos résultats sont protégés.** SimulHub est en lecture seule sur les fichiers de simulation. Il ne modifie, ne déplace et ne supprime jamais un résultat. Les rares écritures permises (import, modèles et exports de courbes, sauvegarde de RadEdit) n'écrasent jamais rien et sont vérifiées par des tests.
+**Vos résultats sont protégés.** SimulHub est en lecture seule sur les fichiers de simulation. Il ne modifie, ne déplace et ne supprime jamais un résultat. Les rares écritures permises (import, modèles et exports de courbes, sauvegarde de RadEdit) n'écrasent jamais rien et sont vérifiées par des tests. Seule exception : la page Modèle peut modifier le starter `.rad`, après aperçu et confirmation, avec sauvegarde dans `_radedit/` ; l'original de la conversion reste dans `_inp2rad/`.
 
 **Le pipeline est décrit dans un fichier texte, pas dans le code.** Phases, règles de classement, outils et chemins sont dans un `.ini`. Pour ajouter une étape ou changer de version de solveur, vous modifiez une ligne, sans programmer.
 
@@ -88,7 +88,7 @@ simulhub/
 │   └── hub_modele.py         vue 3D d'un modèle avant calcul (couleur par pièce, groupes, clic)
 │
 ├── radcoeur/                 CŒUR .rad COMMUN (ex-RadEdit) : bibliothèque standard seule, RadEdit et SimulHub
-│   └── rad_cartes, rad_deck, rad_fichier, rad_unites, rad_insertion, rad_materiaux, rad_contacts
+│   └── rad_cartes, rad_deck, rad_fichier, rad_unites, rad_insertion, rad_materiaux, rad_contacts, rad_edition
 │
 ├── bureau/                   APPLICATION DE BUREAU (PySide6)
 │   ├── hub_gui.py            fenêtre principale (rail rangé Pré / Calcul / Post : Études, Modèle, Calculs, Vue 3D, Courbes ; Journal en bas)
@@ -98,7 +98,7 @@ simulhub/
 │   ├── hub_gui_courbes.py    assistant de courbes (page Courbes, dans l'établi commun)
 │   ├── hub_gui_vue3d.py      page Vue 3D (VTK dans Qt, un sous-onglet par .vtkhdf)
 │   ├── hub_etabli.py         établi commun des pages d'analyse (arbre, réglages en sections repliables)
-│   ├── hub_gui_modele.py     page Modèle : pré-traitement, un sous-onglet par .rad ou .inp
+│   ├── hub_gui_modele.py     page Modèle : pré-traitement, un sous-onglet par .rad ou .inp ; matériau et propriété d'une pièce modifiables (.rad)
 │   ├── hub_gui_reglages.py   fenêtre des préférences
 │   ├── hub_notes.py          commentaires datés des phases
 │   ├── hub_moniteur.py       mode réduit pendant un calcul

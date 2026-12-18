@@ -1,4 +1,4 @@
-<!-- File version: 1.13 (2026-12-18). Translated from README.md version 1.19. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.14 (2026-12-18). Translated from README.md version 1.20. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -36,7 +36,7 @@ A dynamic simulation is more than a run. It is a crowd of files with almost iden
 
 **Report-ready curves.** CFC filters, operations between curves, scale factors, spectrum, several plots and several axes. The plot is saved as a reusable template, next to the results. Exports to PNG, JPEG, CSV or as a standalone export.
 
-**Your results are protected.** SimulHub is read-only on simulation files. It never modifies, moves or deletes a result. The few writes it is allowed (import, curve templates and exports, RadEdit save) never overwrite anything and are checked by tests.
+**Your results are protected.** SimulHub is read-only on simulation files. It never modifies, moves or deletes a result. The few writes it is allowed (import, curve templates and exports, RadEdit save) never overwrite anything and are checked by tests. Only exception: the Model page can edit the starter `.rad`, after a preview and a confirmation, with a backup in `_radedit/`; the original of the conversion stays in `_inp2rad/`.
 
 **The pipeline is described in a text file, not in the code.** Phases, sorting rules, tools and paths live in a `.ini` file. To add a step or change the solver version, you change one line, with no programming.
 
@@ -95,7 +95,7 @@ simulhub/
 │   └── hub_modele.py         3D view of a model before the run (colour per part, groups, click)
 │
 ├── radcoeur/                 SHARED .rad CORE (formerly RadEdit's): standard library only, RadEdit and SimulHub
-│   └── rad_cartes, rad_deck, rad_fichier, rad_unites, rad_insertion, rad_materiaux, rad_contacts
+│   └── rad_cartes, rad_deck, rad_fichier, rad_unites, rad_insertion, rad_materiaux, rad_contacts, rad_edition
 │
 ├── bureau/                   DESKTOP APPLICATION (PySide6)
 │   ├── hub_gui.py            main window (rail grouped Pre / Solve / Post: Studies, Model, Runs, 3D view, Curves; Log at the bottom)
@@ -105,7 +105,7 @@ simulhub/
 │   ├── hub_gui_courbes.py    curve assistant (Curves page, in the shared workbench)
 │   ├── hub_gui_vue3d.py      3D view page (VTK inside Qt, one sub-tab per .vtkhdf)
 │   ├── hub_etabli.py         shared workbench of the analysis pages (tree, settings in collapsible sections)
-│   ├── hub_gui_modele.py     Model page: pre-processing, one sub-tab per .rad or .inp
+│   ├── hub_gui_modele.py     Model page: pre-processing, one sub-tab per .rad or .inp; material and property of a part can be changed (.rad)
 │   ├── hub_gui_reglages.py   preferences window
 │   ├── hub_notes.py          dated comments on phases
 │   ├── hub_moniteur.py       compact mode during a run

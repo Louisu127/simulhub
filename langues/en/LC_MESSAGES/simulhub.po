@@ -3481,8 +3481,32 @@ msgid "{fichier} n'est pas un modèle (.rad, .inp) : un résultat s'ouvre dans l
 msgstr "{fichier} is not a model (.rad, .inp): results open in the 3D view page."
 
 #: bureau/hub_gui_modele.py
+msgid "Pas encore d'original : l'état actuel sera gardé dans _inp2rad au premier enregistrement."
+msgstr "No original yet: the current state will be kept in _inp2rad at the first save."
+
+#: bureau/hub_gui_modele.py
+msgid "Copie de travail identique à l'original (_inp2rad)."
+msgstr "Working copy identical to the original (_inp2rad)."
+
+#: bureau/hub_gui_modele.py
+msgid "Copie de travail modifiée depuis la conversion (original dans _inp2rad)."
+msgstr "Working copy modified since the conversion (original in _inp2rad)."
+
+#: bureau/hub_gui_modele.py
+msgid "Une conversion plus récente attend dans _inp2rad : vos modifications n'y sont pas. « Reprendre l'original » la met en place (copie actuelle sauvegardée)."
+msgstr "A newer conversion is waiting in _inp2rad: your changes are not in it. \"Take the original\" puts it in place (current copy backed up)."
+
+#: bureau/hub_gui_modele.py
 msgid "Cliquez sur le modèle, ou choisissez une pièce dans la liste."
 msgstr "Click on the model, or pick a part in the list."
+
+#: bureau/hub_gui_modele.py
+msgid "Matériau"
+msgstr "Material"
+
+#: bureau/hub_gui_modele.py
+msgid "Propriété"
+msgstr "Property"
 
 #: bureau/hub_gui_modele.py
 msgid "Arêtes"
@@ -3549,12 +3573,60 @@ msgid "Avertissements :"
 msgstr "Warnings:"
 
 #: bureau/hub_gui_modele.py
+msgid "COPIE DE TRAVAIL"
+msgstr "WORKING COPY"
+
+#: bureau/hub_gui_modele.py
+msgid "Reprendre l'original…"
+msgstr "Take the original…"
+
+#: bureau/hub_gui_modele.py
+msgid "Remplace la copie de travail par l'original de _inp2rad. La copie actuelle est sauvegardée dans _radedit."
+msgstr "Replaces the working copy with the original from _inp2rad. The current copy is backed up in _radedit."
+
+#: bureau/hub_gui_modele.py
+msgid "PIÈCE"
+msgstr "PART"
+
+#: bureau/hub_gui_modele.py
+msgid "MODIFICATIONS EN ATTENTE"
+msgstr "PENDING CHANGES"
+
+#: bureau/hub_gui_modele.py bureau/hub_gui_reglages.py bureau/hub_gui_vue3d.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+msgid "Annuler"
+msgstr "Cancel"
+
+#: bureau/hub_gui_modele.py
+msgid "Retire la modification choisie dans la liste."
+msgstr "Removes the change selected in the list."
+
+#: bureau/hub_gui_modele.py
+msgid "Enregistrer…"
+msgstr "Save…"
+
+#: bureau/hub_gui_modele.py
+msgid "Montre les lignes changées, puis écrit le .rad (sauvegarde dans _radedit)."
+msgstr "Shows the changed lines, then writes the .rad (backup in _radedit)."
+
+#: bureau/hub_gui_modele.py
+msgid "matériau"
+msgstr "material"
+
+#: bureau/hub_gui_modele.py
+msgid "propriété"
+msgstr "property"
+
+#: bureau/hub_gui_modele.py
 msgid "Pièces et groupes"
 msgstr "Parts and groups"
 
 #: bureau/hub_gui_modele.py
 msgid "Nombre"
 msgstr "Count"
+
+#: bureau/hub_gui_modele.py
+msgid "Un .inp se modifie dans PrePoMax : la page Modèle modifie seulement le starter .rad."
+msgstr "An .inp is edited in PrePoMax: the Model page only edits the starter .rad."
 
 #: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
 msgid "Pièces"
@@ -3584,6 +3656,30 @@ msgstr "{nombre} elements"
 msgid "{noeuds} nœuds, {elements} éléments"
 msgstr "{noeuds} nodes, {elements} elements"
 
+#: bureau/hub_gui_modele.py
+msgid "Pièce {piece} : {quoi} {ancien} → {nouveau}"
+msgstr "Part {piece}: {quoi} {ancien} → {nouveau}"
+
+#: bureau/hub_gui_modele.py
+msgid "Écrire {nombre} modification(s) dans {fichier} ?\n\nL'état actuel est sauvegardé dans _radedit ; l'original de la conversion reste dans _inp2rad. Une reconversion par inp2rad ne remplacera plus cette copie de travail."
+msgstr "Write {nombre} change(s) to {fichier}?\n\nThe current state is backed up in _radedit; the original of the conversion stays in _inp2rad. A new inp2rad conversion will no longer replace this working copy."
+
+#: bureau/hub_gui_modele.py
+msgid "Enregistrer le modèle"
+msgstr "Save the model"
+
+#: bureau/hub_gui_modele.py
+msgid "Remplacer {fichier} par l'original de _inp2rad ?\n\nLa copie actuelle est sauvegardée dans _radedit."
+msgstr "Replace {fichier} with the original from _inp2rad?\n\nThe current copy is backed up in _radedit."
+
+#: bureau/hub_gui_modele.py
+msgid "Les modifications en attente seront abandonnées."
+msgstr "Pending changes will be discarded."
+
+#: bureau/hub_gui_modele.py
+msgid "Reprendre l'original"
+msgstr "Take the original"
+
 #: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Capture impossible"
 msgstr "Screenshot failed"
@@ -3600,9 +3696,33 @@ msgstr "Element {numero} ({carte})"
 msgid "Nœud {numero} : {x:.6g}, {y:.6g}, {z:.6g}"
 msgstr "Node {numero}: {x:.6g}, {y:.6g}, {z:.6g}"
 
+#: bureau/hub_gui_modele.py
+msgid "Choisissez une pièce (clic sur le modèle ou dans la liste)."
+msgstr "Choose a part (click on the model or in the list)."
+
+#: bureau/hub_gui_modele.py
+msgid "Fichier modifié ailleurs"
+msgstr "File changed elsewhere"
+
+#: bureau/hub_gui_modele.py
+msgid "Enregistré. État précédent : {chemin}"
+msgstr "Saved. Previous state: {chemin}"
+
+#: bureau/hub_gui_modele.py
+msgid "Original repris. Copie précédente : {chemin}"
+msgstr "Original taken back. Previous copy: {chemin}"
+
 #: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "{chemin}\n\nSimulHub n'écrase jamais un fichier : choisissez un autre nom."
 msgstr "{chemin}\n\nSimulHub never overwrites a file: choose another name."
+
+#: bureau/hub_gui_modele.py
+msgid "Ligne {numero}"
+msgstr "Line {numero}"
+
+#: bureau/hub_gui_modele.py
+msgid "Recharger le modèle maintenant ?"
+msgstr "Reload the model now?"
 
 #: bureau/hub_gui_modele.py
 msgid "Groupe {genre}"
@@ -3617,8 +3737,20 @@ msgid "Propriété {numero} {nom}"
 msgstr "Property {numero} {nom}"
 
 #: bureau/hub_gui_modele.py
+msgid "{numero} (hors du fichier principal)"
+msgstr "{numero} (outside the main file)"
+
+#: bureau/hub_gui_modele.py
 msgid "Matériau {numero} {nom}"
 msgstr "Material {numero} {nom}"
+
+#: bureau/hub_gui_modele.py
+msgid "Pièce {numero} : définie hors du fichier principal (#include), non modifiable ici."
+msgstr "Part {numero}: defined outside the main file (#include), cannot be edited here."
+
+#: bureau/hub_gui_modele.py
+msgid "Pièce {numero} {titre} : non modifiable ({raison})."
+msgstr "Part {numero} {titre}: cannot be edited ({raison})."
 
 #: bureau/hub_gui_reglages.py
 msgid "Réglages de SimulHub"
@@ -3651,10 +3783,6 @@ msgstr "Updates"
 #: bureau/hub_gui_reglages.py
 msgid "Préférences"
 msgstr "Preferences"
-
-#: bureau/hub_gui_reglages.py bureau/hub_gui_vue3d.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
-msgid "Annuler"
-msgstr "Cancel"
 
 #: bureau/hub_gui_reglages.py
 msgid "Profondeur explorée sous une étude"
