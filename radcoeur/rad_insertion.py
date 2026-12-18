@@ -28,6 +28,14 @@ automatique, et beaucoup plus sûr : une carte fabriquée avec une ligne de trop
 échoue au starter avec un message clair, alors qu'une valeur mise dans la
 mauvaise colonne produit un calcul faux qui tourne.
 
+PAQUET
+------
+Depuis le chantier R (2026-12-18), ce module vit dans le paquet commun
+`radcoeur/`, à la racine de SimulHub. Il est importé par RadEdit
+(outils/RadEdit, statut Legacy) et par SimulHub. Les imports entre modules du
+paquet sont relatifs (`from .rad_cartes import ...`). Règles du paquet :
+radcoeur/__init__.py (RC1–RC4).
+
 INVARIANTS
 ----------
   S1  AUCUNE TRONCATURE SILENCIEUSE. Une valeur trop longue pour son champ fait
@@ -67,9 +75,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from rad_cartes import Carte, Champ, ErreurRadEdit, Gabarit
+from .rad_cartes import Carte, Champ, ErreurRadEdit, Gabarit
 
-__version__ = "0.3"
+__version__ = "0.4"  # 0.4 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 
 class ErreurInsertion(ErreurRadEdit):

@@ -30,7 +30,7 @@ s'il est installé (chemin lu dans rad_config.ini) ; sinon il est ignoré.
 from __future__ import annotations
 
 # Version de ce fichier de tests.
-__version__ = "0.7"
+__version__ = "0.8"  # 0.8 (2026-12-18) : imports vers radcoeur, chantier R
 
 import copy
 import json
@@ -39,8 +39,8 @@ from pathlib import Path
 
 import pytest
 
-import rad_materiaux as rm
-from rad_cartes import (
+from radcoeur import rad_materiaux as rm
+from radcoeur.rad_cartes import (
     Carte,
     Catalogue,
     Gabarit,
@@ -48,11 +48,11 @@ from rad_cartes import (
     analyser_format,
     nommer_champs,
 )
-from rad_materiaux import Courbe, CourbeIndexee, ErreurMateriaux, Materiau, Valeur
-from rad_unites import systeme
+from radcoeur.rad_materiaux import Courbe, CourbeIndexee, ErreurMateriaux, Materiau, Valeur
+from radcoeur.rad_unites import systeme
 
 ICI = Path(__file__).resolve().parent
-SCHEMA_BRUT = tomllib.loads((ICI / rm.NOM_SCHEMA).read_text(encoding="utf-8"))
+SCHEMA_BRUT = tomllib.loads(rm.chemin_schema_par_defaut().read_text(encoding="utf-8"))
 SCHEMA = rm.valider_schema(SCHEMA_BRUT)
 MG_MM_S = systeme("Mg", "mm", "s", origine="test")
 
@@ -811,7 +811,7 @@ def test_toutes_les_lois_sur_le_catalogue_reel():
     version, une ligne devenue ambiguë, une famille de carte mal devinée
     (celle des /VISC, voir `_carte`).
     """
-    from rad_cartes import charger_catalogue
+    from radcoeur.rad_cartes import charger_catalogue
     from rad_config import charger as charger_reglages
     try:
         reglages = charger_reglages()

@@ -30,7 +30,7 @@ servant de référence) et contrôle de l'affectation (K11).
 from __future__ import annotations
 
 # Version de ce fichier de tests : celle du module qu'il protège.
-__version__ = "0.3"
+__version__ = "0.4"  # 0.4 (2026-12-18) : imports vers radcoeur, chantier R
 
 import copy
 import json
@@ -38,9 +38,9 @@ import re
 
 import pytest
 
-import rad_contacts as rk
-import rad_materiaux
-from rad_cartes import (
+from radcoeur import rad_contacts as rk
+from radcoeur import rad_materiaux
+from radcoeur.rad_cartes import (
     Carte,
     Catalogue,
     Gabarit,
@@ -48,7 +48,7 @@ from rad_cartes import (
     analyser_format,
     nommer_champs,
 )
-from rad_unites import systeme
+from radcoeur.rad_unites import systeme
 
 
 # =============================================================================
@@ -775,7 +775,7 @@ def test_recette_balistique_sur_le_catalogue_reel(unites):
     Détecte ce que les gabarits recopiés à la main ne peuvent pas détecter :
     un champ de TYPE19 renommé, une liste de surface qui ne serait plus décrite.
     """
-    from rad_cartes import charger_catalogue
+    from radcoeur.rad_cartes import charger_catalogue
     from rad_config import charger as charger_reglages
     try:
         reglages = charger_reglages()

@@ -31,7 +31,7 @@ de tmp_path, pour vérifier ce qui est (ou n'est pas) écrit. Le
 
 from __future__ import annotations
 
-__version__ = "0.2"
+__version__ = "0.3"  # 0.3 (2026-12-18) : imports vers radcoeur, chantier R
 
 import copy
 import os
@@ -53,7 +53,7 @@ from PySide6.QtWidgets import (                         # noqa: E402
 )
 
 import rad_gui                                          # noqa: E402
-import rad_materiaux as rm                              # noqa: E402
+from radcoeur import rad_materiaux as rm                              # noqa: E402
 import test_rad_materiaux as essais                     # noqa: E402
 
 

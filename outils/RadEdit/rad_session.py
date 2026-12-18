@@ -42,10 +42,10 @@ import hashlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import rad_fichier
-from rad_fichier import Document, ErreurFichier
+from radcoeur import rad_fichier
+from radcoeur.rad_fichier import Document, ErreurFichier
 
-__version__ = "0.1"
+__version__ = "0.2"  # 0.2 (2026-12-18) : imports vers radcoeur, chantier R
 
 EXTENSIONS_PAR_DEFAUT = (".rad",)
 LONGUEUR_LIBELLE = 60

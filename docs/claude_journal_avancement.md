@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-18 — Chantier R : cœur de RadEdit partagé, un seul Python
+
+État des lieux montré à Louis avant tout déplacement
+(chantier_r/etat_des_lieux_chantier_r.md des fichiers du projet) ; il valide
+R-a à R-e et ajoute : un seul Python, celui de SimulHub, puisque RadEdit ne
+peut plus vivre seul. Les sept modules sans Qt passent dans `radcoeur/`
+(git mv, noms et invariants gardés). Piège couvert par un test : un module
+importé sous deux noms (rad_cartes et radcoeur.rad_cartes) donnerait deux
+ErreurRadEdit. pyside6-scintilla 5.6.9.0 (pour PySide6 6.12) a changé
+getText() : corrigé dans rad_gui. PySide6 est désormais figé avec lui.
+Aucun changement visible. Détail dans etat_versions v3.29 et RadEdit v1.13.
+
 ## 2026-12-17 (soir) — Refonte de l'interface, lot RF3 : Courbes dans l'établi
 
 RF2 fusionné (PR #29). RF3 : l'assistant de courbes prend l'agencement de la

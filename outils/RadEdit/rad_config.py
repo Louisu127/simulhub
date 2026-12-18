@@ -59,10 +59,10 @@ import configparser
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from rad_cartes import ErreurRadEdit
-from rad_fichier import MODE_DOSSIER_CACHE, MODES_SAUVEGARDE
+from radcoeur.rad_cartes import ErreurRadEdit
+from radcoeur.rad_fichier import MODE_DOSSIER_CACHE, MODES_SAUVEGARDE
 
-__version__ = "0.13"
+__version__ = "0.14"  # 0.14 (2026-12-18) : imports vers radcoeur, chantier R
 
 # Version minimale acceptée du fichier de configuration (N3).
 VERSION_INI_MINIMALE = "0.9"

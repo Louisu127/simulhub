@@ -1,4 +1,4 @@
-<!-- File version: 1.12 (2026-12-17). Translated from README.md version 1.18. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.13 (2026-12-18). Translated from README.md version 1.19. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -55,7 +55,7 @@ The repository holds **two applications that share the same core**:
 
 Desktop studies and server studies are independent: nothing is synchronised.
 
-**RadEdit**, the dedicated editor for `.rad` files, lives in `outils/RadEdit/`. It is standalone and has its own [README](outils/RadEdit/README.en.md).
+**RadEdit**, the dedicated editor for `.rad` files, lives in `outils/RadEdit/`. It is "Legacy" since project R: its core is the shared `radcoeur/` package, it runs on SimulHub's Python, and it has its own [README](outils/RadEdit/README.en.md).
 
 All code, comments and interfaces are in French.
 
@@ -94,6 +94,9 @@ simulhub/
 │   ├── hub_maillage.py       reads the geometry of a .rad or .inp file (no VTK)
 │   └── hub_modele.py         3D view of a model before the run (colour per part, groups, click)
 │
+├── radcoeur/                 SHARED .rad CORE (formerly RadEdit's): standard library only, RadEdit and SimulHub
+│   └── rad_cartes, rad_deck, rad_fichier, rad_unites, rad_insertion, rad_materiaux, rad_contacts
+│
 ├── bureau/                   DESKTOP APPLICATION (PySide6)
 │   ├── hub_gui.py            main window (rail grouped Pre / Solve / Post: Studies, Model, Runs, 3D view, Curves; Log at the bottom)
 │   ├── hub_gui_contexte.py   study bar above the pages, tabs kept per study
@@ -121,7 +124,7 @@ simulhub/
 │       └── construire_images.sh    build on the server (fallback)
 │
 ├── outils/
-│   ├── RadEdit/              .rad editor (standalone, its own tests)
+│   ├── RadEdit/              .rad editor (Legacy, its own tests)
 │   ├── inp2rad/              wrapper around inp2rad.py (.inp → .rad conversion)
 │   ├── VTKHDF/               animation to .vtkhdf converter (Kitware)
 │   ├── veilleur/             mailbox watcher, inside the PrePoMax container
@@ -151,7 +154,7 @@ Modules are imported as packages: `from coeur import hub_core`, `from bureau.hub
 
 ### Installation
 
-**With the wizard (recommended).** Download `SimulHub-<version>-setup.exe` from the repository's [Releases](https://github.com/Louisu127/simulhub/releases) page and run it. No administrator rights are needed; the folder can be on an external SSD. The wizard copies SimulHub, puts Python in `python\`, then **downloads** the packages (PySide6, numpy, matplotlib, openpyxl, vtk, pytest, pygments, listed in `requirements-bureau.txt`): Internet is needed during installation, allow several minutes. Option: prepare RadEdit too (its own Python). Shortcut in the Start menu, and on the Desktop if ticked.
+**With the wizard (recommended).** Download `SimulHub-<version>-setup.exe` from the repository's [Releases](https://github.com/Louisu127/simulhub/releases) page and run it. No administrator rights are needed; the folder can be on an external SSD. The wizard copies SimulHub, puts Python in `python\`, then **downloads** the packages (PySide6, numpy, matplotlib, openpyxl, vtk, pytest, pygments, listed in `requirements-bureau.txt`): Internet is needed during installation, allow several minutes. RadEdit uses the same Python (pyside6-scintilla is in the list). Shortcut in the Start menu, and on the Desktop if ticked.
 
 **By hand.** Copy the repository folder, put a Python 3.13 in `python\` (or WinPython in `WPy64-*\`), then run `Installer_dependances.bat`, which installs `requirements-bureau.txt` and checks each import.
 
@@ -334,7 +337,7 @@ python -m pytest -k courbes      (only part of the suite)
 - Errors are always shown to the user, never swallowed.
 - **Displayed texts**: always `tr("…")` (or `trn`, `trc`) from `coeur/hub_langue.py`, with the French text **as a literal**, and `.format()` rather than an f-string (`tr("{n} fichiers").format(n=n)`). Never run `tr()` at import time (module constant, default value of an argument): the language is not installed yet; mark the constant with `marquer("…")` and write `tr(CONSTANT)  # LG8-ok` where it is displayed. Never `tr()` on a stored value (state, key, folder name, RADIOSS keyword). After adding texts: `python outils/langues/maj_catalogues.py simulhub`, then translate the `.po` with Poedit or a text editor. `tests/test_hub_langue.py` fails if a catalogue is not up to date.
 - **`.ini` labels**: every `libelle` of a branch, phase, step or tool has its `libelle_en` (and every `codes_retour` its `codes_retour_en`). Another language adds `libelle_<code>`; a missing or empty key shows the French text. Section identifiers are never translated (I21 in `hub_core`). `tests/test_hub_config_livre.py` fails if a shipped label has no English translation.
-- **RadEdit** (a "Legacy" tool) has no catalogue: its interface is written directly in English. The texts of its core modules stay in French until they are shared with SimulHub.
+- **RadEdit** (a "Legacy" tool) has no catalogue: its interface is written directly in English. The texts of its core modules, now in `radcoeur/`, stay in French.
 - Each `*.en.md` file names the version of the French file it was translated from. `tests/test_hub_traductions.py` fails when the French file has moved on without its translation.
 
 ### What is never in the repository

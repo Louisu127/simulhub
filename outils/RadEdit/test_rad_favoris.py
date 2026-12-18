@@ -27,7 +27,7 @@ import json
 import pytest
 
 import rad_favoris
-from rad_cartes import Carte, Gabarit, analyser_format, nommer_champs
+from radcoeur.rad_cartes import Carte, Gabarit, analyser_format, nommer_champs
 from rad_config import ErreurConfiguration, charger
 from rad_favoris import ErreurFavoris, Favori, LigneFavorite, verifier
 from rad_reglages import ErreurReglages, definir_valeurs

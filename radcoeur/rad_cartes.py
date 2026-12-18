@@ -20,6 +20,12 @@ codé en dur ici : tout vient des `.cfg` de l'installation de l'utilisateur.
 
 PLACE DANS L'ARCHITECTURE
 -------------------------
+Depuis le chantier R (2026-12-18), ce module vit dans le paquet commun
+`radcoeur/`, à la racine de SimulHub. Il est importé par RadEdit
+(outils/RadEdit, statut Legacy) et par SimulHub. Les imports entre modules du
+paquet sont relatifs (`from .rad_cartes import ...`). Règles du paquet :
+radcoeur/__init__.py (RC1–RC4).
+
     rad_cartes.py   <-- CE MODULE : lit les .cfg, ne connaît aucun .rad
     rad_deck.py         lit un .rad, l'associe aux cartes de ce module
     rad_gui.py          interface ; ne contient aucune logique de langage
@@ -127,7 +133,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-__version__ = "0.5"
+__version__ = "0.6"  # 0.6 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 
 class ErreurRadEdit(Exception):

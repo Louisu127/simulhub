@@ -1,15 +1,15 @@
 @echo off
 rem =============================================================================
 rem RadEdit - lanceur
-rem version = 0.7
+rem version = 0.8 (2026-12-18, chantier R : Python de SimulHub)
 rem =============================================================================
 rem
 rem CONTEXTE POUR REPRISE
 rem ---------------------
-rem Lance RadEdit avec le Python embarque dans le dossier RadEdit (Python
-rem embeddable officiel dans python\ depuis la 0.20, WinPython avant). La
-rem localisation de l'interpreteur est faite par _trouver_python.bat, commun
-rem aux trois lanceurs : ne pas dupliquer cette logique ici.
+rem Lance RadEdit avec le Python de SimulHub (depuis la 0.8, chantier R : le
+rem coeur de RadEdit est dans SimulHub\radcoeur\, RadEdit n'a plus son propre
+rem Python). La localisation de l'interpreteur est faite par
+rem _trouver_python.bat : ne pas dupliquer cette logique ici.
 rem
 rem Un fichier .rad peut etre passe en argument : il est ouvert au demarrage.
 rem C'est ainsi que SimulHub appelle RadEdit.

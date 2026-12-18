@@ -1,5 +1,5 @@
-<!-- File version: 1.1 (2026-12-16). Translated from README.md version 0.24. When the French README changes, update this file and the version above (tests/test_hub_traductions.py at the SimulHub root checks it). -->
-# RadEdit 0.24
+<!-- File version: 1.2 (2026-12-18). Translated from README.md version 0.25. When the French README changes, update this file and the version above (tests/test_hub_traductions.py at the SimulHub root checks it). -->
+# RadEdit 0.25 (Legacy)
 
 *[Version française](README.md)*
 
@@ -11,7 +11,9 @@
 
 A dedicated editor for OpenRADIOSS `.rad` files.
 
-It runs on its own, or is called by SimulHub like any other external tool.
+It is called by SimulHub like any other external tool, or started on its own
+with `Lancer_RadEdit.bat`. **Since 0.25 it no longer works outside SimulHub**
+(see "Project R" below).
 
 It opens, highlights, analyses, navigates, **folds**, **edits**, **saves**,
 **inserts parameterised cards** and **inserts materials** from a library,
@@ -23,6 +25,16 @@ the material library **LAW70** (tabulated foam), **LAW62**
 (visco-hyperelastic) and the additional viscosities **/VISC/PRONY** and
 **/VISC/LPRONY**. Version 0.22 can **import** and **export** materials, like
 contact recipes (see `rad_materiaux_format.en.md`).
+
+**Project R (0.25, 2026-12-18).** RadEdit's Qt-free core (`rad_cartes`,
+`rad_deck`, `rad_fichier`, `rad_unites`, `rad_insertion`, `rad_materiaux`,
+`rad_contacts`, and `rad_materiaux_lois.toml`) moved to the shared package
+`SimulHub\radcoeur\`, imported by both RadEdit and SimulHub (pre-processing,
+lots 6 and 7). RadEdit is "Legacy": it still starts and its tests stay green,
+but no new features are added. It runs on **SimulHub's Python** (Louis's
+choice); its former `python\` folder is no longer used and can be deleted.
+The `rad_materiaux.json` and `rad_contacts.json` libraries stay in this
+folder: SimulHub reads the same ones.
 
 **English interface (0.24).** RadEdit becomes a "Legacy" tool: its core will
 be shared with SimulHub. Until then, its menus, buttons and messages are
@@ -37,48 +49,23 @@ stay in French for now.
 
 Intended location: `SimulHub\outils\RadEdit\`
 
-RadEdit ships **its own Python, at its root**: since 0.20, the official
-"embeddable" Python from python.org (archive `python-3.x.y-embed-amd64.zip`),
-unzipped into `RadEdit\python\` (`python.exe` and `pythonw.exe` directly
-inside). It does not depend on SimulHub's Python and can be moved anywhere.
-Before 0.20 it was a WinPython (`RadEdit\WPy64-xxxxx\python\`), still
-recognised by the `.bat` files.
+RadEdit runs on **SimulHub's Python** (0.25). PySide6, pyside6-scintilla and
+pytest are listed in `requirements-bureau.txt` at the SimulHub root and are
+installed with the rest (setup.exe, or SimulHub's `Installer_dependances.bat`;
+the one in this folder only calls it).
 
-```
-Installer_dependances.bat
-```
+> **Pinned versions.** pyside6-scintilla is built for ONE minor version of
+> PySide6: 5.6.9.0 requires PySide6 6.12. `requirements-bureau.txt` therefore
+> pins `PySide6>=6.12,<6.13` and `pyside6-scintilla==5.6.9.0`. To upgrade,
+> change both **together**, then run `Lancer_tests.bat` again.
 
-Run it **once before the first start**, and after each replacement of the
-`python\` folder. Three steps:
-
-1. **Fixing the `python3XX._pth` file** (by `rad_installation.py`). This file,
-   shipped with the embeddable Python, puts it in isolated mode: the folder of
-   the script being run is no longer on the import path, so
-   `pythonw.exe rad_gui.py` would find none of RadEdit's modules. The installer
-   adds a `..` line (the RadEdit folder) and enables `import site` (required
-   for pip and PySide6). The original is kept as `python3XX._pth.original`.
-   Running the installer again changes nothing.
-2. **pip**, missing from the embeddable Python: installed by `get-pip.py`. If
-   the workstation has no Internet access, download `get-pip.py` from
-   https://bootstrap.pypa.io/get-pip.py and put it in the RadEdit folder; it is
-   then used without network.
-3. **Packages**: PySide6, pyside6-scintilla, pytest and pygments, in
-   `python\Lib\site-packages` (they travel with the folder).
-
-> **Pinned versions (0.20).** pyside6-scintilla is compiled for ONE minor
-> version of PySide6. Version 5.6.3.7 requires PySide6 6.11: with PySide6 6.12,
-> the import fails and RadEdit no longer starts. The installer therefore pins
-> `PySide6==6.11.*` (with `PySide6_Essentials`, `PySide6_Addons` and
-> `shiboken6` at the same version) and `pyside6-scintilla==5.6.3.7`. To upgrade,
-> change both **together**, after checking that the new pyside6-scintilla
-> imports.
-
-The three `.bat` files find the interpreter through `_trouver_python.bat`,
-which first reads the `python` / `python_console` keys of `rad_config.ini`,
-then, if they are empty or wrong, looks for `python\` in the RadEdit folder on
-its own (then the old WinPython folders). As long as the `._pth` has not been
-fixed, `Lancer_RadEdit.bat` and `Lancer_tests.bat` refuse to start and tell you
-to run the installer: otherwise, `pythonw.exe` would fail without any message.
+Both `.bat` files (`Lancer_RadEdit.bat`, `Lancer_tests.bat`) find the
+interpreter through `_trouver_python.bat`, which calls SimulHub's own
+(`python\`, then `WPy64-*\python\`) and checks that pyside6-scintilla is
+installed: without it, `pythonw.exe` would fail without any message. The
+`radcoeur` package is found through the `..` line of SimulHub's `._pth`, or,
+with an ordinary Python, through `rad_racine.py` (imported first by `rad_gui`,
+`rad_web`, `rad_rapport` and `conftest.py`).
 
 **Only one setting is required before the first start**: the `cfg_radioss`
 key of `rad_config.ini`, which must point to the `config\CFG` folder of the
@@ -91,8 +78,7 @@ Lancer_RadEdit.bat my_run_0000.rad     opens this file directly
 ```
 
 No absolute path appears in the delivered files. The `.bat` files derive the
-folders from their own location and read the Python path from the `.ini`,
-where it can be changed.
+folders from their own location.
 
 ---
 
@@ -641,7 +627,12 @@ picking up the code) giving its role, its place and its numbered invariants:
 | `rad_gui.py` | Scintilla interface, no language logic | G1–G19 (G19 added in 0.18 of the module) |
 | `rad_gui_contacts.py` | contact recipe editor, import and export, insertion assistant | E1–E12 |
 | `rad_rapport.py` | coverage measurement and F1 check | P1–P3 |
-| `rad_installation.py` | preparation of the embeddable Python (`._pth`, pip), called by the installer | B1–B5 |
+| `rad_racine.py` | (0.25) makes the `radcoeur` package importable with an ordinary Python | Q1–Q2 |
+
+Since 0.25, `rad_cartes`, `rad_deck`, `rad_fichier`, `rad_insertion`, `rad_unites`,
+`rad_materiaux` and `rad_contacts` live in `SimulHub\radcoeur\` (package rules:
+`radcoeur/__init__.py`, RC1–RC4). They keep their invariants, plus M12 and K12
+(libraries kept in this folder). `rad_installation.py` is removed.
 
 These invariants are the rules of the game: a request that contradicts one must
 be discussed before it is coded.

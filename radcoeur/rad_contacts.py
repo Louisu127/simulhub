@@ -73,6 +73,12 @@ SOURCES D'UN CHAMP D'INTERFACE (LigneContact.sources)
 
 PLACE DANS L'ARCHITECTURE
 -------------------------
+Depuis le chantier R (2026-12-18), ce module vit dans le paquet commun
+`radcoeur/`, à la racine de SimulHub. Il est importé par RadEdit
+(outils/RadEdit, statut Legacy) et par SimulHub. Les imports entre modules du
+paquet sont relatifs (`from .rad_cartes import ...`). Règles du paquet :
+radcoeur/__init__.py (RC1–RC4).
+
     rad_cartes.py       description du langage, lue dans les .cfg
     rad_deck.py         résolution d'un mot-clé en carte (chercher_carte)
     rad_unites.py       conversion vers les unités du deck
@@ -144,6 +150,10 @@ INVARIANTS
       côté cible mettrait ses segments des deux côtés de l'interface
       d'impact, et le starter ne le signalerait probablement pas. La
       composition est refusée en nommant la pièce et les rôles.
+  K12 (0.4, chantier R) LA BIBLIOTHÈQUE RESTE CHEZ RADEDIT. Le module vit
+      dans radcoeur/, mais `rad_contacts.json` (données de l'utilisateur, hors
+      dépôt, protégé par la mise à jour) reste dans outils/RadEdit/
+      (radcoeur.DOSSIER_DONNEES) : SimulHub et RadEdit lisent la même.
 
 ================================================================================
 """
@@ -157,13 +167,14 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from rad_cartes import Carte, Catalogue, Champ, ErreurRadEdit, Gabarit, ListeCellules
-from rad_deck import chercher_carte, segments_du_mot_cle
-from rad_insertion import LigneProposee, composer as composer_carte, sequence_proposee
-from rad_insertion import formater_ligne, valider_valeur
-from rad_unites import SystemeUnites, convertir, formater_nombre
+from . import DOSSIER_DONNEES
+from .rad_cartes import Carte, Catalogue, Champ, ErreurRadEdit, Gabarit, ListeCellules
+from .rad_deck import chercher_carte, segments_du_mot_cle
+from .rad_insertion import LigneProposee, composer as composer_carte, sequence_proposee
+from .rad_insertion import formater_ligne, valider_valeur
+from .rad_unites import SystemeUnites, convertir, formater_nombre
 
-__version__ = "0.3"
+__version__ = "0.4"  # 0.4 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 NOM_BIBLIOTHEQUE = "rad_contacts.json"
 
@@ -637,8 +648,12 @@ def problemes(contact: Contact, catalogue: Catalogue, unites: dict) -> list[str]
 # =============================================================================
 
 def chemin_par_defaut() -> Path:
-    """rad_contacts.json, à côté des modules : il voyage avec le disque."""
-    return Path(__file__).resolve().parent / NOM_BIBLIOTHEQUE
+    """rad_contacts.json, dans le dossier de RadEdit (K12).
+
+    Il y reste depuis le chantier R : SimulHub et RadEdit Legacy lisent la
+    même bibliothèque, et les postes déjà installés n'ont rien à déplacer.
+    """
+    return DOSSIER_DONNEES / NOM_BIBLIOTHEQUE
 
 
 def _contact_depuis_json(brut: dict) -> Contact:

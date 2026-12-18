@@ -20,8 +20,8 @@ Ce qu'ils protègent en priorité :
 
 from __future__ import annotations
 
-from rad_cartes import Carte, Catalogue, Gabarit, analyser_format, nommer_champs
-from rad_deck import (
+from radcoeur.rad_cartes import Carte, Catalogue, Gabarit, analyser_format, nommer_champs
+from radcoeur.rad_deck import (
     analyser_texte,
     apparier,
     chercher_carte,
@@ -371,7 +371,7 @@ def test_nombre_de_lignes_du_bloc():
 
 def test_regrouper_par_famille_conserve_l_ordre_d_apparition():
     """Un tri alphabétique ferait perdre la structure du fichier tel qu'écrit."""
-    from rad_deck import regrouper_par_famille
+    from radcoeur.rad_deck import regrouper_par_famille
 
     groupes = regrouper_par_famille(analyser_texte(DECK_FAMILLES, catalogue_de_test()))
     assert [famille for famille, _ in groupes] == ["NODE", "MAT", "PROP"]
@@ -379,7 +379,7 @@ def test_regrouper_par_famille_conserve_l_ordre_d_apparition():
 
 def test_regrouper_rassemble_les_blocs_disjoints():
     """Les deux /MAT sont séparés par un /PROP mais tombent dans le même groupe."""
-    from rad_deck import regrouper_par_famille
+    from radcoeur.rad_deck import regrouper_par_famille
 
     groupes = dict(regrouper_par_famille(analyser_texte(DECK_FAMILLES, catalogue_de_test())))
     assert len(groupes["MAT"]) == 2
@@ -387,7 +387,7 @@ def test_regrouper_rassemble_les_blocs_disjoints():
 
 def test_famille_d_un_mot_cle_inconnu():
     """Cas limite : sans carte au catalogue, on se rabat sur le premier segment."""
-    from rad_deck import regrouper_par_famille
+    from radcoeur.rad_deck import regrouper_par_famille
 
     groupes = dict(regrouper_par_famille(
         analyser_texte("/INCONNU/XYZ\n       1\n", catalogue_de_test())
@@ -397,7 +397,7 @@ def test_famille_d_un_mot_cle_inconnu():
 
 def test_regrouper_deck_vide():
     """Cas limite."""
-    from rad_deck import regrouper_par_famille
+    from radcoeur.rad_deck import regrouper_par_famille
 
     assert regrouper_par_famille(analyser_texte("", catalogue_de_test())) == []
 

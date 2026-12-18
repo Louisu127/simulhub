@@ -1,6 +1,6 @@
 ﻿; =============================================================================
 ; SimulHub — installeur Windows (Inno Setup 6 ou 7)
-; version = 1.0 (2026-12-17)
+; version = 1.1 (2026-12-18 : plus d'option RadEdit, il tourne sur le Python de SimulHub) ; 1.0 (2026-12-17)
 ; =============================================================================
 ;
 ; CONTEXTE POUR REPRISE
@@ -20,8 +20,8 @@
 ;   3. installe pip (get-pip.py, embarqué), puis les paquets de
 ;      requirements-bureau.txt (PySide6, numpy, matplotlib, openpyxl, vtk...),
 ;      TÉLÉCHARGÉS depuis PyPI : il faut Internet pendant l'installation ;
-;   4. en option, prépare RadEdit (son propre Python, PySide6 figé) avec son
-;      Installer_dependances.bat ;
+;   4. (supprimé en 1.1) RadEdit n'a plus son propre Python : il tourne sur
+;      celui de SimulHub, pyside6-scintilla est dans requirements-bureau.txt ;
 ;   5. crée les raccourcis (menu Démarrer, Bureau en option).
 ;
 ; Variables passées par le workflow (ISCC /D...) :
@@ -80,24 +80,17 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 [CustomMessages]
 fr.Raccourci=Créer un raccourci sur le Bureau
 en.Raccourci=Create a desktop shortcut
-fr.RadEdit=Préparer RadEdit (son propre Python et PySide6, environ 150 Mo à télécharger)
-en.RadEdit=Prepare RadEdit (its own Python and PySide6, about 150 MB to download)
 fr.Pip=Installation de pip…
 en.Pip=Installing pip…
 fr.Paquets=Téléchargement et installation des paquets Python (PySide6, VTK…). Plusieurs minutes.
 en.Paquets=Downloading and installing Python packages (PySide6, VTK…). Several minutes.
-fr.PreparationRadEdit=Préparation de RadEdit…
-en.PreparationRadEdit=Preparing RadEdit…
 fr.EchecPip=L'installation des paquets Python a échoué (code %1). Vérifiez la connexion Internet, puis lancez Installer_dependances.bat dans le dossier de SimulHub.
 en.EchecPip=Installing the Python packages failed (code %1). Check the Internet connection, then run Installer_dependances.bat in the SimulHub folder.
-fr.EchecRadEdit=La préparation de RadEdit a échoué (code %1). Lancez outils\RadEdit\Installer_dependances.bat.
-en.EchecRadEdit=Preparing RadEdit failed (code %1). Run outils\RadEdit\Installer_dependances.bat.
 fr.Lancer=Lancer SimulHub
 en.Lancer=Start SimulHub
 
 [Tasks]
 Name: "raccourci"; Description: "{cm:Raccourci}"; Flags: unchecked
-Name: "radedit"; Description: "{cm:RadEdit}"; Flags: unchecked
 
 [Files]
 ; Le dépôt. IS1 : exemples\ à part, jamais écrasé.
@@ -106,10 +99,6 @@ Source: "{#Source}\exemples\*"; DestDir: "{app}\exemples"; Flags: recursesubdirs
 ; Python embeddable préparé par le workflow.
 Source: "{#Construction}\python\*"; DestDir: "{app}\python"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#Construction}\get-pip.py"; Flags: dontcopy
-; Option RadEdit : la même distribution Python, dans son dossier ; son
-; Installer_dependances.bat trouve get-pip.py à côté de lui.
-Source: "{#Construction}\python\*"; DestDir: "{app}\outils\RadEdit\python"; Tasks: radedit; Flags: recursesubdirs createallsubdirs ignoreversion
-Source: "{#Construction}\get-pip.py"; DestDir: "{app}\outils\RadEdit"; Tasks: radedit; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\SimulHub"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m bureau.hub_gui"; WorkingDir: "{app}"; IconFilename: "{app}\SimulHub.ico"
@@ -121,6 +110,7 @@ Filename: "{app}\python\pythonw.exe"; Parameters: "-m bureau.hub_gui"; WorkingDi
 [UninstallDelete]
 ; IS2 : ce que pip et la mise à jour ont ajouté. Pas les réglages personnels.
 Type: filesandordirs; Name: "{app}\python"
+; Ancien Python propre à RadEdit (installeur 1.0) : encore retiré s'il existe.
 Type: filesandordirs; Name: "{app}\outils\RadEdit\python"
 Type: filesandordirs; Name: "{app}\_maj"
 
@@ -156,14 +146,5 @@ begin
   begin
     Code := IntToStr(Resultat);
     MsgBox(FmtMessage(CustomMessage('EchecPip'), [Code]), mbError, MB_OK);   { IS3 }
-  end;
-  if WizardIsTaskSelected('radedit') then
-  begin
-    { < nul : le .bat se termine par « pause », qui bloquerait l'installeur. }
-    Resultat := Lancer(ExpandConstant('{cmd}'),
-                       '/c ""' + ExpandConstant('{app}\outils\RadEdit\Installer_dependances.bat') + '" < nul"',
-                       CustomMessage('PreparationRadEdit'));
-    if Resultat <> 0 then
-      MsgBox(FmtMessage(CustomMessage('EchecRadEdit'), [IntToStr(Resultat)]), mbError, MB_OK);
   end;
 end;

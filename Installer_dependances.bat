@@ -1,7 +1,7 @@
 @echo off
 rem =============================================================================
 rem SimulHub - installation des dependances
-rem version = 1.4 (2026-12-17) ; 1.4 : h5py (courbe d'une sonde de la vue 3D) ; 1.3 : liste lue dans requirements-bureau.txt,
+rem version = 1.5 (2026-12-18) ; 1.5 : PySide6 fige avec pyside6-scintilla, un seul Python pour SimulHub et RadEdit ; 1.4 : h5py (courbe d'une sonde de la vue 3D) ; 1.3 : liste lue dans requirements-bureau.txt,
 rem Python trouve par _trouver_python.bat ; 1.2 : vtk pour la page Vue 3D
 rem =============================================================================
 rem
@@ -13,8 +13,10 @@ rem Installer_dependances.bat pour SimulHub (seul celui de RadEdit, dans
 rem outils\RadEdit\, qui prepare un AUTRE interpreteur). Si une version plus
 rem ancienne de ce fichier existe ailleurs, comparer avant de la remplacer.
 rem
-rem PySide6     interface graphique de SimulHub. Version NON figee : SimulHub
-rem             n'utilise pas pyside6-scintilla, contrairement a RadEdit.
+rem PySide6     interface graphique de SimulHub ET de RadEdit (1.5 : un seul
+rem             Python depuis le chantier R). Version FIGEE avec
+rem pyside6-scintilla  editeur de texte de RadEdit, compile pour UNE version
+rem             mineure de PySide6 : les deux changent ensemble.
 rem pytest      execution des tests (Lancer_tests.bat).
 rem pygments    dependance obligatoire de pytest depuis la version 9.
 rem numpy       assistant de courbes : tableaux de valeurs, filtre CFC.
