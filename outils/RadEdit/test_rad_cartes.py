@@ -25,11 +25,11 @@ Ce que ces tests protègent en priorité :
 from __future__ import annotations
 
 # Version de ce fichier de tests : celle du module qu'il protège.
-__version__ = "0.5"
+__version__ = "0.6"  # 0.6 (2026-12-18) : imports vers radcoeur, chantier R
 
 import pytest
 
-from rad_cartes import (
+from radcoeur.rad_cartes import (
     ErreurCartes,
     analyser_format,
     charger_catalogue,
@@ -442,7 +442,7 @@ def test_carte_moteur_ne_masque_pas_une_carte_du_catalogue(tmp_path):
 # 0.4 — listes de cellules (C10)
 # =============================================================================
 
-from rad_cartes import extraire_listes                     # noqa: E402
+from radcoeur.rad_cartes import extraire_listes                     # noqa: E402
 
 # Bloc FORMAT réel de /MAT/PLAS_TAB (LAW36), réduit à ce qui nous intéresse.
 FORMAT_LAW36 = '''

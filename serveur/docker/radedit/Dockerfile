@@ -1,6 +1,6 @@
 # =============================================================================
 # SimulHub serveur — image « radedit » — serveur/docker/radedit/Dockerfile
-# Version : 1.1 (2026-12-14) — 1.1 : déplacé dans serveur/docker/, contenu inchangé
+# Version : 1.2 (2026-12-18) — 1.2 : copie aussi radcoeur/ (chantier R) ; 1.1 : déplacé dans serveur/docker/, contenu inchangé
 # =============================================================================
 # CONTEXTE POUR REPRISE DU CODE
 #
@@ -18,6 +18,10 @@ RUN pip install --no-cache-dir "trame>=4.0" "trame-vuetify>=3.3" "trame-code>=1.
 
 WORKDIR /opt/radedit
 COPY outils/RadEdit/rad_*.py outils/RadEdit/rad_config.ini ./
+# Chantier R (2026-12-18) : le cœur sans Qt est dans le paquet commun
+# radcoeur/, copié à côté de rad_web.py (rad_racine Q1 : rien à ajouter à
+# sys.path, le dossier du script y est déjà).
+COPY radcoeur/ ./radcoeur/
 RUN chmod -R a+rX /opt/radedit
 
 ENV RADEDIT_RACINE=/etudes \

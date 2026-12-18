@@ -4,7 +4,7 @@
 et l'état d'avancement. À relire et à corriger quand une décision change :
 c'est lui qui évite de refaire les mêmes discussions.*
 
-État : **version 6.2**. La version 6 a refondu la conversion des animations :
+État : **version 6.3** (2026-12-18 : chantier R, cœur de RadEdit partagé dans `radcoeur/` et un seul Python, section 7). Avant : la version 6 a refondu la conversion des animations :
 une phase peut proposer **plusieurs outils interchangeables**, et la façon dont
 un outil consomme ses entrées et produit ses sorties est décrite sur l'**outil**,
 plus sur la phase. Le convertisseur VTKHDF de Kitware est l'outil par défaut des
@@ -492,6 +492,8 @@ décisions écartées, section 7.
 | **(v6.2) Une fin de calcul silencieuse ne restaure rien** | **Une fenêtre qui ressurgit seule par-dessus le travail en cours est ce que le mode réduit doit éviter** |
 | **(v6.2) Le moniteur n'a pas de parent et n'est pas une fenêtre Qt.Tool** | **Qt masque ces fenêtres avec leur parent : le moniteur disparaîtrait dans son seul cas d'usage** |
 | **(v6.2) Plafond de lignes sur la sortie d'un travail** | **Seul poste qui grandissait vraiment pendant un calcul long** |
+| **(v6.3, chantier R) Cœur de RadEdit partagé dans `radcoeur/`, RadEdit passe « Legacy »** | **Le pré-traitement de SimulHub (lots 6 et 7) réutilise cartes, matériaux, contacts et l'écriture sûre de `rad_fichier` au lieu de les recopier. Fin de la règle « RadEdit strictement autonome » : il ne marche plus hors de SimulHub. Legacy = lançable, tests verts, plus de nouvelles fonctions (choix de Louis, 2026-12-16 et 2026-12-18)** |
+| **(v6.3) Un seul Python pour SimulHub et RadEdit** | **RadEdit ne pouvant plus vivre seul, un second interpréteur ne servait plus à rien. Coût : PySide6 est figé avec pyside6-scintilla (`requirements-bureau.txt`), les deux montent ensemble (choix de Louis, 2026-12-18)** |
 
 ### Décisions écartées
 

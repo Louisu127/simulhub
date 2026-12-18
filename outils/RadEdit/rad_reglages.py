@@ -70,9 +70,9 @@ import re
 import tempfile
 from pathlib import Path
 
-from rad_cartes import ErreurRadEdit
+from radcoeur.rad_cartes import ErreurRadEdit
 
-__version__ = "0.2"
+__version__ = "0.3"  # 0.3 (2026-12-18) : imports vers radcoeur, chantier R
 
 
 class ErreurReglages(ErreurRadEdit):

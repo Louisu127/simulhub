@@ -44,6 +44,10 @@ ouverts sur RadEdit web : un seul deck à la fois.
 
 from __future__ import annotations
 
+# Chantier R : rend le paquet commun radcoeur/ trouvable (avant tout import
+# de radcoeur). Voir rad_racine.py, Q1 et Q2.
+import rad_racine  # noqa: F401,E402
+
 import os
 import traceback
 from urllib.parse import parse_qs
@@ -53,10 +57,10 @@ from trame.ui.vuetify3 import SinglePageWithDrawerLayout
 from trame.widgets import client, code, html
 from trame.widgets import vuetify3 as v3
 
-import rad_fichier
+from radcoeur import rad_fichier
 import rad_session
 
-__version__ = "0.2"
+__version__ = "0.3"  # 0.3 (2026-12-18) : imports vers radcoeur, chantier R
 
 RACINE = os.environ.get("RADEDIT_RACINE", "/etudes")
 EXTENSIONS = tuple(e.strip() for e in os.environ.get("RADEDIT_EXTENSIONS", ".rad").split(",")

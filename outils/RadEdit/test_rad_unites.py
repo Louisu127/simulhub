@@ -21,12 +21,12 @@ Le catalogue est construit à la main avec le gabarit réel de CARDS/begin.cfg
 from __future__ import annotations
 
 # Version de ce fichier de tests : celle du module qu'il protège.
-__version__ = "0.1"
+__version__ = "0.2"  # 0.2 (2026-12-18) : imports vers radcoeur, chantier R
 
 import pytest
 
-from rad_cartes import Carte, Catalogue, Gabarit, analyser_format, nommer_champs
-from rad_unites import (
+from radcoeur.rad_cartes import Carte, Catalogue, Gabarit, analyser_format, nommer_champs
+from radcoeur.rad_unites import (
     ErreurUnites,
     convertir,
     facteur_code,

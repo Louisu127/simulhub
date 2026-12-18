@@ -17,6 +17,12 @@ l'interface.
 
 PLACE DANS L'ARCHITECTURE
 -------------------------
+Depuis le chantier R (2026-12-18), ce module vit dans le paquet commun
+`radcoeur/`, à la racine de SimulHub. Il est importé par RadEdit
+(outils/RadEdit, statut Legacy) et par SimulHub. Les imports entre modules du
+paquet sont relatifs (`from .rad_cartes import ...`). Règles du paquet :
+radcoeur/__init__.py (RC1–RC4).
+
     rad_cartes.py       description du langage, lue dans les .cfg d'OpenRADIOSS
     rad_deck.py     <-- CE MODULE : lit un .rad, l'associe au catalogue
     rad_gui.py          interface ; ne contient aucune logique de langage
@@ -58,9 +64,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from rad_cartes import Carte, Catalogue, Champ, Gabarit
+from .rad_cartes import Carte, Catalogue, Champ, Gabarit
 
-__version__ = "0.1"
+__version__ = "0.2"  # 0.2 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 
 # =============================================================================

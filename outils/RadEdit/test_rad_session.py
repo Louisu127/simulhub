@@ -13,10 +13,10 @@ from __future__ import annotations
 
 import pytest
 
-import rad_fichier
+from radcoeur import rad_fichier
 import rad_session as s
 
-__version__ = "0.1"
+__version__ = "0.2"  # 0.2 (2026-12-18) : imports vers radcoeur, chantier R
 
 DECK = "#RADIOSS STARTER\r\n/BEGIN\r\nchute\r\n# commentaire\r\n/PART/1\r\npiece\r\n/END\r\n"
 

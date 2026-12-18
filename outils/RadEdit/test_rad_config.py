@@ -18,7 +18,7 @@ Ce qu'ils protègent en priorité :
 from __future__ import annotations
 
 # Version de ce fichier de tests : celle du module qu'il protège.
-__version__ = "0.12"
+__version__ = "0.13"  # 0.13 (2026-12-18) : imports vers radcoeur, chantier R
 
 from pathlib import Path
 
@@ -125,15 +125,20 @@ def test_aucun_chemin_absolu_dans_le_ini_livre():
 # Chargement nominal
 # =============================================================================
 
-def test_python_pointe_dans_le_dossier_radedit(tmp_path):
-    """Le WinPython est embarqué à la racine de RadEdit depuis la version 0.5.
+def test_ini_livre_sans_cle_python():
+    """Chantier R (rad_config.ini 0.15) : RadEdit tourne sur le Python de SimulHub.
 
-    Il ne doit plus dépendre de celui de SimulHub : RadEdit est autonome et
-    déplaçable.
+    Les clés `python` et `python_console` ont été retirées du fichier livré :
+    une clé restée là ferait croire qu'elle est encore lue par les .bat.
+    Cas limite : le fichier livré se charge quand même sans elles.
     """
-    reglages = charger(ecrire_ini(tmp_path))
-    assert "RadEdit" in str(reglages.python)
-    assert "WPy64-313130" in str(reglages.python)
+    import configparser
+    livre = Path(__file__).resolve().parent / "rad_config.ini"
+    lecteur = configparser.ConfigParser(interpolation=None)
+    lecteur.read(livre, encoding="utf-8")
+    assert "python" not in lecteur["chemins"]
+    assert "python_console" not in lecteur["chemins"]
+    assert charger(livre).version_radioss
 
 
 def test_charger_nominal(tmp_path):

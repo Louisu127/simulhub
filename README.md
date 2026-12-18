@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 1.18 (2026-12-17), pour SimulHub 7.5 en cours ; 1.18 : assistant de courbes dans l'établi commun ; 1.17 : établi commun de l'analyse (hub_etabli) ; 1.16 : rail rangé Pré / Calcul / Post et barre d'étude (hub_gui_contexte) ; 1.15 : voir un modèle .rad / .inp dans la vue 3D (hub_maillage, hub_modele, hub_gui_modele) ; 1.14 : courbe d'une sonde (hub_serie, h5py) ; 1.13 : vue 3D, déformée, sonde, min / max ; 1.12 : setup.exe et page Mises à jour ; 1.11 : onglet Outils externes ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
+<!-- Version de ce fichier : 1.19 (2026-12-18), pour SimulHub 7.5 en cours ; 1.19 : cœur de RadEdit partagé (radcoeur/), RadEdit sur le Python de SimulHub ; 1.18 : assistant de courbes dans l'établi commun ; 1.17 : établi commun de l'analyse (hub_etabli) ; 1.16 : rail rangé Pré / Calcul / Post et barre d'étude (hub_gui_contexte) ; 1.15 : voir un modèle .rad / .inp dans la vue 3D (hub_maillage, hub_modele, hub_gui_modele) ; 1.14 : courbe d'une sonde (hub_serie, h5py) ; 1.13 : vue 3D, déformée, sonde, min / max ; 1.12 : setup.exe et page Mises à jour ; 1.11 : onglet Outils externes ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
 
 *[English version](README.en.md)*
@@ -48,7 +48,7 @@ Le dépôt contient **deux applications qui partagent le même cœur** :
 
 Les études du bureau et celles du serveur sont indépendantes : rien n'est synchronisé.
 
-**RadEdit**, l'éditeur spécialisé des fichiers `.rad`, vit dans `outils/RadEdit/`. Il est autonome et a son propre [README](outils/RadEdit/README.md).
+**RadEdit**, l'éditeur spécialisé des fichiers `.rad`, vit dans `outils/RadEdit/`. Il est « Legacy » depuis le chantier R : son cœur est le paquet commun `radcoeur/`, il tourne sur le Python de SimulHub, et il a son propre [README](outils/RadEdit/README.md).
 
 Tout le code, les commentaires et les interfaces sont en français.
 
@@ -87,6 +87,9 @@ simulhub/
 │   ├── hub_maillage.py       lecture de la géométrie d'un .rad ou d'un .inp (sans VTK)
 │   └── hub_modele.py         vue 3D d'un modèle avant calcul (couleur par pièce, groupes, clic)
 │
+├── radcoeur/                 CŒUR .rad COMMUN (ex-RadEdit) : bibliothèque standard seule, RadEdit et SimulHub
+│   └── rad_cartes, rad_deck, rad_fichier, rad_unites, rad_insertion, rad_materiaux, rad_contacts
+│
 ├── bureau/                   APPLICATION DE BUREAU (PySide6)
 │   ├── hub_gui.py            fenêtre principale (rail rangé Pré / Calcul / Post : Études, Modèle, Calculs, Vue 3D, Courbes ; Journal en bas)
 │   ├── hub_gui_contexte.py   barre d'étude au-dessus des pages, onglets rangés par étude
@@ -114,7 +117,7 @@ simulhub/
 │       └── construire_images.sh    construction sur le serveur (secours)
 │
 ├── outils/
-│   ├── RadEdit/              éditeur .rad (autonome, ses propres tests)
+│   ├── RadEdit/              éditeur .rad (Legacy, ses propres tests)
 │   ├── inp2rad/              enveloppe de inp2rad.py (conversion .inp → .rad)
 │   ├── VTKHDF/               convertisseur des animations vers .vtkhdf (Kitware)
 │   ├── veilleur/             veilleur de la boîte aux lettres, dans le conteneur PrePoMax
@@ -144,7 +147,7 @@ Les modules s'importent comme des paquets : `from coeur import hub_core`, `from 
 
 ### Installation
 
-**Avec l'assistant (conseillé).** Télécharger `SimulHub-<version>-setup.exe` dans la page [Releases](https://github.com/Louisu127/simulhub/releases) du dépôt et le lancer. Aucun droit administrateur n'est demandé ; le dossier peut être sur un SSD externe. L'assistant copie SimulHub, pose Python dans `python\`, puis **télécharge** les paquets (PySide6, numpy, matplotlib, openpyxl, vtk, pytest, pygments, liste dans `requirements-bureau.txt`) : il faut Internet pendant l'installation, compter plusieurs minutes. Option : préparer aussi RadEdit (son propre Python). Raccourci dans le menu Démarrer, et sur le Bureau si coché.
+**Avec l'assistant (conseillé).** Télécharger `SimulHub-<version>-setup.exe` dans la page [Releases](https://github.com/Louisu127/simulhub/releases) du dépôt et le lancer. Aucun droit administrateur n'est demandé ; le dossier peut être sur un SSD externe. L'assistant copie SimulHub, pose Python dans `python\`, puis **télécharge** les paquets (PySide6, numpy, matplotlib, openpyxl, vtk, pytest, pygments, liste dans `requirements-bureau.txt`) : il faut Internet pendant l'installation, compter plusieurs minutes. RadEdit utilise le même Python (pyside6-scintilla est dans la liste). Raccourci dans le menu Démarrer, et sur le Bureau si coché.
 
 **À la main.** Copier le dossier du dépôt, placer un Python 3.13 dans `python\` (ou WinPython dans `WPy64-*\`), puis lancer `Installer_dependances.bat`, qui installe `requirements-bureau.txt` et vérifie chaque import.
 
@@ -327,7 +330,7 @@ python -m pytest -k courbes      (une partie seulement)
 - Les erreurs sont toujours montrées à l'utilisateur, jamais avalées.
 - **Textes affichés** : toujours `tr("…")` (ou `trn`, `trc`) de `coeur/hub_langue.py`, avec le texte français **en littéral**, et `.format()` plutôt qu'une f-string (`tr("{n} fichiers").format(n=n)`). Jamais `tr()` exécuté à l'import (constante de module, valeur par défaut d'un argument) : la langue n'est pas encore installée ; marquer la constante par `marquer("…")` et écrire `tr(CONSTANTE)  # LG8-ok` à l'affichage. Jamais `tr()` sur une valeur enregistrée (statut, clé, nom de dossier, mot-clé RADIOSS). Après avoir ajouté des textes : `python outils/langues/maj_catalogues.py simulhub`, puis traduire le `.po` avec Poedit ou un éditeur. `tests/test_hub_langue.py` échoue si un catalogue n'est pas à jour.
 - **Libellés du `.ini`** : chaque `libelle` d'une branche, phase, étape ou outil a son `libelle_en` (et chaque `codes_retour` son `codes_retour_en`). Une autre langue ajoute `libelle_<code>` ; une clé absente ou vide affiche le français. Les identifiants des sections ne se traduisent jamais (I21 de `hub_core`). `tests/test_hub_config_livre.py` échoue si un libellé livré n'a pas sa traduction anglaise.
-- **RadEdit** (outil « Legacy ») n'a pas de catalogue : son interface est écrite directement en anglais. Les textes de ses modules de cœur restent en français jusqu'à leur partage avec SimulHub.
+- **RadEdit** (outil « Legacy ») n'a pas de catalogue : son interface est écrite directement en anglais. Les textes de ses modules de cœur, désormais dans `radcoeur/`, restent en français.
 - Chaque fichier `*.en.md` indique la version du fichier français qu'il traduit. `tests/test_hub_traductions.py` échoue quand le fichier français a avancé sans sa traduction : mettre à jour l'anglais (ou au moins sa ligne de version) dans le même envoi.
 
 ### Ce qui n'est jamais dans le dépôt

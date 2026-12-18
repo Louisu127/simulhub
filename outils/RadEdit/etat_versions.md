@@ -1,14 +1,27 @@
 # RadEdit — État des versions
 
-**Version de ce fichier : v1.12 (mis à jour le 2026-12-17 : réglages personnels dans rad_config_local.ini ; v1.11 : interface en anglais, 0.24 ; v1.10 : socle de traduction de l'interface ; v1.9 : documentation en anglais)**
+**Version de ce fichier : v1.13 (mis à jour le 2026-12-18 : chantier R, cœur sorti dans SimulHub\radcoeur, Python de SimulHub ; v1.12 : réglages personnels dans rad_config_local.ini ; v1.11 : interface en anglais, 0.24 ; v1.10 : socle de traduction de l'interface ; v1.9 : documentation en anglais)**
 Source : v1.7 du 2026-11-16, plus la livraison 0.23 (RadEdit web pour la version serveur de SimulHub).
 Ce fichier est la référence des versions par fichier.
 
 ## État courant
 
-Version globale : **v0.24** : interface écrite en anglais (0.23 : RadEdit web ajouté).
+Version globale : **v0.25** (Legacy) : cœur partagé avec SimulHub dans `radcoeur/`, Python de SimulHub (0.24 : interface écrite en anglais ; 0.23 : RadEdit web ajouté).
 
-### v0.25 en cours — réglages personnels séparés (2026-12-17)
+### v0.25 — chantier R : cœur partagé, Python de SimulHub (2026-12-18)
+
+Décisions de Louis : cœur partagé et RadEdit « Legacy » (2026-12-16) ; choix R-a à R-e validés et un seul Python, celui de SimulHub (2026-12-18). RadEdit ne marche plus hors de `SimulHub\outils\RadEdit\`.
+
+- **Sortis vers `SimulHub\radcoeur\`** : `rad_cartes` 0.6, `rad_deck` 0.2, `rad_fichier` 0.4, `rad_unites` 0.2, `rad_insertion` 0.4, `rad_materiaux` 0.7 (M12 : schéma à côté du module, bibliothèque gardée ici), `rad_contacts` 0.4 (K12), `rad_materiaux_lois.toml`. Leurs versions et invariants suivent désormais `docs/etat_versions.md` de SimulHub.
+- **Nouveau `rad_racine.py` 0.1 (Q1–Q2)** et **`conftest.py` 0.1** : rendent `radcoeur` trouvable avec un Python ordinaire.
+- Imports vers `radcoeur` : `rad_config` 0.14, `rad_favoris` 0.2, `rad_gui` 0.20 (et `getText()` de pyside6-scintilla 5.6.9, qui ne prend plus d'argument et rend une chaîne ; l'ancienne forme reste acceptée), `rad_gui_contacts` 0.5, `rad_rapport` 0.3, `rad_reglages` 0.3, `rad_session` 0.2, `rad_web` 0.3.
+- **Retirés** : `rad_installation.py` et `test_rad_installation.py` (préparation du Python propre à RadEdit).
+- `_trouver_python.bat` 0.8 (Python de SimulHub, contrôle de pyside6-scintilla), `Installer_dependances.bat` 0.8 (appelle celui de SimulHub), `Lancer_RadEdit.bat` 0.8, `Lancer_tests.bat` 0.8, `rad_config.ini` 0.15 (clés `python` et `python_console` retirées).
+- `README.md` 0.25, `README.en.md` 1.2.
+- Tests : `test_rad_config` 0.13 (`test_ini_livre_sans_cle_python` remplace le test du WinPython embarqué), imports changés dans les autres (`test_rad_cartes` 0.6, `test_rad_contacts` 0.4, `test_rad_gui` 0.17, `test_rad_gui_contacts` 0.5, `test_rad_gui_echange` 0.3, `test_rad_insertion` 0.4, `test_rad_materiaux` 0.8, `test_rad_session` 0.2, `test_rad_unites` 0.2 ; `test_rad_deck`, `test_rad_favoris`, `test_rad_fichier` sans numéro).
+- Suite chez Claude, sous Linux, avec PySide6 6.12.1 et pyside6-scintilla 5.6.9.0 : **718 passés, 3 ignorés**. **Pas vérifié sous Windows.**
+
+### v0.25 (début) — réglages personnels séparés (2026-12-17)
 
 Chantier « installation et mises à jour » de SimulHub (lot 0) : `rad_config.ini` était à la fois livré et modifié par la boîte de préférences, donc impossible à remplacer par une mise à jour sans perdre les préférences.
 

@@ -43,7 +43,7 @@ rester testable sur une machine sans interface graphique.
 from __future__ import annotations
 
 # Version de ce fichier de tests.
-__version__ = "0.16"
+__version__ = "0.17"  # 0.17 (2026-12-18) : imports vers radcoeur, chantier R
 
 import os
 from pathlib import Path
@@ -62,7 +62,7 @@ from PySide6.QtWidgets import QApplication          # noqa: E402
 import rad_gui                                      # noqa: E402
 import copy                                                                     # noqa: E402
 
-from rad_cartes import (                                                       # noqa: E402
+from radcoeur.rad_cartes import (                                                       # noqa: E402
     Carte,
     Catalogue,
     ErreurRadEdit,
@@ -70,9 +70,9 @@ from rad_cartes import (                                                       #
     analyser_format,
     nommer_champs,
 )
-from rad_deck import analyser_texte                   # noqa: E402
+from radcoeur.rad_deck import analyser_texte                   # noqa: E402
 from rad_config import Reglages                     # noqa: E402
-from rad_fichier import rendre_octets                 # noqa: E402
+from radcoeur.rad_fichier import rendre_octets                 # noqa: E402
 
 
 # =============================================================================
@@ -623,7 +623,7 @@ def test_preferences_enregistrent_dans_le_ini(fenetre, tmp_path):
 
 def test_sauvegarde_effacee_a_la_fermeture(application, reglages, catalogue, tmp_path):
     """Seules les sauvegardes de LA SESSION sont effacées."""
-    from rad_fichier import MODE_EFFACEE
+    from radcoeur.rad_fichier import MODE_EFFACEE
 
     reglages.mode_sauvegarde = MODE_EFFACEE
     fen = rad_gui.Fenetre(reglages, catalogue)
@@ -742,7 +742,7 @@ def test_insertion_de_bloc_annulable_en_une_fois(fenetre, tmp_path):
 # 0.10 — bibliothèque de matériaux
 # =============================================================================
 
-import rad_materiaux                                  # noqa: E402
+from radcoeur import rad_materiaux                                  # noqa: E402
 import test_rad_materiaux as essais_materiaux         # noqa: E402
 import test_rad_unites as essais_unites               # noqa: E402
 
@@ -1290,5 +1290,5 @@ def test_loi_d_un_autre_type_refusee_a_la_composition(fenetre_materiaux):
 
 
 def systeme_mg_mm_s():
-    from rad_unites import systeme
+    from radcoeur.rad_unites import systeme
     return systeme("Mg", "mm", "s")

@@ -91,6 +91,12 @@ SOURCES D'UNE VALEUR DE CHAMP (schéma, [[modeles.x.lignes]].valeurs)
 
 PLACE DANS L'ARCHITECTURE
 -------------------------
+Depuis le chantier R (2026-12-18), ce module vit dans le paquet commun
+`radcoeur/`, à la racine de SimulHub. Il est importé par RadEdit
+(outils/RadEdit, statut Legacy) et par SimulHub. Les imports entre modules du
+paquet sont relatifs (`from .rad_cartes import ...`). Règles du paquet :
+radcoeur/__init__.py (RC1–RC4).
+
     rad_cartes.py       description du langage, lue dans les .cfg
     rad_unites.py       codes d'unités, lecture de /BEGIN, conversion
     rad_insertion.py    mise en colonnes d'une ligne, composition d'une carte
@@ -155,6 +161,12 @@ INVARIANTS
       distingués de la même façon. Les unités suivent M3 (valeur retirée et
       signalée, jamais réinterprétée), les éléments inconnus du schéma suivent
       M6 (conservés). Même règle que K10 de rad_contacts.
+  M12 (0.7, chantier R) LE SCHÉMA SUIT LE MODULE, LA BIBLIOTHÈQUE RESTE CHEZ
+      RADEDIT. `rad_materiaux_lois.toml` (règles livrées, versionnées) est à
+      côté de ce module, dans radcoeur/. `rad_materiaux.json` (données de
+      l'utilisateur, hors dépôt, protégé par la mise à jour) reste dans
+      outils/RadEdit/ (radcoeur.DOSSIER_DONNEES) : SimulHub et RadEdit lisent
+      la même bibliothèque, et rien n'est à déplacer sur un poste installé.
 
 ================================================================================
 """
@@ -169,7 +181,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from rad_cartes import (
+from . import DOSSIER_DONNEES
+from .rad_cartes import (
     Carte,
     Catalogue,
     Champ,
@@ -179,10 +192,10 @@ from rad_cartes import (
     analyser_format,
     nommer_champs,
 )
-from rad_insertion import LigneProposee, composer
-from rad_unites import SystemeUnites, convertir, formater_nombre
+from .rad_insertion import LigneProposee, composer
+from .rad_unites import SystemeUnites, convertir, formater_nombre
 
-__version__ = "0.6"
+__version__ = "0.7"  # 0.7 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 NOM_SCHEMA = "rad_materiaux_lois.toml"
 NOM_BIBLIOTHEQUE = "rad_materiaux.json"
@@ -587,13 +600,17 @@ class Materiau:
 # =============================================================================
 
 def chemin_schema_par_defaut() -> Path:
-    """Le schéma livré, à côté des modules de RadEdit."""
+    """Le schéma livré, à côté de ce module (paquet radcoeur, M12)."""
     return Path(__file__).resolve().parent / NOM_SCHEMA
 
 
 def chemin_bibliotheque_par_defaut() -> Path:
-    """La bibliothèque, à côté des modules : elle voyage avec le disque."""
-    return Path(__file__).resolve().parent / NOM_BIBLIOTHEQUE
+    """La bibliothèque de l'utilisateur, dans le dossier de RadEdit (M12).
+
+    Elle y reste depuis le chantier R : SimulHub et RadEdit Legacy lisent la
+    même, et les postes déjà installés n'ont rien à déplacer.
+    """
+    return DOSSIER_DONNEES / NOM_BIBLIOTHEQUE
 
 
 def _rang_version(version: str) -> tuple[int, ...]:

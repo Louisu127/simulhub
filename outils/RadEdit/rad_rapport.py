@@ -46,15 +46,19 @@ INVARIANTS
 
 from __future__ import annotations
 
+# Chantier R : rend le paquet commun radcoeur/ trouvable (avant tout import
+# de radcoeur). Voir rad_racine.py, Q1 et Q2.
+import rad_racine  # noqa: F401,E402
+
 import sys
 from pathlib import Path
 
-from rad_cartes import ErreurRadEdit, charger_catalogue
+from radcoeur.rad_cartes import ErreurRadEdit, charger_catalogue
 from rad_config import charger as charger_reglages
-from rad_deck import Couverture, analyser_texte
-from rad_fichier import aller_retour_identique, lire
+from radcoeur.rad_deck import Couverture, analyser_texte
+from radcoeur.rad_fichier import aller_retour_identique, lire
 
-__version__ = "0.2"
+__version__ = "0.3"  # 0.3 (2026-12-18) : imports vers radcoeur, chantier R
 
 # Suffixes distinguant les deux familles de fichiers (P2).
 SUFFIXE_STARTER = "_0000.rad"

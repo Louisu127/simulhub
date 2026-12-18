@@ -167,6 +167,10 @@ LIMITES CONNUES
 
 from __future__ import annotations
 
+# Chantier R : rend le paquet commun radcoeur/ trouvable (avant tout import
+# de radcoeur). Voir rad_racine.py, Q1 et Q2.
+import rad_racine  # noqa: F401,E402
+
 import copy
 import sys
 from pathlib import Path
@@ -207,10 +211,10 @@ from PySide6.QtWidgets import QInputDialog                # noqa: E402
 
 from pyside6_scintilla import ScintillaEdit
 
-from rad_cartes import ErreurRadEdit, charger_catalogue
+from radcoeur.rad_cartes import ErreurRadEdit, charger_catalogue
 from rad_config import charger as charger_reglages
-from rad_deck import Deck, analyser_texte, regrouper_par_famille
-from rad_fichier import (
+from radcoeur.rad_deck import Deck, analyser_texte, regrouper_par_famille
+from radcoeur.rad_fichier import (
     MODE_EFFACEE,
 
     Document,
@@ -221,15 +225,15 @@ from rad_fichier import (
 import rad_favoris
 from rad_favoris import Favori, LigneFavorite
 from rad_reglages import ErreurReglages, definir_valeurs
-from rad_insertion import LigneProposee, composer, ligne_d_insertion, sequence_proposee
-import rad_materiaux
-from rad_materiaux import ErreurMateriaux
-import rad_contacts
+from radcoeur.rad_insertion import LigneProposee, composer, ligne_d_insertion, sequence_proposee
+from radcoeur import rad_materiaux
+from radcoeur.rad_materiaux import ErreurMateriaux
+from radcoeur import rad_contacts
 from rad_gui_contacts import BoiteContacts, BoiteInsertionContact
-from rad_unites import lire_begin
-from rad_unites import systeme as systeme_unites
+from radcoeur.rad_unites import lire_begin
+from radcoeur.rad_unites import systeme as systeme_unites
 
-__version__ = "0.19"
+__version__ = "0.20"  # 0.20 (2026-12-18) : imports vers radcoeur, chantier R ; getText de pyside6-scintilla 5.6.9
 
 
 # =============================================================================
@@ -542,7 +546,16 @@ class Editeur(ScintillaEdit):
         longueur = self.textLength()
         if longueur == 0:
             return ""
-        return bytes(self.getText(longueur + 1)).decode("utf-8", errors="replace")
+        # pyside6-scintilla 5.6.9 (PySide6 6.12) : getText() sans argument rend
+        # déjà une chaîne. Les versions 5.6.3.x (PySide6 6.11) demandaient la
+        # longueur et rendaient des octets. Les deux sont acceptées (G7).
+        try:
+            brut = self.getText()
+        except TypeError:
+            brut = self.getText(longueur + 1)
+        if isinstance(brut, str):
+            return brut
+        return bytes(brut).decode("utf-8", errors="replace")
 
     def poser_texte(self, texte: str) -> None:
         """Remplace tout le contenu et repart d'un document non modifié.

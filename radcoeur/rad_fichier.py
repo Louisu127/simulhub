@@ -42,6 +42,12 @@ fichier d'origine et on la restitue.
 
 PLACE DANS L'ARCHITECTURE
 -------------------------
+Depuis le chantier R (2026-12-18), ce module vit dans le paquet commun
+`radcoeur/`, à la racine de SimulHub. Il est importé par RadEdit
+(outils/RadEdit, statut Legacy) et par SimulHub. Les imports entre modules du
+paquet sont relatifs (`from .rad_cartes import ...`). Règles du paquet :
+radcoeur/__init__.py (RC1–RC4).
+
     rad_config.py       lit rad_config.ini
     rad_cartes.py       description du langage, lue dans les .cfg
     rad_deck.py         analyse un texte, ne touche à aucun fichier
@@ -88,9 +94,9 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from rad_cartes import ErreurRadEdit
+from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.3"
+__version__ = "0.4"  # 0.4 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 # F2 : voir l'explication en tête de module. Ne pas changer sans revoir le
 # calcul des colonnes dans rad_deck et rad_gui.

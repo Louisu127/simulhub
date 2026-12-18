@@ -133,9 +133,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-import rad_contacts as rk
-from rad_cartes import ErreurRadEdit
-from rad_contacts import (
+from radcoeur import rad_contacts as rk
+from radcoeur.rad_cartes import ErreurRadEdit
+from radcoeur.rad_contacts import (
     CHAMP_RESERVE,
     Contact,
     GroupeContact,
@@ -144,10 +144,10 @@ from rad_contacts import (
     ParametreContact,
     Role,
 )
-from rad_unites import lire_begin
-from rad_unites import systeme as systeme_unites
+from radcoeur.rad_unites import lire_begin
+from radcoeur.rad_unites import systeme as systeme_unites
 
-__version__ = "0.4"
+__version__ = "0.5"  # 0.5 (2026-12-18) : imports vers radcoeur, chantier R
 
 COULEUR_PROBLEME = "#B00020"
 

@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import pytest
 
-from rad_fichier import (
+from radcoeur.rad_fichier import (
     MODE_A_COTE,
     MODE_AUCUNE,
     MODE_DOSSIER_CACHE,
@@ -244,7 +244,7 @@ def test_aucun_fichier_temporaire_laisse(tmp_path):
 
 def test_ecrire_dans_un_dossier_inexistant(tmp_path):
     """Cas limite : l'erreur doit être une ErreurFichier, pas une OSError brute."""
-    from rad_fichier import Document
+    from radcoeur.rad_fichier import Document
 
     document = Document(chemin=tmp_path / "absent" / "a.rad", texte="x")
     with pytest.raises(ErreurFichier, match="Enregistrement impossible"):
@@ -385,7 +385,7 @@ def test_ecrire_refuse_un_resultat_infidele(tmp_path, monkeypatch):
     testé est celui-ci : si ce qui partirait sur le disque ne correspond pas au
     texte affiché, RIEN n'est écrit.
     """
-    import rad_fichier
+    from radcoeur import rad_fichier
 
     chemin = tmp_path / "a.rad"
     chemin.write_bytes(b"original\n")

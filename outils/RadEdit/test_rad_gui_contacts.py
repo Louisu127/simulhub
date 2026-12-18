@@ -35,7 +35,7 @@ lancer RadEdit pour les vérifier.
 
 from __future__ import annotations
 
-__version__ = "0.4"
+__version__ = "0.5"  # 0.5 (2026-12-18) : imports vers radcoeur, chantier R
 
 import copy
 import json
@@ -50,7 +50,7 @@ pytest.importorskip("pyside6_scintilla", reason="composant Scintilla non install
 
 from PySide6.QtWidgets import QApplication, QInputDialog, QMessageBox   # noqa: E402
 
-import rad_contacts as rk                                               # noqa: E402
+from radcoeur import rad_contacts as rk                                               # noqa: E402
 import rad_gui                                                          # noqa: E402
 from rad_config import Reglages, ReglagesContacts                       # noqa: E402
 from PySide6.QtCore import Qt                                           # noqa: E402
@@ -556,7 +556,7 @@ def test_import_desactive_en_lecture_seule(application, tmp_path):
 # Assistant d'insertion (E8 à E12, G16) — 0.3
 # =============================================================================
 
-from rad_cartes import Carte, analyser_format, nommer_champs   # noqa: E402
+from radcoeur.rad_cartes import Carte, analyser_format, nommer_champs   # noqa: E402
 
 # Deck d'essai : trois pièces, des identifiants déjà pris dans chaque famille
 # (surface 101, groupe de nœuds 1001, interface 201), et une ligne curseur.
@@ -590,7 +590,7 @@ DECK_INSERTION = (
 def _avec_begin(cat):
     """Ajoute au catalogue une carte /BEGIN décrivant les unités (lignes 3 et 4)."""
     def g(fmt, noms):
-        from rad_cartes import Gabarit
+        from radcoeur.rad_cartes import Gabarit
         return Gabarit(format=fmt, champs=nommer_champs(analyser_format(fmt), noms, ""),
                        commentaire="")
     begin = Carte(cle="BEGIN", alias=("BEGIN",), famille="", complete=True, gabarits=(

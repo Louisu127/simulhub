@@ -1,10 +1,11 @@
 @echo off
 rem =============================================================================
 rem RadEdit - execution des tests
-rem version = 0.7
+rem version = 0.8 (2026-12-18, chantier R : Python de SimulHub)
 rem =============================================================================
 rem Lance pytest sur les fichiers test_rad_*.py de ce dossier, avec le Python
-rem embarque. Voir _trouver_python.bat pour la localisation de l'interpreteur.
+rem de SimulHub. Voir _trouver_python.bat pour la localisation de
+rem l'interpreteur. conftest.py rend le paquet radcoeur trouvable.
 rem =============================================================================
 
 setlocal enabledelayedexpansion

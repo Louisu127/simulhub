@@ -21,12 +21,12 @@ rad_deck. C'est ce qui garantit que les deux modules parlent des mêmes colonnes
 from __future__ import annotations
 
 # Version de ce fichier de tests : celle du module qu'il protège.
-__version__ = "0.3"
+__version__ = "0.4"  # 0.4 (2026-12-18) : imports vers radcoeur, chantier R
 
 import pytest
 
-from rad_cartes import Carte, Gabarit, analyser_format, nommer_champs
-from rad_insertion import (
+from radcoeur.rad_cartes import Carte, Gabarit, analyser_format, nommer_champs
+from radcoeur.rad_insertion import (
     ErreurInsertion,
     LigneProposee,
     composer,
@@ -236,8 +236,8 @@ def test_boucle_composition_appariement():
     C'est le test qui garantit que les deux modules parlent des mêmes colonnes.
     S'il casse, l'un des deux a changé sa convention d'alignement ou de largeur.
     """
-    from rad_cartes import Catalogue
-    from rad_deck import analyser_texte
+    from radcoeur.rad_cartes import Catalogue
+    from radcoeur.rad_deck import analyser_texte
 
     carte = Carte(
         cle="MAT_ELASTO",
@@ -273,7 +273,7 @@ def test_boucle_composition_appariement():
 # 0.2 — colonnes réservées (S6) et point d'insertion (S7)
 # =============================================================================
 
-from rad_insertion import ligne_d_insertion      # noqa: E402
+from radcoeur.rad_insertion import ligne_d_insertion      # noqa: E402
 
 
 def test_formater_ligne_respecte_les_colonnes_reservees():
@@ -282,7 +282,7 @@ def test_formater_ligne_respecte_les_colonnes_reservees():
     Gabarit réel de /FAIL/BIQUAD (radioss2018 à 2025) : FCT_IDEL commence en
     colonne 70, pas en colonne 60.
     """
-    from rad_cartes import analyser_format
+    from radcoeur.rad_cartes import analyser_format
     champs = analyser_format("%20lg%10d%10d%20lg          %10d%20lg")
     gabarit = Gabarit(format="x", champs=champs)
     ligne = formater_ligne(LigneProposee(gabarit, ("", "", "", "", "7", "")))

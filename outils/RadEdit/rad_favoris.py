@@ -71,9 +71,9 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from rad_cartes import Carte, ErreurRadEdit
+from radcoeur.rad_cartes import Carte, ErreurRadEdit
 
-__version__ = "0.1"
+__version__ = "0.2"  # 0.2 (2026-12-18) : imports vers radcoeur, chantier R
 
 NOM_FICHIER = "rad_favoris.json"
 
