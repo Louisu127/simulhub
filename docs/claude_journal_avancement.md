@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-18 — Lot 6c : contacts depuis la page Modèle
+
+La page Modèle montre les contacts existants d'une pièce (lecture simple) et
+compose une recette de contact de la bibliothèque de RadEdit pour les pièces
+cochées, en ajout avant /END. Détail dans etat_versions v3.32.
+
 ## 2026-12-18 — Lot 6b : matériau de la bibliothèque depuis la page Modèle
 
 Louis demande d'enchaîner les sous-lots en plusieurs PR, relues ensuite une à

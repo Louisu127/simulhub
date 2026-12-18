@@ -1,8 +1,9 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_ressources.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.1 (2026-12-18, lot 6b : matériau de la bibliothèque depuis la
-          page Modèle)
+VERSION : 0.2 (2026-12-18, lot 6c : bibliothèque de contacts) ; 0.1
+          (2026-12-18, lot 6b : matériau de la bibliothèque depuis la page
+          Modèle)
 ================================================================================
 
 RÔLE DE CE MODULE
@@ -13,7 +14,9 @@ RadEdit charge au démarrage :
     chemins des bibliothèques), par rad_config (choix L6-a de Louis : UNE
     seule source, le .ini de RadEdit) ;
   - le catalogue des cartes, lu dans les .cfg d'OpenRADIOSS ;
-  - le schéma des lois et la bibliothèque de matériaux de l'utilisateur.
+  - le schéma des lois et la bibliothèque de matériaux de l'utilisateur ;
+  - (0.2) la bibliothèque de recettes de contact et les bases
+    d'identifiants de la section [contacts] de rad_config.ini.
 
 RadEdit fait ce chargement dans rad_gui (Fenetre.__init__ et demarrer) ; il
 n'y a pas touché ici pour que RadEdit Legacy reste tel quel.
@@ -27,7 +30,7 @@ INVARIANTS
 ----------
   RS1 JAMAIS D'EXCEPTION. Un défaut (réglages invalides, .cfg introuvables,
       schéma faux, bibliothèque illisible) devient un MOTIF lisible dans
-      `Ressources.motif_materiaux` : la page Modèle reste utilisable pour
+      `Ressources.motif_materiaux` (ou `motif_contacts`, 0.2) : la page Modèle reste utilisable pour
       tout le reste (comme G11 de rad_gui pour RadEdit).
   RS2 RIEN N'EST ÉCRIT. Ce module ne fait que lire ; la bibliothèque se
       modifie dans RadEdit Legacy (seul éditeur de bibliothèque à ce jour).
@@ -48,10 +51,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import rad_config, rad_materiaux
+from . import rad_config, rad_contacts, rad_materiaux
 from .rad_cartes import ErreurRadEdit, charger_catalogue
 
-__version__ = "0.1"
+__version__ = "0.2"
 
 
 @dataclass
@@ -66,6 +69,10 @@ class Ressources:
     # Vide quand un matériau de la bibliothèque peut être composé ; sinon la
     # raison, présentable telle quelle.
     motif_materiaux: str = ""
+    # (0.2) Contacts : bibliothèque de recettes et motif d'indisponibilité.
+    contacts: object | None = None          # rad_contacts.Bibliotheque
+    chemin_contacts: Path | None = None
+    motif_contacts: str = ""
     # Remarques non bloquantes (bibliothèque partiellement lue, .ini local).
     avertissements: list[str] = field(default_factory=list)
 
@@ -73,6 +80,11 @@ class Ressources:
     def materiaux_disponibles(self) -> bool:
         """Vrai si la boîte « Matériau de la bibliothèque » peut servir."""
         return not self.motif_materiaux
+
+    @property
+    def contacts_disponibles(self) -> bool:
+        """Vrai si la boîte « Contact de la bibliothèque » peut servir (0.2)."""
+        return not self.motif_contacts
 
 
 def charger(chemin_ini: Path | None = None) -> Ressources:
@@ -86,6 +98,7 @@ def charger(chemin_ini: Path | None = None) -> Ressources:
         reglages = rad_config.charger(chemin_ini)
     except ErreurRadEdit as erreur:
         ressources.motif_materiaux = f"Réglages de RadEdit illisibles : {erreur}"
+        ressources.motif_contacts = ressources.motif_materiaux
         return ressources
     ressources.reglages = reglages
     ressources.avertissements += list(reglages.avertissements)
@@ -98,6 +111,7 @@ def charger(chemin_ini: Path | None = None) -> Ressources:
         ressources.motif_materiaux = (
             f"Catalogue des cartes indisponible : {erreur} (clé cfg_radioss de "
             "rad_config.ini, ou de son fichier local).")
+        ressources.motif_contacts = ressources.motif_materiaux
         return ressources
 
     ressources.chemin_bibliotheque = (reglages.bibliotheque_materiaux
@@ -106,7 +120,7 @@ def charger(chemin_ini: Path | None = None) -> Ressources:
 
 
 def relire_bibliotheque(ressources: Ressources) -> Ressources:
-    """Relit le schéma et la bibliothèque, sans relire le catalogue (RS4).
+    """Relit le schéma et les bibliothèques, sans relire le catalogue (RS4).
 
     Rend le même objet, mis à jour. Sans catalogue (motif déjà posé par
     `charger`), ne fait rien.
@@ -123,6 +137,8 @@ def relire_bibliotheque(ressources: Ressources) -> Ressources:
     except ErreurRadEdit as erreur:
         ressources.schema = None
         ressources.motif_materiaux = f"Schéma des lois de matériaux invalide : {erreur}"
+        # La table des unités des contacts est celle du schéma.
+        ressources.motif_contacts = ressources.motif_materiaux
         return ressources
     if avertissement and avertissement not in ressources.avertissements:
         ressources.avertissements.append(avertissement)
@@ -130,4 +146,25 @@ def relire_bibliotheque(ressources: Ressources) -> Ressources:
         ressources.motif_materiaux = (
             f"La bibliothèque de matériaux est vide ({ressources.chemin_bibliotheque}). "
             "Elle se remplit dans RadEdit Legacy (menu Carte).")
+    _relire_contacts(ressources)
     return ressources
+
+
+def _relire_contacts(ressources: Ressources) -> None:
+    """Bibliothèque de contacts et son motif (0.2). Schéma déjà chargé."""
+    reglages = ressources.reglages
+    ressources.motif_contacts = ""
+    ressources.contacts = None
+    if reglages.contacts is None:
+        ressources.motif_contacts = (reglages.motif_contacts
+                                     or "Section [contacts] absente de rad_config.ini.")
+        return
+    ressources.chemin_contacts = reglages.contacts.bibliotheque or rad_contacts.chemin_par_defaut()
+    bibliotheque, avertissement = rad_contacts.charger(ressources.chemin_contacts)
+    ressources.contacts = bibliotheque
+    if avertissement and avertissement not in ressources.avertissements:
+        ressources.avertissements.append(avertissement)
+    if not bibliotheque.contacts:
+        ressources.motif_contacts = (
+            f"La bibliothèque de contacts est vide ({ressources.chemin_contacts}). "
+            "Elle se remplit dans RadEdit Legacy (menu Carte).")

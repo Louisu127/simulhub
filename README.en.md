@@ -1,4 +1,4 @@
-<!-- File version: 1.15 (2026-12-18). Translated from README.md version 1.21. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.16 (2026-12-18). Translated from README.md version 1.22. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -107,6 +107,7 @@ simulhub/
 │   ├── hub_etabli.py         shared workbench of the analysis pages (tree, settings in collapsible sections)
 │   ├── hub_gui_modele.py     Model page: pre-processing, one sub-tab per .rad or .inp; material and property of a part can be changed (.rad)
 │   ├── hub_gui_materiau.py   "Library material" dialog of the Model page
+│   ├── hub_gui_contact.py    "Library contact" dialog of the Model page
 │   ├── hub_gui_reglages.py   preferences window
 │   ├── hub_notes.py          dated comments on phases
 │   ├── hub_moniteur.py       compact mode during a run

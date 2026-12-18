@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-18 : lot 6b, matériau de la bibliothèque, GM11) ;
+VERSION : 1.3 (2026-12-18 : lot 6c, contacts de la pièce et contact de la
+          bibliothèque, GM12) ; 1.2 (2026-12-18 : lot 6b, matériau de la
+          bibliothèque, GM11) ;
           1.1 (2026-12-18 : lot 6a, changer le matériau ou la propriété
           d'une pièce d'un starter .rad, GM7–GM10) ; 1.0 (2026-12-17 : lot 5
           de la vue 3D, « voir le modèle » ; page Modèle séparée de la Vue 3D)
@@ -78,6 +80,12 @@ GM11 (1.2, lot 6b) MATÉRIAU DE LA BIBLIOTHÈQUE. « Matériau de la
     la boîte, pas avant (lecture des .cfg), par radcoeur.rad_ressources,
     puis gardé ; la bibliothèque est relue à chaque ouverture (RS4). S'ils
     manquent, le motif est affiché dans le panneau.
+GM12 (1.3, lot 6c) CONTACTS. Section « CONTACTS » : les /SURF, /GRNOD et
+    /INTER du fichier qui citent la pièce désignée (rad_edition.
+    contacts_de_piece, lecture simple ED12, dite dans une note) ; « Contact
+    de la bibliothèque… » ouvre la boîte de hub_gui_contact, dont le
+    résultat est un AJOUT en attente (rad_edition.AjoutContact), retiré
+    comme les autres. Mêmes ressources que GM11.
 ================================================================================
 """
 
@@ -98,7 +106,7 @@ from bureau.hub_gui_vue3d import VUES, PageVue3D, ZoneRendu, est_modele, zone_re
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 # Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
 TITRE_PAGE = marquer("Modèle")
@@ -599,6 +607,24 @@ class PanneauEdition(QWidget):
         self.bouton_bibliotheque.clicked.connect(lambda: self.ouvrir_bibliotheque())
         disposition.addWidget(self.bouton_bibliotheque)
 
+        titre = QLabel(tr("CONTACTS"))
+        titre.setProperty("role", "surtitre")
+        disposition.addWidget(titre)
+        self.etiquette_contacts = QLabel()
+        self.etiquette_contacts.setWordWrap(True)
+        self.etiquette_contacts.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.etiquette_contacts.setToolTip(tr("Lecture simple : /SURF/PART et /GRNOD/PART qui "
+                                              "citent la pièce, puis /INTER dont les deux premiers "
+                                              "champs de la première ligne citent ces groupes. "
+                                              "/SURF/SEG, /GRNOD/NODE, /SUBSET ne sont pas suivis."))
+        disposition.addWidget(self.etiquette_contacts)
+        self.bouton_contact = QPushButton(tr("Contact de la bibliothèque…"))
+        self.bouton_contact.setToolTip(tr("Ajoute une recette de contact de votre bibliothèque "
+                                          "(celle de RadEdit) : surfaces et interfaces pour les "
+                                          "pièces choisies, dans les unités du fichier."))
+        self.bouton_contact.clicked.connect(lambda: self.ouvrir_contacts())
+        disposition.addWidget(self.bouton_contact)
+
         titre = QLabel(tr("MODIFICATIONS EN ATTENTE"))
         titre.setProperty("role", "surtitre")
         disposition.addWidget(titre)
@@ -655,6 +681,8 @@ class PanneauEdition(QWidget):
         self.bouton_annuler.setEnabled(bool(self.attente))
         self.bouton_enregistrer.setEnabled(bool(self.attente))
         self.bouton_bibliotheque.setEnabled(self.modele is not None)
+        self.bouton_contact.setEnabled(self.modele is not None)
+        self.etiquette_contacts.setText(self.texte_contacts())
 
     def _remplir_listes(self) -> None:
         piece = self.modele.pieces.get(self.piece) if self.modele and self.piece is not None else None
@@ -689,7 +717,25 @@ class PanneauEdition(QWidget):
             liste.setEnabled(True)
         self._remplissage = False
 
+    def texte_contacts(self) -> str:
+        """Contacts existants de la pièce désignée, dans le fichier (GM12, ED12)."""
+        if self.modele is None or self.piece is None:
+            return ""
+        groupes, interfaces = self.ed.contacts_de_piece(self.modele.document.texte, self.piece)
+        if not groupes:
+            return tr("Aucune /SURF/PART ni /GRNOD/PART ne cite cette pièce.")
+        lignes = [f"{g.mot_cle}/{g.identifiant} · {g.titre}" for g in groupes]
+        if interfaces:
+            lignes += [f"/INTER/{i.genre}/{i.identifiant} · {i.titre}" for i in interfaces]
+        else:
+            lignes.append(tr("Aucune interface ne cite ces groupes (lecture simple)."))
+        return "\n".join(lignes)
+
     def _texte_changement(self, changement) -> str:
+        if isinstance(changement, self.ed.AjoutContact):
+            pieces = " ; ".join(f"{role} : {', '.join(str(n) for n in numeros)}"
+                                for role, numeros in changement.pieces)
+            return tr("Ajout du contact « {nom} » ({pieces})").format(nom=changement.nom, pieces=pieces)
         if isinstance(changement, self.ed.AjoutMateriau):
             texte = tr("Ajout du matériau {carte}").format(carte=changement.carte().libelle())
             if changement.ids_fonctions:
@@ -755,6 +801,27 @@ class PanneauEdition(QWidget):
         if not self.executer(boite) or boite.ajout is None:
             return False
         return self.ajouter_materiau(boite.ajout, boite.affecter)
+
+    def ouvrir_contacts(self) -> bool:
+        """Boîte « Contact de la bibliothèque », puis mise en attente (GM12)."""
+        if self.modele is None:
+            return False
+        ressources = self.charger_ressources()
+        if not ressources.contacts_disponibles:
+            self.etiquette_etat.setText(ressources.motif_contacts)
+            return False
+        from bureau.hub_gui_contact import BoiteContactBibliotheque
+        boite = BoiteContactBibliotheque(ressources, self.modele, self.attente, self.piece, self)
+        if not self.executer(boite) or boite.ajout is None:
+            return False
+        try:
+            self.attente = self.modele.ajouter(self.attente, boite.ajout)
+        except self.ed.ErreurEdition as erreur:
+            self.etiquette_etat.setText(str(erreur))
+            return False
+        self.etiquette_etat.setText("")
+        self.actualiser()
+        return True
 
     def executer(self, boite) -> bool:
         """Montre une boîte modale ; remplacée dans les tests."""

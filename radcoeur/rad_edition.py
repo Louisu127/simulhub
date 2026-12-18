@@ -1,8 +1,9 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.2 (2026-12-18, lot 6b : ajouter un matériau de la bibliothèque,
-          ED8–ED10) ; 0.1 (2026-12-18, lot 6a : éditer le modèle depuis la
+VERSION : 0.3 (2026-12-18, lot 6c : contacts de la bibliothèque, contacts
+          existants d'une pièce, ED11–ED12) ; 0.2 (2026-12-18, lot 6b :
+          ajouter un matériau de la bibliothèque, ED8–ED10) ; 0.1 (2026-12-18, lot 6a : éditer le modèle depuis la
           page Modèle)
 ================================================================================
 
@@ -16,6 +17,10 @@ Modifier un starter .rad ouvert dans la page Modèle de SimulHub, sans Qt :
   2b. (0.2) composer un MATÉRIAU DE LA BIBLIOTHÈQUE (rad_materiaux), dans
      les unités du /BEGIN, et le mettre en attente comme un AJOUT de cartes
      inséré avant /END ; une pièce peut alors recevoir ce matériau ;
+  2c. (0.3) composer une RECETTE DE CONTACT de la bibliothèque (rad_contacts)
+     pour des pièces choisies, en AJOUT avant /END, et relever les contacts
+     EXISTANTS d'une pièce (/SURF, /GRNOD qui la citent, /INTER qui citent
+     ces groupes) ;
   3. enregistrer par rad_fichier (F3, F4, F6), après avoir vérifié que le
      fichier n'a pas changé sur le disque depuis son ouverture ;
   4. tenir l'ORIGINAL dans `_inp2rad/` (choix de Louis du 2026-12-18) : la
@@ -83,6 +88,19 @@ INVARIANTS
       partir de `premier_id` du schéma (7001). Deux ajouts en attente ne
       peuvent pas prendre le même identifiant ; retirer un ajout retire les
       changements de pièce qui le désignent (`retirer`).
+  ED11 (0.3) UN CONTACT EST UN AJOUT COMME UN AUTRE (ED8) : /SURF, /GRNOD
+      puis /INTER composés par rad_contacts.composer, dans les unités du
+      /BEGIN (ED9). Identifiants : règle K5 de rad_contacts (premier libre
+      au-dessus des bases de rad_config.ini [contacts]), recensés sur le
+      texte AVEC les modifications en attente ; deux contacts en attente ne
+      peuvent pas prendre le même identifiant d'une famille.
+  ED12 (0.3) CONTACTS EXISTANTS : LECTURE SIMPLE, DITE COMME TELLE. Une
+      /SURF/PART... ou /GRNOD/PART... cite une pièce si son numéro figure
+      dans ses lignes de données (colonnes de 10) ; une /INTER cite ces
+      groupes si l'un d'eux est dans les DEUX PREMIERS champs de sa première
+      ligne de données (forme des TYPE2, 7, 19, 24, 25). D'autres formes
+      (/SURF/SEG, /GRNOD/NODE, /SUBSET, boîtes, interfaces dont les
+      groupes sont ailleurs) ne sont pas suivies ; l'interface le dit.
 
 ================================================================================
 """
@@ -96,10 +114,10 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import rad_fichier, rad_materiaux, rad_unites
+from . import rad_contacts, rad_fichier, rad_materiaux, rad_unites
 from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.2"
+__version__ = "0.3"
 
 LARGEUR = 10                         # ED1 : champs entiers de /PART
 COLONNE = {"propriete": 0, "materiau": 1}
@@ -182,6 +200,47 @@ class AjoutMateriau:
         """La carte /MAT telle qu'une liste de choix la montre (ligne -1 :
         pas encore dans le fichier)."""
         return CarteNommee(self.id_materiau, self.genre, self.nom, -1)
+
+
+@dataclass(frozen=True)
+class AjoutContact:
+    """Recette de contact composée, en attente d'insertion (ED11).
+
+    `ids` : identifiants pris par famille (« SURF », « GRNOD », « INTER »).
+    `pieces` : (libellé du rôle, numéros des pièces), pour la liste d'attente.
+    """
+
+    nom: str                         # nom de la recette
+    texte: str
+    ids: tuple[tuple[str, tuple[int, ...]], ...]
+    pieces: tuple[tuple[str, tuple[int, ...]], ...]
+
+    def ids_de(self, famille: str) -> tuple[int, ...]:
+        """Identifiants de cette famille pris par l'ajout."""
+        return dict(self.ids).get(famille, ())
+
+
+AJOUTS = (AjoutMateriau, AjoutContact)
+
+
+@dataclass(frozen=True)
+class GroupeExistant:
+    """/SURF ou /GRNOD du fichier principal qui cite une pièce (ED12)."""
+
+    famille: str                     # « SURF » ou « GRNOD »
+    identifiant: int
+    mot_cle: str                     # ligne du mot-clé, sans l'identifiant
+    titre: str
+
+
+@dataclass(frozen=True)
+class InterfaceExistante:
+    """/INTER du fichier principal qui cite un groupe d'une pièce (ED12)."""
+
+    identifiant: int
+    genre: str                       # TYPE7, TYPE19...
+    titre: str
+    groupes: tuple[int, ...]         # identifiants cités parmi ceux de la pièce
 
 
 # =============================================================================
@@ -350,11 +409,11 @@ class ModeleEditable:
         Raises:
             ErreurEdition : changement impossible (rien n'est ajouté).
         """
-        if isinstance(changement, AjoutMateriau):
+        if isinstance(changement, AJOUTS):
             self._verifier_ajout(attente, changement)
             return list(attente) + [changement]
         reste = [c for c in attente
-                 if isinstance(c, AjoutMateriau) or (c.piece, c.champ) != (changement.piece, changement.champ)]
+                 if isinstance(c, AJOUTS) or (c.piece, c.champ) != (changement.piece, changement.champ)]
         # Revenir à la valeur du fichier n'écrit rien : accepté même si cette
         # valeur désigne une carte hors du fichier principal (cas limite).
         if (changement.piece in self.pieces
@@ -363,8 +422,16 @@ class ModeleEditable:
         self.verifier(changement, attente)
         return reste + [changement]
 
-    def _verifier_ajout(self, attente: list, ajout: AjoutMateriau) -> None:
-        """ED10 : identifiants libres dans le fichier et parmi les ajouts en attente."""
+    def _verifier_ajout(self, attente: list, ajout) -> None:
+        """ED10, ED11 : identifiants libres dans le fichier et parmi les ajouts en attente."""
+        if isinstance(ajout, AjoutContact):
+            for famille in rad_contacts.FAMILLES_IDS:
+                pris = {i for e in attente if isinstance(e, AjoutContact) for i in e.ids_de(famille)}
+                doublons = sorted(pris & set(ajout.ids_de(famille)))
+                if doublons:
+                    raise ErreurEdition(f"/{famille} déjà en attente : "
+                                        + ", ".join(str(i) for i in doublons) + ".")
+            return
         if ajout.id_materiau in self.materiaux_avec(attente):
             raise ErreurEdition(f"Le matériau {ajout.id_materiau} existe déjà "
                                 "(dans le fichier ou en attente).")
@@ -404,7 +471,7 @@ class ModeleEditable:
         """(lignes du texte modifié, rang du premier ajout, nombre de lignes ajoutées)."""
         lignes = self.document.texte.split("\n")
         for changement in attente:
-            if isinstance(changement, AjoutMateriau):
+            if isinstance(changement, AJOUTS):
                 continue
             self.verifier(changement, attente)
             piece = self.pieces[changement.piece]
@@ -412,7 +479,7 @@ class ModeleEditable:
                 lignes[piece.ligne_donnees], COLONNE[changement.champ], changement.nouveau)
         ajoutees: list[str] = []
         for ajout in attente:
-            if isinstance(ajout, AjoutMateriau):
+            if isinstance(ajout, AJOUTS):
                 ajoutees += ajout.texte.rstrip("\n").split("\n")
         debut = self._rang_fin(lignes)
         lignes[debut:debut] = ajoutees
@@ -524,6 +591,112 @@ def composer_materiau(modele: ModeleEditable, attente: list, schema, catalogue, 
     return AjoutMateriau(nom=materiau.nom, genre=genre, id_materiau=insertion.id_materiau,
                          ids_fonctions=tuple(sorted(insertion.ids_courbes.values())),
                          texte=insertion.texte)
+
+
+# =============================================================================
+# Contacts (0.3, ED11–ED12)
+# =============================================================================
+
+def composer_contact(modele: ModeleEditable, attente: list, catalogue, table_unites,
+                     reglages_contacts, contact, pieces: dict[str, list[int]],
+                     valeurs: dict[str, float] | None = None) -> AjoutContact:
+    """Compose une recette de contact pour ce fichier (ED9, ED11).
+
+    `table_unites` : table des unités du schéma des matériaux (partagée par
+    rad_contacts). `reglages_contacts` : section [contacts] de
+    rad_config.ini (bases des identifiants). `pieces` : numéros de pièces par
+    nom de rôle. `valeurs` : paramètres saisis, dans l'unité du paramètre.
+
+    Raises:
+        ErreurEdition : unités illisibles, pièce absente du fichier principal.
+        ErreurRadEdit : composition impossible (message de rad_contacts).
+    """
+    texte = modele.texte_modifie(attente)
+    try:
+        unites = rad_unites.lire_begin(texte, catalogue)
+    except ErreurRadEdit as erreur:
+        raise ErreurEdition(
+            f"Unités du fichier illisibles : {erreur}. Le contact n'est converti que dans "
+            "les unités écrites dans /BEGIN.") from erreur
+    recensement = rad_contacts.recenser(texte)
+    connues = {p.id for p in recensement.pieces}
+    for role, numeros in pieces.items():
+        absentes = [n for n in numeros if n not in connues]
+        if absentes:
+            raise ErreurEdition("Pièce(s) absente(s) du fichier principal : "
+                                + ", ".join(str(n) for n in absentes) + ".")
+    attribution = rad_contacts.attribuer_ids(
+        contact, recensement, reglages_contacts.base_id_surf,
+        reglages_contacts.base_id_grnod, reglages_contacts.base_id_inter)
+    motifs = rad_contacts.conflits(contact, attribution, recensement)
+    if motifs:
+        raise ErreurEdition("Insertion refusée : " + " ; ".join(motifs))
+    affectation = rad_contacts.Affectation(pieces={r: list(n) for r, n in pieces.items()},
+                                           attribution=attribution, valeurs=dict(valeurs or {}))
+    bloc = rad_contacts.composer(contact, catalogue, unites, table_unites, affectation)
+    ids: dict[str, list[int]] = {f: [] for f in rad_contacts.FAMILLES_IDS}
+    for groupe in contact.groupes:
+        if groupe.nom in attribution.groupes:
+            ids[groupe.famille].append(attribution.groupes[groupe.nom])
+    ids["INTER"] += list(attribution.interfaces.values())
+    libelles = []
+    for role, numeros in pieces.items():
+        trouve = contact.role(role)
+        libelles.append((trouve.libelle if trouve else role, tuple(numeros)))
+    return AjoutContact(nom=contact.nom, texte=bloc,
+                        ids=tuple((f, tuple(v)) for f, v in ids.items() if v),
+                        pieces=tuple(libelles))
+
+
+def _entiers(ligne: str) -> list[int]:
+    """Entiers lus en colonnes de 10 (champs vides ou non entiers ignorés)."""
+    valeurs = []
+    for debut in range(0, len(ligne.rstrip()), LARGEUR):
+        texte = ligne[debut:debut + LARGEUR].strip()
+        if texte.lstrip("-").isdigit():
+            valeurs.append(int(texte))
+    return valeurs
+
+
+def contacts_de_piece(texte: str, piece: int) -> tuple[list[GroupeExistant], list[InterfaceExistante]]:
+    """Groupes et interfaces du texte qui citent une pièce (lecture simple, ED12).
+
+    Ne regarde que le fichier principal, jusqu'à /END.
+    """
+    lignes = texte.split("\n")
+    groupes: list[GroupeExistant] = []
+    inters: list[tuple[int, str, str, list[int]]] = []
+    for rang, ligne in enumerate(lignes):
+        if not ligne.startswith("/"):
+            continue
+        segments = _segments(ligne)
+        if not segments:
+            continue
+        mot = segments[0].strip().upper()
+        if mot == "END":
+            break
+        if mot not in ("SURF", "GRNOD", "INTER"):
+            continue
+        identifiant = _identifiant(segments)
+        if identifiant is None:
+            continue
+        utiles = _lignes_utiles(lignes, rang)
+        titre = lignes[utiles[0]].strip() if utiles else ""
+        donnees = utiles[1:]
+        if mot == "INTER":
+            premiers = _entiers(lignes[donnees[0]])[:2] if donnees else []
+            inters.append((identifiant, _genre(segments), titre, premiers))
+            continue
+        if len(segments) < 2 or segments[1].strip().upper() != "PART":
+            continue                              # /SURF/SEG, /GRNOD/NODE... non suivis
+        cites = {n for rang_donnee in donnees for n in _entiers(lignes[rang_donnee])}
+        if piece in cites:
+            sans_id = "/" + "/".join(s.strip() for s in segments if s.strip() != str(identifiant))
+            groupes.append(GroupeExistant(mot, identifiant, sans_id, titre))
+    ids_groupes = {g.identifiant for g in groupes}
+    interfaces = [InterfaceExistante(i, genre, titre, tuple(x for x in premiers if x in ids_groupes))
+                  for i, genre, titre, premiers in inters if ids_groupes & set(premiers)]
+    return groupes, interfaces
 
 
 def remplacer_champ(ligne: str, colonne: int, valeur: int) -> str:

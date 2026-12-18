@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-18, lot 6b : matériau de la bibliothèque,
+VERSION : 1.2 (2026-12-18, lot 6c : contacts, ED11–ED12, RS 0.2) ;
+          1.1 (2026-12-18, lot 6b : matériau de la bibliothèque,
           ED8–ED10, et radcoeur/rad_ressources RS1–RS3) ; 1.0 (lot 6a)
 ================================================================================
 
@@ -26,7 +27,7 @@ import pytest
 from radcoeur import rad_edition as ed
 from radcoeur import rad_fichier
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 RACINE = Path(__file__).resolve().parents[1]
 BILLE = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele" / "bille_0000.rad"
@@ -343,3 +344,90 @@ def test_ressources_cfg_introuvables_donne_un_motif():
     ressources = rad_ressources.charger()
     assert ressources.reglages is not None and ressources.catalogue is None
     assert "Catalogue des cartes indisponible" in ressources.motif_materiaux
+
+
+# =============================================================================
+# 0.3 (lot 6c) : contacts (ED11–ED12)
+# =============================================================================
+
+@pytest.fixture(scope="module")
+def essais_contacts():
+    """(module test_rad_contacts, catalogue avec /BEGIN, table des unités)."""
+    from radcoeur import rad_materiaux
+    contacts = _module_d_essai("test_rad_contacts")
+    unites = _module_d_essai("test_rad_unites")
+    catalogue = contacts.catalogue()
+    carte = unites.catalogue_begin().cartes["BEGIN"]
+    catalogue.cartes["BEGIN"] = carte
+    catalogue._par_alias["BEGIN"] = carte
+    catalogue._par_famille[("CARDS", "BEGIN")] = carte
+    return contacts, catalogue, rad_materiaux.charger_schema().unites
+
+
+BASES = type("Bases", (), {"base_id_surf": 100, "base_id_grnod": 1000, "base_id_inter": 200})
+
+
+def _contact(modele, attente, essais_contacts, pieces=None):
+    module, catalogue, table = essais_contacts
+    return ed.composer_contact(modele, attente, catalogue, table, BASES, module.balistique(),
+                               pieces or {"projectile": [2], "cible": [1]})
+
+
+def test_contact_compose_insere_avant_end(petit, essais_contacts):
+    modele = ed.ModeleEditable.ouvrir(petit)
+    ajout = _contact(modele, [], essais_contacts)
+    assert ajout.ids_de("SURF") == (101, 102) and ajout.ids_de("INTER") == (201, 202, 203)
+    assert dict(ajout.pieces) == {"Projectile": (2,), "Cible": (1,)}
+    attente = modele.ajouter([], ajout)
+    lignes = modele.texte_modifie(attente).split("\n")
+    assert "/SURF/PART/EXT/101" in lignes and "/INTER/TYPE19/203" in lignes
+    assert lignes.index("/INTER/TYPE19/203") < lignes.index("/END")      # ED8
+    modele.enregistrer(attente)
+    groupes, interfaces = ed.contacts_de_piece(ed.ModeleEditable.ouvrir(petit).document.texte, 2)
+    assert [(g.famille, g.identifiant, g.mot_cle) for g in groupes] == [("SURF", 101, "/SURF/PART/EXT")]
+    assert [(i.identifiant, i.genre) for i in interfaces] == [(201, "TYPE19"), (202, "TYPE19")]
+
+
+def test_second_contact_prend_les_ids_suivants(petit, essais_contacts):
+    modele = ed.ModeleEditable.ouvrir(petit)
+    premier = _contact(modele, [], essais_contacts)
+    attente = modele.ajouter([], premier)
+    second = _contact(modele, attente, essais_contacts)
+    assert second.ids_de("SURF") == (103, 104) and second.ids_de("INTER") == (204, 205, 206)
+    with pytest.raises(ed.ErreurEdition, match="déjà en attente"):
+        modele.ajouter(attente, premier)                                 # cas limite
+
+
+def test_contact_piece_absente_refusee(petit, essais_contacts):
+    modele = ed.ModeleEditable.ouvrir(petit)
+    with pytest.raises(ed.ErreurEdition, match="absente"):
+        _contact(modele, [], essais_contacts, {"projectile": [42], "cible": [1]})
+
+
+def test_contact_meme_piece_deux_roles_refusee(petit, essais_contacts):
+    """K11 de rad_contacts, remonté tel quel."""
+    modele = ed.ModeleEditable.ouvrir(petit)
+    with pytest.raises(ed.ErreurRadEdit, match="K11"):
+        _contact(modele, [], essais_contacts, {"projectile": [1], "cible": [1]})
+
+
+def test_contacts_de_piece_lecture_simple():
+    texte = "\n".join([
+        "/SURF/PART/EXT/11", "peau", "         5         7",
+        "/GRNOD/PART/12", "noeuds", "         7",
+        "/SURF/SEG/13", "segments", "         7         1         2         3",
+        "/INTER/TYPE7/21", "contact 7", "        12        11", "",
+        "/INTER/TYPE19/22", "autre", "        99        98",
+        "/END", "/SURF/PART/EXT/14", "apres", "         7"])
+    groupes, interfaces = ed.contacts_de_piece(texte, 7)
+    assert [g.identifiant for g in groupes] == [11, 12]            # /SURF/SEG non suivie
+    assert [(i.identifiant, i.groupes) for i in interfaces] == [(21, (12, 11))]
+    assert ed.contacts_de_piece(texte, 8) == ([], [])               # cas limite : aucune
+
+
+def test_ressources_contacts_sans_section():
+    from radcoeur.rad_ressources import Ressources, _relire_contacts
+    reglages = type("R", (), {"contacts": None, "motif_contacts": "pas de [contacts]"})
+    ressources = Ressources(reglages=reglages)
+    _relire_contacts(ressources)
+    assert not ressources.contacts_disponibles and "[contacts]" in ressources.motif_contacts
