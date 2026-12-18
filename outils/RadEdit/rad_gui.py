@@ -212,7 +212,7 @@ from PySide6.QtWidgets import QInputDialog                # noqa: E402
 from pyside6_scintilla import ScintillaEdit
 
 from radcoeur.rad_cartes import ErreurRadEdit, charger_catalogue
-from rad_config import charger as charger_reglages
+from radcoeur.rad_config import charger as charger_reglages
 from radcoeur.rad_deck import Deck, analyser_texte, regrouper_par_famille
 from radcoeur.rad_fichier import (
     MODE_EFFACEE,
@@ -233,7 +233,7 @@ from rad_gui_contacts import BoiteContacts, BoiteInsertionContact
 from radcoeur.rad_unites import lire_begin
 from radcoeur.rad_unites import systeme as systeme_unites
 
-__version__ = "0.20"  # 0.20 (2026-12-18) : imports vers radcoeur, chantier R ; getText de pyside6-scintilla 5.6.9
+__version__ = "0.21"  # 0.21 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.20 (2026-12-18) : imports vers radcoeur, chantier R ; getText de pyside6-scintilla 5.6.9
 
 
 # =============================================================================

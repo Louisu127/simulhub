@@ -1,4 +1,4 @@
-<!-- File version: 1.2 (2026-12-18). Translated from README.md version 0.25. When the French README changes, update this file and the version above (tests/test_hub_traductions.py at the SimulHub root checks it). -->
+<!-- File version: 1.3 (2026-12-18). Translated from README.md version 0.25.1. When the French README changes, update this file and the version above (tests/test_hub_traductions.py at the SimulHub root checks it). -->
 # RadEdit 0.25 (Legacy)
 
 *[Version française](README.md)*
@@ -614,7 +614,7 @@ picking up the code) giving its role, its place and its numbered invariants:
 
 | Module | Role | Invariants |
 |---|---|---|
-| `rad_config.py` | reads `rad_config.ini`, resolves paths | N1–N5 (N5 added in 0.12) |
+| `rad_config.py` (in `SimulHub\radcoeur\` since SimulHub's lot 6b) | reads `rad_config.ini`, resolves paths | N1–N6 |
 | `rad_cartes.py` | reads the `.cfg` files, builds the catalogue | C1–C11 (C6 revised in 0.3, C10 added in 0.4, C11 in 0.5) |
 | `rad_deck.py` | analyses a text, touches no file | D1–D6 |
 | `rad_fichier.py` | **only module that reads and writes `.rad` files** | F1–F5 |

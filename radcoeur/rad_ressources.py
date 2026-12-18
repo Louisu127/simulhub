@@ -1,0 +1,133 @@
+"""
+================================================================================
+SimulHub — radcoeur/rad_ressources.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 0.1 (2026-12-18, lot 6b : matériau de la bibliothèque depuis la
+          page Modèle)
+================================================================================
+
+RÔLE DE CE MODULE
+-----------------
+Charger, pour SimulHub, ce dont la composition de cartes a besoin et que
+RadEdit charge au démarrage :
+  - les réglages de rad_config.ini (cfg_radioss, chaîne des versions,
+    chemins des bibliothèques), par rad_config (choix L6-a de Louis : UNE
+    seule source, le .ini de RadEdit) ;
+  - le catalogue des cartes, lu dans les .cfg d'OpenRADIOSS ;
+  - le schéma des lois et la bibliothèque de matériaux de l'utilisateur.
+
+RadEdit fait ce chargement dans rad_gui (Fenetre.__init__ et demarrer) ; il
+n'y a pas touché ici pour que RadEdit Legacy reste tel quel.
+
+PAQUET
+------
+Module du paquet commun radcoeur/ (RC1–RC4) : bibliothèque standard seule,
+imports relatifs.
+
+INVARIANTS
+----------
+  RS1 JAMAIS D'EXCEPTION. Un défaut (réglages invalides, .cfg introuvables,
+      schéma faux, bibliothèque illisible) devient un MOTIF lisible dans
+      `Ressources.motif_materiaux` : la page Modèle reste utilisable pour
+      tout le reste (comme G11 de rad_gui pour RadEdit).
+  RS2 RIEN N'EST ÉCRIT. Ce module ne fait que lire ; la bibliothèque se
+      modifie dans RadEdit Legacy (seul éditeur de bibliothèque à ce jour).
+  RS3 MÊMES CHEMINS QUE RadEdit : le .ini, la bibliothèque et le schéma sont
+      ceux que RadEdit utiliserait sur le même poste (rad_config.ini, puis
+      les défauts de rad_materiaux), pour que les deux montrent la même
+      bibliothèque.
+  RS4 LE CATALOGUE EST LU UNE FOIS (quelques secondes pour les .cfg) ; la
+      bibliothèque, petite, est RELUE à chaque ouverture de la boîte
+      (`relire_bibliotheque`) : un matériau ajouté dans RadEdit Legacy
+      pendant la session est vu sans redémarrer SimulHub.
+
+================================================================================
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import rad_config, rad_materiaux
+from .rad_cartes import ErreurRadEdit, charger_catalogue
+
+__version__ = "0.1"
+
+
+@dataclass
+class Ressources:
+    """Ce que la composition d'un matériau demande (RS1 : jamais d'exception)."""
+
+    reglages: object | None = None          # rad_config.Reglages
+    catalogue: object | None = None         # rad_cartes.Catalogue
+    schema: object | None = None            # rad_materiaux.Schema
+    materiaux: list = field(default_factory=list)
+    chemin_bibliotheque: Path | None = None
+    # Vide quand un matériau de la bibliothèque peut être composé ; sinon la
+    # raison, présentable telle quelle.
+    motif_materiaux: str = ""
+    # Remarques non bloquantes (bibliothèque partiellement lue, .ini local).
+    avertissements: list[str] = field(default_factory=list)
+
+    @property
+    def materiaux_disponibles(self) -> bool:
+        """Vrai si la boîte « Matériau de la bibliothèque » peut servir."""
+        return not self.motif_materiaux
+
+
+def charger(chemin_ini: Path | None = None) -> Ressources:
+    """Réglages, catalogue, schéma et bibliothèque de matériaux (RS1–RS3).
+
+    `chemin_ini` : rad_config.ini à lire ; None = celui de RadEdit (RS3).
+    Ne lève jamais : un défaut est rendu dans `motif_materiaux` (RS1).
+    """
+    ressources = Ressources()
+    try:
+        reglages = rad_config.charger(chemin_ini)
+    except ErreurRadEdit as erreur:
+        ressources.motif_materiaux = f"Réglages de RadEdit illisibles : {erreur}"
+        return ressources
+    ressources.reglages = reglages
+    ressources.avertissements += list(reglages.avertissements)
+
+    try:
+        ressources.catalogue = charger_catalogue(
+            reglages.cfg_radioss, reglages.version_radioss, reglages.chaine_versions,
+            cartes_moteur=reglages.cartes_moteur)
+    except ErreurRadEdit as erreur:
+        ressources.motif_materiaux = (
+            f"Catalogue des cartes indisponible : {erreur} (clé cfg_radioss de "
+            "rad_config.ini, ou de son fichier local).")
+        return ressources
+
+    ressources.chemin_bibliotheque = (reglages.bibliotheque_materiaux
+                                      or rad_materiaux.chemin_bibliotheque_par_defaut())
+    return relire_bibliotheque(ressources)
+
+
+def relire_bibliotheque(ressources: Ressources) -> Ressources:
+    """Relit le schéma et la bibliothèque, sans relire le catalogue (RS4).
+
+    Rend le même objet, mis à jour. Sans catalogue (motif déjà posé par
+    `charger`), ne fait rien.
+    """
+    if ressources.reglages is None or ressources.catalogue is None:
+        return ressources
+    ressources.motif_materiaux = ""
+    ressources.materiaux = []
+    try:
+        ressources.schema = rad_materiaux.charger_schema(
+            ressources.reglages.lois_materiaux or rad_materiaux.chemin_schema_par_defaut())
+        ressources.materiaux, avertissement = rad_materiaux.charger_bibliotheque(
+            ressources.schema, ressources.chemin_bibliotheque)
+    except ErreurRadEdit as erreur:
+        ressources.schema = None
+        ressources.motif_materiaux = f"Schéma des lois de matériaux invalide : {erreur}"
+        return ressources
+    if avertissement and avertissement not in ressources.avertissements:
+        ressources.avertissements.append(avertissement)
+    if not ressources.materiaux:
+        ressources.motif_materiaux = (
+            f"La bibliothèque de matériaux est vide ({ressources.chemin_bibliotheque}). "
+            "Elle se remplit dans RadEdit Legacy (menu Carte).")
+    return ressources

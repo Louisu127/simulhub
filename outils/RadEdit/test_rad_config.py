@@ -18,13 +18,13 @@ Ce qu'ils protègent en priorité :
 from __future__ import annotations
 
 # Version de ce fichier de tests : celle du module qu'il protège.
-__version__ = "0.13"  # 0.13 (2026-12-18) : imports vers radcoeur, chantier R
+__version__ = "0.14"  # 0.14 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.13 (2026-12-18) : imports vers radcoeur, chantier R
 
 from pathlib import Path
 
 import pytest
 
-from rad_config import (
+from radcoeur.rad_config import (
     ErreurConfiguration,
     Reglages,
     charger,
@@ -200,7 +200,7 @@ def test_comparaison_de_version_numerique():
     Le piège ne se déclencherait qu'à la dixième version du fichier, longtemps
     après qu'on l'ait oublié : un .ini plus récent serait refusé au démarrage.
     """
-    from rad_config import _rang_version
+    from radcoeur.rad_config import _rang_version
 
     assert _rang_version("0.10") > _rang_version("0.2")
     assert _rang_version("1.0") > _rang_version("0.99")

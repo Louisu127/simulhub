@@ -3460,6 +3460,82 @@ msgstr "{n} archive(s) in this study. Files missing from the view may be in them
 msgid " ({n} fichiers)"
 msgstr " ({n} files)"
 
+#: bureau/hub_gui_materiau.py
+msgid "Matériau de la bibliothèque"
+msgstr "Library material"
+
+#: bureau/hub_gui_materiau.py
+msgid "Matériau :"
+msgstr "Material:"
+
+#: bureau/hub_gui_materiau.py
+msgid "Loi :"
+msgstr "Law:"
+
+#: bureau/hub_gui_materiau.py
+msgid "Viscosité :"
+msgstr "Viscosity:"
+
+#: bureau/hub_gui_materiau.py
+msgid "Rupture :"
+msgstr "Failure:"
+
+#: bureau/hub_gui_materiau.py
+msgid "Options :"
+msgstr "Options:"
+
+#: bureau/hub_gui_materiau.py
+msgid "Unités du fichier :"
+msgstr "File units:"
+
+#: bureau/hub_gui_materiau.py
+msgid "Écrire les lignes d'en-tête des colonnes"
+msgstr "Write the column header lines"
+
+#: bureau/hub_gui_materiau.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+msgid "Ajouter"
+msgstr "Add"
+
+#: bureau/hub_gui_materiau.py bureau/hub_gui_modele.py bureau/hub_gui_reglages.py bureau/hub_gui_vue3d.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+msgid "Annuler"
+msgstr "Cancel"
+
+#: bureau/hub_gui_materiau.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Aucune"
+msgstr "None"
+
+#: bureau/hub_gui_materiau.py
+msgid "Affecter à la pièce désignée"
+msgstr "Assign to the selected part"
+
+#: bureau/hub_gui_materiau.py
+msgid "Aperçu (inséré avant /END) :"
+msgstr "Preview (inserted before /END):"
+
+#: bureau/hub_gui_materiau.py
+msgid "La bibliothèque ne contient aucun matériau."
+msgstr "The library contains no material."
+
+#: bureau/hub_gui_materiau.py
+msgid "Aucune loi n'est entièrement renseignée pour ce matériau. Complétez-le dans la bibliothèque (RadEdit Legacy, menu Carte)."
+msgstr "No law is fully filled in for this material. Complete it in the library (RadEdit Legacy, Card menu)."
+
+#: bureau/hub_gui_materiau.py
+msgid "ne s'applique pas à cette loi"
+msgstr "does not apply to this law"
+
+#: bureau/hub_gui_materiau.py
+msgid "Affecter à la pièce {piece}"
+msgstr "Assign to part {piece}"
+
+#: bureau/hub_gui_materiau.py
+msgid "{loi}   (manque : {quoi})"
+msgstr "{loi}   (missing: {quoi})"
+
+#: bureau/hub_gui_materiau.py
+msgid "manque : {quoi}"
+msgstr "missing: {quoi}"
+
 #: bureau/hub_gui_modele.py
 msgid "Ouvrir un modèle .rad (starter) ou .inp dans un nouveau sous-onglet."
 msgstr "Open a .rad (starter) or .inp model in a new sub-tab."
@@ -3589,12 +3665,16 @@ msgid "PIÈCE"
 msgstr "PART"
 
 #: bureau/hub_gui_modele.py
+msgid "Matériau de la bibliothèque…"
+msgstr "Library material…"
+
+#: bureau/hub_gui_modele.py
+msgid "Ajoute un matériau de votre bibliothèque (celle de RadEdit), converti dans les unités du fichier, et l'affecte à la pièce."
+msgstr "Adds a material from your library (RadEdit's), converted to the file units, and assigns it to the part."
+
+#: bureau/hub_gui_modele.py
 msgid "MODIFICATIONS EN ATTENTE"
 msgstr "PENDING CHANGES"
-
-#: bureau/hub_gui_modele.py bureau/hub_gui_reglages.py bureau/hub_gui_vue3d.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
-msgid "Annuler"
-msgstr "Cancel"
 
 #: bureau/hub_gui_modele.py
 msgid "Retire la modification choisie dans la liste."
@@ -3701,6 +3781,10 @@ msgid "Choisissez une pièce (clic sur le modèle ou dans la liste)."
 msgstr "Choose a part (click on the model or in the list)."
 
 #: bureau/hub_gui_modele.py
+msgid "Ajout du matériau {carte}"
+msgstr "Add material {carte}"
+
+#: bureau/hub_gui_modele.py
 msgid "Fichier modifié ailleurs"
 msgstr "File changed elsewhere"
 
@@ -3721,6 +3805,10 @@ msgid "Ligne {numero}"
 msgstr "Line {numero}"
 
 #: bureau/hub_gui_modele.py
+msgid "Lignes {debut} à {fin} ajoutées (avant /END)"
+msgstr "Lines {debut} to {fin} added (before /END)"
+
+#: bureau/hub_gui_modele.py
 msgid "Recharger le modèle maintenant ?"
 msgstr "Reload the model now?"
 
@@ -3739,6 +3827,10 @@ msgstr "Property {numero} {nom}"
 #: bureau/hub_gui_modele.py
 msgid "{numero} (hors du fichier principal)"
 msgstr "{numero} (outside the main file)"
+
+#: bureau/hub_gui_modele.py
+msgid "(+{nombre} fonction(s))"
+msgstr "(+{nombre} function(s))"
 
 #: bureau/hub_gui_modele.py
 msgid "Matériau {numero} {nom}"
@@ -4211,10 +4303,6 @@ msgstr "Scientific"
 #: bureau/hub_gui_vue3d.py
 msgid "Virgule fixe"
 msgstr "Fixed point"
-
-#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Aucune"
-msgstr "None"
 
 #: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
 msgid "Plan normal à X"
@@ -4835,10 +4923,6 @@ msgstr "What needs to change, why, what was observed…"
 #: bureau/hub_notes.py serveur/appli/hub_web.py
 msgid "Fermer"
 msgstr "Close"
-
-#: bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
-msgid "Ajouter"
-msgstr "Add"
 
 #: bureau/hub_notes.py
 msgid "passées à « à refaire » : {liste}"
@@ -6288,6 +6372,9 @@ msgstr "Component {numero}"
 #: vue3d/hub_vue3d.py
 msgid "Nœuds : "
 msgstr "Nodes: "
+
+#~ msgid "Ajout du matériau {carte} ({nombre} fonction(s))"
+#~ msgstr "Add material {carte} ({nombre} function(s))"
 
 #~ msgid "Assistant"
 #~ msgstr "Assistant"

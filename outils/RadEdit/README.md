@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 0.25 (2026-12-18 : chantier R, cœur partagé et Python de SimulHub) ; 0.24 (2026-12-16) ; 0.22 (2026-11-16) -->
+<!-- Version de ce fichier : 0.25.1 (2026-12-18 : rad_config.py déplacé dans radcoeur, lot 6b de SimulHub) ; 0.25 (2026-12-18 : chantier R, cœur partagé et Python de SimulHub) ; 0.24 (2026-12-16) ; 0.22 (2026-11-16) -->
 # RadEdit 0.25 (Legacy)
 
 Éditeur spécialisé pour les fichiers `.rad` d'OpenRADIOSS.
@@ -626,7 +626,7 @@ son rôle, sa place et ses invariants numérotés :
 
 | Module | Rôle | Invariants |
 |---|---|---|
-| `rad_config.py` | lit `rad_config.ini`, résout les chemins | N1–N5 (N5 ajouté en 0.12) |
+| `rad_config.py` (dans `SimulHub\radcoeur\` depuis le lot 6b de SimulHub) | lit `rad_config.ini`, résout les chemins | N1–N6 |
 | `rad_cartes.py` | lit les `.cfg`, construit le catalogue | C1–C11 (C6 revu en 0.3, C10 ajouté en 0.4, C11 en 0.5) |
 | `rad_deck.py` | analyse un texte, ne touche à aucun fichier | D1–D6 |
 | `rad_fichier.py` | **seul module qui lit et écrit des `.rad`** | F1–F5 |

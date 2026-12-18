@@ -4,7 +4,7 @@
 et l'état d'avancement. À relire et à corriger quand une décision change :
 c'est lui qui évite de refaire les mêmes discussions.*
 
-État : **version 6.4** (2026-12-18 : lot 6a, fin de la lecture seule pour le seul starter .rad depuis la page Modèle, copie de travail et original dans `_inp2rad/`, section 2 ; 6.3 : chantier R, cœur de RadEdit partagé dans `radcoeur/` et un seul Python, section 7). Avant : la version 6 a refondu la conversion des animations :
+État : **version 6.5** (2026-12-18 : lot 6b, `rad_config.ini` de RadEdit seule source des réglages .rad pour SimulHub, section 7 ; 6.4 : lot 6a, fin de la lecture seule pour le seul starter .rad depuis la page Modèle, copie de travail et original dans `_inp2rad/`, section 2 ; 6.3 : chantier R, cœur de RadEdit partagé dans `radcoeur/` et un seul Python, section 7). Avant : la version 6 a refondu la conversion des animations :
 une phase peut proposer **plusieurs outils interchangeables**, et la façon dont
 un outil consomme ses entrées et produit ses sorties est décrite sur l'**outil**,
 plus sur la phase. Le convertisseur VTKHDF de Kitware est l'outil par défaut des
@@ -504,6 +504,7 @@ décisions écartées, section 7.
 | **(v6.3, chantier R) Cœur de RadEdit partagé dans `radcoeur/`, RadEdit passe « Legacy »** | **Le pré-traitement de SimulHub (lots 6 et 7) réutilise cartes, matériaux, contacts et l'écriture sûre de `rad_fichier` au lieu de les recopier. Fin de la règle « RadEdit strictement autonome » : il ne marche plus hors de SimulHub. Legacy = lançable, tests verts, plus de nouvelles fonctions (choix de Louis, 2026-12-16 et 2026-12-18)** |
 | **(v6.3) Un seul Python pour SimulHub et RadEdit** | **RadEdit ne pouvant plus vivre seul, un second interpréteur ne servait plus à rien. Coût : PySide6 est figé avec pyside6-scintilla (`requirements-bureau.txt`), les deux montent ensemble (choix de Louis, 2026-12-18)** |
 | **(v6.4, lot 6a) Le starter .rad se modifie depuis la page Modèle ; original dans `_inp2rad/`** | **Le pré-traitement maison doit pouvoir changer le modèle (choix de Louis, 2026-12-17). Copie de travail au même nom et dans le même dossier, car le starter exige que le nom du fichier suive le nom du calcul de /BEGIN ; l'original à part protège les modifications d'une reconversion forcée (choix de Louis, 2026-12-18)** |
+| **(v6.5, lot 6b) Les réglages .rad de SimulHub sont ceux de RadEdit : `rad_config.py` dans `radcoeur/`, `outils/RadEdit/rad_config.ini` seule source** | **Le catalogue des cartes (`cfg_radioss`, chaîne des versions) et les bibliothèques sont les mêmes dans les deux outils ; pas de clés en double dans `hub_config.ini` (choix L6-a de Louis, 2026-12-18). La bibliothèque de matériaux s'édite toujours dans RadEdit Legacy** |
 
 ### Décisions écartées
 

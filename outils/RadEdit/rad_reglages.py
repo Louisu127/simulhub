@@ -72,7 +72,7 @@ from pathlib import Path
 
 from radcoeur.rad_cartes import ErreurRadEdit
 
-__version__ = "0.3"  # 0.3 (2026-12-18) : imports vers radcoeur, chantier R
+__version__ = "0.4"  # 0.4 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.3 (2026-12-18) : imports vers radcoeur, chantier R
 
 
 class ErreurReglages(ErreurRadEdit):
@@ -126,7 +126,7 @@ def _verifier_puis_ecrire(chemin: Path, texte: str) -> None:
     la cible : `rad_config.py` dérive ses variables de chemin de l'emplacement
     du `.ini`, et un temporaire ailleurs les résoudrait autrement.
     """
-    from rad_config import charger          # importé ici pour éviter un cycle
+    from radcoeur.rad_config import charger          # importé ici pour éviter un cycle
 
     temporaire: Path | None = None
     try:
@@ -253,7 +253,7 @@ def chemin_local_de(chemin_ini: Path) -> Path | None:
     Raises:
         ErreurReglages : livré illisible, ou valeur qui n'est pas un nom simple.
     """
-    from rad_config import ErreurConfiguration, chemin_fichier_local
+    from radcoeur.rad_config import ErreurConfiguration, chemin_fichier_local
 
     chemin_ini = Path(chemin_ini)
     try:
@@ -270,7 +270,7 @@ def chemin_local_de(chemin_ini: Path) -> Path | None:
 def _ecrire_local(chemin_ini: Path, chemin_local: Path,
                   modifications: list[tuple[str, str, str]]) -> None:
     """R7 : écarts au livré dans le local, vérifiés avec le livré, puis écrits."""
-    from rad_config import charger          # importé ici pour éviter un cycle
+    from radcoeur.rad_config import charger          # importé ici pour éviter un cycle
 
     try:
         livre_lignes = chemin_ini.read_text(encoding="utf-8").splitlines(keepends=True)

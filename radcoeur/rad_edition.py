@@ -1,7 +1,9 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.1 (2026-12-18, lot 6a : éditer le modèle depuis la page Modèle)
+VERSION : 0.2 (2026-12-18, lot 6b : ajouter un matériau de la bibliothèque,
+          ED8–ED10) ; 0.1 (2026-12-18, lot 6a : éditer le modèle depuis la
+          page Modèle)
 ================================================================================
 
 RÔLE DE CE MODULE
@@ -11,6 +13,9 @@ Modifier un starter .rad ouvert dans la page Modèle de SimulHub, sans Qt :
      fichier principal, avec ce qu'il faut pour réécrire un champ ;
   2. appliquer des CHANGEMENTS en attente (matériau ou propriété d'une
      pièce) au texte, et montrer l'aperçu ligne par ligne ;
+  2b. (0.2) composer un MATÉRIAU DE LA BIBLIOTHÈQUE (rad_materiaux), dans
+     les unités du /BEGIN, et le mettre en attente comme un AJOUT de cartes
+     inséré avant /END ; une pièce peut alors recevoir ce matériau ;
   3. enregistrer par rad_fichier (F3, F4, F6), après avoir vérifié que le
      fichier n'a pas changé sur le disque depuis son ouverture ;
   4. tenir l'ORIGINAL dans `_inp2rad/` (choix de Louis du 2026-12-18) : la
@@ -63,6 +68,21 @@ INVARIANTS
   ED7 Le nom du dossier de l'original (`DOSSIER_ORIGINAL`) est aussi écrit
       dans outils/inp2rad/lancer_inp2rad.py, qui ne dépend pas de radcoeur :
       un test vérifie qu'ils restent égaux.
+  ED8 (0.2) UN AJOUT SE PLACE AVANT /END, dans l'ordre de la liste
+      d'attente ; sans /END (fichier inclus), à la fin du fichier. Les
+      changements de champ portent sur des lignes situées avant /END : les
+      numéros de ligne de ces changements sont donc les mêmes avant et après
+      les ajouts.
+  ED9 (0.2) UNITÉS LUES DANS /BEGIN, JAMAIS SUPPOSÉES. Le matériau est
+      converti dans les unités du /BEGIN du fichier (rad_unites.lire_begin).
+      Si elles ne se lisent pas, refus nommé : les unités par défaut de
+      rad_config.ini, que RadEdit propose en rouge, ne sont pas employées
+      ici, car la page Modèle n'a pas de champ pour les vérifier.
+  ED10 (0.2) IDENTIFIANTS LIBRES dans le texte AVEC les modifications en
+      attente : premier /MAT au-dessus du plus grand, premières fonctions à
+      partir de `premier_id` du schéma (7001). Deux ajouts en attente ne
+      peuvent pas prendre le même identifiant ; retirer un ajout retire les
+      changements de pièce qui le désignent (`retirer`).
 
 ================================================================================
 """
@@ -76,10 +96,10 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import rad_fichier
+from . import rad_fichier, rad_materiaux, rad_unites
 from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.1"
+__version__ = "0.2"
 
 LARGEUR = 10                         # ED1 : champs entiers de /PART
 COLONNE = {"propriete": 0, "materiau": 1}
@@ -142,6 +162,26 @@ class Changement:
     piece: int
     champ: str                       # "materiau" ou "propriete"
     nouveau: int
+
+
+@dataclass(frozen=True)
+class AjoutMateriau:
+    """Matériau de la bibliothèque composé, en attente d'insertion (ED8–ED10).
+
+    `texte` est le bloc rendu par rad_materiaux.composer_insertion : /MAT,
+    /VISC et /FAIL éventuels, puis les /FUNCT des courbes.
+    """
+
+    nom: str                         # nom dans la bibliothèque (titre du /MAT)
+    genre: str                       # loi écrite : LAW2, LAW42...
+    id_materiau: int
+    ids_fonctions: tuple[int, ...]
+    texte: str
+
+    def carte(self) -> "CarteNommee":
+        """La carte /MAT telle qu'une liste de choix la montre (ligne -1 :
+        pas encore dans le fichier)."""
+        return CarteNommee(self.id_materiau, self.genre, self.nom, -1)
 
 
 # =============================================================================
@@ -274,8 +314,19 @@ class ModeleEditable:
             return None
         return trouvee.materiau if champ == "materiau" else trouvee.propriete
 
-    def verifier(self, changement: Changement) -> None:
-        """Lève ErreurEdition si le changement ne peut pas être appliqué (ED2, ED3)."""
+    def materiaux_avec(self, attente: list) -> dict[int, CarteNommee]:
+        """Les /MAT du fichier et ceux des ajouts en attente (0.2)."""
+        cartes = dict(self.materiaux)
+        for element in attente:
+            if isinstance(element, AjoutMateriau):
+                cartes[element.id_materiau] = element.carte()
+        return cartes
+
+    def verifier(self, changement: Changement, attente: list = ()) -> None:
+        """Lève ErreurEdition si le changement ne peut pas être appliqué (ED2, ED3).
+
+        `attente` (0.2) : un matériau d'un ajout en attente est accepté.
+        """
         piece = self.pieces.get(changement.piece)
         if piece is None:
             raise ErreurEdition(f"La pièce {changement.piece} n'est pas dans le fichier principal.")
@@ -283,44 +334,107 @@ class ModeleEditable:
             raise ErreurEdition(f"Pièce {piece.numero} non modifiable : {piece.raison}.")
         if changement.champ not in COLONNE:
             raise ErreurEdition(f"Champ inconnu : {changement.champ}.")
-        cartes = self.materiaux if changement.champ == "materiau" else self.proprietes
+        cartes = (self.materiaux_avec(attente) if changement.champ == "materiau"
+                  else self.proprietes)
         if changement.nouveau not in cartes:
             quoi = "matériau (/MAT)" if changement.champ == "materiau" else "propriété (/PROP)"
             raise ErreurEdition(f"Aucun {quoi} n°{changement.nouveau} dans le fichier principal.")
         if len(str(changement.nouveau)) > LARGEUR:
             raise ErreurEdition(f"Identifiant trop long pour 10 colonnes : {changement.nouveau}.")
 
-    def ajouter(self, attente: list[Changement], changement: Changement) -> list[Changement]:
+    def ajouter(self, attente: list, changement) -> list:
         """Nouvelle liste d'attente : remplace un changement du même champ de la
-        même pièce ; le retire s'il ramène la valeur du fichier.
+        même pièce ; le retire s'il ramène la valeur du fichier. (0.2) Un
+        AjoutMateriau est ajouté à la fin, après contrôle de ses identifiants.
 
         Raises:
             ErreurEdition : changement impossible (rien n'est ajouté).
         """
-        reste = [c for c in attente if (c.piece, c.champ) != (changement.piece, changement.champ)]
+        if isinstance(changement, AjoutMateriau):
+            self._verifier_ajout(attente, changement)
+            return list(attente) + [changement]
+        reste = [c for c in attente
+                 if isinstance(c, AjoutMateriau) or (c.piece, c.champ) != (changement.piece, changement.champ)]
         # Revenir à la valeur du fichier n'écrit rien : accepté même si cette
         # valeur désigne une carte hors du fichier principal (cas limite).
         if (changement.piece in self.pieces
                 and changement.nouveau == self.valeur_actuelle(changement.piece, changement.champ)):
             return reste
-        self.verifier(changement)
+        self.verifier(changement, attente)
         return reste + [changement]
 
-    def texte_modifie(self, attente: list[Changement]) -> str:
-        """Le texte du fichier après les changements (ED1)."""
+    def _verifier_ajout(self, attente: list, ajout: AjoutMateriau) -> None:
+        """ED10 : identifiants libres dans le fichier et parmi les ajouts en attente."""
+        if ajout.id_materiau in self.materiaux_avec(attente):
+            raise ErreurEdition(f"Le matériau {ajout.id_materiau} existe déjà "
+                                "(dans le fichier ou en attente).")
+        pris = {i for e in attente if isinstance(e, AjoutMateriau) for i in e.ids_fonctions}
+        doublons = sorted(pris & set(ajout.ids_fonctions))
+        if doublons:
+            raise ErreurEdition("Fonction(s) déjà en attente : "
+                                + ", ".join(str(i) for i in doublons) + ".")
+
+    def retirer(self, attente: list, element) -> list:
+        """Nouvelle liste d'attente sans `element` (0.2, ED10).
+
+        Retirer un AjoutMateriau retire aussi les changements de pièce qui
+        désignent son matériau : sans lui, ils n'auraient plus de sens.
+        """
+        reste = [e for e in attente if e != element]
+        if isinstance(element, AjoutMateriau):
+            reste = [e for e in reste
+                     if not (isinstance(e, Changement) and e.champ == "materiau"
+                             and e.nouveau == element.id_materiau)]
+        return reste
+
+    def _rang_fin(self, lignes: list[str]) -> int:
+        """Rang (0) de la ligne /END, ou fin du fichier sans /END (ED8)."""
+        for rang, texte in enumerate(lignes):
+            segments = _segments(texte) if texte.startswith("/") else []
+            if segments and segments[0].strip().upper() == "END":
+                return rang
+        # Sans /END : après la dernière ligne non vide (un fichier qui finit
+        # par un saut de ligne garde ce saut de ligne en dernier).
+        rang = len(lignes)
+        while rang > 0 and not lignes[rang - 1].strip():
+            rang -= 1
+        return rang
+
+    def _lignes_modifiees(self, attente: list) -> tuple[list[str], int, int]:
+        """(lignes du texte modifié, rang du premier ajout, nombre de lignes ajoutées)."""
         lignes = self.document.texte.split("\n")
         for changement in attente:
-            self.verifier(changement)
+            if isinstance(changement, AjoutMateriau):
+                continue
+            self.verifier(changement, attente)
             piece = self.pieces[changement.piece]
             lignes[piece.ligne_donnees] = remplacer_champ(
                 lignes[piece.ligne_donnees], COLONNE[changement.champ], changement.nouveau)
-        return "\n".join(lignes)
+        ajoutees: list[str] = []
+        for ajout in attente:
+            if isinstance(ajout, AjoutMateriau):
+                ajoutees += ajout.texte.rstrip("\n").split("\n")
+        debut = self._rang_fin(lignes)
+        lignes[debut:debut] = ajoutees
+        return lignes, debut, len(ajoutees)
 
-    def apercu(self, attente: list[Changement]) -> list[tuple[int, str, str]]:
-        """(numéro de ligne à partir de 1, avant, après) pour chaque ligne changée."""
+    def texte_modifie(self, attente: list) -> str:
+        """Le texte du fichier après les changements (ED1) et les ajouts (ED8)."""
+        return "\n".join(self._lignes_modifiees(attente)[0])
+
+    def apercu(self, attente: list) -> list[tuple[int, str | None, str]]:
+        """(numéro de ligne à partir de 1, avant, après) pour chaque ligne changée.
+
+        (0.2) Une ligne ajoutée a `avant` = None et le numéro qu'elle aura
+        dans le fichier écrit. Les changements de champ précèdent /END, donc
+        leur numéro ne bouge pas (ED8).
+        """
         avant = self.document.texte.split("\n")
-        apres = self.texte_modifie(attente).split("\n")
-        return [(rang + 1, a, b) for rang, (a, b) in enumerate(zip(avant, apres)) if a != b]
+        apres, debut, nombre = self._lignes_modifiees(attente)
+        resultat = [(rang + 1, a, b) for rang, (a, b) in enumerate(zip(avant[:debut], apres[:debut]))
+                    if a != b]
+        resultat += [(rang + 1, None, apres[rang]) for rang in range(debut, debut + nombre)]
+        return resultat
 
     # --- enregistrement ---------------------------------------------------------
 
@@ -331,7 +445,7 @@ class ModeleEditable:
         except OSError:
             return True
 
-    def enregistrer(self, attente: list[Changement],
+    def enregistrer(self, attente: list,
                     mode: str = rad_fichier.MODE_DOSSIER_CACHE) -> Path | None:
         """Écrit les changements (ED4, ED5, ED6). Retourne la sauvegarde.
 
@@ -360,6 +474,56 @@ class ModeleEditable:
         self.proprietes.clear()
         self._relever()
         return sauvegarde
+
+
+# =============================================================================
+# Matériau de la bibliothèque (0.2, ED8–ED10)
+# =============================================================================
+
+def composer_materiau(modele: ModeleEditable, attente: list, schema, catalogue, materiau,
+                      nom_loi: str, *, nom_rupture: str = "", nom_viscosite: str = "",
+                      options_actives: frozenset[str] = frozenset(),
+                      avec_commentaires: bool = True) -> AjoutMateriau:
+    """Compose un matériau de la bibliothèque pour ce fichier (ED9, ED10).
+
+    Les unités sont celles du /BEGIN, les identifiants les premiers libres
+    dans le texte AVEC les modifications en attente. Toute la composition
+    est faite par rad_materiaux.composer_insertion (conversion d'unités,
+    contrôle des champs, M7 à M9).
+
+    Raises:
+        ErreurEdition : unités illisibles ou identifiant déjà pris.
+        ErreurRadEdit : composition impossible (message de rad_materiaux).
+    """
+    texte = modele.texte_modifie(attente)
+    try:
+        unites = rad_unites.lire_begin(texte, catalogue)
+    except ErreurRadEdit as erreur:
+        raise ErreurEdition(
+            f"Unités du fichier illisibles : {erreur}. Le matériau n'est converti que dans "
+            "les unités écrites dans /BEGIN.") from erreur
+    id_materiau = rad_materiaux.premier_id_libre(
+        rad_materiaux.ids_utilises(texte, ("MAT",), avec_type=True))
+    id_courbe = rad_materiaux.premier_id_libre(
+        rad_materiaux.ids_utilises(texte, schema.fonction.mots_cles_ids, avec_type=False),
+        a_partir_de=schema.fonction.premier_id)
+    insertion = rad_materiaux.composer_insertion(
+        schema, catalogue, materiau, nom_loi, unites, id_materiau,
+        nom_rupture=nom_rupture, options_actives=options_actives,
+        id_premiere_courbe=id_courbe, avec_commentaires=avec_commentaires,
+        nom_viscosite=nom_viscosite)
+    conflits = rad_materiaux.conflits_d_identifiants(schema, texte, insertion)
+    if conflits:
+        raise ErreurEdition(f"Insertion refusée : {conflits}.")
+    genre = ""
+    for ligne in insertion.texte.split("\n"):
+        segments = _segments(ligne) if ligne.startswith("/") else []
+        if segments and segments[0].strip().upper() == "MAT":
+            genre = _genre(segments)
+            break
+    return AjoutMateriau(nom=materiau.nom, genre=genre, id_materiau=insertion.id_materiau,
+                         ids_fonctions=tuple(sorted(insertion.ids_courbes.values())),
+                         texte=insertion.texte)
 
 
 def remplacer_champ(ligne: str, colonne: int, valeur: int) -> str:

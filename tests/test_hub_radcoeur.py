@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_radcoeur.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-18, chantier R)
+VERSION : 1.1 (2026-12-18, lot 6b : rad_config déplacé aussi) ; 1.0 (2026-12-18, chantier R)
 ================================================================================
 
 Vérifie les règles du paquet commun radcoeur/ (cœur de RadEdit partagé avec
@@ -33,14 +33,14 @@ from pathlib import Path
 
 import pytest
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 RACINE = Path(__file__).resolve().parents[1]
 PAQUET = RACINE / "radcoeur"
 RADEDIT = RACINE / "outils" / "RadEdit"
 
-# Les sept modules déplacés au chantier R.
-MODULES_DEPLACES = ("rad_cartes", "rad_deck", "rad_fichier", "rad_unites",
+# Les sept modules déplacés au chantier R, et rad_config au lot 6b.
+MODULES_DEPLACES = ("rad_cartes", "rad_deck", "rad_fichier", "rad_unites", "rad_config",
                     "rad_insertion", "rad_materiaux", "rad_contacts")
 
 # Dossiers de code de SimulHub où un import à plat serait une faute (RC2).

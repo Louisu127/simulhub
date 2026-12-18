@@ -30,7 +30,7 @@ servant de référence) et contrôle de l'affectation (K11).
 from __future__ import annotations
 
 # Version de ce fichier de tests : celle du module qu'il protège.
-__version__ = "0.4"  # 0.4 (2026-12-18) : imports vers radcoeur, chantier R
+__version__ = "0.5"  # 0.5 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.4 (2026-12-18) : imports vers radcoeur, chantier R
 
 import copy
 import json
@@ -776,7 +776,7 @@ def test_recette_balistique_sur_le_catalogue_reel(unites):
     un champ de TYPE19 renommé, une liste de surface qui ne serait plus décrite.
     """
     from radcoeur.rad_cartes import charger_catalogue
-    from rad_config import charger as charger_reglages
+    from radcoeur.rad_config import charger as charger_reglages
     try:
         reglages = charger_reglages()
     except Exception:                                  # noqa: BLE001

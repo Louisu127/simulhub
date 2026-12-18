@@ -35,7 +35,7 @@ lancer RadEdit pour les vérifier.
 
 from __future__ import annotations
 
-__version__ = "0.5"  # 0.5 (2026-12-18) : imports vers radcoeur, chantier R
+__version__ = "0.6"  # 0.6 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.5 (2026-12-18) : imports vers radcoeur, chantier R
 
 import copy
 import json
@@ -52,7 +52,7 @@ from PySide6.QtWidgets import QApplication, QInputDialog, QMessageBox   # noqa: 
 
 from radcoeur import rad_contacts as rk                                               # noqa: E402
 import rad_gui                                                          # noqa: E402
-from rad_config import Reglages, ReglagesContacts                       # noqa: E402
+from radcoeur.rad_config import Reglages, ReglagesContacts                       # noqa: E402
 from PySide6.QtCore import Qt                                           # noqa: E402
 from PySide6.QtWidgets import QDialog, QFileDialog                      # noqa: E402
 from rad_gui_contacts import (                                          # noqa: E402
