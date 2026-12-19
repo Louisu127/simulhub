@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.12 (2026-12-17 : passerelle Vue 3D → Courbes, G36) ;
+VERSION : 1.13 (2026-12-19 : la CAO de l'étude proposée sur la page Modèle, .ini 4.18) ; 1.12 (2026-12-17 : passerelle Vue 3D → Courbes, G36) ;
           1.11 (2026-12-17 : refonte RF1 — rail rangé, barre d'étude, onglets rangés par étude, G35) ;
           1.10 (2026-12-17 : page Modèle séparée de la Vue 3D, G34) ;
           1.9 (2026-12-17 : onglet Mises à jour, G32, G33) ; 1.8 (2026-12-17 : onglet Outils externes, G31) ; 1.7 (2026-12-17 : Réglages écrit dans le fichier local, G30 ; version au titre) ; 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
@@ -421,13 +421,13 @@ def test_barre_etude_masquee_sur_etudes_et_journal(fenetre):
 
 
 def test_barre_etude_propose_les_fichiers_de_la_page(fenetre):
-    """G35 a, I24 : le starter sur la page Modèle, rien sur la Vue 3D (pas de
-    .vtkhdf), et le menu propose les études du projet."""
+    """G35 a, I24 : le starter et la CAO (.ini 4.18) sur la page Modèle, rien
+    sur la Vue 3D (pas de .vtkhdf), et le menu propose les études du projet."""
     _ouvrir_etude(fenetre)
     fenetre.montrer_page(fenetre.PAGE_MODELE)
     barre = fenetre.barre_etude
     assert barre.bouton_etude.text() == "SIR-X › SIR-XT01"
-    assert barre.textes_fichiers() == ["SIR-XT01_0000.rad"]
+    assert barre.textes_fichiers() == ["SIR-XT01_0000.rad", "nez.step"]
     assert barre.suivi.text()
     assert [a.text() for a in barre.menu_etudes.actions()] == ["SIR-XT01", "SIR-XT02_mousse"]
     fenetre.montrer_page(fenetre.PAGE_VUE3D)

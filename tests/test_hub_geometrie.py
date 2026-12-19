@@ -1,0 +1,429 @@
+# -*- coding: utf-8 -*-
+"""
+================================================================================
+SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M1)
+================================================================================
+Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
+ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
+VG1–VG6) et de l'onglet de la page Modèle (bureau/hub_gui_geometrie GG1–GG7,
+GM18 de hub_gui_modele).
+
+Les tests qui demandent Gmsh (lecture réelle d'un STEP) sont ignorés sans
+gmsh ; ceux qui demandent VTK sans vtk. Le format, le lanceur (messages,
+cache) et les arguments de l'ouvrier se testent sans l'un ni l'autre.
+================================================================================
+"""
+
+from __future__ import annotations
+
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from pathlib import Path  # noqa: E402
+
+import numpy as np  # noqa: E402
+import pytest  # noqa: E402
+
+from mailleur import hub_geometrie as hg  # noqa: E402
+from mailleur import hub_lanceur as hl  # noqa: E402
+from mailleur import ouvrier_gmsh as og  # noqa: E402
+
+__version__ = "1.0"
+
+
+def _cube(decalage=(0.0, 0.0, 0.0), premier_point=0, premiere_face=1, piece=1):
+    """Cube unité : 8 points, 6 faces de 2 triangles, numéros de face à partir de `premiere_face`."""
+    coins = np.array([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0),
+                      (0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)], dtype=float) + decalage
+    quads = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (2, 3, 7, 6), (1, 2, 6, 5), (0, 4, 7, 3)]
+    triangles, faces_triangles = [], []
+    for rang, (a, b, c, d) in enumerate(quads):
+        triangles += [(a, b, c), (a, c, d)]
+        faces_triangles += [premiere_face + rang] * 2
+    triangles = np.array(triangles, dtype=np.int64) + premier_point
+    genres = ["Plane"] * 6
+    faces = {premiere_face + r: hg.FaceCAO(premiere_face + r, genres[r], (piece,)) for r in range(6)}
+    return coins, triangles, np.array(faces_triangles, dtype=np.int64), faces
+
+
+def geometrie_deux_cubes() -> hg.Geometrie:
+    """Deux cubes côte à côte (pièces 1 et 2), faces 1–6 et 7–12, sans arête."""
+    p1, t1, f1, faces1 = _cube()
+    p2, t2, f2, faces2 = _cube((2.0, 0, 0), premier_point=8, premiere_face=7, piece=2)
+    faces = {**faces1, **faces2}
+    return hg.Geometrie(
+        source="deux_cubes.step", unite="mm",
+        points=np.vstack([p1, p2]), triangles=np.vstack([t1, t2]),
+        faces_triangles=np.concatenate([f1, f2]),
+        segments=np.array([(0, 1), (8, 9)], dtype=np.int64), aretes_segments=np.array([1, 13], dtype=np.int64),
+        sommets=np.zeros((0, 3)), sommets_tags=np.zeros(0, dtype=np.int64),
+        faces=faces,
+        pieces={1: hg.PieceCAO(1, "Cube A", tuple(range(1, 7))), 2: hg.PieceCAO(2, "Cube B", tuple(range(7, 13)))},
+        version_gmsh="essai")
+
+
+# =============================================================================
+# hub_geometrie (GT1–GT7)
+# =============================================================================
+
+def test_ecrire_puis_lire_rend_la_meme_geometrie(tmp_path):
+    """GT1, GT3 : aller-retour complet ; aucun fichier temporaire ne reste."""
+    g = geometrie_deux_cubes()
+    g.faces[3].aretes = (1, 2)
+    g.avertissements.append("remarque é")
+    chemin = hg.ecrire(g, tmp_path / "sous" / "g.npz")
+    relue = hg.lire(chemin)
+    assert np.array_equal(relue.triangles, g.triangles) and np.array_equal(relue.faces_triangles, g.faces_triangles)
+    assert relue.faces[3] == g.faces[3] and relue.pieces[2].nom == "Cube B"
+    assert relue.avertissements == ["remarque é"] and relue.version_gmsh == "essai"
+    assert [p.name for p in chemin.parent.iterdir()] == ["g.npz"]
+
+
+def test_questions_simples():
+    g = geometrie_deux_cubes()
+    assert list(g.triangles_de_faces([1, 7])) == [0, 1, 12, 13]
+    assert g.piece_de_face(8) == 2 and g.piece_de_face(99) == 0
+    mini, maxi = g.boite()
+    assert mini.tolist() == [0, 0, 0] and maxi.tolist() == [3, 1, 1]
+    g.faces[50] = hg.FaceCAO(50, "Torus")
+    assert g.faces_sans_triangle() == [50]                         # GT3 : gardée, signalée
+    assert g.resume()["faces_sans_triangle"] == [50]
+    assert hg.libelle_genre("Cylinder") == "cylindre" and hg.libelle_genre("Inconnu") == "Inconnu"
+
+
+def test_autre_format_refuse(tmp_path, monkeypatch):
+    """GT6 : un fichier d'un autre format est refusé."""
+    chemin = hg.ecrire(geometrie_deux_cubes(), tmp_path / "g.npz")
+    monkeypatch.setattr(hg, "FORMAT", hg.FORMAT + 1)
+    with pytest.raises(hg.ErreurGeometrie, match="format"):
+        hg.lire(chemin)
+
+
+def test_fichier_abime_ou_absent_refuse(tmp_path):
+    """GT7 : indices hors bornes ou face inconnue -> ErreurGeometrie (cas limites)."""
+    g = geometrie_deux_cubes()
+    g.triangles = g.triangles.copy()
+    g.triangles[0, 0] = 999
+    with pytest.raises(hg.ErreurGeometrie, match="triangles"):
+        hg.lire(hg.ecrire(g, tmp_path / "a.npz"))
+    g = geometrie_deux_cubes()
+    del g.faces[1]
+    with pytest.raises(hg.ErreurGeometrie, match="faces des triangles"):
+        hg.lire(hg.ecrire(g, tmp_path / "b.npz"))
+    with pytest.raises(hg.ErreurGeometrie):
+        hg.lire(tmp_path / "absent.npz")
+    (tmp_path / "c.npz").write_bytes(b"pas un npz")
+    with pytest.raises(hg.ErreurGeometrie):
+        hg.lire(tmp_path / "c.npz")
+
+
+# =============================================================================
+# ouvrier_gmsh sans gmsh (OG1, OG2)
+# =============================================================================
+
+def test_ouvrier_arguments_et_fichier_absent(tmp_path, capsys):
+    """OG2 : arguments faux = code 4, fichier absent = code 2, sans importer gmsh."""
+    assert og.principal(["autre"]) == og.CODE_ARGUMENTS
+    assert og.principal(["geometrie", "a.step", "b.npz", "--finesse", "x"]) == og.CODE_ARGUMENTS
+    assert og.principal(["geometrie", str(tmp_path / "absent.step"), str(tmp_path / "s.npz")]) == og.CODE_ECHEC
+    sortie = capsys.readouterr().out.splitlines()
+    assert sortie[0].startswith("ERREUR ARGUMENTS") and sortie[-1].startswith("ERREUR LECTURE")
+    assert not (tmp_path / "s.npz").exists()
+
+
+def test_nom_lisible():
+    """OG7."""
+    assert og.nom_lisible("Shapes/Ensemble/Bride") == "Bride"
+    assert og.nom_lisible("Shapes\\Bride ") == "Bride"
+    assert og.nom_lisible("") == ""
+    # Signature de l'exportateur (STEP écrit par Gmsh ou FreeCAD) : écartée.
+    assert og.nom_lisible("Shapes/Open CASCADE STEP translator 8.0 1.1") == ""
+
+
+# =============================================================================
+# hub_lanceur sans gmsh (LM2, LM3, LM5)
+# =============================================================================
+
+def test_commande_sans_shell_et_racine_en_tete():
+    """LM2 : interpréteur, « -c » qui met la racine en tête, arguments séparés."""
+    commande = hl.commande(Path("a b.step"), Path("s.npz"), 12)
+    assert commande[1] == "-c" and repr(str(hl.RACINE)) in commande[2]
+    assert "mailleur.ouvrier_gmsh" in commande[2]
+    assert commande[3:] == ["geometrie", "a b.step", "s.npz", "--finesse", "12"]
+
+
+def test_cle_du_cache_suit_le_fichier(tmp_path):
+    """LM3 : même fichier = même cache ; fichier modifié ou autre finesse = autre cache ;
+    le cache est hors du dossier du fichier (LM4)."""
+    cao = tmp_path / "piece.step"
+    cao.write_text("A")
+    premier = hl.chemin_cache(cao)
+    assert premier == hl.chemin_cache(cao) and premier != hl.chemin_cache(cao, 30)
+    assert tmp_path not in premier.parents
+    cao.write_text("AB")
+    os.utime(cao, ns=(1, 1))
+    assert hl.chemin_cache(cao) != premier
+
+
+def test_messages_de_l_ouvrier_traduits(tmp_path, monkeypatch):
+    """LM5 : Gmsh absent -> message qui dit comment l'installer ; autre échec ->
+    motif de l'ouvrier ; avancement transmis. Fichier CAO absent : refus direct."""
+    cao = tmp_path / "piece.step"
+    cao.write_text("x")
+    etapes = []
+
+    def faux(code, lignes):
+        def lancer(arguments, dossier_travail=None, sur_ligne=None, execution=None, **_):
+            for ligne in lignes:
+                sur_ligne(ligne)
+            return code
+        return lancer
+
+    monkeypatch.setattr(hl, "lancer_et_suivre", faux(og.CODE_SANS_GMSH,
+                                                     ["AVANCEMENT lecture", "ERREUR GMSH_ABSENT No module named 'gmsh'"]))
+    with pytest.raises(hl.ErreurMailleur, match="Installer_dependances"):
+        hl.lire_geometrie(cao, sur_avancement=etapes.append, utiliser_cache=False)
+    assert etapes == ["Lecture du fichier CAO…"]
+    monkeypatch.setattr(hl, "lancer_et_suivre", faux(og.CODE_ECHEC, ["ERREUR LECTURE fichier vide"]))
+    with pytest.raises(hl.ErreurMailleur, match="fichier vide"):
+        hl.lire_geometrie(cao, utiliser_cache=False)
+    with pytest.raises(hl.ErreurMailleur, match="introuvable"):
+        hl.lire_geometrie(tmp_path / "absent.step")
+
+
+def test_cache_relu_sans_lancer_l_ouvrier_et_cache_abime_refait(tmp_path, monkeypatch):
+    """LM3 : un cache valide est relu tel quel ; un cache illisible est refait."""
+    cao = tmp_path / "piece.step"
+    cao.write_text("x")
+    monkeypatch.setattr(hl, "dossier_cache", lambda: tmp_path / "cache")
+    hg.ecrire(geometrie_deux_cubes(), hl.chemin_cache(cao))
+    monkeypatch.setattr(hl, "lancer_et_suivre", lambda *a, **k: pytest.fail("ouvrier lancé"))
+    assert hl.lire_geometrie(cao).pieces[1].nom == "Cube A"
+    hl.chemin_cache(cao).write_bytes(b"abime")
+    appels = []
+
+    def refaire(arguments, **_):
+        appels.append(arguments)
+        hg.ecrire(geometrie_deux_cubes(), Path(arguments[5]))
+        return 0
+
+    monkeypatch.setattr(hl, "lancer_et_suivre", refaire)
+    assert len(hl.lire_geometrie(cao).faces) == 12 and len(appels) == 1
+
+
+# =============================================================================
+# Lecture réelle par Gmsh (ignorée sans gmsh)
+# =============================================================================
+
+@pytest.fixture(scope="module")
+def plaque_step(tmp_path_factory):
+    """STEP d'une plaque 100 x 50 x 10 percée d'un trou de rayon 8 (écrit par Gmsh)."""
+    try:
+        import gmsh
+    except (ImportError, OSError) as erreur:   # OSError : libGLU absente sous Linux
+        pytest.skip(f"gmsh indisponible : {erreur}")
+    chemin = tmp_path_factory.mktemp("cao") / "plaque.step"
+    gmsh.initialize(readConfigFiles=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.add("plaque")
+        boite = gmsh.model.occ.addBox(0, 0, 0, 100, 50, 10)
+        trou = gmsh.model.occ.addCylinder(50, 25, -1, 0, 0, 12, 8)
+        gmsh.model.occ.cut([(3, boite)], [(3, trou)])
+        gmsh.model.occ.synchronize()
+        gmsh.write(str(chemin))
+    finally:
+        gmsh.finalize()
+    return chemin
+
+
+def test_lecture_reelle_d_un_step(plaque_step, tmp_path, monkeypatch):
+    """OG4–OG7, LM1–LM3 : 7 faces dont un cylindre, une pièce ; chaque face a
+    des triangles ; le STEP n'est pas touché ; deuxième lecture par le cache."""
+    monkeypatch.setattr(hl, "dossier_cache", lambda: tmp_path / "cache")
+    avant = plaque_step.stat().st_mtime_ns
+    etapes = []
+    g = hl.lire_geometrie(plaque_step, sur_avancement=etapes.append)
+    assert len(g.faces) == 7 and len(g.pieces) == 1
+    assert sorted(f.genre for f in g.faces.values()).count("Plane") == 6
+    assert g.faces_sans_triangle() == [] and len(g.triangles) > 50
+    assert all(f.pieces == (1,) and f.aretes for f in g.faces.values())
+    assert etapes[0] == "Lecture du fichier CAO…"
+    assert plaque_step.stat().st_mtime_ns == avant and sorted(p.name for p in plaque_step.parent.iterdir()) == ["plaque.step"]
+    mini, maxi = g.boite()
+    assert np.allclose(mini, 0) and np.allclose(maxi, (100, 50, 10))
+    monkeypatch.setattr(hl, "lancer_et_suivre", lambda *a, **k: pytest.fail("cache ignoré"))
+    assert len(hl.lire_geometrie(plaque_step).faces) == 7
+
+
+def test_lecture_arretee(plaque_step, tmp_path, monkeypatch):
+    """LM6 : arrêt demandé avant le départ -> ErreurMailleur, pas de cache."""
+    pytest.importorskip("gmsh")
+    from coeur.hub_outils import Execution
+    monkeypatch.setattr(hl, "dossier_cache", lambda: tmp_path / "cache")
+    execution = Execution()
+    execution.arreter()
+    with pytest.raises(hl.ErreurMailleur, match="arrêtée"):
+        hl.lire_geometrie(plaque_step, execution=execution)
+    assert not hl.chemin_cache(plaque_step).exists()
+
+
+def test_fichier_cao_illisible(tmp_path, monkeypatch):
+    pytest.importorskip("gmsh")
+    monkeypatch.setattr(hl, "dossier_cache", lambda: tmp_path / "cache")
+    faux = tmp_path / "faux.step"
+    faux.write_text("ISO-10303-21;\nRIEN\n")
+    with pytest.raises(hl.ErreurMailleur, match="faux.step"):
+        hl.lire_geometrie(faux)
+
+
+# =============================================================================
+# Vue de la géométrie (VG1–VG6) et onglet (GG1–GG7), ignorés sans VTK
+# =============================================================================
+
+@pytest.fixture
+def vue():
+    pytest.importorskip("vtkmodules.vtkRenderingCore")
+    from vue3d.hub_vue_geometrie import VueGeometrie
+    vue = VueGeometrie(hors_ecran=True, incrustations=True)
+    vue.ouvrir_geometrie(geometrie_deux_cubes(), "deux cubes")
+    return vue
+
+
+def _rendre(vue):
+    vue.fenetre.SetSize(300, 300)
+    vue.mettre_a_jour()
+    try:
+        vue.fenetre.Render()
+    except Exception:  # noqa: BLE001
+        pytest.skip("rendu hors écran indisponible")
+
+
+def test_vue_une_piece_deux_acteurs_et_numeros_de_face(vue):
+    """VG2, VG3 : un acteur de faces et un d'arêtes par pièce ; chaque
+    triangle affiché porte son numéro de face."""
+    from vue3d.hub_vue_geometrie import FACE_ID
+    assert sorted(vue.pieces_cao) == [1, 2]
+    piece = vue.pieces_cao[2]
+    faces = piece.mapper.GetInput()
+    assert faces.GetNumberOfCells() == 12
+    assert sorted({int(faces.GetCellData().GetArray(FACE_ID).GetValue(i)) for i in range(12)}) == list(range(7, 13))
+    assert piece.acteur_aretes.GetMapper().GetInput().GetNumberOfCells() == 0      # arête 13 : à aucune face
+    assert vue.couleur_piece(1) != vue.couleur_piece(2)
+
+
+def test_vue_clic_reel_rend_la_face(vue):
+    """VG4 : vue depuis -X : la face x = 0 du cube A (face 6) ; pièce cachée = ignorée."""
+    vue.orienter("+x")
+    _rendre(vue)
+    touche = vue.face_sous(150, 150)
+    if touche is None:
+        pytest.skip("rendu hors écran sans profondeur sur ce poste")
+    assert touche["face"] == 6 and touche["piece"] == 1
+    vue.montrer_piece(1, False)
+    _rendre(vue)
+    assert vue.face_sous(150, 150)["piece"] == 2
+    assert vue.face_sous(1, 1) is None
+
+
+def test_vue_reperage_et_designation(vue):
+    """VG5 : faces dessinées par-dessus, survol, désignation sans clic ; face inconnue = rien."""
+    from vue3d.hub_vue_geometrie import texte_face
+    vue.montrer_faces([1, 2, 99])
+    vue.montrer_survol(8)
+    assert set(vue._acteurs_choix) == {"choix", "survol"}
+    vue.montrer_faces([])
+    vue.montrer_survol(None)
+    assert vue._acteurs_choix == {}
+    choix = vue.designer(8)
+    assert choix["piece"] == 2 and np.allclose(choix["position"][0], 2.5)
+    assert texte_face(vue.geometrie, 8) == "Face 8 · plan\nPièce : Cube B"
+    assert vue.designer(99) is None and vue.resume()["selection"] is None
+
+
+@pytest.fixture
+def fabrique():
+    pytest.importorskip("vtkmodules.vtkRenderingCore")
+    from PySide6.QtWidgets import QApplication, QWidget
+    from vtkmodules.vtkRenderingCore import vtkRenderWindow
+    from bureau import hub_gui_vue3d as g
+
+    QApplication.instance() or QApplication([])
+
+    def creer():
+        fenetre = vtkRenderWindow()
+        fenetre.SetOffScreenRendering(1)
+        return g.ZoneRendu(widget=QWidget(), fenetre=fenetre, rendre=lambda: None, fermer=lambda: None)
+    return creer
+
+
+def test_onglet_arbre_et_choix_des_faces(fabrique):
+    """GG4, GG5 : arbre pièces / faces ; choisir dans l'arbre = choisir dans la
+    vue ; Ctrl ajoute ou retire ; cocher une pièce la cache ; vider."""
+    from PySide6.QtCore import Qt
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    onglet = OngletGeometrie(Path("deux_cubes.step"), fabrique_zone=fabrique, lancer=False)
+    onglet.afficher(geometrie_deux_cubes())
+    assert onglet.pile.currentIndex() == 1
+    assert onglet.arbre.topLevelItemCount() == 2 and onglet.arbre.topLevelItem(0).childCount() == 6
+    assert "2 pièce(s), 12 faces" in onglet.etiquette_geometrie.text()
+    onglet._lignes_faces[8].setSelected(True)
+    assert onglet.faces_choisies == [8] and "Face 8" in onglet.etiquette_faces.text()
+    assert onglet.basculer_face(3) and onglet.faces_choisies == [8, 3]
+    assert onglet._lignes_faces[3].isSelected()
+    assert not onglet.basculer_face(8) and onglet.faces_choisies == [3]
+    onglet.choisir_faces([1, 2, 404])                                   # inconnue ignorée
+    assert onglet.faces_choisies == [1, 2] and "2 faces" in onglet.etiquette_faces.text()
+    onglet._lignes_pieces[2].setCheckState(0, Qt.Unchecked)
+    assert not onglet.vue.pieces_cao[2].visible
+    onglet.arbre.clearSelection()
+    onglet._lignes_pieces[2].setSelected(True)                          # une pièce = ses faces
+    assert onglet.faces_choisies == list(range(7, 13))
+    onglet.choisir_faces([])
+    assert not onglet.bouton_vider.isEnabled()
+    onglet.fermer()
+
+
+def test_onglet_echec_montre_le_motif(fabrique):
+    """GG2 : le motif s'affiche dans l'onglet, « Relire » est proposé."""
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    onglet = OngletGeometrie(Path("x.step"), fabrique_zone=fabrique, lancer=False)
+    onglet.echec("Gmsh n'est pas installé")
+    assert onglet.pile.currentIndex() == 0
+    assert "Gmsh n'est pas installé" in onglet.etiquette_attente.text()
+    assert not onglet.bouton_relire.isHidden() and onglet.bouton_arreter.isHidden()
+    onglet.fermer()
+
+
+def test_onglet_lecture_reelle_en_tache_de_fond(fabrique, plaque_step, tmp_path, monkeypatch):
+    """GG2 : la lecture tourne dans un fil ; l'onglet affiche la géométrie à la fin."""
+    from PySide6.QtCore import QCoreApplication
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    monkeypatch.setattr(hl, "dossier_cache", lambda: tmp_path / "cache")
+    onglet = OngletGeometrie(plaque_step, fabrique_zone=fabrique)
+    assert onglet.pile.currentIndex() == 0                              # attente d'abord
+    assert onglet.tache.wait(120000)
+    QCoreApplication.processEvents()
+    assert onglet.pile.currentIndex() == 1 and len(onglet.geometrie.faces) == 7
+    onglet.fermer()
+
+
+def test_page_modele_ouvre_un_step_dans_un_onglet_de_geometrie(fabrique, tmp_path, monkeypatch):
+    """GM18 : la page Modèle accepte un .step et crée un OngletGeometrie ; un
+    .rad garde son onglet de modèle."""
+    from bureau import hub_gui_geometrie
+    from bureau.hub_gui_modele import PageModele
+    from bureau.hub_gui_vue3d import est_modele
+    monkeypatch.setattr(hub_gui_geometrie.OngletGeometrie, "lancer_lecture", lambda self: None)
+    cao = tmp_path / "piece.STEP"
+    cao.write_text("x")
+    assert est_modele(cao) and not est_modele(tmp_path / "r.vtkhdf")
+    page = PageModele()
+    page.fabrique_zone = fabrique
+    onglet = page.ouvrir(cao)
+    assert isinstance(onglet, hub_gui_geometrie.OngletGeometrie) and page.nombre() == 1
+    assert page.ouvrir(cao) is onglet                                   # U5 : pas de doublon
+    page.fermer_tout()
+    assert page.nombre() == 0

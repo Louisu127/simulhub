@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.2 (2026-12-17 : refonte RF3 — « Ouvrir dans la page Courbes »
+VERSION : 2.3 (2026-12-19 : chantier mailleur, lot M1 — les fichiers CAO
+          (STEP, IGES, BREP) vont aussi à la page Modèle (U21)) ;
+          2.2 (2026-12-17 : refonte RF3 — « Ouvrir dans la page Courbes »
           depuis le panneau des courbes (U24)) ;
           2.1 (2026-12-17 : refonte RF2 — onglet bâti sur l'établi commun
           (hub_etabli) : arbre Pièces / Sondes / Courbes / Coupes à gauche,
@@ -148,7 +150,8 @@ U18 (1.6) Export CSV des courbes : même format que l'assistant de courbes
     décimale), donc relisible par lui pour filtrer (CFC) ; écrit par
     ecrire_fichier_neuf (U11).
 U21 (1.9) Pré et post-traitement SÉPARÉS (demande de Louis, 2026-12-17) :
-    un fichier .rad ou .inp (EXTENSIONS_MODELE) s'ouvre dans la page
+    un fichier .rad ou .inp, ou (2.3) un fichier CAO .step, .stp, .iges,
+    .igs ou .brep (EXTENSIONS_MODELE) s'ouvre dans la page
     « Modèle » (bureau/hub_gui_modele.PageModele, qui hérite de PageVue3D),
     jamais ici ; cette page le refuse avec un message. Les deux pages ont
     les mêmes règles d'onglets (U5, U6).
@@ -225,14 +228,17 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "2.2"
+__version__ = "2.3"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
 # l'installation de la langue (G29 de hub_gui).
 FILTRE_FICHIERS = marquer("Résultats VTKHDF (*.vtkhdf *.hdf)")
 # U21 : extensions des modèles, ouverts dans la page Modèle (bureau/hub_gui_modele).
-EXTENSIONS_MODELE = (".rad", ".inp")
+# (2.3) Les fichiers CAO aussi (chantier mailleur, lot M1) : la page Modèle
+# les lit par Gmsh (bureau/hub_gui_geometrie). Même liste que
+# mailleur.hub_lanceur.EXTENSIONS_CAO, recopiée pour ne pas importer mailleur/ ici.
+EXTENSIONS_MODELE = (".rad", ".inp", ".step", ".stp", ".iges", ".igs", ".brep")
 # Textes de la page des résultats (la page Modèle a les siens, U21).
 TITRE_PAGE = marquer("Vue 3D")
 BULLE_OUVRIR = marquer("Ouvrir un résultat .vtkhdf dans un nouveau sous-onglet.")

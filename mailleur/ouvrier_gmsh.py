@@ -1,0 +1,227 @@
+# -*- coding: utf-8 -*-
+"""
+================================================================================
+SimulHub — ouvrier_gmsh.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
+================================================================================
+
+ROLE DU MODULE
+--------------
+Programme « ouvrier » lancé dans un PROCESSUS SÉPARÉ par mailleur/hub_lanceur.
+C'est le SEUL module de SimulHub qui importe gmsh. Il lit un fichier CAO
+(STEP, IGES, BREP), le triangule grossièrement pour l'affichage (chaque
+triangle garde le numéro de sa face CAO), et écrit le résultat au format de
+mailleur/hub_geometrie (.npz).
+
+    python -m mailleur.ouvrier_gmsh geometrie <fichier CAO> <sortie .npz> [--finesse N]
+
+(hub_lanceur ne passe pas par « -m » : il met la racine de SimulHub en tête
+de sys.path dans la commande, seul moyen qui marche dans le Python
+embeddable, voir LM2.)
+
+PROTOCOLE (OG2)
+---------------
+Une ligne par message sur la sortie standard, en UTF-8 :
+    AVANCEMENT <texte>      étape en cours (affichée par l'interface)
+    AVERTISSEMENT <texte>   remarque de Gmsh, gardée dans la géométrie
+    ERREUR <code> <texte>   échec ; le processus sort avec un code non nul
+    OK <chemin>             succès ; le fichier est écrit
+Codes de sortie : 0 succès, 2 lecture ou triangulation impossible, 3 gmsh
+absent, 4 arguments faux.
+
+INVARIANTS
+----------
+OG1 Seul module qui importe gmsh, et seulement dans `principal` : importer ce
+    module (tests, outils) ne demande pas gmsh.
+OG2 Protocole ci-dessus, une ligne par message ; jamais de saisie attendue.
+OG3 N'écrit QUE le fichier de sortie demandé (par hub_geometrie.ecrire,
+    fichier temporaire renommé). Ne touche jamais au fichier CAO.
+OG4 La triangulation est faite pour l'AFFICHAGE : finesse réglée par la
+    courbure (`--finesse` éléments par tour, 16 par défaut) et par la taille
+    de la pièce ; ce n'est pas un maillage de calcul.
+OG5 Une face que Gmsh ne sait pas trianguler n'arrête pas tout : l'erreur
+    est rapportée en avertissement et la face reste dans la géométrie, sans
+    triangle (GT3 de hub_geometrie).
+OG6 Numéros (tags) de Gmsh gardés tels quels (GT2) ; aucun renumérotage.
+OG7 Les noms venus du STEP (Geometry.OCCImportLabels) sont gardés : nom de
+    pièce = dernier élément du nom du volume (« Shapes/Ensemble/Bride » ->
+    « Bride »), sinon « Solide <n> ». Un nom qui n'est que la signature
+    de l'exportateur (« Open CASCADE STEP translator 8.0 1.1 », écrit par
+    Gmsh ou FreeCAD) ne dit rien de la pièce : il est écarté (NOMS_GENERIQUES).
+================================================================================
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+__version__ = "1.0"
+
+FINESSE_PAR_DEFAUT = 16          # OG4 : éléments par tour de courbure
+CODE_OK, CODE_ECHEC, CODE_SANS_GMSH, CODE_ARGUMENTS = 0, 2, 3, 4
+
+
+def _dire(genre: str, texte: str = "") -> None:
+    """Une ligne du protocole (OG2), vidée tout de suite."""
+    print(f"{genre} {texte}".rstrip().replace("\r", " "), flush=True)
+
+
+def lire_cao(gmsh, entree: Path, finesse: int):
+    """Lit la CAO dans une session gmsh déjà initialisée et rend une
+    hub_geometrie.Geometrie (OG4–OG7)."""
+    import numpy as np
+
+    from mailleur.hub_geometrie import FaceCAO, Geometrie, PieceCAO
+
+    _dire("AVANCEMENT", "lecture")
+    gmsh.option.setNumber("Geometry.OCCImportLabels", 1)                 # OG7
+    gmsh.model.add("simulhub")
+    gmsh.model.occ.importShapes(str(entree))
+    gmsh.model.occ.synchronize()
+    mini = np.array(gmsh.model.getBoundingBox(-1, -1)[:3])
+    maxi = np.array(gmsh.model.getBoundingBox(-1, -1)[3:])
+    diagonale = float(np.linalg.norm(maxi - mini)) or 1.0
+    # OG4 : triangulation d'affichage.
+    gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", int(finesse))
+    gmsh.option.setNumber("Mesh.MeshSizeMax", diagonale / 25.0)
+    gmsh.option.setNumber("Mesh.MeshSizeMin", diagonale / 5000.0)
+    gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 1)
+    _dire("AVANCEMENT", "triangulation")
+    try:
+        gmsh.model.mesh.generate(2)
+    except Exception as erreur:  # noqa: BLE001 — OG5 : on garde ce qui est fait
+        _dire("AVERTISSEMENT", f"triangulation incomplète : {erreur}")
+    _dire("AVANCEMENT", "rassemblement")
+    etiquettes, coordonnees, _ = gmsh.model.mesh.getNodes()
+    etiquettes = np.asarray(etiquettes, dtype=np.int64)
+    points = np.asarray(coordonnees, dtype=float).reshape(-1, 3)
+    rang = np.full(int(etiquettes.max()) + 1 if len(etiquettes) else 1, -1, dtype=np.int64)
+    rang[etiquettes] = np.arange(len(etiquettes))
+
+    triangles, faces_triangles = [], []
+    faces: dict[int, FaceCAO] = {}
+    for _dim, tag in gmsh.model.getEntities(2):
+        bords = gmsh.model.getBoundary([(2, tag)], combined=False, oriented=False)
+        faces[tag] = FaceCAO(tag, gmsh.model.getType(2, tag),
+                             aretes=tuple(sorted({abs(t) for d, t in bords if d == 1})),
+                             nom=gmsh.model.getEntityName(2, tag))
+        types, _elements, noeuds = gmsh.model.mesh.getElements(2, tag)
+        for genre, liste in zip(types, noeuds):
+            nom, _d, _o, nombre, _l, coins = gmsh.model.mesh.getElementProperties(genre)
+            if coins not in (3, 4):
+                continue
+            tableau = rang[np.asarray(liste, dtype=np.int64)].reshape(-1, nombre)[:, :coins]
+            if coins == 4:                                       # quadrangle -> 2 triangles
+                tableau = np.vstack([tableau[:, [0, 1, 2]], tableau[:, [0, 2, 3]]])
+            triangles.append(tableau)
+            faces_triangles.append(np.full(len(tableau), tag, dtype=np.int64))
+
+    segments, aretes_segments = [], []
+    for _dim, tag in gmsh.model.getEntities(1):
+        types, _elements, noeuds = gmsh.model.mesh.getElements(1, tag)
+        for genre, liste in zip(types, noeuds):
+            nombre = gmsh.model.mesh.getElementProperties(genre)[3]
+            tableau = rang[np.asarray(liste, dtype=np.int64)].reshape(-1, nombre)[:, :2]
+            segments.append(tableau)
+            aretes_segments.append(np.full(len(tableau), tag, dtype=np.int64))
+
+    sommets, sommets_tags = [], []
+    for _dim, tag in gmsh.model.getEntities(0):
+        sommets.append(gmsh.model.getValue(0, tag, []))
+        sommets_tags.append(tag)
+
+    pieces: dict[int, PieceCAO] = {}
+    for _dim, tag in gmsh.model.getEntities(3):
+        bords = gmsh.model.getBoundary([(3, tag)], combined=False, oriented=False)
+        liste = tuple(abs(t) for d, t in bords if d == 2)
+        pieces[tag] = PieceCAO(tag, nom_lisible(gmsh.model.getEntityName(3, tag)) or f"Solide {tag}", liste)
+        for face in liste:
+            if face in faces:
+                faces[face].pieces = faces[face].pieces + (tag,)
+    libres = tuple(t for t, f in faces.items() if not f.pieces)
+    if libres:                                                     # GT4 : surfaces hors volume
+        pieces[0] = PieceCAO(0, "Surfaces hors volume", libres)
+
+    def coller(morceaux, forme, genre):
+        return np.concatenate(morceaux).astype(genre) if morceaux else np.zeros(forme, dtype=genre)
+
+    geometrie = Geometrie(
+        source=str(entree), unite="mm",
+        points=points,
+        triangles=coller(triangles, (0, 3), np.int64),
+        faces_triangles=coller(faces_triangles, (0,), np.int64),
+        segments=coller(segments, (0, 2), np.int64),
+        aretes_segments=coller(aretes_segments, (0,), np.int64),
+        sommets=np.asarray(sommets, dtype=float).reshape(-1, 3),
+        sommets_tags=np.asarray(sommets_tags, dtype=np.int64),
+        faces=faces, pieces=pieces,
+        version_gmsh=gmsh.__version__,
+    )
+    manquantes = geometrie.faces_sans_triangle()
+    if manquantes:                                                 # OG5
+        geometrie.avertissements.append(
+            f"{len(manquantes)} face(s) sans triangulation : {', '.join(map(str, manquantes[:20]))}")
+    return geometrie
+
+
+# Débuts de noms qui ne sont que la signature d'un exportateur STEP (OG7).
+NOMS_GENERIQUES = ("open cascade step translator",)
+
+
+def nom_lisible(nom: str) -> str:
+    """Dernier élément d'un chemin de noms STEP (« Shapes/Ensemble/Bride »
+    -> « Bride ») ; chaîne vide si le nom est vide ou n'est que la signature
+    de l'exportateur (OG7)."""
+    dernier = nom.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1].strip() if nom else ""
+    return "" if dernier.lower().startswith(NOMS_GENERIQUES) else dernier
+
+
+def principal(arguments: list[str]) -> int:
+    """Point d'entrée (voir PROTOCOLE). Rend le code de sortie."""
+    if len(arguments) < 3 or arguments[0] != "geometrie":
+        _dire("ERREUR", "ARGUMENTS usage : geometrie <fichier CAO> <sortie .npz> [--finesse N]")
+        return CODE_ARGUMENTS
+    entree, sortie = Path(arguments[1]), Path(arguments[2])
+    finesse = FINESSE_PAR_DEFAUT
+    if "--finesse" in arguments:
+        try:
+            finesse = max(4, int(arguments[arguments.index("--finesse") + 1]))
+        except (IndexError, ValueError):
+            _dire("ERREUR", "ARGUMENTS --finesse attend un entier")
+            return CODE_ARGUMENTS
+    if not entree.is_file():
+        _dire("ERREUR", f"LECTURE fichier introuvable : {entree}")
+        return CODE_ECHEC
+    try:
+        import gmsh                                                # OG1
+    except Exception as erreur:  # noqa: BLE001 — ImportError, ou bibliothèque partagée absente (OSError)
+        _dire("ERREUR", f"GMSH_ABSENT {erreur}")
+        return CODE_SANS_GMSH
+    from mailleur.hub_geometrie import ecrire
+
+    gmsh.initialize(["simulhub"], readConfigFiles=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.logger.start()
+        try:
+            geometrie = lire_cao(gmsh, entree, finesse)
+        except Exception as erreur:  # noqa: BLE001 — tout échec de Gmsh devient un message
+            _dire("ERREUR", f"LECTURE {erreur}")
+            return CODE_ECHEC
+        for ligne in gmsh.logger.get():
+            if ligne.startswith(("Warning", "Error")):
+                geometrie.avertissements.append(ligne)
+                _dire("AVERTISSEMENT", ligne)
+        if not geometrie.faces:
+            _dire("ERREUR", "LECTURE aucune face dans ce fichier")
+            return CODE_ECHEC
+        ecrire(geometrie, sortie)                                   # OG3
+    finally:
+        gmsh.finalize()
+    _dire("OK", str(sortie))
+    return CODE_OK
+
+
+if __name__ == "__main__":
+    sys.exit(principal(sys.argv[1:]))

@@ -1,4 +1,4 @@
-<!-- File version: 1.21 (2026-12-19). Translated from README.md version 1.27. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.22 (2026-12-19). Translated from README.md version 1.28. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -93,7 +93,13 @@ simulhub/
 │   ├── hub_serie.py          value of one point over all steps (h5py), for a probe curve
 │   ├── hub_maillage.py       reads the geometry of a .rad or .inp file (no VTK)
 │   ├── hub_faces.py          skin of a part and whole face up to sharp edges (no VTK)
-│   └── hub_modele.py         3D view of a model before the run (colour per part, groups, click, nodes by box, faces by click, whole face)
+│   ├── hub_modele.py         3D view of a model before the run (colour per part, groups, click, nodes by box, faces by click, whole face)
+│   └── hub_vue_geometrie.py  3D view of a CAD geometry, faces identified by their CAD number
+│
+├── mailleur/                 BUILT-IN MESHER (Gmsh, work in progress): Gmsh runs in a separate process
+│   ├── hub_geometrie.py      format of the geometry read (faces, edges, parts), no Gmsh nor VTK
+│   ├── ouvrier_gmsh.py       separate process that imports gmsh and reads the CAD file
+│   └── hub_lanceur.py        runs the worker in the background, cache of geometries already read
 │
 ├── radcoeur/                 SHARED .rad CORE (formerly RadEdit's): standard library only, RadEdit and SimulHub
 │   └── rad_cartes, rad_deck, rad_fichier, rad_unites, rad_insertion, rad_materiaux, rad_contacts, rad_edition, rad_config, rad_ressources
@@ -106,7 +112,8 @@ simulhub/
 │   ├── hub_gui_courbes.py    curve assistant (Curves page, in the shared workbench)
 │   ├── hub_gui_vue3d.py      3D view page (VTK inside Qt, one sub-tab per .vtkhdf)
 │   ├── hub_etabli.py         shared workbench of the analysis pages (tree, settings in collapsible sections)
-│   ├── hub_gui_modele.py     Model page: pre-processing, one sub-tab per .rad or .inp; model tree by type, sheet of the chosen item; material and property of a part can be changed, mouse selection turned into a node group, surface or condition (.rad)
+│   ├── hub_gui_modele.py     Model page: pre-processing, one sub-tab per .rad, .inp or CAD file; model tree by type, sheet of the chosen item; material and property of a part can be changed, mouse selection turned into a node group, surface or condition (.rad)
+│   ├── hub_gui_geometrie.py  CAD sub-tab of the Model page (read in the background, face picking)
 │   ├── hub_gui_materiau.py   "Library material" dialog of the Model page
 │   ├── hub_gui_contact.py    "Library contact" dialog of the Model page
 │   ├── hub_gui_condition.py  "Fixation" / "Initial velocity" dialog of the Model page

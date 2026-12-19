@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-19 : lot M0 du chantier mailleur, mode « face
+VERSION : 1.9 (2026-12-19 : chantier mailleur, lot M1 — un fichier CAO
+          s'ouvre dans un onglet de géométrie, GM18) ;
+          1.8 (2026-12-19 : lot M0 du chantier mailleur, mode « face
           entière » avec angle limite, GM17) ;
           1.7 (2026-12-19 : lot 7, sélection à la souris : nœuds au cadre,
           faces au clic, groupe, surface et conditions, GM16) ;
@@ -157,6 +159,12 @@ GM17 (1.8, lot M0 du chantier mailleur) FACE ENTIÈRE. Quatrième mode de la
     (/GRNOD, /SURF, conditions), même repérage. Limite dite dans la bulle :
     la sélection porte sur les faces du MAILLAGE, elle ne survit pas à un
     remaillage (ce sera le rôle des sélections géométriques, lot M2).
+GM18 (1.9, lot M1 du chantier mailleur) CAO. La page accepte aussi les
+    fichiers CAO (.step, .stp, .iges, .igs, .brep : EXTENSIONS_MODELE de
+    hub_gui_vue3d) : `_creer_onglet` crée alors un OngletGeometrie
+    (bureau/hub_gui_geometrie, GG1–GG7) au lieu d'un OngletModele. La
+    lecture par Gmsh se fait en tâche de fond, dans l'onglet ; une erreur
+    (Gmsh absent) s'y affiche, la page ne refuse pas le fichier.
 ================================================================================
 """
 
@@ -178,17 +186,18 @@ from bureau.hub_gui_vue3d import VUES, PageVue3D, ZoneRendu, est_modele, zone_re
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 # Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
 TITRE_PAGE = marquer("Modèle")
-BULLE_OUVRIR = marquer("Ouvrir un modèle .rad (starter) ou .inp dans un nouveau sous-onglet.")
+BULLE_OUVRIR = marquer("Ouvrir un modèle .rad (starter) ou .inp, ou une géométrie CAO "
+                       "(STEP, IGES, BREP), dans un nouveau sous-onglet.")
 AIDE_VIDE = marquer("Aucun modèle ouvert. Depuis une étude : clic droit sur un starter "
-                    "(_0000.rad) ou un .inp, « Ouvrir avec… > Vue 3D SimulHub », ou "
+                    "(_0000.rad), un .inp ou une CAO (.step), « Ouvrir avec… > Vue 3D SimulHub », ou "
                     "« Ouvrir un fichier… ».")
 TITRE_DIALOGUE = marquer("Ouvrir un modèle")
-FILTRE = marquer("Modèles (*.rad *.inp)")
-MESSAGE_MAUVAISE_PAGE = marquer("{fichier} n'est pas un modèle (.rad, .inp) : "
+FILTRE = marquer("Modèles et CAO (*.rad *.inp *.step *.stp *.iges *.igs *.brep)")
+MESSAGE_MAUVAISE_PAGE = marquer("{fichier} n'est pas un modèle (.rad, .inp) ni une CAO : "
                                 "un résultat s'ouvre dans la page Vue 3D.")
 
 # Rôle des lignes de l'arbre (données attachées à la colonne 0).
@@ -1747,8 +1756,11 @@ class PageModele(PageVue3D):
     ICONE = "modele"
 
     def accepte(self, chemin: Path) -> bool:
-        """Vrai pour un .rad ou un .inp seulement."""
+        """Vrai pour un .rad, un .inp ou un fichier CAO (GM18)."""
         return est_modele(chemin)
 
-    def _creer_onglet(self, chemin: Path) -> OngletModele:
-        return OngletModele(chemin, fabrique_zone=self.fabrique_zone)
+    def _creer_onglet(self, chemin: Path):
+        if Path(chemin).suffix.lower() in (".rad", ".inp"):
+            return OngletModele(chemin, fabrique_zone=self.fabrique_zone)
+        from bureau.hub_gui_geometrie import OngletGeometrie             # GM18
+        return OngletGeometrie(chemin, fabrique_zone=self.fabrique_zone)
