@@ -1,7 +1,9 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.5 (2026-12-19 : lot 7, blocage /BCS et vitesse initiale
+VERSION : 0.6 (2026-12-19 : lot 7, groupes de nœuds et surfaces tirés
+          d'une sélection à la souris, conditions sur ces nœuds, ED17–ED19) ;
+          0.5 (2026-12-19 : lot 7, blocage /BCS et vitesse initiale
           /INIVEL sur des pièces ou un groupe, ED14–ED16) ;
           0.4 (2026-12-19 : inventaire des cartes par type pour l'arbre
           de la page Modèle, ED13) ; 0.3 (2026-12-18, lot 6c : contacts de la bibliothèque, contacts
@@ -130,6 +132,23 @@ INVARIANTS
       (pas de conversion) ; `unites_du_begin` ne sert qu'à les afficher. Un
       blocage sans aucun degré coché, une vitesse vide ou nulle sur les trois
       axes sont refusés : ils n'imposeraient rien.
+  ED17 (0.6) GROUPE ET SURFACE D'UNE SÉLECTION. `composer_groupe_noeuds` écrit
+      un /GRNOD/NODE (numéros de nœuds triés, sans doublon, 10 par ligne de
+      10 colonnes) ; `composer_surface` un /SURF/SEG (une ligne par face :
+      seg_ID laissé vide, puis 3 ou 4 numéros de nœuds sur 10, comme les
+      /SURF/SEG écrits par inp2rad). L'ORIENTATION des faces est celle donnée
+      par l'appelant (normale sortante pour une face d'élément volumique, voir
+      MO9 de vue3d/hub_modele) : ce module ne connaît pas la géométrie. Ce sont
+      des AJOUTS (AjoutEnsemble) comme les autres (ED8, ED10).
+  ED18 (0.6) LES NŒUDS NE SONT PAS VÉRIFIÉS ICI : ce module lit le texte du
+      fichier principal, pas le maillage (les /NODE peuvent être dans un
+      fichier inclus). Les numéros viennent de la vue, qui a lu le même
+      fichier ; seuls leur forme (entier > 0, 10 colonnes) et une face à 3 ou
+      4 nœuds DISTINCTS sont contrôlés. Une sélection vide est refusée.
+  ED19 (0.6) CONDITION SUR DES NŒUDS : `composer_condition(..., noeuds=...)`
+      crée le /GRNOD/NODE avec la condition, dans le même ajout (comme le
+      /GRNOD/PART des pièces, ED14). Pièces, groupe existant et nœuds sont
+      trois cibles EXCLUSIVES.
 
 ================================================================================
 """
@@ -146,7 +165,7 @@ from pathlib import Path
 from . import rad_contacts, rad_fichier, rad_materiaux, rad_unites
 from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.5"
+__version__ = "0.6"
 
 LARGEUR = 10                         # ED1 : champs entiers de /PART
 COLONNE = {"propriete": 0, "materiau": 1}
@@ -328,7 +347,29 @@ class AjoutCondition:
         return dict(self.ids).get(famille, ())
 
 
-AJOUTS = (AjoutMateriau, AjoutContact, AjoutCondition)
+@dataclass(frozen=True)
+class AjoutEnsemble:
+    """Groupe de nœuds (/GRNOD/NODE) ou surface (/SURF/SEG) composé à partir
+    d'une sélection, en attente d'insertion (ED17).
+
+    `genre` : « GRNOD » ou « SURF ». `nombre` : nœuds ou faces, pour la liste
+    d'attente.
+    """
+
+    genre: str
+    titre: str
+    texte: str
+    ids: tuple[tuple[str, tuple[int, ...]], ...]
+    nombre: int
+
+    def ids_de(self, famille: str) -> tuple[int, ...]:
+        """Identifiants de cette famille pris par l'ajout."""
+        return dict(self.ids).get(famille, ())
+
+
+AJOUTS = (AjoutMateriau, AjoutContact, AjoutCondition, AjoutEnsemble)
+# Ajouts qui prennent des identifiants par famille (ED10, ED11, ED14, ED17).
+AJOUTS_IDS = (AjoutContact, AjoutCondition, AjoutEnsemble)
 
 
 @dataclass(frozen=True)
@@ -553,10 +594,10 @@ class ModeleEditable:
 
     def _verifier_ajout(self, attente: list, ajout) -> None:
         """ED10, ED11 : identifiants libres dans le fichier et parmi les ajouts en attente."""
-        if isinstance(ajout, (AjoutContact, AjoutCondition)):
+        if isinstance(ajout, AJOUTS_IDS):
             familles = set(rad_contacts.FAMILLES_IDS) | {f for f, _ in ajout.ids}
             for famille in sorted(familles):
-                pris = {i for e in attente if isinstance(e, (AjoutContact, AjoutCondition))
+                pris = {i for e in attente if isinstance(e, AJOUTS_IDS)
                         for i in e.ids_de(famille)}
                 doublons = sorted(pris & set(ajout.ids_de(famille)))
                 if doublons:
@@ -937,7 +978,9 @@ def reprendre_original(copie: str | Path, mode: str = rad_fichier.MODE_DOSSIER_C
 BCS, INIVEL = "BCS", "INIVEL"
 LARGEUR_REEL = 20
 DDL = ("Tx", "Ty", "Tz", "Wx", "Wy", "Wz")
-TITRES_PAR_DEFAUT = {BCS: "Blocage", INIVEL: "Vitesse initiale"}
+GRNOD, SURF = "GRNOD", "SURF"
+TITRES_PAR_DEFAUT = {BCS: "Blocage", INIVEL: "Vitesse initiale",
+                     GRNOD: "Groupe de noeuds", SURF: "Surface"}
 
 
 def ids_utilises(texte: str, famille: str) -> set[int]:
@@ -1016,12 +1059,13 @@ def _bloc_grnod_part(identifiant: int, titre: str, pieces: list[int]) -> list[st
 
 def composer_condition(modele: ModeleEditable, attente: list, genre: str, titre: str = "",
                        pieces: list[int] | tuple[int, ...] = (), groupe: int | None = None,
-                       ddl: tuple[bool, ...] = (), vitesse: tuple[str, str, str] = ("", "", "")
-                       ) -> AjoutCondition:
+                       ddl: tuple[bool, ...] = (), vitesse: tuple[str, str, str] = ("", "", ""),
+                       noeuds=()) -> AjoutCondition:
     """Compose un blocage (/BCS) ou une vitesse initiale (/INIVEL/TRA) (ED14–ED16).
 
     Cible : `pieces` (un /GRNOD/PART est créé) OU `groupe` (/GRNOD existant
-    du fichier principal). `ddl` : six booléens Tx Ty Tz Wx Wy Wz (BCS).
+    du fichier principal) OU (0.6, ED19) `noeuds`, numéros de nœuds d'une
+    sélection (un /GRNOD/NODE est créé). `ddl` : six booléens Tx Ty Tz Wx Wy Wz (BCS).
     `vitesse` : Vx, Vy, Vz en texte, dans les unités du deck (INIVEL).
 
     Raises:
@@ -1032,11 +1076,18 @@ def composer_condition(modele: ModeleEditable, attente: list, genre: str, titre:
     titre = _titre_valide(titre, genre)
     texte = modele.texte_modifie(attente)
     pieces = sorted(set(pieces))
-    if bool(pieces) == (groupe is not None):
-        raise ErreurEdition("Choisissez des pièces OU un groupe de nœuds existant.")
+    noeuds = _noeuds_valides(noeuds) if len(noeuds) else []
+    if sum((bool(pieces), groupe is not None, bool(noeuds))) != 1:
+        raise ErreurEdition("Choisissez des pièces OU un groupe de nœuds existant "
+                            "OU des nœuds sélectionnés.")
     lignes: list[str] = []
     ids: dict[str, tuple[int, ...]] = {}
-    if pieces:
+    if noeuds:
+        id_groupe = _suivant(texte, GRNOD)
+        lignes += _bloc_grnod_node(id_groupe, titre, noeuds)
+        ids[GRNOD] = (id_groupe,)
+        cible = f"{len(noeuds)} nœud(s) sélectionné(s)"
+    elif pieces:
         absentes = [n for n in pieces if n not in modele.pieces]
         if absentes:
             raise ErreurEdition("Pièce(s) absente(s) du fichier principal : "
@@ -1073,3 +1124,78 @@ def composer_condition(modele: ModeleEditable, attente: list, genre: str, titre:
     return AjoutCondition(genre=genre, titre=titre, texte="\n".join(lignes),
                           ids=tuple(ids.items()), cible=cible)
 
+
+# =============================================================================
+# Groupes et surfaces d'une sélection (ED17–ED19, 0.6)
+# =============================================================================
+
+def _noeuds_valides(noeuds) -> list[int]:
+    """Numéros de nœuds triés, sans doublon, contrôlés (ED18)."""
+    propres: set[int] = set()
+    for noeud in noeuds:
+        try:
+            numero = int(noeud)
+        except (TypeError, ValueError) as erreur:
+            raise ErreurEdition(f"Numéro de nœud illisible : {noeud!r}.") from erreur
+        if numero <= 0 or len(str(numero)) > LARGEUR:
+            raise ErreurEdition(f"Numéro de nœud hors format (entier > 0 sur 10 colonnes) : {numero}.")
+        propres.add(numero)
+    if not propres:
+        raise ErreurEdition("La sélection ne contient aucun nœud.")
+    return sorted(propres)
+
+
+def _bloc_grnod_node(identifiant: int, titre: str, noeuds: list[int]) -> list[str]:
+    lignes = [f"/GRNOD/NODE/{identifiant}", titre, "#  node_IDs"]
+    for debut in range(0, len(noeuds), 10):
+        lignes.append("".join(f"{n:>{LARGEUR}}" for n in noeuds[debut:debut + 10]))
+    return lignes
+
+
+def composer_groupe_noeuds(modele: ModeleEditable, attente: list, noeuds,
+                           titre: str = "") -> AjoutEnsemble:
+    """Compose un /GRNOD/NODE avec les nœuds d'une sélection (ED17, ED18).
+
+    Raises:
+        ErreurEdition : sélection vide, numéro hors format, titre invalide.
+    """
+    titre = _titre_valide(titre, GRNOD)
+    propres = _noeuds_valides(noeuds)
+    identifiant = _suivant(modele.texte_modifie(attente), GRNOD)
+    return AjoutEnsemble(genre=GRNOD, titre=titre,
+                         texte="\n".join(_bloc_grnod_node(identifiant, titre, propres)),
+                         ids=((GRNOD, (identifiant,)),), nombre=len(propres))
+
+
+def composer_surface(modele: ModeleEditable, attente: list, faces,
+                     titre: str = "") -> AjoutEnsemble:
+    """Compose un /SURF/SEG avec les faces d'une sélection (ED17, ED18).
+
+    `faces` : suites de 3 ou 4 numéros de nœuds, dans l'ordre qui donne la
+    normale voulue (l'ordre est gardé). Une face en double (mêmes nœuds,
+    quel que soit l'ordre) n'est écrite qu'une fois.
+
+    Raises:
+        ErreurEdition : aucune face, face à nœuds répétés ou hors 3–4 nœuds.
+    """
+    titre = _titre_valide(titre, SURF)
+    vues: set[frozenset[int]] = set()
+    lignes_faces: list[str] = []
+    for face in faces:
+        numeros = _noeuds_valides(face)          # contrôle de forme (tri sans effet sur l'ordre écrit)
+        ordre = [int(n) for n in face]
+        if len(ordre) not in (3, 4) or len(numeros) != len(ordre):
+            raise ErreurEdition("Une face a 3 ou 4 nœuds distincts : "
+                                + " ".join(str(n) for n in ordre) + ".")
+        cle = frozenset(ordre)
+        if cle in vues:
+            continue
+        vues.add(cle)
+        lignes_faces.append(" " * LARGEUR + "".join(f"{n:>{LARGEUR}}" for n in ordre))
+    if not lignes_faces:
+        raise ErreurEdition("La sélection ne contient aucune face.")
+    identifiant = _suivant(modele.texte_modifie(attente), SURF)
+    lignes = [f"/SURF/SEG/{identifiant}", titre,
+              "#  seg_ID  node_ID1  node_ID2  node_ID3  node_ID4"] + lignes_faces
+    return AjoutEnsemble(genre=SURF, titre=titre, texte="\n".join(lignes),
+                         ids=((SURF, (identifiant,)),), nombre=len(lignes_faces))

@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-19 : lot 7, conditions ED14–ED16) ;
+VERSION : 1.6 (2026-12-19 : lot 7, groupes et surfaces d'une sélection,
+          ED17–ED19) ;
+          1.5 (2026-12-19 : lot 7, conditions ED14–ED16) ;
           1.4 (2026-12-19 : inventaire par type, ED13) ;
           1.3 (2026-12-19 : empreinte d'une bibliothèque, RS5) ;
           1.2 (2026-12-18, lot 6c : contacts, ED11–ED12, RS 0.2) ;
@@ -529,3 +531,47 @@ def test_condition_refusee_avec_motif(bille, options, motif):
     genre = options.pop("genre")
     with pytest.raises(ed.ErreurEdition, match=motif):
         ed.composer_condition(modele, [], genre, **options)
+
+
+# --- ED17–ED19 (0.6) : groupe, surface et condition d'une sélection ------------------
+
+def test_groupe_de_noeuds_trie_sans_doublon_et_enregistre(bille):
+    modele = ed.ModeleEditable.ouvrir(bille)
+    noeuds = list(range(30, 7, -1)) + [12, 12]                 # désordre et doublons
+    ajout = ed.composer_groupe_noeuds(modele, [], noeuds, "Appui")
+    lignes = ajout.texte.split("\n")
+    assert lignes[:2] == ["/GRNOD/NODE/1002", "Appui"] and ajout.nombre == 23
+    assert lignes[3] == "".join(f"{n:>10}" for n in range(8, 18)) and len(lignes) == 6
+    attente = modele.ajouter([], ajout)
+    surface = ed.composer_surface(modele, attente, [(1, 2, 3, 4), (4, 3, 2, 1), (5, 6, 7)])
+    assert surface.ids == (("SURF", (103,)),) and surface.nombre == 2     # doublon retiré
+    assert surface.texte.split("\n")[-1] == " " * 10 + "".join(f"{n:>10}" for n in (5, 6, 7))
+    attente = modele.ajouter(attente, surface)
+    modele.enregistrer(attente)
+    relu = ed.classer(ed.ModeleEditable.ouvrir(bille).cartes)
+    assert "/SURF/SEG/103" in [c.mot_cle for c in relu["surfaces"]]
+
+
+def test_blocage_sur_des_noeuds_cree_le_grnod_node(bille):
+    modele = ed.ModeleEditable.ouvrir(bille)
+    ajout = ed.composer_condition(modele, [], ed.BCS, noeuds=[7, 3], ddl=(True,) * 3 + (False,) * 3)
+    assert ajout.texte.split("\n")[:4] == ["/GRNOD/NODE/1002", "Blocage", "#  node_IDs",
+                                            f"{3:>10}{7:>10}"]
+    assert ajout.cible.startswith("2 nœud")
+
+
+@pytest.mark.parametrize("appel, motif", [
+    (lambda m: ed.composer_groupe_noeuds(m, [], []), "aucun nœud"),
+    (lambda m: ed.composer_groupe_noeuds(m, [], [0, 5]), "hors format"),
+    (lambda m: ed.composer_groupe_noeuds(m, [], ["x"]), "illisible"),
+    (lambda m: ed.composer_surface(m, [], []), "aucune face"),
+    (lambda m: ed.composer_surface(m, [], [(1, 2, 2)]), "distincts"),
+    (lambda m: ed.composer_surface(m, [], [(1, 2)]), "distincts"),
+    (lambda m: ed.composer_condition(m, [], ed.BCS, pieces=[1], noeuds=[3], ddl=(True,) * 6),
+     "OU des nœuds"),
+])
+def test_selection_refusee_avec_motif(bille, appel, motif):
+    """Cas limites : sélection vide, numéro hors format, face dégénérée, cibles mêlées."""
+    modele = ed.ModeleEditable.ouvrir(bille)
+    with pytest.raises(ed.ErreurEdition, match=motif):
+        appel(modele)
