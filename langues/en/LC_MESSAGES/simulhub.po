@@ -4413,12 +4413,12 @@ msgid "Plus petite taille permise (petits détails, courbures)."
 msgstr "Smallest size allowed (small details, curvatures)."
 
 #: bureau/hub_gui_geometrie.py
-msgid "Linéaire (C3D4)"
-msgstr "Linear (C3D4)"
+msgid "Linéaire (C3D4, C3D8)"
+msgstr "Linear (C3D4, C3D8)"
 
 #: bureau/hub_gui_geometrie.py
-msgid "Quadratique (C3D10)"
-msgstr "Quadratic (C3D10)"
+msgid "Quadratique (C3D10, C3D20)"
+msgstr "Quadratic (C3D10, C3D20)"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Éléments par tour sur une surface courbe."
@@ -4439,6 +4439,30 @@ msgstr "Order"
 #: bureau/hub_gui_geometrie.py
 msgid "Courbures"
 msgstr "Curvatures"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Hexas depuis les faces choisies"
+msgstr "Hexes from the chosen faces"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Les pièces extrudées, de révolution ou balayées depuis ces faces sont maillées en couches d'hexaèdres (C3D8, C3D20 en quadratique) ; les autres restent en tétraèdres. Une face par pièce : la face de départ du balayage (le profil)."
+msgstr "Parts extruded, revolved or swept from these faces are meshed in layers of hexahedra (C3D8, C3D20 when quadratic); the others stay in tetrahedra. One face per part: the start face of the sweep (the profile)."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Tout en tétras"
+msgstr "All tets"
+
+#: bureau/hub_gui_geometrie.py
+msgid "auto (taille)"
+msgstr "auto (size)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Nombre de couches d'hexaèdres le long du balayage ; « auto » : d'après la taille des éléments."
+msgstr "Number of hexahedron layers along the sweep; \"auto\": from the element size."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Couches"
+msgstr "Layers"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Raffiner la sélection…"
@@ -4513,6 +4537,10 @@ msgid "Raffiner la sélection"
 msgstr "Refine the selection"
 
 #: bureau/hub_gui_geometrie.py
+msgid "Tout en tétraèdres."
+msgstr "All in tetrahedra."
+
+#: bureau/hub_gui_geometrie.py
 msgid "Pas de raffinement local."
 msgstr "No local refinement."
 
@@ -4583,6 +4611,10 @@ msgstr "Size on “{nom}”:"
 #: bureau/hub_gui_geometrie.py
 msgid "Maillage écrit : {fichier}"
 msgstr "Mesh written: {fichier}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Hexas depuis les faces : {liste}"
+msgstr "Hexes from faces: {liste}"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Raffinements : {liste}"
@@ -7838,6 +7870,10 @@ msgid "Maillage des volumes (tétraèdres)…"
 msgstr "Meshing volumes (tetrahedra)…"
 
 #: mailleur/hub_lanceur.py
+msgid "Préparation des hexas par balayage…"
+msgstr "Preparing swept hexes…"
+
+#: mailleur/hub_lanceur.py
 msgid "Passage aux éléments quadratiques…"
 msgstr "Switching to quadratic elements…"
 
@@ -7886,6 +7922,10 @@ msgid "Finesse sur les courbures : {valeur} (de 4 à 100)."
 msgstr "Curvature fineness: {valeur} (4 to 100)."
 
 #: mailleur/hub_maillage_cao.py
+msgid "Couches : {valeur} (de 0 à 1000)."
+msgstr "Layers: {valeur} (0 to 1000)."
+
+#: mailleur/hub_maillage_cao.py
 msgid "Maillage illisible : {fichier} ({erreur})"
 msgstr "Unreadable mesh: {fichier} ({erreur})"
 
@@ -7894,8 +7934,8 @@ msgid "« {nom} » : face(s) sans nœud {faces}"
 msgstr "“{nom}”: face(s) without nodes {faces}"
 
 #: mailleur/hub_maillage_cao.py
-msgid "« {nom} » : {nombre} triangle(s) sans élément volumique, hors surface"
-msgstr "“{nom}”: {nombre} triangle(s) without a volume element, left out of the surface"
+msgid "« {nom} » : {nombre} facette(s) sans élément volumique, hors surface"
+msgstr "\"{nom}\": {nombre} facet(s) without a solid element, left out of the surface"
 
 #: mailleur/hub_maillage_cao.py
 msgid "{fichier} existe et n'a pas été écrit par le mailleur de SimulHub (PrePoMax, à la main…) : il n'est pas remplacé. Renommez-le ou déplacez-le, puis recommencez."
@@ -7916,6 +7956,15 @@ msgstr "Damaged mesh settings: {erreur}"
 #: mailleur/hub_maillage_cao.py
 msgid "Maillage d'un autre format : {fichier}"
 msgstr "Mesh in another format: {fichier}"
+
+#~ msgid "Linéaire (C3D4)"
+#~ msgstr "Linear (C3D4)"
+
+#~ msgid "Quadratique (C3D10)"
+#~ msgstr "Quadratic (C3D10)"
+
+#~ msgid "« {nom} » : {nombre} triangle(s) sans élément volumique, hors surface"
+#~ msgstr "“{nom}”: {nombre} triangle(s) without a volume element, left out of the surface"
 
 #~ msgid "Une sélection retient des faces de la CAO : elle s'appliquera aux nœuds quel que soit le maillage (lots suivants)."
 #~ msgstr "A named selection keeps CAD faces: it will apply to the nodes whatever the mesh (next stages)."

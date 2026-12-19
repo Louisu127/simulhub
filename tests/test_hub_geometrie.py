@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
+VERSION : 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
 ================================================================================
 Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
 ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
@@ -672,3 +672,88 @@ def test_onglet_maillage_reel_en_tache_de_fond(fabrique, plaque_step, tmp_path, 
     assert onglet.ecrire_inp() == tmp_path / "plaque.inp"
     onglet.fermer()
 
+
+
+def test_maillage_reel_hexas_par_balayage(plaque_step, tmp_path):
+    """OG11, MC12–MC14, LM8 : plaque trouée extrudée depuis sa face du dessus
+    = hexaèdres en 3 couches ; sphère (pas un balayage) = tétraèdres et
+    avertissement, sans pyramide ; *Surface sur des quadrangles."""
+    gmsh = pytest.importorskip("gmsh")
+    from mailleur import hub_maillage_cao as mc
+    chemin = tmp_path / "plaque_et_bille.step"
+    gmsh.initialize(readConfigFiles=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.occ.importShapes(str(plaque_step))
+        gmsh.model.occ.addSphere(200, 0, 0, 5)
+        gmsh.model.occ.synchronize()
+        gmsh.write(str(chemin))
+    finally:
+        gmsh.finalize()
+    geometrie = hl.lire_geometrie(chemin, utiliser_cache=False)
+    dessus = next(t for t, f in geometrie.faces.items()
+                  if f.genre == "Plane" and abs(geometrie.point_de_face(t)[2] - 10) < 1e-6)
+    bille = next(t for t, f in geometrie.faces.items() if f.genre == "Sphere")
+    etapes = []
+    m = hl.mailler(chemin, {"taille": 6, "taille_min": 0.5, "ordre": 1, "finesse": 12,
+                            "hexas": [dessus, bille], "couches": 3}, etapes.append)
+    plaque = geometrie.piece_de_face(dessus)
+    dans_plaque = m.elements_pieces == plaque
+    assert set(m.elements_types[dans_plaque].tolist()) == {8}                # que des hexaèdres
+    assert set(m.elements_types[~dans_plaque].tolist()) == {4}               # bille en tétraèdres
+    hexas = m.elements[dans_plaque][:, :8]
+    assert np.allclose(np.unique(np.round(m.noeuds[hexas.ravel(), 2], 6)), [0, 10 / 3, 20 / 3, 10])
+    assert m.resume()["qualite_min"] > 0                                     # jacobiens positifs
+    assert any("pas un balayage" in a for a in m.avertissements)
+    assert any("balayage" in e for e in etapes)
+    cotes, orphelins = mc.faces_d_elements(m, [dessus])
+    # La source est la base (S1) ou le dessus (S2) des hexaèdres selon le sens du balayage.
+    assert orphelins == 0 and cotes and len({c for _e, c in cotes}) == 1 <= len(cotes)
+    assert {c for _e, c in cotes} <= {"S1", "S2"}
+    texte, _ = mc.texte_inp(m, {t: p.nom for t, p in geometrie.pieces.items()}, [("Dessus", [dessus])])
+    assert "Type=C3D8" in texte and "Type=C3D4" in texte
+
+
+def test_onglet_hexas_depuis_les_faces_choisies(fabrique, etude_cao):
+    """GG16 : faces choisies -> sources (rangées dans le modèle, l'ordre
+    choisi est gardé : C3D20 en quadratique) ; « Tout en tétras » les retire ;
+    les couches comptent dans la signature du maillage."""
+    from test_hub_maillage_cao import maillage
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    cao, chemin = etude_cao
+    onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin)
+    onglet.afficher(geometrie_deux_cubes())
+    assert not onglet.bouton_hexas.isEnabled() and not onglet.hexas_depuis_choix()   # rien de choisi
+    onglet.choix_ordre.setCurrentIndex(1)
+    onglet.choisir_faces([2])
+    assert onglet.bouton_hexas.isEnabled() and onglet.hexas_depuis_choix()
+    assert onglet.choix_ordre.currentData() == 2 and onglet.modifie
+    assert [h["face"] for h in onglet.modele.maillage["hexas"]] == [2]
+    assert onglet.modele.maillage["hexas"][0]["genre"] == "Plane"
+    assert "2" in onglet.etiquette_hexas.text() and onglet.bouton_tetras.isEnabled()
+    onglet.recevoir_maillage(maillage())
+    onglet.champ_couches.setValue(4)
+    assert onglet.modele.maillage["couches"] == 4 and onglet.maillage_perime()
+    onglet.retirer_hexas()
+    assert onglet.modele.maillage["hexas"] == [] and not onglet.bouton_tetras.isEnabled()
+    onglet.fermer()
+
+
+def test_maillage_reel_hexas_quadratiques(plaque_step):
+    """OG12, MC4 : hexaèdres à 20 nœuds (pas 27) ; milieux des arêtes droites
+    au milieu, dans l'ordre Abaqus."""
+    pytest.importorskip("gmsh")
+    from mailleur import hub_maillage_cao as mc
+    geometrie = hl.lire_geometrie(plaque_step, utiliser_cache=False)
+    dessus = next(t for t, f in geometrie.faces.items()
+                  if f.genre == "Plane" and abs(geometrie.point_de_face(t)[2] - 10) < 1e-6)
+    m = hl.mailler(plaque_step, {"taille": 10, "taille_min": 1, "ordre": 2, "finesse": 12,
+                                 "hexas": [dessus], "couches": 1})
+    assert [t for t, _n in m.composition()] == ["C3D20"] and m.resume()["qualite_min"] > 0
+    texte, _ = mc.texte_inp(m, {}, [])
+    lignes = texte.splitlines()
+    i = lignes.index("*Element, Type=C3D20, Elset=Solide_1")
+    numeros = [int(v) for v in "".join(lignes[i + 1:i + 4]).replace(" ", "").split(",")[1:]]
+    x = {int(n): p for n, p in zip(m.noeuds_ids, m.noeuds)}
+    for rang, (a, b) in zip((16, 17, 18, 19), [(0, 4), (1, 5), (2, 6), (3, 7)]):   # arêtes verticales, droites
+        assert np.allclose(x[numeros[rang]], (x[numeros[a]] + x[numeros[b]]) / 2), rang

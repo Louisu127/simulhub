@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M2)
+VERSION : 1.1 (2026-12-19 : recalage des sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2)
 ================================================================================
 
 Tests du fichier modèle SimulHub (mailleur/hub_fichier_modele.py, MF1–MF8) et
@@ -189,3 +189,19 @@ def test_recalage_refuse_un_autre_genre(etude):
     retenue.genre = "Torus"
     modele.ajouter_selection("Tore", [retenue])
     assert fm.recaler(modele, g).perdues == [("Tore", 3)]
+
+
+def test_recalage_des_sources_des_hexas(etude):
+    """MF9 : les sources des hexas suivent la renumérotation ; perdue = signalée."""
+    cao, chemin = etude
+    g = geometrie()
+    modele = fm.nouveau(chemin, cao)
+    sources = [fm.face_retenue(g, 1), fm.face_retenue(g, 2)]
+    modele.maillage = {"taille": 1, "taille_min": 0.1,
+                       "hexas": [{"face": f.face, "genre": f.genre, "point": list(f.point)} for f in sources]}
+    assert fm.recaler(modele, g).vide()
+    rendu = fm.recaler(modele, geometrie(decalage_tags=10, sans_face_2=True))
+    assert rendu.renumerotees == [(fm.NOM_HEXAS, 1, 11)] and rendu.perdues == [(fm.NOM_HEXAS, 2)]
+    assert [h["face"] for h in modele.maillage["hexas"]] == [11]
+    modele.maillage = {"hexas": [{"pas_de_face": 1}]}                     # illisible : laissé tel quel
+    assert fm.recaler(modele, g).vide() and modele.maillage == {"hexas": [{"pas_de_face": 1}]}

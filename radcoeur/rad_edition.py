@@ -1,7 +1,8 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.6 (2026-12-19 : lot 7, groupes de nœuds et surfaces tirés
+VERSION : 0.6.1 (2026-12-19 : /BRIC20 rangé avec le maillage, hors arbre) ;
+          0.6 (2026-12-19 : lot 7, groupes de nœuds et surfaces tirés
           d'une sélection à la souris, conditions sur ces nœuds, ED17–ED19) ;
           0.5 (2026-12-19 : lot 7, blocage /BCS et vitesse initiale
           /INIVEL sur des pièces ou un groupe, ED14–ED16) ;
@@ -165,7 +166,7 @@ from pathlib import Path
 from . import rad_contacts, rad_fichier, rad_materiaux, rad_unites
 from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.6"
+__version__ = "0.6.1"
 
 LARGEUR = 10                         # ED1 : champs entiers de /PART
 COLONNE = {"propriete": 0, "materiau": 1}
@@ -260,6 +261,7 @@ RUBRIQUES = (
 # Ni rangées ni « autres » : maillage, pièces, groupes, structure.
 FAMILLES_HORS_ARBRE = frozenset({
     "BEGIN", "END", "NODE", "PART", "GRNOD", "SUBSET", "BRICK", "TETRA4", "TETRA10",
+    "BRIC20",  # 0.6.1 : hexas à 20 nœuds écrits par inp2rad (C3D20 / C3D20R)
     "PENTA6", "SHELL", "SH3N", "BEAM", "TRUSS", "SPRING_ELEM", "QUAD", "TRIA", "SPHCEL",
     "GRBRIC", "GRSHEL", "GRSH3N", "GRBEAM", "GRTRUS", "GRSPRI", "GRPART", "SKEW", "FRAME",
     "TITLE", "UNIT",

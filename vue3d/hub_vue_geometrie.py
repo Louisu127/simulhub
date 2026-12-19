@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_vue_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
+VERSION : 1.2 (2026-12-19 : quadrangles de peau des hexas, VG8, lot M6a) ; 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
 ================================================================================
 
 ROLE DU MODULE
@@ -46,6 +46,9 @@ VG7 (1.1) MAILLAGE : `montrer_maillage` dessine les arêtes des triangles de
     peau du maillage (hub_maillage_cao) en fil de fer PAR-DESSUS la
     géométrie, qui reste cliquable : le choix des faces marche pareil, avec
     ou sans maillage montré. Les arêtes d'une pièce cachée sont cachées.
+VG8 (1.2) La peau mêle triangles et quadrangles (hexas, MC14) : chaque
+    facette est dessinée telle quelle, un quadrangle n'est pas coupé en deux
+    (sa diagonale serait une fausse arête du maillage).
 ================================================================================
 """
 
@@ -62,7 +65,7 @@ from coeur.hub_langue import tr
 from mailleur.hub_geometrie import Geometrie, libelle_genre
 from vue3d.hub_vue3d import COULEURS_PIECES, Vue3D
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 FACE_ID = "Face_ID"                       # VG3
 COULEUR_ARETES_CAO = (0.08, 0.08, 0.08)
@@ -70,6 +73,22 @@ EPAISSEUR_ARETES = 1.6
 COULEUR_CHOIX = (0.95, 0.1, 0.85)          # même magenta que les faces choisies du modèle (MO10)
 COULEUR_SURVOL = (1.0, 0.85, 0.3)
 COULEUR_MAILLAGE = (0.92, 0.92, 0.95)       # VG7 : fil de fer clair sur les couleurs de pièces
+
+
+def _poly_facettes(points: vtkPoints, facettes: np.ndarray) -> vtkPolyData:
+    """Polydonnée de triangles et quadrangles mêlés (VG8) : `facettes` (t, 4),
+    -1 en 4e colonne pour un triangle (MC14 de hub_maillage_cao)."""
+    facettes = np.asarray(facettes, dtype=np.int64).reshape(-1, 4)
+    nombres = np.where(facettes[:, 3] < 0, 3, 4)
+    decalages = np.concatenate([[0], np.cumsum(nombres)]).astype(np.int64)
+    poly = vtkPolyData()
+    poly.SetPoints(points)
+    tableau = vtkCellArray()
+    if len(facettes):
+        tableau.SetData(numpy_support.numpy_to_vtk(decalages, deep=True),
+                        numpy_support.numpy_to_vtk(np.ascontiguousarray(facettes[facettes >= 0]), deep=True))
+    poly.SetPolys(tableau)
+    return poly
 
 
 def _poly(points: vtkPoints, cellules: np.ndarray, taille: int) -> vtkPolyData:
@@ -304,7 +323,7 @@ class VueGeometrie(Vue3D):
         pieces = np.array([piece_de_face.get(int(f), 0) for f in maillage.peau_faces], dtype=np.int64)
         for tag in np.unique(pieces):
             mapper = vtkPolyDataMapper()
-            mapper.SetInputData(_poly(points, maillage.peau[pieces == tag], 3))
+            mapper.SetInputData(_poly_facettes(points, maillage.peau[pieces == tag]))   # VG8
             mapper.ScalarVisibilityOff()
             mapper.SetResolveCoincidentTopologyToPolygonOffset()
             mapper.SetRelativeCoincidentTopologyLineOffsetParameters(-3, -3)

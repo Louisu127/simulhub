@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -88,6 +88,14 @@ GG14 (1.2) Le maillage tient en mémoire seulement, jusqu'à « Écrire le
     est dit « périmé » et ne s'écrit pas.
 GG15 (1.2) Raffinement : « Raffiner la sélection… » pose une taille sur la
     sélection nommée courante (OG9 : posée aux sommets CAO de ses faces).
+GG16 (1.3) HEXAS (façon PrePoMax 2.6, MC12) : « Hexas depuis les faces
+    choisies » prend les faces choisies comme SOURCES (avec genre et repère,
+    recalées comme les sélections, MF9), en linéaire (C3D8) ou quadratique
+    (C3D20) selon « Ordre » ; « Couches » = nombre de couches
+    (0 : d'après la taille) ; « Tout en tétras » retire les sources. Les
+    pièces dont aucune face n'est source restent en tétraèdres ; une pièce
+    qui n'est pas un balayage de sa source aussi (avertissement de l'ouvrier).
+    Les sources et les couches font partie des réglages (GG12, GG14).
 ================================================================================
 """
 
@@ -109,7 +117,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import tr
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
@@ -212,6 +220,7 @@ class OngletGeometrie(QWidget):
         self.tache_maillage: TacheMaillage | None = None
         self._remplissage = False               # pendant qu'on pose les réglages lus
         self._raffinements: list[tuple[str, float]] = []
+        self._hexas: list[dict] = []            # GG16 : faces sources {"face", "genre", "point"}
         self._signature_lancee: str | None = None
         self._message_ecriture = ""
         self.tache: TacheGeometrie | None = None
@@ -375,8 +384,8 @@ class OngletGeometrie(QWidget):
         self.champ_taille.setToolTip(tr("Taille visée des éléments, dans l'unité de la CAO."))
         self.champ_taille_min.setToolTip(tr("Plus petite taille permise (petits détails, courbures)."))
         self.choix_ordre = QComboBox()
-        self.choix_ordre.addItem(tr("Linéaire (C3D4)"), 1)
-        self.choix_ordre.addItem(tr("Quadratique (C3D10)"), 2)
+        self.choix_ordre.addItem(tr("Linéaire (C3D4, C3D8)"), 1)
+        self.choix_ordre.addItem(tr("Quadratique (C3D10, C3D20)"), 2)
         self.choix_ordre.currentIndexChanged.connect(self._reglage_change)
         self.champ_finesse = QSpinBox()
         self.champ_finesse.setRange(4, 100)
@@ -387,6 +396,31 @@ class OngletGeometrie(QWidget):
         formulaire.addRow(tr("Taille mini"), self.champ_taille_min)
         formulaire.addRow(tr("Ordre"), self.choix_ordre)
         formulaire.addRow(tr("Courbures"), self.champ_finesse)
+        disposition.addLayout(formulaire)
+        # GG16 : hexas par balayage.
+        self.etiquette_hexas = QLabel()
+        self.etiquette_hexas.setWordWrap(True)
+        disposition.addWidget(self.etiquette_hexas)
+        ligne = QHBoxLayout()
+        self.bouton_hexas = QPushButton(tr("Hexas depuis les faces choisies"))
+        self.bouton_hexas.setToolTip(tr(
+            "Les pièces extrudées, de révolution ou balayées depuis ces faces sont maillées en couches "
+            "d'hexaèdres (C3D8, C3D20 en quadratique) ; les autres restent en tétraèdres. Une face par pièce : la face de départ "
+            "du balayage (le profil)."))
+        self.bouton_hexas.clicked.connect(self.hexas_depuis_choix)
+        self.bouton_tetras = QPushButton(tr("Tout en tétras"))
+        self.bouton_tetras.clicked.connect(self.retirer_hexas)
+        ligne.addWidget(self.bouton_hexas)
+        ligne.addWidget(self.bouton_tetras)
+        disposition.addLayout(ligne)
+        formulaire = QFormLayout()
+        self.champ_couches = QSpinBox()
+        self.champ_couches.setRange(0, 1000)
+        self.champ_couches.setSpecialValueText(tr("auto (taille)"))
+        self.champ_couches.setToolTip(tr("Nombre de couches d'hexaèdres le long du balayage ; "
+                                         "« auto » : d'après la taille des éléments."))
+        self.champ_couches.valueChanged.connect(self._reglage_change)
+        formulaire.addRow(tr("Couches"), self.champ_couches)
         disposition.addLayout(formulaire)
         self.etiquette_raffinements = QLabel()
         self.etiquette_raffinements.setWordWrap(True)
@@ -737,6 +771,8 @@ class OngletGeometrie(QWidget):
         self.choix_ordre.setCurrentIndex(0 if reglages.ordre == 1 else 1)
         self.champ_finesse.setValue(reglages.finesse)
         self._raffinements = list(reglages.raffinements)
+        self._hexas = [dict(h) for h in reglages.hexas]                      # GG16
+        self.champ_couches.setValue(reglages.couches)
         self._remplissage = False
 
     def reglages(self):
@@ -744,7 +780,9 @@ class OngletGeometrie(QWidget):
         from mailleur.hub_maillage_cao import ReglagesMaillage
         return ReglagesMaillage(taille=self.champ_taille.value(), taille_min=self.champ_taille_min.value(),
                                 ordre=int(self.choix_ordre.currentData()), finesse=self.champ_finesse.value(),
-                                raffinements=list(getattr(self, "_raffinements", [])))
+                                raffinements=list(getattr(self, "_raffinements", [])),
+                                hexas=[dict(h) for h in getattr(self, "_hexas", [])],
+                                couches=self.champ_couches.value() if hasattr(self, "champ_couches") else 0)
 
     def _reglage_change(self, *_args) -> None:
         if self._remplissage or self.modele is None:
@@ -768,6 +806,20 @@ class OngletGeometrie(QWidget):
         self._raffinements.append((selection.nom, float(taille)))
         self._reglage_change()
         return True
+
+    def hexas_depuis_choix(self) -> bool:
+        """Les faces choisies deviennent les sources des hexas (GG16)."""
+        if self.geometrie is None or not self.faces_choisies:
+            return False
+        self._hexas = [{"face": f.face, "genre": f.genre, "point": None if f.point is None else list(f.point)}
+                       for f in self._faces_retenues()]
+        self._reglage_change()
+        return True
+
+    def retirer_hexas(self) -> None:
+        """Plus de sources : tout en tétraèdres (GG16)."""
+        self._hexas = []
+        self._reglage_change()
 
     def retirer_raffinements(self) -> None:
         """Plus aucun raffinement."""
@@ -795,6 +847,7 @@ class OngletGeometrie(QWidget):
         donnees = reglages.en_dict()
         donnees["raffinements"] = [{"faces": self.modele.selection(n).numeros(), "taille": t}
                                    for n, t in reglages.raffinements]
+        donnees["hexas"] = [int(h["face"]) for h in reglages.hexas]          # OG11 : numéros seuls
         self._signature_lancee = self._signature()
         self.tache_maillage = TacheMaillage(self.chemin, donnees, self)
         self.tache_maillage.avancement.connect(self.etiquette_maillage.setText)
@@ -858,8 +911,14 @@ class OngletGeometrie(QWidget):
         en_cours = self.tache_maillage is not None and self.tache_maillage.isRunning()
         pret = self.geometrie is not None and not en_cours
         for champ in (self.champ_taille, self.champ_taille_min, self.choix_ordre, self.champ_finesse,
-                      self.bouton_sans_raffinement):
+                      self.bouton_sans_raffinement, self.champ_couches):
             champ.setEnabled(pret)
+        self.bouton_hexas.setEnabled(pret and bool(self.faces_choisies))
+        hexas = getattr(self, "_hexas", [])
+        self.bouton_tetras.setEnabled(pret and bool(hexas))
+        self.etiquette_hexas.setText(
+            tr("Hexas depuis les faces : {liste}").format(liste=", ".join(str(h["face"]) for h in hexas))
+            if hexas else tr("Tout en tétraèdres."))
         self.bouton_raffiner.setEnabled(pret and self.selection_courante is not None)
         self.bouton_mailler.setEnabled(pret)
         self.bouton_mailler.setVisible(not en_cours)

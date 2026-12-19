@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
+VERSION : 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
 ================================================================================
 
 ROLE DU MODULE
@@ -63,6 +63,26 @@ MC11 (1.1) SURFACE d'une sélection : chaque triangle de peau de ses faces
     Abaqus (S1 = 1-2-3, S2 = 1-4-2, S3 = 2-4-3, S4 = 3-4-1, sommets). Une
     face commune à deux pièces donne les deux côtés. Un triangle sans
     tétraèdre (surface hors volume) est compté et signalé.
+MC12 (1.2) HEXAS PAR BALAYAGE (façon PrePoMax 2.6, description de Louis) :
+    `hexas` = faces SOURCES (numéro, genre, repère, comme une sélection) ;
+    chaque volume qui va d'une source à une face cible (extrusion,
+    révolution, balayage) est maillé en couches d'hexaèdres (ou de prismes)
+    par Gmsh (setExtrudedAutomatic), les autres en tétraèdres. `couches` = 0 :
+    nombre de couches tiré de la taille. En ordre 2 : hexaèdres à 20 nœuds
+    (C3D20, lus par inp2rad depuis la PR 40 : /BRIC20) ; les prismes à 15
+    nœuds (C3D15) ne sont lus par personne et sont refusés par l'ouvrier
+    (OG12).
+MC13 (1.2) ÉLÉMENTS MÉLANGÉS : `elements` a autant de colonnes que le plus
+    grand élément, complétées par -1 ; `elements_types` donne le nombre de
+    nœuds de chacun (4 C3D4, 10 C3D10, 8 C3D8, 6 C3D6, 20 C3D20 :
+    TYPES_ABAQUS). Les nœuds des hexaèdres et prismes linéaires ont le même
+    ordre chez Gmsh et Abaqus ; C3D10 et C3D20 passent par ORDRE_C3D10 et
+    ORDRE_C3D20 (MC4). Dans le .inp, un bloc *Element par (pièce, type), tous dans la
+    même Elset de la pièce.
+MC14 (1.2) PEAU : `peau` a 4 colonnes ; un triangle a -1 en 4e. Une face
+    de *Surface se reconnaît à ses sommets triés : triangle (S1–S4 d'un
+    tétraèdre, S1–S2 d'un prisme) ou quadrangle (S1–S6 d'un hexaèdre,
+    S3–S5 d'un prisme), numérotation Abaqus (FACES_ABAQUS).
 MC9 Une sélection nommée = l'union des nœuds de ses faces, bords compris
     (getNodes(2, face, includeBoundary=True)). Une face sans nœud (pas
     maillée) est signalée, jamais ignorée en silence.
@@ -82,14 +102,22 @@ import numpy as np
 
 from coeur.hub_langue import tr
 
-__version__ = "1.1"
+__version__ = "1.2"
 
-FORMAT = 1
+FORMAT = 2                                           # 2 : éléments mélangés, peau à 4 colonnes (MC13, MC14)
 SEUIL_QUALITE = 0.1                                  # MC5
 MARQUE = "** SimulHub mailleur : fichier ecrit par SimulHub, reecrit a chaque maillage."
 MATERIAU_PROVISOIRE = "MATERIAU_PROVISOIRE"         # MC8
 # MC4 : rang Gmsh de chaque nœud, dans l'ordre Abaqus.
 ORDRE_C3D10 = [0, 1, 2, 3, 4, 5, 6, 7, 9, 8]
+# MC13 : type Abaqus d'après le nombre de nœuds.
+TYPES_ABAQUS = {4: "C3D4", 10: "C3D10", 8: "C3D8", 6: "C3D6", 20: "C3D20"}
+# MC4 : hexaèdre à 20 nœuds. Milieux Gmsh : 8 (0-1), 9 (0-3), 10 (0-4), 11 (1-2),
+# 12 (1-5), 13 (2-3), 14 (2-6), 15 (3-7), 16 (4-5), 17 (4-7), 18 (5-6), 19 (6-7) ;
+# Abaqus : 9-12 arêtes du bas 1-2, 2-3, 3-4, 4-1 ; 13-16 du haut ; 17-20 verticales.
+ORDRE_C3D20 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 9, 16, 18, 19, 17, 10, 12, 14, 15]
+# Ordre Abaqus des nœuds, par nombre de nœuds (None : même ordre que Gmsh).
+ORDRES_ABAQUS = {10: ORDRE_C3D10, 20: ORDRE_C3D20}
 
 
 class ErreurMaillageCAO(Exception):
@@ -108,6 +136,8 @@ class ReglagesMaillage:
     ordre: int = 1
     finesse: int = 12
     raffinements: list[tuple[str, float]] = field(default_factory=list)   # (sélection, taille)
+    hexas: list[dict] = field(default_factory=list)      # MC12 : {"face", "genre", "point"}
+    couches: int = 0                                     # MC12 : 0 = d'après la taille
 
     @classmethod
     def par_defaut(cls, diagonale: float) -> "ReglagesMaillage":
@@ -126,6 +156,8 @@ class ReglagesMaillage:
             raise ErreurMaillageCAO(tr("Ordre : {valeur} (1 ou 2).").format(valeur=self.ordre))
         if not 4 <= self.finesse <= 100:
             raise ErreurMaillageCAO(tr("Finesse sur les courbures : {valeur} (de 4 à 100).").format(valeur=self.finesse))
+        if not 0 <= self.couches <= 1000:
+            raise ErreurMaillageCAO(tr("Couches : {valeur} (de 0 à 1000).").format(valeur=self.couches))
         connues = {n.lower() for n in (selections or [])}
         for nom, taille in self.raffinements:
             if selections is not None and nom.lower() not in connues:
@@ -138,7 +170,8 @@ class ReglagesMaillage:
         """Pour la clé « maillage » du fichier modèle."""
         return {"taille": self.taille, "taille_min": self.taille_min, "ordre": self.ordre,
                 "finesse": self.finesse,
-                "raffinements": [{"selection": n, "taille": t} for n, t in self.raffinements]}
+                "raffinements": [{"selection": n, "taille": t} for n, t in self.raffinements],
+                "hexas": [dict(h) for h in self.hexas], "couches": self.couches}
 
     @classmethod
     def de_dict(cls, donnees: dict) -> "ReglagesMaillage | None":
@@ -149,7 +182,11 @@ class ReglagesMaillage:
             return cls(taille=float(donnees["taille"]), taille_min=float(donnees["taille_min"]),
                        ordre=int(donnees.get("ordre", 1)), finesse=int(donnees.get("finesse", 12)),
                        raffinements=[(str(r["selection"]), float(r["taille"]))
-                                     for r in donnees.get("raffinements", [])])
+                                     for r in donnees.get("raffinements", [])],
+                       hexas=[{"face": int(h["face"]), "genre": str(h.get("genre", "")),
+                               "point": None if h.get("point") is None else [float(v) for v in h["point"]]}
+                              for h in donnees.get("hexas", [])],
+                       couches=int(donnees.get("couches", 0)))
         except (KeyError, TypeError, ValueError) as erreur:
             raise ErreurMaillageCAO(tr("Réglages de maillage abîmés : {erreur}").format(erreur=erreur)) from erreur
 
@@ -166,13 +203,14 @@ class MaillageCAO:
         noeuds_ids (n,)          numéros Gmsh des nœuds
         noeuds (n, 3)            coordonnées
         elements_ids (m,)        numéros Gmsh des éléments
-        elements (m, k)          RANGS dans `noeuds` (k = 4 ou 10, ordre Gmsh)
+        elements (m, k)          RANGS dans `noeuds` (ordre Gmsh), complétés par -1 (MC13)
+        elements_types (m,)      nombre de nœuds de chaque élément (TYPES_ABAQUS)
         elements_pieces (m,)     numéro du volume CAO de chaque élément
         qualites (m,)            minSICN (MC5)
         faces_tags, faces_debuts, faces_noeuds   nœuds (rangs) de chaque face
                                  CAO, en lignes compressées : ceux de la face
                                  faces_tags[i] sont faces_noeuds[debuts[i]:debuts[i+1]]
-        peau (t, 3), peau_faces (t,)   triangles de surface (rangs, sommets) et
+        peau (t, 4), peau_faces (t,)   triangles (4e = -1) et quadrangles de surface (rangs, sommets) et
                                  leur face CAO, pour l'affichage
     """
     ordre: int = 1
@@ -181,11 +219,12 @@ class MaillageCAO:
     elements_ids: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
     elements: np.ndarray = field(default_factory=lambda: np.zeros((0, 4), dtype=np.int64))
     elements_pieces: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
+    elements_types: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
     qualites: np.ndarray = field(default_factory=lambda: np.zeros(0))
     faces_tags: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
     faces_debuts: np.ndarray = field(default_factory=lambda: np.zeros(1, dtype=np.int64))
     faces_noeuds: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
-    peau: np.ndarray = field(default_factory=lambda: np.zeros((0, 3), dtype=np.int64))
+    peau: np.ndarray = field(default_factory=lambda: np.zeros((0, 4), dtype=np.int64))
     peau_faces: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
     reglages: dict = field(default_factory=dict)
     avertissements: list[str] = field(default_factory=list)
@@ -193,8 +232,14 @@ class MaillageCAO:
 
     @property
     def type_abaqus(self) -> str:
-        """C3D4 ou C3D10 (MC4)."""
-        return "C3D10" if self.ordre == 2 else "C3D4"
+        """Types Abaqus présents, du plus nombreux au moins nombreux (MC13)."""
+        return ", ".join(t for t, _n in self.composition()) or ("C3D10" if self.ordre == 2 else "C3D4")
+
+    def composition(self) -> list[tuple[str, int]]:
+        """[(type Abaqus, nombre)] (MC13)."""
+        valeurs, nombres = np.unique(self.elements_types, return_counts=True)
+        return sorted(((TYPES_ABAQUS.get(int(v), f"?{int(v)}"), int(n)) for v, n in zip(valeurs, nombres)),
+                      key=lambda c: -c[1])
 
     def noeuds_de_faces(self, faces) -> tuple[np.ndarray, list[int]]:
         """(rangs des nœuds des faces, faces sans nœud) — MC9."""
@@ -221,7 +266,7 @@ class MaillageCAO:
                 "avertissements": list(self.avertissements), "version_gmsh": self.version_gmsh}
 
 
-_TABLEAUX = ("noeuds_ids", "noeuds", "elements_ids", "elements", "elements_pieces", "qualites",
+_TABLEAUX = ("noeuds_ids", "noeuds", "elements_ids", "elements", "elements_pieces", "elements_types", "qualites",
              "faces_tags", "faces_debuts", "faces_noeuds", "peau", "peau_faces")
 
 
@@ -255,16 +300,25 @@ def lire(chemin: str | Path) -> MaillageCAO:
         raise ErreurMaillageCAO(tr("Maillage illisible : {fichier} ({erreur})").format(
             fichier=Path(chemin).name, erreur=erreur)) from erreur
     n = len(m.noeuds)
-    k = 10 if m.ordre == 2 else 4
     valide = (m.noeuds.shape == (n, 3) and len(m.noeuds_ids) == n
-              and m.elements.ndim == 2 and m.elements.shape[1] == k
+              and m.elements.ndim == 2 and m.peau.ndim == 2 and m.peau.shape[1] == 4
               and len(m.elements_ids) == len(m.elements) == len(m.elements_pieces) == len(m.qualites)
+              == len(m.elements_types)
+              and set(np.unique(m.elements_types).tolist()) <= set(TYPES_ABAQUS)
               and len(m.faces_debuts) == len(m.faces_tags) + 1
               and (not len(m.faces_debuts) or m.faces_debuts[-1] == len(m.faces_noeuds))
               and len(m.peau) == len(m.peau_faces))
-    for tableau in (m.elements, m.faces_noeuds, m.peau):
-        if len(tableau) and (tableau.min() < 0 or tableau.max() >= n):
+    if valide and len(m.elements):
+        colonnes = np.arange(m.elements.shape[1])
+        utiles = colonnes[None, :] < m.elements_types[:, None]            # MC13 : -1 seulement après
+        if m.elements_types.max() > m.elements.shape[1] or (m.elements[utiles] < 0).any() \
+                or (m.elements[~utiles] != -1).any():
             valide = False
+    for tableau in (m.elements, m.faces_noeuds, m.peau):
+        if len(tableau) and tableau.max() >= n:
+            valide = False
+    if len(m.faces_noeuds) and m.faces_noeuds.min() < 0 or len(m.peau) and (m.peau[:, :3] < 0).any():
+        valide = False
     if not valide:
         raise ErreurMaillageCAO(tr("Maillage abîmé : {fichier}").format(fichier=Path(chemin).name))
     return m
@@ -289,38 +343,57 @@ def nom_abaqus(nom: str, pris: set[str]) -> str:
 
 # MC11 : sommets (rangs 0-3) de chaque face Abaqus d'un tétraèdre.
 FACES_TETRA = {"S1": (0, 1, 2), "S2": (0, 3, 1), "S3": (1, 3, 2), "S4": (2, 3, 0)}
+# MC14 : faces Abaqus de chaque type, par nombre de nœuds (rangs 0-based des coins).
+FACES_ABAQUS = {
+    4: FACES_TETRA, 10: FACES_TETRA,
+    20: {"S1": (0, 1, 2, 3), "S2": (4, 7, 6, 5), "S3": (0, 4, 5, 1),
+         "S4": (1, 5, 6, 2), "S5": (2, 6, 7, 3), "S6": (3, 7, 4, 0)},
+    8: {"S1": (0, 1, 2, 3), "S2": (4, 7, 6, 5), "S3": (0, 4, 5, 1),
+        "S4": (1, 5, 6, 2), "S5": (2, 6, 7, 3), "S6": (3, 7, 4, 0)},
+    6: {"S1": (0, 1, 2), "S2": (3, 5, 4), "S3": (0, 3, 4, 1), "S4": (1, 4, 5, 2), "S5": (2, 5, 3, 0)},
+}
 
 
 def faces_d_elements(maillage: MaillageCAO, faces) -> tuple[list[tuple[int, str]], int]:
-    """(élément, « S1 »…« S4 ») des triangles de peau des faces CAO `faces`,
-    et le nombre de triangles sans tétraèdre (MC11)."""
+    """(élément, « S1 »…« S6 ») des facettes de peau (triangles et quadrangles)
+    des faces CAO `faces`, et le nombre de facettes sans élément (MC11, MC14)."""
     garder = np.isin(maillage.peau_faces, np.asarray(list(faces), dtype=np.int64))
-    triangles = maillage.peau[garder]
-    if not len(triangles):
+    facettes = maillage.peau[garder]
+    if not len(facettes):
         return [], 0
-    coins = maillage.elements[:, :4]
-    # Index de toutes les faces de tétraèdre, par triplet trié de sommets.
-    cles, quoi = [], []
-    for nom, (a, b, c) in FACES_TETRA.items():
-        cles.append(np.sort(coins[:, [a, b, c]], axis=1))
-        quoi.append(np.stack([np.arange(len(coins)), np.full(len(coins), int(nom[1]))], axis=1))
-    cles, quoi = np.vstack(cles), np.vstack(quoi)
+    # Index de toutes les faces d'éléments, par sommets triés.
     index: dict[tuple, list] = {}
-    for cle, (e, s) in zip(map(tuple, cles.tolist()), quoi.tolist()):
-        index.setdefault(cle, []).append((e, s))
+    for k in np.unique(maillage.elements_types).tolist():
+        rangs = np.flatnonzero(maillage.elements_types == k)
+        for nom, coins in FACES_ABAQUS[int(k)].items():
+            cles = np.sort(maillage.elements[np.ix_(rangs, coins)], axis=1)
+            for cle, e in zip(map(tuple, cles.tolist()), rangs.tolist()):
+                index.setdefault(cle, []).append((e, nom))
     rendu, orphelins = [], 0
-    for tri in np.sort(triangles, axis=1).tolist():
-        trouves = index.get(tuple(tri))
+    for facette in facettes.tolist():
+        sommets = tuple(sorted(v for v in facette if v >= 0))
+        trouves = index.get(sommets)
         if not trouves:
             orphelins += 1
             continue
-        rendu += [(int(maillage.elements_ids[e]), f"S{s}") for e, s in trouves]
+        rendu += [(int(maillage.elements_ids[e]), nom) for e, nom in trouves]
     return sorted(set(rendu)), orphelins
 
 
 def ascii_seul(texte: str) -> str:
     """Texte sans accent ni caractère hors ASCII (MC10)."""
     return unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode("ascii")
+
+
+def _ligne_element(maillage: MaillageCAO, e: int, k: int) -> str:
+    """Ligne *Element de l'élément de rang `e`, à `k` nœuds (ordre Abaqus, MC4)."""
+    rangs = maillage.elements[e, :k]
+    if k in ORDRES_ABAQUS:
+        rangs = rangs[ORDRES_ABAQUS[k]]
+    numeros = [str(int(v)) for v in maillage.noeuds_ids[rangs]]
+    # Abaqus : 16 entrées par ligne au plus (numéro d'élément compris) ; on coupe par 8 nœuds.
+    texte = ",\n".join(", ".join(numeros[i:i + 8]) for i in range(0, len(numeros), 8))
+    return f"{int(maillage.elements_ids[e])}, {texte}"
 
 
 def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
@@ -335,20 +408,15 @@ def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
         lignes.append(f"{int(i)}, {x:.8E}, {y:.8E}, {z:.8E}")
     pris: set[str] = {MATERIAU_PROVISOIRE.lower()}
     elsets: list[str] = []
-    connect = maillage.elements[:, ORDRE_C3D10] if maillage.ordre == 2 else maillage.elements
     for piece in sorted(set(maillage.elements_pieces.tolist())):
         nom = nom_abaqus(noms_pieces.get(piece, f"Solide {piece}"), pris)
         elsets.append(nom)
         lignes.append(ascii_seul(f"** Piece : {noms_pieces.get(piece, f'Solide {piece}')} (volume CAO {piece})"))
-        lignes.append(f"*Element, Type={maillage.type_abaqus}, Elset={nom}")
-        rangs = np.flatnonzero(maillage.elements_pieces == piece)
-        for e in rangs:
-            numeros = ids[connect[e]]
-            texte = ", ".join(str(int(v)) for v in numeros)
-            if len(numeros) > 8:                              # Abaqus : 16 entrées par ligne au plus
-                texte = ", ".join(str(int(v)) for v in numeros[:8]) + ",\n" + \
-                        ", ".join(str(int(v)) for v in numeros[8:])
-            lignes.append(f"{int(maillage.elements_ids[e])}, {texte}")
+        dans_piece = maillage.elements_pieces == piece
+        for k in sorted(set(maillage.elements_types[dans_piece].tolist()), reverse=True):   # MC13
+            lignes.append(f"*Element, Type={TYPES_ABAQUS[k]}, Elset={nom}")
+            for e in np.flatnonzero(dans_piece & (maillage.elements_types == k)):
+                lignes.append(_ligne_element(maillage, e, k))
     for nom, faces in selections:
         rangs, vides = maillage.noeuds_de_faces(faces)
         if vides:
@@ -364,7 +432,7 @@ def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
             lignes.append(", ".join(str(int(v)) for v in numeros[debut:debut + 16]))
         cotes, orphelins = faces_d_elements(maillage, faces)            # MC11
         if orphelins:
-            remarques.append(tr("« {nom} » : {nombre} triangle(s) sans élément volumique, hors surface").format(
+            remarques.append(tr("« {nom} » : {nombre} facette(s) sans élément volumique, hors surface").format(
                 nom=nom, nombre=orphelins))
         if cotes:
             lignes.append(f"*Surface, Name={nom_inp}, Type=Element")
