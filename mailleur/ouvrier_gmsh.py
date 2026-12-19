@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — ouvrier_gmsh.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
+VERSION : 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
 ================================================================================
 
 ROLE DU MODULE
@@ -14,6 +14,12 @@ triangle garde le numéro de sa face CAO), et écrit le résultat au format de
 mailleur/hub_geometrie (.npz).
 
     python -m mailleur.ouvrier_gmsh geometrie <fichier CAO> <sortie .npz> [--finesse N]
+    python -m mailleur.ouvrier_gmsh mailler <fichier CAO> <sortie .npz> <réglages .json>
+
+(1.1) « mailler » fait un maillage VOLUMIQUE tétraédrique et écrit le format
+de mailleur/hub_maillage_cao (.npz). Les réglages (.json écrit par
+hub_lanceur) : taille, taille_min, ordre, finesse, raffinements =
+[{"faces": [numéros CAO], "taille": t}].
 
 (hub_lanceur ne passe pas par « -m » : il met la racine de SimulHub en tête
 de sys.path dans la commande, seul moyen qui marche dans le Python
@@ -42,6 +48,15 @@ OG4 La triangulation est faite pour l'AFFICHAGE : finesse réglée par la
 OG5 Une face que Gmsh ne sait pas trianguler n'arrête pas tout : l'erreur
     est rapportée en avertissement et la face reste dans la géométrie, sans
     triangle (GT3 de hub_geometrie).
+OG8 (1.1) « mailler » relit la CAO avec les MÊMES options que « geometrie »
+    (OCCImportLabels) et sans fusion des volumes : les numéros de faces sont
+    ceux de la géométrie affichée (MC2 de hub_maillage_cao).
+OG9 (1.1) Raffinement local : la taille demandée est posée sur les sommets
+    CAO des faces de la sélection (setSize) et s'étend dans le volume
+    (MeshSizeExtendFromBoundary). C'est simple et robuste, mais grossier :
+    la face entière n'est pas forcée à cette taille si elle est grande.
+OG10 (1.1) Une CAO sans volume (surfaces seules) est refusée en clair : le
+    maillage de coques n'est pas encore prévu.
 OG6 Numéros (tags) de Gmsh gardés tels quels (GT2) ; aucun renumérotage.
 OG7 Les noms venus du STEP (Geometry.OCCImportLabels) sont gardés : nom de
     pièce = dernier élément du nom du volume (« Shapes/Ensemble/Bride » ->
@@ -56,7 +71,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 FINESSE_PAR_DEFAUT = 16          # OG4 : éléments par tour de courbure
 CODE_OK, CODE_ECHEC, CODE_SANS_GMSH, CODE_ARGUMENTS = 0, 2, 3, 4
@@ -165,6 +180,84 @@ def lire_cao(gmsh, entree: Path, finesse: int):
     return geometrie
 
 
+def mailler_cao(gmsh, entree: Path, reglages: dict):
+    """Maillage tétraédrique de la CAO (OG8–OG10) ; rend une
+    hub_maillage_cao.MaillageCAO."""
+    import numpy as np
+
+    from mailleur.hub_maillage_cao import MaillageCAO
+
+    _dire("AVANCEMENT", "lecture")
+    gmsh.option.setNumber("Geometry.OCCImportLabels", 1)                 # OG8
+    gmsh.model.add("simulhub")
+    gmsh.model.occ.importShapes(str(entree))
+    gmsh.model.occ.synchronize()
+    volumes = [t for _d, t in gmsh.model.getEntities(3)]
+    if not volumes:
+        raise RuntimeError("SANS_VOLUME aucun volume dans ce fichier : le maillage de coques n'est pas encore prévu")
+    ordre = int(reglages.get("ordre", 1))
+    gmsh.option.setNumber("Mesh.MeshSizeMax", float(reglages["taille"]))
+    gmsh.option.setNumber("Mesh.MeshSizeMin", float(reglages["taille_min"]))
+    gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", int(reglages.get("finesse", 12)))
+    gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 1)
+    gmsh.option.setNumber("Mesh.Optimize", 1)
+    for raffinement in reglages.get("raffinements", []):                 # OG9
+        faces = [(2, int(f)) for f in raffinement["faces"]]
+        if faces:
+            points = gmsh.model.getBoundary(faces, combined=False, oriented=False, recursive=True)
+            gmsh.model.mesh.setSize([(0, abs(t)) for d, t in points if d == 0], float(raffinement["taille"]))
+    _dire("AVANCEMENT", "maillage")
+    gmsh.model.mesh.generate(3)
+    if ordre == 2:
+        _dire("AVANCEMENT", "ordre2")
+        gmsh.model.mesh.setOrder(2)
+    _dire("AVANCEMENT", "rassemblement")
+    etiquettes, coordonnees, _ = gmsh.model.mesh.getNodes()
+    etiquettes = np.asarray(etiquettes, dtype=np.int64)
+    rang = np.full(int(etiquettes.max()) + 1 if len(etiquettes) else 1, -1, dtype=np.int64)
+    rang[etiquettes] = np.arange(len(etiquettes))
+    nombre = 10 if ordre == 2 else 4
+    ids, elements, pieces = [], [], []
+    for volume in volumes:
+        types, numeros, noeuds = gmsh.model.mesh.getElements(3, volume)
+        for genre, liste_ids, liste in zip(types, numeros, noeuds):
+            n = gmsh.model.mesh.getElementProperties(genre)[3]
+            if n != nombre:
+                raise RuntimeError(f"MAILLAGE éléments inattendus ({n} nœuds) dans le volume {volume}")
+            ids.append(np.asarray(liste_ids, dtype=np.int64))
+            elements.append(rang[np.asarray(liste, dtype=np.int64)].reshape(-1, n))
+            pieces.append(np.full(len(liste_ids), volume, dtype=np.int64))
+    if not ids:
+        raise RuntimeError("MAILLAGE aucun élément produit")
+    ids = np.concatenate(ids)
+    _dire("AVANCEMENT", "qualite")
+    qualites = np.asarray(gmsh.model.mesh.getElementQualities(ids.tolist(), "minSICN"), dtype=float)
+    faces_tags, debuts, faces_noeuds, peau, peau_faces = [], [0], [], [], []
+    for _d, face in gmsh.model.getEntities(2):
+        noeuds_face = gmsh.model.mesh.getNodes(2, face, includeBoundary=True)[0]
+        bloc = np.unique(rang[np.asarray(noeuds_face, dtype=np.int64)])
+        faces_tags.append(face)
+        faces_noeuds.append(bloc)
+        debuts.append(debuts[-1] + len(bloc))
+        types, _n, noeuds = gmsh.model.mesh.getElements(2, face)
+        for genre, liste in zip(types, noeuds):
+            n = gmsh.model.mesh.getElementProperties(genre)[3]
+            tri = rang[np.asarray(liste, dtype=np.int64)].reshape(-1, n)[:, :3]
+            peau.append(tri)
+            peau_faces.append(np.full(len(tri), face, dtype=np.int64))
+
+    def coller(morceaux, forme):
+        return np.concatenate(morceaux).astype(np.int64) if morceaux else np.zeros(forme, dtype=np.int64)
+    return MaillageCAO(
+        ordre=ordre, noeuds_ids=etiquettes,
+        noeuds=np.asarray(coordonnees, dtype=float).reshape(-1, 3),
+        elements_ids=ids, elements=np.vstack(elements), elements_pieces=np.concatenate(pieces),
+        qualites=qualites, faces_tags=np.asarray(faces_tags, dtype=np.int64),
+        faces_debuts=np.asarray(debuts, dtype=np.int64), faces_noeuds=coller(faces_noeuds, (0,)),
+        peau=coller(peau, (0, 3)), peau_faces=coller(peau_faces, (0,)),
+        reglages=dict(reglages), version_gmsh=gmsh.__version__)
+
+
 # Débuts de noms qui ne sont que la signature d'un exportateur STEP (OG7).
 NOMS_GENERIQUES = ("open cascade step translator",)
 
@@ -179,16 +272,26 @@ def nom_lisible(nom: str) -> str:
 
 def principal(arguments: list[str]) -> int:
     """Point d'entrée (voir PROTOCOLE). Rend le code de sortie."""
-    if len(arguments) < 3 or arguments[0] != "geometrie":
-        _dire("ERREUR", "ARGUMENTS usage : geometrie <fichier CAO> <sortie .npz> [--finesse N]")
+    commande = arguments[0] if arguments else ""
+    if commande not in ("geometrie", "mailler") or len(arguments) < (4 if commande == "mailler" else 3):
+        _dire("ERREUR", "ARGUMENTS usage : geometrie <fichier CAO> <sortie .npz> [--finesse N] "
+                        "| mailler <fichier CAO> <sortie .npz> <réglages .json>")
         return CODE_ARGUMENTS
     entree, sortie = Path(arguments[1]), Path(arguments[2])
-    finesse = FINESSE_PAR_DEFAUT
-    if "--finesse" in arguments:
+    finesse, reglages = FINESSE_PAR_DEFAUT, {}
+    if commande == "geometrie" and "--finesse" in arguments:
         try:
             finesse = max(4, int(arguments[arguments.index("--finesse") + 1]))
         except (IndexError, ValueError):
             _dire("ERREUR", "ARGUMENTS --finesse attend un entier")
+            return CODE_ARGUMENTS
+    if commande == "mailler":
+        import json
+        try:
+            reglages = json.loads(Path(arguments[3]).read_text(encoding="utf-8"))
+            float(reglages["taille"]), float(reglages["taille_min"])
+        except (OSError, ValueError, KeyError, TypeError) as erreur:
+            _dire("ERREUR", f"ARGUMENTS réglages illisibles : {erreur}")
             return CODE_ARGUMENTS
     if not entree.is_file():
         _dire("ERREUR", f"LECTURE fichier introuvable : {entree}")
@@ -198,25 +301,33 @@ def principal(arguments: list[str]) -> int:
     except Exception as erreur:  # noqa: BLE001 — ImportError, ou bibliothèque partagée absente (OSError)
         _dire("ERREUR", f"GMSH_ABSENT {erreur}")
         return CODE_SANS_GMSH
-    from mailleur.hub_geometrie import ecrire
 
     gmsh.initialize(["simulhub"], readConfigFiles=False)
     try:
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.logger.start()
         try:
-            geometrie = lire_cao(gmsh, entree, finesse)
+            if commande == "geometrie":
+                resultat = lire_cao(gmsh, entree, finesse)
+            else:
+                resultat = mailler_cao(gmsh, entree, reglages)
         except Exception as erreur:  # noqa: BLE001 — tout échec de Gmsh devient un message
-            _dire("ERREUR", f"LECTURE {erreur}")
+            texte = str(erreur)
+            _dire("ERREUR", texte if texte.startswith(("SANS_VOLUME", "MAILLAGE")) else
+                  f"{'LECTURE' if commande == 'geometrie' else 'MAILLAGE'} {texte}")
             return CODE_ECHEC
         for ligne in gmsh.logger.get():
             if ligne.startswith(("Warning", "Error")):
-                geometrie.avertissements.append(ligne)
+                resultat.avertissements.append(ligne)
                 _dire("AVERTISSEMENT", ligne)
-        if not geometrie.faces:
-            _dire("ERREUR", "LECTURE aucune face dans ce fichier")
-            return CODE_ECHEC
-        ecrire(geometrie, sortie)                                   # OG3
+        if commande == "geometrie":
+            from mailleur.hub_geometrie import ecrire
+            if not resultat.faces:
+                _dire("ERREUR", "LECTURE aucune face dans ce fichier")
+                return CODE_ECHEC
+        else:
+            from mailleur.hub_maillage_cao import ecrire
+        ecrire(resultat, sortie)                                    # OG3
     finally:
         gmsh.finalize()
     _dire("OK", str(sortie))

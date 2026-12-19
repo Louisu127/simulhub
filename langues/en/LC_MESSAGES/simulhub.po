@@ -298,6 +298,10 @@ msgid "[modele_simulhub] extension = « {extension} » : un point suivi de lettr
 msgstr "[modele_simulhub] extension = “{extension}”: a dot followed by letters or digits is expected (example: .shm)."
 
 #: coeur/hub_core.py
+msgid "[modele_simulhub] nom_maillage = « {nom} » : un nom de fichier avec {{base}} et finissant par .inp est attendu."
+msgstr "[modele_simulhub] nom_maillage = “{nom}”: a file name containing {{base}} and ending with .inp is expected."
+
+#: coeur/hub_core.py
 msgid "Branche déclarée deux fois : « {identifiant} »."
 msgstr "Branch declared twice: \"{identifiant}\"."
 
@@ -4321,6 +4325,14 @@ msgid "Dessiner les arêtes de la CAO."
 msgstr "Draw the CAD edges."
 
 #: bureau/hub_gui_geometrie.py
+msgid "Maillage"
+msgstr "Mesh"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Dessiner le maillage en fil de fer, quand il existe."
+msgstr "Draw the mesh as a wireframe, when there is one."
+
+#: bureau/hub_gui_geometrie.py
 msgid "Clic : choisir une face · Ctrl+clic : ajouter ou retirer · glisser : tourner"
 msgstr "Click: pick a face · Ctrl+click: add or remove · drag: rotate"
 
@@ -4385,8 +4397,72 @@ msgid "Écrit le fichier modèle SimulHub (Ctrl+S)."
 msgstr "Writes the SimulHub model file (Ctrl+S)."
 
 #: bureau/hub_gui_geometrie.py
-msgid "Une sélection retient des faces de la CAO : elle s'appliquera aux nœuds quel que soit le maillage (lots suivants)."
-msgstr "A named selection keeps CAD faces: it will apply to the nodes whatever the mesh (next stages)."
+msgid "Une sélection retient des faces de la CAO : elle s'appliquera aux nœuds quel que soit le maillage."
+msgstr "A named selection keeps CAD faces: it applies to the nodes whatever the mesh."
+
+#: bureau/hub_gui_geometrie.py
+msgid "MAILLAGE"
+msgstr "MESH"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Taille visée des éléments, dans l'unité de la CAO."
+msgstr "Target element size, in the CAD unit."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Plus petite taille permise (petits détails, courbures)."
+msgstr "Smallest size allowed (small details, curvatures)."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Linéaire (C3D4)"
+msgstr "Linear (C3D4)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Quadratique (C3D10)"
+msgstr "Quadratic (C3D10)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Éléments par tour sur une surface courbe."
+msgstr "Elements per turn on a curved surface."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Taille"
+msgstr "Size"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Taille mini"
+msgstr "Min size"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Ordre"
+msgstr "Order"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Courbures"
+msgstr "Curvatures"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Raffiner la sélection…"
+msgstr "Refine the selection…"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Taille plus fine sur les faces de la sélection nommée courante."
+msgstr "Finer size on the faces of the current named selection."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Aucun raffinement"
+msgstr "No refinement"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Mailler"
+msgstr "Mesh"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Écrire le maillage (.inp)"
+msgstr "Write the mesh (.inp)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Écrit le .inp à côté du fichier modèle ; la conversion inp2rad de l'étude en fait ensuite le starter, comme avec PrePoMax."
+msgstr "Writes the .inp next to the model file; the study's inp2rad conversion then turns it into the starter, as with PrePoMax."
 
 #: bureau/hub_gui_geometrie.py
 msgid "Nom de la sélection :"
@@ -4395,6 +4471,10 @@ msgstr "Selection name:"
 #: bureau/hub_gui_geometrie.py
 msgid "Sélections nommées"
 msgstr "Named selections"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Maillage en cours…"
+msgstr "Meshing…"
 
 #: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Enregistrer la capture"
@@ -4428,6 +4508,14 @@ msgstr "Name the selection"
 msgid "Renommer la sélection"
 msgstr "Rename the selection"
 
+#: bureau/hub_gui_geometrie.py
+msgid "Raffiner la sélection"
+msgstr "Refine the selection"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Pas de raffinement local."
+msgstr "No local refinement."
+
 #: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Fichier existant"
 msgstr "Existing file"
@@ -4435,6 +4523,14 @@ msgstr "Existing file"
 #: bureau/hub_gui_geometrie.py
 msgid "⚠ Fichier modèle illisible, il ne sera pas remplacé :\n{motif}"
 msgstr "⚠ Unreadable model file, it will not be replaced:\n{motif}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "{noeuds} nœuds, {elements} éléments {type}"
+msgstr "{noeuds} nodes, {elements} {type} elements"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Qualité (minSICN) : mini {mini:.2f}, moyenne {moyenne:.2f}"
+msgstr "Quality (minSICN): min {mini:.2f}, mean {moyenne:.2f}"
 
 #: bureau/hub_gui_geometrie.py
 msgid "{pieces} pièce(s), {faces} faces, {aretes} arêtes"
@@ -4453,6 +4549,10 @@ msgid "Sélection"
 msgstr "Selection"
 
 #: bureau/hub_gui_geometrie.py
+msgid "⚠ Réglages ou sélections changés depuis : maillage périmé, remaillez."
+msgstr "⚠ Settings or selections changed since: mesh out of date, mesh again."
+
+#: bureau/hub_gui_geometrie.py
 msgid "Les sélections de {fichier} ont changé. Enregistrer le fichier modèle ?"
 msgstr "The selections of {fichier} have changed. Save the model file?"
 
@@ -4465,12 +4565,28 @@ msgid "Fichier modèle {fichier} : pas encore enregistré."
 msgstr "Model file {fichier}: not saved yet."
 
 #: bureau/hub_gui_geometrie.py
+msgid "⚠ {nombre} élément(s) de mauvaise qualité (< 0,1)"
+msgstr "⚠ {nombre} poor-quality element(s) (< 0.1)"
+
+#: bureau/hub_gui_geometrie.py
 msgid "Lu par Gmsh {version}"
 msgstr "Read by Gmsh {version}"
 
 #: bureau/hub_gui_geometrie.py
 msgid "⚠ Faces non affichables (triangulation échouée) : {liste}"
 msgstr "⚠ Faces that cannot be displayed (triangulation failed): {liste}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Taille sur « {nom} » :"
+msgstr "Size on “{nom}”:"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Maillage écrit : {fichier}"
+msgstr "Mesh written: {fichier}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Raffinements : {liste}"
+msgstr "Refinements: {liste}"
 
 #: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "{chemin}\n\nSimulHub n'écrase jamais un fichier : choisissez un autre nom."
@@ -7718,8 +7834,24 @@ msgid "Rassemblement des faces et des arêtes…"
 msgstr "Gathering faces and edges…"
 
 #: mailleur/hub_lanceur.py
+msgid "Maillage des volumes (tétraèdres)…"
+msgstr "Meshing volumes (tetrahedra)…"
+
+#: mailleur/hub_lanceur.py
+msgid "Passage aux éléments quadratiques…"
+msgstr "Switching to quadratic elements…"
+
+#: mailleur/hub_lanceur.py
+msgid "Calcul de la qualité des éléments…"
+msgstr "Computing element quality…"
+
+#: mailleur/hub_lanceur.py
 msgid "Lecture de la géométrie arrêtée à votre demande."
 msgstr "Geometry reading stopped at your request."
+
+#: mailleur/hub_lanceur.py
+msgid "Maillage arrêté à votre demande."
+msgstr "Meshing stopped at your request."
 
 #: mailleur/hub_lanceur.py
 msgid "code de sortie {code}"
@@ -7728,6 +7860,61 @@ msgstr "exit code {code}"
 #: mailleur/hub_lanceur.py
 msgid "Gmsh n'a pas pu lire {fichier} : {motif}"
 msgstr "Gmsh could not read {fichier}: {motif}"
+
+#: mailleur/hub_lanceur.py
+msgid "Gmsh n'a pas pu mailler {fichier} : {motif}"
+msgstr "Gmsh could not mesh {fichier}: {motif}"
+
+#: mailleur/hub_maillage_cao.py
+msgid "Maillage abîmé : {fichier}"
+msgstr "Damaged mesh: {fichier}"
+
+#: mailleur/hub_maillage_cao.py
+msgid "Taille des éléments : {valeur} (positive attendue)."
+msgstr "Element size: {valeur} (positive expected)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Taille mini : {valeur} (entre 0 et la taille des éléments)."
+msgstr "Min size: {valeur} (between 0 and the element size)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Ordre : {valeur} (1 ou 2)."
+msgstr "Order: {valeur} (1 or 2)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Finesse sur les courbures : {valeur} (de 4 à 100)."
+msgstr "Curvature fineness: {valeur} (4 to 100)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Maillage illisible : {fichier} ({erreur})"
+msgstr "Unreadable mesh: {fichier} ({erreur})"
+
+#: mailleur/hub_maillage_cao.py
+msgid "« {nom} » : face(s) sans nœud {faces}"
+msgstr "“{nom}”: face(s) without nodes {faces}"
+
+#: mailleur/hub_maillage_cao.py
+msgid "{fichier} existe et n'a pas été écrit par le mailleur de SimulHub (PrePoMax, à la main…) : il n'est pas remplacé. Renommez-le ou déplacez-le, puis recommencez."
+msgstr "{fichier} exists and was not written by the SimulHub mesher (PrePoMax, by hand…): it is not replaced. Rename or move it, then try again."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Raffinement sur « {nom} » : pas de sélection de ce nom."
+msgstr "Refinement on “{nom}”: no selection with this name."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Raffinement sur « {nom} » : taille {valeur} (positive attendue)."
+msgstr "Refinement on “{nom}”: size {valeur} (positive expected)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Réglages de maillage abîmés : {erreur}"
+msgstr "Damaged mesh settings: {erreur}"
+
+#: mailleur/hub_maillage_cao.py
+msgid "Maillage d'un autre format : {fichier}"
+msgstr "Mesh in another format: {fichier}"
+
+#~ msgid "Une sélection retient des faces de la CAO : elle s'appliquera aux nœuds quel que soit le maillage (lots suivants)."
+#~ msgstr "A named selection keeps CAD faces: it will apply to the nodes whatever the mesh (next stages)."
 
 #~ msgid "Les faces choisies serviront aux sélections nommées et aux conditions (prochain lot) : elles s'appliqueront aux nœuds quel que soit le maillage."
 #~ msgstr "The selected faces will be used for named selections and conditions (next stage): they will apply to the nodes whatever the mesh."

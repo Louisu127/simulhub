@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 7.1 (2026-12-19 : fichier modèle SimulHub de la page Modèle, règle du .ini
+VERSION : 7.2 (2026-12-19 : règle du .inp du mailleur posée sur la page Modèle, G37) ;
+          7.1 (2026-12-19 : fichier modèle SimulHub de la page Modèle, règle du .ini
           posée sur la page, onglets CAO modifiés consultés avant de quitter, G37) ;
           7.0 (2026-12-17 : refonte RF3 — courbes de la Vue 3D ouvertes dans la
           page Courbes, G36) ;
@@ -345,7 +346,8 @@ ou, depuis le dossier du projet :
   G37 (7.1) FICHIER MODÈLE SIMULHUB (chantier mailleur, lot M2) : à chaque
       chargement de la configuration, `_poser_regles_modele` déclare
       l'extension du fichier modèle (declarer_extension_modele) et pose sur la
-      page Modèle la règle de son emplacement (chemin_modele_simulhub, I25).
+      page Modèle la règle de son emplacement (chemin_modele_simulhub, I25),
+      (7.2) et celle du .inp du mailleur (chemin_maillage_simulhub).
       Quitter consulte d'abord les onglets CAO modifiés (U25).
   G36 (7.0) PASSERELLE VUE 3D → COURBES (refonte RF3) : le signal
       `vers_courbes(chemin)` de la page Vue 3D (U24 de hub_gui_vue3d) ouvre
@@ -469,7 +471,7 @@ from coeur import hub_langue
 from coeur.hub_langue import tr
 from coeur.hub_version import lire_version
 
-__version__ = "7.1"
+__version__ = "7.2"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
@@ -2930,9 +2932,10 @@ class FenetreSimulHub(QMainWindow):
 
     def _poser_regles_modele(self) -> None:
         """G37 : extension et emplacement du fichier modèle SimulHub (I25)."""
-        from coeur.hub_core import chemin_modele_simulhub
+        from coeur.hub_core import chemin_maillage_simulhub, chemin_modele_simulhub
         declarer_extension_modele(self.config.modele_extension)
         self.page_modele.regle_modele = lambda cao: chemin_modele_simulhub(self.config, cao)
+        self.page_modele.regle_maillage = lambda modele: chemin_maillage_simulhub(self.config, modele)
 
     def closeEvent(self, evenement) -> None:  # noqa: N802 — nom imposé par Qt
         """Empêche de fermer la fenêtre pendant un calcul sans le dire.
