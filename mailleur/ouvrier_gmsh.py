@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — ouvrier_gmsh.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
+VERSION : 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
 ================================================================================
 
 ROLE DU MODULE
@@ -20,7 +20,9 @@ mailleur/hub_geometrie (.npz).
 de mailleur/hub_maillage_cao (.npz). Les réglages (.json écrit par
 hub_lanceur) : taille, taille_min, ordre, finesse, raffinements =
 [{"faces": [numéros CAO], "taille": t}], (1.2) hexas = [numéros des faces
-sources], couches = nombre de couches (0 : d'après la taille).
+sources], couches = nombre de couches (0 : d'après la taille) ; (1.4)
+balayages = lignes [{"nom", "genre", "faces", "couches", "taille",
+"complet", "axe"}] (MC18), qui remplacent hexas et couches.
 
 (hub_lanceur ne passe pas par « -m » : il met la racine de SimulHub en tête
 de sys.path dans la commande, seul moyen qui marche dans le Python
@@ -87,6 +89,14 @@ OG15 (1.3) PIÈCES COLLÉES (lot M5) : les pièces des liaisons « collée »
     à moins de la tolérance de la face d'origine). Le maillage rendu ne
     parle QUE des numéros d'origine (OG8 tient) : une face commune aux deux
     pièces compte pour les deux faces d'origine.
+OG16 (1.4) LIGNES DE BALAYAGE (MC18 de hub_maillage_cao) : chaque ligne
+    active (clé « balayages ») est confiée à setExtrudedAutomatic SÉPARÉMENT,
+    avec ses couches et sa taille (essai : deux cubes, 3 et 7 couches dans
+    le même maillage). Un volume touché par deux lignes est refusé
+    (« MAILLAGE »). La révolution complète (OG14) se fait par ligne, avec
+    son axe. Le rapport par ligne (volumes balayés, restés en tétraèdres,
+    complétés) part dans MaillageCAO.rapport. Les anciens réglages (clés
+    hexas, couches…) sont lus comme une seule ligne.
 OG6 Numéros (tags) de Gmsh gardés tels quels (GT2) ; aucun renumérotage.
 OG7 Les noms venus du STEP (Geometry.OCCImportLabels) sont gardés : nom de
     pièce = dernier élément du nom du volume (« Shapes/Ensemble/Bride » ->
@@ -101,7 +111,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 FINESSE_PAR_DEFAUT = 16          # OG4 : éléments par tour de courbure
 CODE_OK, CODE_ECHEC, CODE_SANS_GMSH, CODE_ARGUMENTS = 0, 2, 3, 4
@@ -396,30 +406,49 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
         if faces:
             points = gmsh.model.getBoundary(faces, combined=False, oriented=False, recursive=True)
             gmsh.model.mesh.setSize([(0, abs(t)) for d, t in points if d == 0], float(raffinement["taille"]))
-    sources = [int(f) for f in reglages.get("hexas", [])]                # OG11, numéros d'origine
-    hexas = [n for f in sources for n in enfants.get(f, [])]
+    # OG16 : une ligne de balayage = un appel à setExtrudedAutomatic, avec ses
+    # couches et sa taille ; les anciens réglages (hexas, couches…) en font une.
+    lignes = mc.balayages_lus(reglages)
+    rapport: dict[str, dict] = {}
     balayes: set[int] = set()
-    if hexas:
+    pris: dict[int, str] = {}                            # volume -> ligne qui le balaie
+    if lignes:
         _dire("AVANCEMENT", "balayage")
         gmsh.option.setNumber("Mesh.RecombinationAlgorithm", 2)
+    for numero, ligne in enumerate(lignes, start=1):
+        nom = ligne["nom"] or str(numero)
+        if not ligne.get("actif", True):
+            continue
+        origines = [int(f["face"]) for f in ligne["faces"]]          # OG11, numéros d'origine
+        hexas = [n for f in origines for n in enfants.get(f, [])]
         visees: dict[int, set[int]] = {}                 # face source -> volumes qu'elle touche
         for face in hexas:
             hauts, _bas = gmsh.model.getAdjacencies(2, face)
             visees[face] = {int(v) for v in hauts}
-        couches = int(reglages.get("couches", 0))
-        tous = set().union(*visees.values())
-        balayes = set(gmsh.model.mesh.setExtrudedAutomatic(
+        tous = set().union(*visees.values()) if visees else set()
+        for volume in sorted(tous):
+            if volume in pris:
+                raise RuntimeError(f"MAILLAGE volume {volumes_origine.get(volume, [volume])[0]} : balayé par "
+                                   f"« {pris[volume]} » et par « {nom} » ; une seule ligne par pièce")
+            pris[volume] = nom
+        couches = int(ligne.get("couches", 0))
+        ceux_ci = set(gmsh.model.mesh.setExtrudedAutomatic(
             [(3, v) for v in sorted(tous)] + [(2, f) for f in hexas],
             numElements=[couches] if couches > 0 else [], recombine=True,
-            size=float(reglages.get("taille_balayage") or reglages["taille"]) if couches <= 0 else 0.))
+            size=float(ligne.get("taille") or reglages["taille"]) if couches <= 0 else 0.)) if tous else set()
+        balayes |= ceux_ci
         # Recombinée APRÈS le tri : une source dont le volume n'est pas un
         # balayage resterait en quadrangles et donnerait des pyramides (OG12).
         for face, touches in visees.items():          # (pas « volumes » : déjà la liste de tous)
-            if touches and touches <= balayes:
+            if touches and touches <= ceux_ci:
                 gmsh.model.mesh.setRecombine(2, face)
-        for volume in sorted(tous - balayes):
-            _dire("AVERTISSEMENT", f"volume {volumes_origine.get(volume, [volume])[0]} : pas un balayage "
+        rapport[nom] = {"balayes": sorted({o for v in ceux_ci for o in volumes_origine.get(v, [v])}),
+                        "tetras": sorted({o for v in tous - ceux_ci for o in volumes_origine.get(v, [v])}),
+                        "completes": []}
+        for volume in sorted(tous - ceux_ci):
+            _dire("AVERTISSEMENT", f"{nom} : volume {volumes_origine.get(volume, [volume])[0]} pas un balayage "
                                    f"depuis la face choisie, reste en tétraèdres")
+    if balayes:
         # OG15 : une pièce en hexas collée à une pièce en tétraèdres demanderait
         # des pyramides à l'interface, que l'inp2rad livré ne lit pas (OG12).
         for volume in sorted(balayes):
@@ -507,23 +536,28 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
         faces_debuts=np.asarray(debuts, dtype=np.int64), faces_noeuds=coller(faces_noeuds, (0,)),
         peau=coller(peau, (0, 4)), peau_faces=coller(peau_faces, (0,)),
         reglages=dict(reglages), version_gmsh=gmsh.__version__)
-    if reglages.get("revolution_complete") and sources:                  # OG14
+    maillage.rapport = rapport
+    revolutions = [(l["nom"] or str(i), l) for i, l in enumerate(lignes, start=1)
+                   if l.get("actif", True) and l["genre"] == "revolution" and l.get("complet")]
+    if revolutions:                                                      # OG14, par ligne (OG16)
         _dire("AVANCEMENT", "revolution")
-        axe = reglages.get("axe")
-        balayes_origine = {o for v in balayes for o in volumes_origine.get(v, [v])}
-        for source in sources:
+    for nom, ligne in revolutions:
+        balayes_origine = set(rapport.get(nom, {}).get("balayes", []))
+        for source in (int(f["face"]) for f in ligne["faces"]):
             for volume in volumes_de_face.get(source, []):
                 if volume not in balayes_origine:
                     continue
-                trouve = mc.trouver_revolution(maillage, volume, source, axe)
+                trouve = mc.trouver_revolution(maillage, volume, source, ligne.get("axe"))
                 if trouve is None:
-                    if not mc.est_extrusion(maillage, volume, source):     # une extrusion : rien à dire
-                        _dire("AVERTISSEMENT", f"volume {volume} : pas une révolution d'un angle qui divise "
-                                               f"le tour depuis la face {source}, laissé tel quel")
+                    if mc.est_extrusion(maillage, volume, source):     # une extrusion : rien à dire
+                        continue
+                    _dire("AVERTISSEMENT", f"{nom} : volume {volume} pas une révolution d'un angle qui divise "
+                                           f"le tour depuis la face {source}, laissé tel quel")
                     continue
                 cible, centre, direction, angle, copies = trouve
                 maillage = mc.completer_revolution(maillage, volume, source, cible, centre, direction,
                                                    angle, copies)
+                maillage.rapport[nom]["completes"].append(int(volume))
     return maillage
 
 

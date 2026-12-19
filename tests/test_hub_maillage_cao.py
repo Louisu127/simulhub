@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-19 : révolution complète, liaisons, lots M6b et M5) ; 1.2 (2026-12-19 : hexas et prismes, éléments mélangés, lot M6a) ; 1.1 (2026-12-19 : *Surface des sélections, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3)
+VERSION : 1.4 (2026-12-19 : lignes de réglage désactivables, MC18) ; 1.3 (2026-12-19 : révolution complète, liaisons, lots M6b et M5) ; 1.2 (2026-12-19 : hexas et prismes, éléments mélangés, lot M6a) ; 1.1 (2026-12-19 : *Surface des sélections, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3)
 ================================================================================
 
 Tests de mailleur/hub_maillage_cao.py (MC1–MC10) sans Gmsh ni Qt : le
@@ -80,9 +80,10 @@ def test_reglages_valides_et_refuses():
     """MC1 ; par_defaut à 2 chiffres ; aller-retour par le dictionnaire."""
     r = mc.ReglagesMaillage.par_defaut(173.2)
     assert (r.taille, r.taille_min) == (8.7, 0.43)
-    r.raffinements = [("Appui", 1.0)]
+    r.raffinements = [("Appui", 1.0)]                                     # MC18 : couple accepté
     r.valider(["appui"])
-    assert mc.ReglagesMaillage.de_dict(r.en_dict()) == r
+    assert mc.ReglagesMaillage.de_dict(r.en_dict()).raffinements == [{"selection": "Appui", "taille": 1.0,
+                                                                      "actif": True}]
     assert mc.ReglagesMaillage.de_dict({}) is None
     for mauvais in (dict(taille=0, taille_min=1), dict(taille=1, taille_min=2), dict(taille=1, taille_min=0.1, ordre=3),
                     dict(taille=1, taille_min=0.1, finesse=2), dict(taille=1, taille_min=0.1, raffinements=[("X", 1)]),
@@ -184,16 +185,52 @@ def test_faces_d_elements():
 
 
 def test_reglages_hexas():
-    """MC12 : sources gardées par le dictionnaire ; ordre 2 permis (C3D20) ; couches hors bornes refusées."""
-    r = mc.ReglagesMaillage(taille=2, taille_min=0.2, hexas=[{"face": 3, "genre": "Plane", "point": [0, 0, 1]}],
-                            couches=4)
+    """MC12, MC18 : une ligne de balayage gardée par le dictionnaire ; ordre 2
+    permis (C3D20) ; couches hors bornes refusées."""
+    face = {"face": 3, "genre": "Plane", "point": [0, 0, 1]}
+    r = mc.ReglagesMaillage(taille=2, taille_min=0.2, balayages=[mc.balayage("extrusion", [face], "E", couches=4)])
     r.valider([])
     assert mc.ReglagesMaillage.de_dict(r.en_dict()) == r
-    mc.ReglagesMaillage(taille=2, taille_min=0.2, ordre=2, hexas=[{"face": 3}]).valider([])
-    assert mc.ReglagesMaillage.de_dict({"taille": 1, "taille_min": 0.1}).hexas == []      # fichier M3
+    mc.ReglagesMaillage(taille=2, taille_min=0.2, ordre=2, balayages=[mc.balayage("extrusion", [{"face": 3}])]).valider([])
+    assert mc.ReglagesMaillage.de_dict({"taille": 1, "taille_min": 0.1}).balayages == []      # fichier M3
     for mauvais in (dict(couches=-1), dict(couches=1001)):
         with pytest.raises(mc.ErreurMaillageCAO):
-            mc.ReglagesMaillage(taille=2, taille_min=0.2, hexas=[{"face": 3}], **mauvais).valider([])
+            mc.ReglagesMaillage(taille=2, taille_min=0.2,
+                                balayages=[mc.balayage("extrusion", [{"face": 3}], **mauvais)]).valider([])
+
+
+def test_lignes_de_reglage_mc18():
+    """MC18 : ancien fichier converti en une ligne ; une face dans deux lignes
+    actives refusée (permise si l'une est désactivée) ; seules les lignes
+    actives vont à l'ouvrier ; genre inconnu refusé."""
+    face = {"face": 3, "genre": "Plane", "point": [0, 0, 1]}
+    ancien = {"taille": 2, "taille_min": 0.2, "hexas": [face], "couches": 5, "taille_balayage": 1.5,
+              "revolution_complete": True, "axe": [[0, 0, 0], [0, 0, 1]]}
+    r = mc.ReglagesMaillage.de_dict(ancien)
+    assert len(r.balayages) == 1
+    ligne = r.balayages[0]
+    assert (ligne["genre"], ligne["nom"], ligne["couches"], ligne["taille"], ligne["complet"]) == (
+        "revolution", "Révolution 1", 5, 1.5, True)
+    assert ligne["axe"] == [[0, 0, 0], [0, 0, 1]] and ligne["faces"][0]["face"] == 3
+    assert "hexas" not in r.en_dict()                                     # réécrit au nouveau format
+    assert mc.balayages_lus({"hexas": [7], "couches": 2})[0]["faces"] == [
+        {"face": 7, "genre": "", "point": None}]                          # .json de l'ouvrier d'avant
+    double = mc.ReglagesMaillage(taille=2, taille_min=0.2, balayages=[
+        mc.balayage("extrusion", [face], "A"), mc.balayage("revolution", [face], "B")])
+    with pytest.raises(mc.ErreurMaillageCAO, match="désactivez"):
+        double.valider([])
+    double.balayages[1]["actif"] = False
+    double.valider([])
+    double.raffinements = [{"selection": "Appui", "taille": 0.5, "actif": False}, ("Bord", 0.2)]
+    double.liaisons = [{"genre": "contact", "a": face, "b": dict(face, face=4), "actif": False}]
+    envoi = double.pour_ouvrier({"bord": [8, 9], "Appui": [1]})
+    assert [b["nom"] for b in envoi["balayages"]] == ["A"] and envoi["balayages"][0]["faces"] == [3]
+    assert envoi["raffinements"] == [{"faces": [8, 9], "taille": 0.2}]   # nom sans tenir compte de la casse
+    assert envoi["liaisons"] == []
+    with pytest.raises(mc.ErreurMaillageCAO, match="inconnu"):
+        mc.ReglagesMaillage(taille=2, taille_min=0.2, balayages=[mc.balayage("torsion", [face])]).valider([])
+    vide = mc.ReglagesMaillage(taille=2, taille_min=0.2, balayages=[mc.balayage("extrusion", [])])
+    assert vide.pour_ouvrier({})["balayages"] == []                       # cas limite : ligne sans face
 
 
 def test_maillage_mixte_aller_retour_et_inp(tmp_path):
@@ -308,11 +345,13 @@ def test_extrusion_reconnue_et_angle_qui_ne_divise_pas():
 def test_reglages_revolution_et_liaisons():
     """MC15, MC16 : aller-retour ; axe dégénéré et genre inconnu refusés."""
     face = {"face": 1, "genre": "Plane", "point": [0, 0, 0]}
-    r = mc.ReglagesMaillage(taille=1, taille_min=0.1, revolution_complete=True, axe=[[0, 0, 0], [0, 0, 1]],
+    r = mc.ReglagesMaillage(taille=1, taille_min=0.1, balayages=[mc.balayage(
+                                "revolution", [face], complet=True, axe=[[0, 0, 0], [0, 0, 1]])],
                             liaisons=[{"genre": "collee", "a": face, "b": dict(face, face=2)}])
     r.valider([])
     assert mc.ReglagesMaillage.de_dict(r.en_dict()) == r
-    for mauvais in (dict(axe=[[0, 0, 0], [0, 0, 0]]), dict(liaisons=[{"genre": "soude", "a": face, "b": face}])):
+    for mauvais in (dict(balayages=[mc.balayage("revolution", [face], axe=[[0, 0, 0], [0, 0, 0]])]),
+                    dict(liaisons=[{"genre": "soude", "a": face, "b": face}])):
         with pytest.raises(mc.ErreurMaillageCAO):
             mc.ReglagesMaillage(taille=1, taille_min=0.1, **mauvais).valider([])
 
