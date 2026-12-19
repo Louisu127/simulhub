@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — lancer_inp2rad.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-18 : original rangé dans _inp2rad, copie de travail protégée)
+VERSION : 1.3 (2026-12-19 : inp2rad.py corrigé par SimulHub pour les hexas C3D20 / C3D20R, point 6) ;
+          1.2 (2026-12-18 : original rangé dans _inp2rad, copie de travail protégée)
 ================================================================================
 
 ROLE DU MODULE
@@ -25,11 +26,12 @@ quel autre outil externe. SimulHub l'appelle via une section [outil:inp2rad]
 du .ini, exactement comme il appelle PrePoMax ou ParaView.
 
     SimulHub\\outils\\inp2rad\\
-        inp2rad.py           fichier d'Altair, NON MODIFIE
+        inp2rad.py           fichier d'Altair, avec un correctif SimulHub (point 6)
         lancer_inp2rad.py    ce fichier
 
-Le fichier d'Altair n'est jamais modifie : le mettre a jour revient a le
-remplacer. Tout le contournement est ici.
+Jusqu'a la 1.2, le fichier d'Altair n'etait jamais modifie et tout le
+contournement etait ici. Depuis le 2026-12-19 (point 6), il porte un correctif
+balise ; le mettre a jour revient a le remplacer PUIS a reporter ce correctif.
 
 TROIS PROBLEMES QUE CETTE ENVELOPPE RESOUT
 ------------------------------------------
@@ -70,6 +72,15 @@ TROIS PROBLEMES QUE CETTE ENVELOPPE RESOUT
    `_inp2rad/` (os.replace, même volume) puis remise en place, MÊME si la
    conversion échoue (bloc finally). Le nom `_inp2rad` est aussi écrit dans
    radcoeur/rad_edition.py (ED7) ; un test vérifie qu'ils restent égaux.
+
+6. HEXAS A 20 NOEUDS (VERSION 1.3, choix de Louis du 2026-12-19). inp2rad.py
+   ne connaissait pas C3D20 ni C3D20R : il affichait « Unknown element type »,
+   n'ecrivait AUCUN de ces elements et rendait pourtant « reussi » (code 0).
+   Les gerer touche six de ses fonctions internes : une enveloppe ne peut pas
+   le faire proprement. Choix retenu : correctif DANS inp2rad.py, encadre par
+   « # SIMULHUB C3D20 », decrit dans son en-tete (invariants IR1-IR4). Les
+   tests « hexa20 » de tests/test_hub_inp2rad.py echouent si le fichier est
+   remplace par celui d'Altair sans reporter le correctif.
 
 4. TKINTER ABSENT (VERSION 1.1, constate par Louis le 2026-12-17). inp2rad.py
    importe tkinter des sa premiere ligne, mais ne s'en sert que lance seul,
@@ -119,7 +130,7 @@ import tempfile
 import types
 from pathlib import Path
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 # (1.2) Dossier de l'original, a cote du .inp. Meme nom que
 # radcoeur.rad_edition.DOSSIER_ORIGINAL (ED7) : ne pas changer l'un sans l'autre.
@@ -190,8 +201,9 @@ def _neutraliser_les_pauses() -> None:
     ou bloquent indefiniment. On les remplace par une fonction qui rend
     immediatement la main.
 
-    C'est volontairement fait ICI plutot qu'en modifiant inp2rad.py : leur
-    fichier reste identique a celui d'Altair, donc remplacable tel quel.
+    C'est volontairement fait ICI plutot qu'en modifiant inp2rad.py : le
+    correctif porte dans leur fichier (point 6) reste limite aux hexas a 20
+    noeuds.
     """
     builtins.input = lambda *args, **kwargs: ""
 

@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-19 — inp2rad : hexas du second ordre
+
+Louis signale qu'inp2rad ne gère pas les hexas du second ordre. Reproduit sur
+un bloc C3D20R : avertissement, aucun élément écrit, code 0 quand même. Louis
+choisit de corriger le fichier d'Altair lui-même, en blocs balisés et testés
+(fin du principe « inp2rad.py non modifié »). C3D20 / C3D20R deviennent des
+/BRIC20 avec une propriété Isolid 16 ; la vue 3D lit les /BRIC20. Détail dans
+etat_versions v3.37.
+
 ## 2026-12-18 — Lot 6c : contacts depuis la page Modèle
 
 La page Modèle montre les contacts existants d'une pièce (lecture simple) et
