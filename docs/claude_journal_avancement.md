@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-18 — Lot 6b : matériau de la bibliothèque depuis la page Modèle
+
+Louis demande d'enchaîner les sous-lots en plusieurs PR, relues ensuite une à
+une. `rad_config.py` passe dans `radcoeur/` (choix L6-a). La page Modèle
+compose un matériau de la bibliothèque de RadEdit dans les unités du /BEGIN,
+le met en attente avant /END et peut l'affecter à la pièce. Unités jamais
+supposées : sans /BEGIN lisible, refus. Détail dans etat_versions v3.31.
+
 ## 2026-12-18 — Lot 6a : changer le matériau et la propriété d'une pièce
 
 Chantier R fusionné (PR #31). Étude du lot 6 validée par Louis. Il propose

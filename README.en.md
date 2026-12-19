@@ -1,4 +1,4 @@
-<!-- File version: 1.14 (2026-12-18). Translated from README.md version 1.20. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.15 (2026-12-18). Translated from README.md version 1.21. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -95,7 +95,7 @@ simulhub/
 │   └── hub_modele.py         3D view of a model before the run (colour per part, groups, click)
 │
 ├── radcoeur/                 SHARED .rad CORE (formerly RadEdit's): standard library only, RadEdit and SimulHub
-│   └── rad_cartes, rad_deck, rad_fichier, rad_unites, rad_insertion, rad_materiaux, rad_contacts, rad_edition
+│   └── rad_cartes, rad_deck, rad_fichier, rad_unites, rad_insertion, rad_materiaux, rad_contacts, rad_edition, rad_config, rad_ressources
 │
 ├── bureau/                   DESKTOP APPLICATION (PySide6)
 │   ├── hub_gui.py            main window (rail grouped Pre / Solve / Post: Studies, Model, Runs, 3D view, Curves; Log at the bottom)
@@ -106,6 +106,7 @@ simulhub/
 │   ├── hub_gui_vue3d.py      3D view page (VTK inside Qt, one sub-tab per .vtkhdf)
 │   ├── hub_etabli.py         shared workbench of the analysis pages (tree, settings in collapsible sections)
 │   ├── hub_gui_modele.py     Model page: pre-processing, one sub-tab per .rad or .inp; material and property of a part can be changed (.rad)
+│   ├── hub_gui_materiau.py   "Library material" dialog of the Model page
 │   ├── hub_gui_reglages.py   preferences window
 │   ├── hub_notes.py          dated comments on phases
 │   ├── hub_moniteur.py       compact mode during a run

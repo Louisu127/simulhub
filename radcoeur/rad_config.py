@@ -11,6 +11,11 @@ syntaxe des variables de chemin.
 
 PLACE DANS L'ARCHITECTURE
 -------------------------
+Depuis le lot 6b (2026-12-18), ce module vit dans le paquet commun `radcoeur/`
+(RC1–RC4) : SimulHub y lit, comme RadEdit, le chemin des .cfg d'OpenRADIOSS
+et la chaîne des versions (choix L6-a de Louis). Le fichier lu,
+rad_config.ini (et son local), reste dans outils/RadEdit/.
+
     rad_config.py   <-- CE MODULE : lit le .ini, résout les chemins
     rad_cartes.py       description du langage, lue dans les .cfg d'OpenRADIOSS
     rad_deck.py         lit un .rad, l'associe au catalogue
@@ -59,10 +64,11 @@ import configparser
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from radcoeur.rad_cartes import ErreurRadEdit
-from radcoeur.rad_fichier import MODE_DOSSIER_CACHE, MODES_SAUVEGARDE
+from . import DOSSIER_DONNEES
+from .rad_cartes import ErreurRadEdit
+from .rad_fichier import MODE_DOSSIER_CACHE, MODES_SAUVEGARDE
 
-__version__ = "0.14"  # 0.14 (2026-12-18) : imports vers radcoeur, chantier R
+__version__ = "0.15"  # 0.15 (2026-12-18, lot 6b) : déplacé dans radcoeur/, lit outils/RadEdit/rad_config.ini ; 0.14 : imports vers radcoeur
 
 # Version minimale acceptée du fichier de configuration (N3).
 VERSION_INI_MINIMALE = "0.9"
@@ -248,8 +254,9 @@ def charger(chemin_ini: Path | None = None,
             chemin_local: Path | None = None) -> Reglages:
     """Lit et valide rad_config.ini.
 
-    Sans argument, cherche le fichier à côté de ce module : c'est le cas normal
-    d'un lancement de RadEdit, quel que soit le répertoire courant.
+    Sans argument, lit outils/RadEdit/rad_config.ini (0.15 : le module est
+    dans radcoeur/, le fichier reste chez RadEdit et sert aussi à SimulHub),
+    quel que soit le répertoire courant.
 
     `chemin_local` (0.13) remplace le fichier local déclaré par le livré :
     rad_reglages s'en sert pour vérifier un local CANDIDAT avant de l'écrire
@@ -259,7 +266,9 @@ def charger(chemin_ini: Path | None = None,
     de dialogue (N3).
     """
     if chemin_ini is None:
-        chemin_ini = Path(__file__).resolve().parent / NOM_FICHIER
+        # 0.15 (lot 6b) : le module est dans radcoeur/, le .ini reste chez
+        # RadEdit, partagé avec SimulHub (radcoeur.DOSSIER_DONNEES, RC3).
+        chemin_ini = DOSSIER_DONNEES / NOM_FICHIER
     chemin_ini = Path(chemin_ini)
 
     if not chemin_ini.is_file():

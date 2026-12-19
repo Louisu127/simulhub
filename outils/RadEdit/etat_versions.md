@@ -1,12 +1,21 @@
 # RadEdit — État des versions
 
-**Version de ce fichier : v1.13 (mis à jour le 2026-12-18 : chantier R, cœur sorti dans SimulHub\radcoeur, Python de SimulHub ; v1.12 : réglages personnels dans rad_config_local.ini ; v1.11 : interface en anglais, 0.24 ; v1.10 : socle de traduction de l'interface ; v1.9 : documentation en anglais)**
+**Version de ce fichier : v1.14 (mis à jour le 2026-12-18 : rad_config.py déplacé dans radcoeur, lot 6b de SimulHub ; v1.13 : chantier R, cœur sorti dans SimulHub\radcoeur, Python de SimulHub ; v1.12 : réglages personnels dans rad_config_local.ini ; v1.11 : interface en anglais, 0.24 ; v1.10 : socle de traduction de l'interface ; v1.9 : documentation en anglais)**
 Source : v1.7 du 2026-11-16, plus la livraison 0.23 (RadEdit web pour la version serveur de SimulHub).
 Ce fichier est la référence des versions par fichier.
 
 ## État courant
 
 Version globale : **v0.25** (Legacy) : cœur partagé avec SimulHub dans `radcoeur/`, Python de SimulHub (0.24 : interface écrite en anglais ; 0.23 : RadEdit web ajouté).
+
+### v0.25 (suite) — rad_config.py dans radcoeur (2026-12-18, lot 6b de SimulHub)
+
+Choix L6-a de Louis (2026-12-18) : SimulHub lit les mêmes réglages que RadEdit (cfg_radioss, chaîne des versions, bibliothèques), une seule source. Aucun changement visible dans RadEdit.
+
+- **`rad_config.py` 0.15 déplacé dans `SimulHub\radcoeur\`** (git mv) ; il lit toujours `outils\RadEdit\rad_config.ini` (et son fichier local). Sa version suit désormais `docs/etat_versions.md` de SimulHub.
+- Imports vers `radcoeur.rad_config` : `rad_gui` 0.21, `rad_rapport` 0.4, `rad_reglages` 0.4 ; tests `test_rad_config` 0.14, `test_rad_config_local` 0.2, `test_rad_contacts` 0.5, `test_rad_gui` 0.18, `test_rad_gui_contacts` 0.6, `test_rad_materiaux` 0.9, `test_rad_favoris` (sans version).
+- `README.md` 0.25.1, `README.en.md` 1.3.
+- Suite RadEdit chez Claude, sous Linux : **718 passés, 3 ignorés**.
 
 ### v0.25 — chantier R : cœur partagé, Python de SimulHub (2026-12-18)
 

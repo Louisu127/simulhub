@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — test_hub_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-18 : lot 6a, panneau d'édition GM7–GM10) ; 1.0 (2026-12-17 : lot 5 de la vue 3D ; page Modèle séparée)
+VERSION : 1.2 (2026-12-18 : lot 6b, matériau de la bibliothèque GM11, BM1–BM3) ;
+          1.1 (2026-12-18 : lot 6a, panneau d'édition GM7–GM10) ; 1.0 (2026-12-17 : lot 5 de la vue 3D ; page Modèle séparée)
 ================================================================================
 Tests de vue3d/hub_modele (MO1–MO6) et de l'onglet « modèle » du bureau
 (bureau/hub_gui_modele, GM1–GM6 ; U21 de hub_gui_vue3d). Fenêtre VTK hors
@@ -27,7 +28,7 @@ from vue3d import hub_modele as hm  # noqa: E402
 from vue3d.hub_maillage import ErreurMaillage  # noqa: E402
 from vue3d.hub_vue3d import ID_ELEMENT, ID_NOEUD, ErreurVue3D  # noqa: E402
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 RACINE = Path(__file__).resolve().parents[1]
 STARTER = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele" / "bille_0000.rad"
@@ -325,3 +326,93 @@ def test_reprendre_l_original(page, bille, monkeypatch):
     assert rad_edition.etat_copie(bille) == rad_edition.IDENTIQUE
     assert panneau.bouton_original.isHidden()
     assert panneau.modele.pieces[1].materiau == 2
+
+
+# =============================================================================
+# 1.2 : lot 6b, matériau de la bibliothèque (GM11, BM1–BM3)
+# =============================================================================
+# Pas de .cfg dans le dépôt : catalogue et matériau d'essai des tests de
+# RadEdit, chargés par importlib sous un nom propre.
+
+def _module_d_essai(nom: str):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        f"_essai_modele_{nom}", RACINE / "outils" / "RadEdit" / f"{nom}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(scope="module")
+def ressources_essai():
+    from radcoeur.rad_ressources import Ressources
+    materiaux = _module_d_essai("test_rad_materiaux")
+    unites = _module_d_essai("test_rad_unites")
+    catalogue = materiaux.catalogue()
+    carte = unites.catalogue_begin().cartes["BEGIN"]
+    catalogue.cartes["BEGIN"] = carte
+    catalogue._par_alias["BEGIN"] = carte
+    catalogue._par_famille[("CARDS", "BEGIN")] = carte
+    return Ressources(catalogue=catalogue, schema=materiaux.SCHEMA, materiaux=[materiaux.acier()])
+
+
+def _accepter(boite) -> bool:
+    boite.accept()
+    return boite.ajout is not None
+
+
+def test_materiau_de_la_bibliotheque_ajoute_et_affecte(page, bille, monkeypatch, ressources_essai):
+    from vue3d.hub_maillage import lire_modele
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    panneau.ressources = ressources_essai
+    _choisir_piece(onglet, 1)
+    monkeypatch.setattr(panneau, "executer", _accepter)
+    assert panneau.ouvrir_bibliotheque()
+    ajout, affectation = panneau.attente
+    assert ajout.id_materiau == 3 and affectation.nouveau == 3
+    assert panneau.listes["materiau"].currentData() == 3
+    assert "Ajout du matériau 3" in panneau.liste_attente.item(0).text()
+    assert "ajoutées (avant /END)" in panneau.texte_apercu()
+    monkeypatch.setattr(panneau, "confirmer", lambda *a: True)
+    panneau.enregistrer()
+    relu = lire_modele(bille)
+    assert relu.pieces[1].materiau == 3
+    assert 3 in panneau.modele.materiaux
+
+
+def test_annuler_l_ajout_retire_l_affectation(page, bille, monkeypatch, ressources_essai):
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    panneau.ressources = ressources_essai
+    _choisir_piece(onglet, 2)
+    monkeypatch.setattr(panneau, "executer", _accepter)
+    panneau.ouvrir_bibliotheque()
+    panneau.liste_attente.setCurrentRow(0)
+    panneau.annuler_choisie()
+    assert panneau.attente == [] and not panneau.bouton_enregistrer.isEnabled()
+
+
+def test_bibliotheque_indisponible_motif_affiche(page, bille):
+    from radcoeur.rad_ressources import Ressources
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    panneau.ressources = Ressources(motif_materiaux="Catalogue des cartes indisponible : essai")
+    assert not panneau.ouvrir_bibliotheque()
+    assert "indisponible" in panneau.etiquette_etat.text()
+
+
+def test_boite_sans_unites_lisibles_refuse(page, tmp_path, ressources_essai):
+    """Cas limite (BM3) : sans /BEGIN, bouton Ajouter grisé, motif affiché."""
+    from PySide6.QtWidgets import QDialogButtonBox
+    from bureau.hub_gui_materiau import BoiteMateriauBibliotheque
+    from radcoeur import rad_edition
+    chemin = tmp_path / "inclus.rad"
+    chemin.write_text("/MAT/ELAST/2\nacier\n/PART/1\nmur\n         1         2\n",
+                      encoding="latin-1")
+    modele = rad_edition.ModeleEditable.ouvrir(chemin)
+    boite = BoiteMateriauBibliotheque(ressources_essai, modele, [], 1)
+    assert not boite.boutons.button(QDialogButtonBox.Ok).isEnabled()
+    assert "BEGIN" in boite.etiquette_unites.text()
+    boite.accept()
+    assert boite.ajout is None

@@ -18,11 +18,11 @@ from __future__ import annotations
 
 import pytest
 
-from rad_config import ErreurConfiguration, charger, chemin_fichier_local
+from radcoeur.rad_config import ErreurConfiguration, charger, chemin_fichier_local
 from rad_reglages import ENTETE_LOCAL, ErreurReglages, definir_valeurs
 from test_rad_favoris import INI as INI_ANCIEN
 
-__version__ = "0.1"
+__version__ = "0.2"  # 0.2 (2026-12-18, lot 6b) : rad_config importé de radcoeur
 
 INI = INI_ANCIEN.replace("version = 0.9\n",
                          "version = 0.9\nfichier_local = rad_config_local.ini\n", 1)

@@ -30,7 +30,7 @@ s'il est installé (chemin lu dans rad_config.ini) ; sinon il est ignoré.
 from __future__ import annotations
 
 # Version de ce fichier de tests.
-__version__ = "0.8"  # 0.8 (2026-12-18) : imports vers radcoeur, chantier R
+__version__ = "0.9"  # 0.9 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.8 (2026-12-18) : imports vers radcoeur, chantier R
 
 import copy
 import json
@@ -812,7 +812,7 @@ def test_toutes_les_lois_sur_le_catalogue_reel():
     (celle des /VISC, voir `_carte`).
     """
     from radcoeur.rad_cartes import charger_catalogue
-    from rad_config import charger as charger_reglages
+    from radcoeur.rad_config import charger as charger_reglages
     try:
         reglages = charger_reglages()
     except Exception:                                  # noqa: BLE001

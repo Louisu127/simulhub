@@ -54,11 +54,11 @@ import sys
 from pathlib import Path
 
 from radcoeur.rad_cartes import ErreurRadEdit, charger_catalogue
-from rad_config import charger as charger_reglages
+from radcoeur.rad_config import charger as charger_reglages
 from radcoeur.rad_deck import Couverture, analyser_texte
 from radcoeur.rad_fichier import aller_retour_identique, lire
 
-__version__ = "0.3"  # 0.3 (2026-12-18) : imports vers radcoeur, chantier R
+__version__ = "0.4"  # 0.4 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.3 (2026-12-18) : imports vers radcoeur, chantier R
 
 # Suffixes distinguant les deux familles de fichiers (P2).
 SUFFIXE_STARTER = "_0000.rad"

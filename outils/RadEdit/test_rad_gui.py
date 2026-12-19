@@ -43,7 +43,7 @@ rester testable sur une machine sans interface graphique.
 from __future__ import annotations
 
 # Version de ce fichier de tests.
-__version__ = "0.17"  # 0.17 (2026-12-18) : imports vers radcoeur, chantier R
+__version__ = "0.18"  # 0.18 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.17 (2026-12-18) : imports vers radcoeur, chantier R
 
 import os
 from pathlib import Path
@@ -71,7 +71,7 @@ from radcoeur.rad_cartes import (                                               
     nommer_champs,
 )
 from radcoeur.rad_deck import analyser_texte                   # noqa: E402
-from rad_config import Reglages                     # noqa: E402
+from radcoeur.rad_config import Reglages                     # noqa: E402
 from radcoeur.rad_fichier import rendre_octets                 # noqa: E402
 
 
@@ -593,7 +593,7 @@ def test_favori_aux_gabarits_perimes_n_applique_pas_les_valeurs(fenetre, monkeyp
 
 def test_preferences_enregistrent_dans_le_ini(fenetre, tmp_path):
     """Le dialogue doit écrire dans le .ini, sans en détruire les commentaires."""
-    from rad_config import charger
+    from radcoeur.rad_config import charger
 
     chemin = tmp_path / "rad_config.ini"
     chemin.write_text(

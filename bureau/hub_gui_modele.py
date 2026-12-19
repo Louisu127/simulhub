@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-18 : lot 6a, changer le matériau ou la propriété
+VERSION : 1.2 (2026-12-18 : lot 6b, matériau de la bibliothèque, GM11) ;
+          1.1 (2026-12-18 : lot 6a, changer le matériau ou la propriété
           d'une pièce d'un starter .rad, GM7–GM10) ; 1.0 (2026-12-17 : lot 5
           de la vue 3D, « voir le modèle » ; page Modèle séparée de la Vue 3D)
 ================================================================================
@@ -69,6 +70,14 @@ GM10 COPIE DE TRAVAIL ET ORIGINAL (choix de Louis du 2026-12-18) : l'état
     (etat_copie de rad_edition) est toujours affiché ; « Reprendre
     l'original… » n'apparaît que si la copie diffère de l'original, et
     demande confirmation.
+GM11 (1.2, lot 6b) MATÉRIAU DE LA BIBLIOTHÈQUE. « Matériau de la
+    bibliothèque… » ouvre la boîte de hub_gui_materiau ; le résultat est un
+    AJOUT en attente (rad_edition.AjoutMateriau), suivi, si demandé, du
+    changement de matériau de la pièce. Retirer l'ajout retire ce changement
+    (rad_edition.retirer). Le catalogue est lu à la première ouverture de
+    la boîte, pas avant (lecture des .cfg), par radcoeur.rad_ressources,
+    puis gardé ; la bibliothèque est relue à chaque ouverture (RS4). S'ils
+    manquent, le motif est affiché dans le panneau.
 ================================================================================
 """
 
@@ -80,7 +89,7 @@ from typing import Callable
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QHeaderView, QLabel, QListWidget, QMenu, QMessageBox,
+    QCheckBox, QComboBox, QDialog, QFileDialog, QHBoxLayout, QHeaderView, QLabel, QListWidget, QMenu, QMessageBox,
     QPushButton, QScrollArea, QSplitter, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -89,7 +98,7 @@ from bureau.hub_gui_vue3d import VUES, PageVue3D, ZoneRendu, est_modele, zone_re
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 # Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
 TITRE_PAGE = marquer("Modèle")
@@ -510,6 +519,21 @@ TEXTES_ETAT_COPIE = {
 }
 CHAMPS = (("materiau", marquer("Matériau")), ("propriete", marquer("Propriété")))
 
+_RESSOURCES: list = []
+
+
+def _ressources_partagees():
+    """Ressources de composition, lues une fois pour toute la session (GM11).
+
+    Les .cfg d'OpenRADIOSS se lisent en quelques secondes : tous les onglets
+    partagent le même catalogue. La bibliothèque, elle, est relue à chaque
+    ouverture de la boîte (RS4 de rad_ressources).
+    """
+    if not _RESSOURCES:
+        from radcoeur import rad_ressources
+        _RESSOURCES.append(rad_ressources.charger())
+    return _RESSOURCES[0]
+
 
 class PanneauEdition(QWidget):
     """Panneau « Pièce » et « Modifications en attente » d'un starter .rad.
@@ -520,12 +544,17 @@ class PanneauEdition(QWidget):
     """
 
     def __init__(self, chemin: Path, recharger_vue: Callable[[], None],
-                 parent: QWidget | None = None) -> None:
+                 parent: QWidget | None = None,
+                 fournir_ressources: Callable[[], object] | None = None) -> None:
         super().__init__(parent)
         from radcoeur import rad_edition
         self.ed = rad_edition
         self.chemin = Path(chemin)
         self.recharger_vue = recharger_vue
+        # GM11 : chargées à la première ouverture de la boîte (lecture des
+        # .cfg) ; `fournir_ressources` est remplacé dans les tests.
+        self.fournir_ressources = fournir_ressources or _ressources_partagees
+        self.ressources = None
         self.modele = None
         self.attente: list = []
         self.piece: int | None = None
@@ -563,6 +592,12 @@ class PanneauEdition(QWidget):
             liste.currentIndexChanged.connect(lambda _rang, c=champ: self._choix(c))
             disposition.addWidget(liste)
             self.listes[champ] = liste
+        self.bouton_bibliotheque = QPushButton(tr("Matériau de la bibliothèque…"))
+        self.bouton_bibliotheque.setToolTip(tr("Ajoute un matériau de votre bibliothèque "
+                                               "(celle de RadEdit), converti dans les unités "
+                                               "du fichier, et l'affecte à la pièce."))
+        self.bouton_bibliotheque.clicked.connect(lambda: self.ouvrir_bibliotheque())
+        disposition.addWidget(self.bouton_bibliotheque)
 
         titre = QLabel(tr("MODIFICATIONS EN ATTENTE"))
         titre.setProperty("role", "surtitre")
@@ -614,9 +649,12 @@ class PanneauEdition(QWidget):
         self._remplir_listes()
         self.liste_attente.clear()
         for changement in self.attente:
-            self.liste_attente.addItem(self._texte_changement(changement))
+            texte = self._texte_changement(changement)
+            self.liste_attente.addItem(texte)
+            self.liste_attente.item(self.liste_attente.count() - 1).setToolTip(texte)
         self.bouton_annuler.setEnabled(bool(self.attente))
         self.bouton_enregistrer.setEnabled(bool(self.attente))
+        self.bouton_bibliotheque.setEnabled(self.modele is not None)
 
     def _remplir_listes(self) -> None:
         piece = self.modele.pieces.get(self.piece) if self.modele and self.piece is not None else None
@@ -638,20 +676,27 @@ class PanneauEdition(QWidget):
             if piece is None or not piece.modifiable:
                 liste.setEnabled(False)
                 continue
-            cartes = self.modele.materiaux if champ == "materiau" else self.modele.proprietes
+            cartes = (self.modele.materiaux_avec(self.attente) if champ == "materiau"
+                      else self.modele.proprietes)
             for identifiant, carte in sorted(cartes.items()):
                 liste.addItem(carte.libelle(), identifiant)
             actuelle = self.modele.valeur_actuelle(piece.numero, champ)
             if actuelle not in cartes:
                 liste.addItem(tr("{numero} (hors du fichier principal)").format(numero=actuelle), actuelle)
-            voulue = next((c.nouveau for c in self.attente
-                           if (c.piece, c.champ) == (piece.numero, champ)), actuelle)
+            voulue = next((c.nouveau for c in self.attente if isinstance(c, self.ed.Changement)
+                           and (c.piece, c.champ) == (piece.numero, champ)), actuelle)
             liste.setCurrentIndex(max(0, liste.findData(voulue)))
             liste.setEnabled(True)
         self._remplissage = False
 
     def _texte_changement(self, changement) -> str:
-        cartes = self.modele.materiaux if changement.champ == "materiau" else self.modele.proprietes
+        if isinstance(changement, self.ed.AjoutMateriau):
+            texte = tr("Ajout du matériau {carte}").format(carte=changement.carte().libelle())
+            if changement.ids_fonctions:
+                texte += " " + tr("(+{nombre} fonction(s))").format(nombre=len(changement.ids_fonctions))
+            return texte
+        cartes = (self.modele.materiaux_avec(self.attente) if changement.champ == "materiau"
+                  else self.modele.proprietes)
         ancien = self.modele.valeur_actuelle(changement.piece, changement.champ)
         quoi = tr("matériau") if changement.champ == "materiau" else tr("propriété")
         return tr("Pièce {piece} : {quoi} {ancien} → {nouveau}").format(
@@ -680,11 +725,55 @@ class PanneauEdition(QWidget):
         return True
 
     def annuler_choisie(self) -> None:
-        """Retire la modification choisie dans la liste (la première sinon)."""
+        """Retire la modification choisie dans la liste (la première sinon).
+
+        Retirer un ajout de matériau retire aussi son affectation (GM11)."""
         rang = max(0, self.liste_attente.currentRow())
         if 0 <= rang < len(self.attente):
-            del self.attente[rang]
+            self.attente = self.modele.retirer(self.attente, self.attente[rang])
         self.actualiser()
+
+    def charger_ressources(self):
+        """Catalogue, schéma et bibliothèque, chargés une fois (GM11)."""
+        if self.ressources is None:
+            self.ressources = self.fournir_ressources()
+        else:
+            from radcoeur import rad_ressources
+            rad_ressources.relire_bibliotheque(self.ressources)   # RS4
+        return self.ressources
+
+    def ouvrir_bibliotheque(self) -> bool:
+        """Boîte « Matériau de la bibliothèque », puis mise en attente (GM11)."""
+        if self.modele is None:
+            return False
+        ressources = self.charger_ressources()
+        if not ressources.materiaux_disponibles:
+            self.etiquette_etat.setText(ressources.motif_materiaux)
+            return False
+        from bureau.hub_gui_materiau import BoiteMateriauBibliotheque
+        boite = BoiteMateriauBibliotheque(ressources, self.modele, self.attente, self.piece, self)
+        if not self.executer(boite) or boite.ajout is None:
+            return False
+        return self.ajouter_materiau(boite.ajout, boite.affecter)
+
+    def executer(self, boite) -> bool:
+        """Montre une boîte modale ; remplacée dans les tests."""
+        return boite.exec() == QDialog.Accepted
+
+    def ajouter_materiau(self, ajout, affecter: bool) -> bool:
+        """Met l'ajout en attente, puis l'affectation à la pièce désignée."""
+        try:
+            attente = self.modele.ajouter(self.attente, ajout)
+            if affecter and self.piece is not None:
+                attente = self.modele.ajouter(
+                    attente, self.ed.Changement(self.piece, "materiau", ajout.id_materiau))
+        except self.ed.ErreurEdition as erreur:
+            self.etiquette_etat.setText(str(erreur))
+            return False
+        self.attente = attente
+        self.etiquette_etat.setText("")
+        self.actualiser()
+        return True
 
     def confirmer(self, titre: str, texte: str, details: str = "") -> bool:
         """Boîte de confirmation ; remplacée dans les tests (GM8)."""
@@ -703,8 +792,16 @@ class PanneauEdition(QWidget):
     def texte_apercu(self) -> str:
         """Lignes changées, avant puis après (GM8)."""
         lignes = []
+        ajoutees = []
         for numero, avant, apres in self.modele.apercu(self.attente):
+            if avant is None:                       # ligne ajoutée (ED8)
+                ajoutees.append((numero, apres))
+                continue
             lignes += [tr("Ligne {numero}").format(numero=numero), f"- {avant}", f"+ {apres}", ""]
+        if ajoutees:
+            lignes.append(tr("Lignes {debut} à {fin} ajoutées (avant /END)").format(
+                debut=ajoutees[0][0], fin=ajoutees[-1][0]))
+            lignes += [f"+ {texte}" for _numero, texte in ajoutees]
         return "\n".join(lignes)
 
     def enregistrer(self) -> Path | None:
