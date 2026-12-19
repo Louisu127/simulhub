@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
+VERSION : 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
 ================================================================================
 
 ROLE DU MODULE
@@ -68,7 +68,11 @@ MC12 (1.2) HEXAS PAR BALAYAGE (façon PrePoMax 2.6, description de Louis) :
     chaque volume qui va d'une source à une face cible (extrusion,
     révolution, balayage) est maillé en couches d'hexaèdres (ou de prismes)
     par Gmsh (setExtrudedAutomatic), les autres en tétraèdres. `couches` = 0 :
-    nombre de couches tiré de la taille. En ordre 2 : hexaèdres à 20 nœuds
+    nombre de couches tiré de `taille_balayage` (0 = la taille des
+    éléments), qui est la taille MAXI le long du balayage : pour une
+    révolution, Gmsh la mesure sur le plus grand rayon (essai : quart de
+    tube de rayons 20 et 30, taille 4 -> 12 couches, 3,9 dehors et 2,6
+    dedans), comme la « taille maxi des secteurs » de PrePoMax. En ordre 2 : hexaèdres à 20 nœuds
     (C3D20, lus par inp2rad depuis la PR 40 : /BRIC20) ; les prismes à 15
     nœuds (C3D15) ne sont lus par personne et sont refusés par l'ouvrier
     (OG12).
@@ -83,6 +87,30 @@ MC14 (1.2) PEAU : `peau` a 4 colonnes ; un triangle a -1 en 4e. Une face
     de *Surface se reconnaît à ses sommets triés : triangle (S1–S4 d'un
     tétraèdre, S1–S2 d'un prisme) ou quadrangle (S1–S6 d'un hexaèdre,
     S3–S5 d'un prisme), numérotation Abaqus (FACES_ABAQUS).
+MC15 (1.3) RÉVOLUTION COMPLÈTE (lot M6b, façon PrePoMax 2.6) : on maille
+    un quart (ou 1/k) de pièce de révolution par balayage, puis
+    `completer_revolution` recopie le volume k fois autour de l'axe ; les
+    nœuds des plans de coupe se raccordent (la cible de la copie j est la
+    source de la copie j+1) et ceux de l'axe ne sont pas dupliqués. Les
+    faces CAO des copies gardent leur numéro : une sélection sur la face
+    extérieure du quart vaut pour tout le tour. Les deux faces de coupe
+    deviennent intérieures : plus de nœuds ni de peau. `trouver_revolution`
+    trouve la cible, l'axe (donné par une arête, ou intersection des plans
+    source et cible) et l'angle, en vérifiant nœud par nœud que la rotation
+    envoie la source sur la cible ; sinon rien (pas une révolution).
+    `revolution_complete` et `axe` (deux points, ou None = automatique)
+    sont dans les réglages.
+MC16 (1.3) LIAISONS (lot M5) : `liaisons` = [{"genre", "a", "b"}], a et b
+    = faces repérées (face, genre, point, comme une sélection), genre
+    « collee » (nœuds communs, OG15 de l'ouvrier) ou « contact » (deux
+    *Surface CONTACT_<n>_A et CONTACT_<n>_B dans le .inp, à relier ensuite
+    dans la page Modèle). Une liaison collée dont les faces ne partagent
+    aucun nœud après maillage est signalée (jeu entre les pièces, ou faces
+    qui ne coïncident pas).
+MC17 (1.3) CÔTÉ D'UNE SURFACE : `faces_d_elements` peut se limiter aux
+    éléments de certaines pièces : sur une face commune à deux pièces
+    collées, la *Surface d'une sélection ne prend que le côté de la pièce
+    qui porte la face choisie.
 MC9 Une sélection nommée = l'union des nœuds de ses faces, bords compris
     (getNodes(2, face, includeBoundary=True)). Une face sans nœud (pas
     maillée) est signalée, jamais ignorée en silence.
@@ -102,7 +130,7 @@ import numpy as np
 
 from coeur.hub_langue import tr
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 FORMAT = 2                                           # 2 : éléments mélangés, peau à 4 colonnes (MC13, MC14)
 SEUIL_QUALITE = 0.1                                  # MC5
@@ -128,6 +156,15 @@ class ErreurMaillageCAO(Exception):
 # Réglages (MC1)
 # =============================================================================
 
+GENRES_LIAISON = ("collee", "contact")              # MC16
+
+
+def _face_reperee(donnees: dict) -> dict:
+    """Face repérée lue (face, genre, point) : comme une face de sélection."""
+    return {"face": int(donnees["face"]), "genre": str(donnees.get("genre", "")),
+            "point": None if donnees.get("point") is None else [float(v) for v in donnees["point"]]}
+
+
 @dataclass
 class ReglagesMaillage:
     """Réglages d'un maillage tétraédrique (MC1). Tailles dans l'unité de la CAO."""
@@ -138,6 +175,10 @@ class ReglagesMaillage:
     raffinements: list[tuple[str, float]] = field(default_factory=list)   # (sélection, taille)
     hexas: list[dict] = field(default_factory=list)      # MC12 : {"face", "genre", "point"}
     couches: int = 0                                     # MC12 : 0 = d'après la taille
+    taille_balayage: float = 0.0                         # MC12 : taille maxi le long du balayage, 0 = taille
+    revolution_complete: bool = False                    # MC15
+    axe: list | None = None                              # MC15 : [[x, y, z], [x, y, z]] ou None (auto)
+    liaisons: list[dict] = field(default_factory=list)   # MC16 : {"genre", "a", "b"}
 
     @classmethod
     def par_defaut(cls, diagonale: float) -> "ReglagesMaillage":
@@ -156,8 +197,18 @@ class ReglagesMaillage:
             raise ErreurMaillageCAO(tr("Ordre : {valeur} (1 ou 2).").format(valeur=self.ordre))
         if not 4 <= self.finesse <= 100:
             raise ErreurMaillageCAO(tr("Finesse sur les courbures : {valeur} (de 4 à 100).").format(valeur=self.finesse))
+        if not self.taille_balayage >= 0:
+            raise ErreurMaillageCAO(tr("Taille le long du balayage : {valeur} (positive, ou 0).").format(
+                valeur=self.taille_balayage))
         if not 0 <= self.couches <= 1000:
             raise ErreurMaillageCAO(tr("Couches : {valeur} (de 0 à 1000).").format(valeur=self.couches))
+        if self.axe is not None and (len(self.axe) != 2 or any(len(p) != 3 for p in self.axe)
+                                     or np.allclose(self.axe[0], self.axe[1])):
+            raise ErreurMaillageCAO(tr("Axe de révolution : deux points distincts attendus."))
+        for liaison in self.liaisons:
+            if liaison.get("genre") not in GENRES_LIAISON:
+                raise ErreurMaillageCAO(tr("Liaison : genre « {genre} » inconnu (collee ou contact).").format(
+                    genre=liaison.get("genre")))
         connues = {n.lower() for n in (selections or [])}
         for nom, taille in self.raffinements:
             if selections is not None and nom.lower() not in connues:
@@ -171,7 +222,11 @@ class ReglagesMaillage:
         return {"taille": self.taille, "taille_min": self.taille_min, "ordre": self.ordre,
                 "finesse": self.finesse,
                 "raffinements": [{"selection": n, "taille": t} for n, t in self.raffinements],
-                "hexas": [dict(h) for h in self.hexas], "couches": self.couches}
+                "hexas": [dict(h) for h in self.hexas], "couches": self.couches,
+                "taille_balayage": self.taille_balayage,
+                "revolution_complete": self.revolution_complete,
+                "axe": None if self.axe is None else [list(map(float, p)) for p in self.axe],
+                "liaisons": [{"genre": l["genre"], "a": dict(l["a"]), "b": dict(l["b"])} for l in self.liaisons]}
 
     @classmethod
     def de_dict(cls, donnees: dict) -> "ReglagesMaillage | None":
@@ -186,7 +241,12 @@ class ReglagesMaillage:
                        hexas=[{"face": int(h["face"]), "genre": str(h.get("genre", "")),
                                "point": None if h.get("point") is None else [float(v) for v in h["point"]]}
                               for h in donnees.get("hexas", [])],
-                       couches=int(donnees.get("couches", 0)))
+                       couches=int(donnees.get("couches", 0)),
+                       taille_balayage=float(donnees.get("taille_balayage", 0.0)),
+                       revolution_complete=bool(donnees.get("revolution_complete", False)),
+                       axe=None if donnees.get("axe") is None else [[float(v) for v in p] for p in donnees["axe"]],
+                       liaisons=[{"genre": str(l["genre"]), "a": _face_reperee(l["a"]), "b": _face_reperee(l["b"])}
+                                 for l in donnees.get("liaisons", [])])
         except (KeyError, TypeError, ValueError) as erreur:
             raise ErreurMaillageCAO(tr("Réglages de maillage abîmés : {erreur}").format(erreur=erreur)) from erreur
 
@@ -354,17 +414,20 @@ FACES_ABAQUS = {
 }
 
 
-def faces_d_elements(maillage: MaillageCAO, faces) -> tuple[list[tuple[int, str]], int]:
+def faces_d_elements(maillage: MaillageCAO, faces, pieces=None) -> tuple[list[tuple[int, str]], int]:
     """(élément, « S1 »…« S6 ») des facettes de peau (triangles et quadrangles)
-    des faces CAO `faces`, et le nombre de facettes sans élément (MC11, MC14)."""
+    des faces CAO `faces`, et le nombre de facettes sans élément (MC11, MC14).
+    `pieces` : seulement les éléments de ces pièces (MC17)."""
     garder = np.isin(maillage.peau_faces, np.asarray(list(faces), dtype=np.int64))
     facettes = maillage.peau[garder]
     if not len(facettes):
         return [], 0
+    permis = (np.ones(len(maillage.elements), dtype=bool) if pieces is None
+              else np.isin(maillage.elements_pieces, np.asarray(list(pieces), dtype=np.int64)))
     # Index de toutes les faces d'éléments, par sommets triés.
     index: dict[tuple, list] = {}
     for k in np.unique(maillage.elements_types).tolist():
-        rangs = np.flatnonzero(maillage.elements_types == k)
+        rangs = np.flatnonzero((maillage.elements_types == k) & permis)
         for nom, coins in FACES_ABAQUS[int(k)].items():
             cles = np.sort(maillage.elements[np.ix_(rangs, coins)], axis=1)
             for cle, e in zip(map(tuple, cles.tolist()), rangs.tolist()):
@@ -397,10 +460,14 @@ def _ligne_element(maillage: MaillageCAO, e: int, k: int) -> str:
 
 
 def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
-              selections: list[tuple[str, list[int]]], source: str = "") -> tuple[str, list[str]]:
+              selections: list[tuple[str, list[int]]], source: str = "",
+              liaisons=(), pieces_de_face: dict[int, tuple] | None = None) -> tuple[str, list[str]]:
     """Texte du .inp et remarques (faces sans nœud, MC9).
 
-    `selections` : (nom, faces CAO) de chaque sélection nommée."""
+    `selections` : (nom, faces CAO) de chaque sélection nommée.
+    `liaisons` : (genre, face A, face B) (MC16). `pieces_de_face` : pièces
+    de chaque face CAO, pour ne prendre que le bon côté d'une face commune
+    (MC17) ; sans elle, tous les côtés."""
     remarques: list[str] = []
     lignes = [MARQUE, "*Heading", ascii_seul(f"SimulHub - maillage de {source}").rstrip(), "**", "*Node"]
     ids = maillage.noeuds_ids
@@ -430,18 +497,42 @@ def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
         numeros = ids[rangs]
         for debut in range(0, len(numeros), 16):
             lignes.append(", ".join(str(int(v)) for v in numeros[debut:debut + 16]))
-        cotes, orphelins = faces_d_elements(maillage, faces)            # MC11
+        cotes, orphelins = faces_d_elements(maillage, faces, _pieces_de(faces, pieces_de_face))  # MC11, MC17
         if orphelins:
             remarques.append(tr("« {nom} » : {nombre} facette(s) sans élément volumique, hors surface").format(
                 nom=nom, nombre=orphelins))
         if cotes:
             lignes.append(f"*Surface, Name={nom_inp}, Type=Element")
             lignes += [f"{e}, {cote}" for e, cote in cotes]
+    for numero, (genre, a, b) in enumerate(liaisons, start=1):                     # MC16
+        if genre == "collee":
+            commun = np.intersect1d(maillage.noeuds_de_faces([a])[0], maillage.noeuds_de_faces([b])[0])
+            if not len(commun):
+                remarques.append(tr("Liaison collée {numero} (faces {a} et {b}) : aucun nœud commun ; "
+                                    "les pièces ne se touchent pas exactement.").format(numero=numero, a=a, b=b))
+            continue
+        lignes.append(f"** Contact {numero} : faces CAO {a} et {b}, a relier dans la page Modele")
+        for cote, face in (("A", a), ("B", b)):
+            nom_inp = nom_abaqus(f"CONTACT_{numero}_{cote}", pris)
+            elements, _orphelins = faces_d_elements(maillage, [face], _pieces_de([face], pieces_de_face))
+            if not elements:
+                remarques.append(tr("Contact {numero} : face {face} sans élément.").format(numero=numero, face=face))
+                continue
+            lignes.append(f"*Surface, Name={nom_inp}, Type=Element")
+            lignes += [f"{e}, {c}" for e, c in elements]
     lignes += ["**", f"** {MATERIAU_PROVISOIRE} : a remplacer dans la page Modele (bibliotheque).",
                f"*Material, Name={MATERIAU_PROVISOIRE}", "*Density", "7.85E-09", "*Elastic", "210000, 0.3"]
     for nom in elsets:
         lignes.append(f"*Solid section, Elset={nom}, Material={MATERIAU_PROVISOIRE}")
     return "\n".join(lignes) + "\n", remarques
+
+
+def _pieces_de(faces, pieces_de_face) -> set[int] | None:
+    """Pièces qui portent les faces (MC17) ; None = sans restriction."""
+    if pieces_de_face is None:
+        return None
+    pieces = {p for f in faces for p in pieces_de_face.get(int(f), ())}
+    return pieces or None
 
 
 def ecrire_inp(chemin: str | Path, texte: str) -> Path:
@@ -466,3 +557,212 @@ def ecrire_inp(chemin: str | Path, texte: str) -> Path:
         if temporaire.exists():
             temporaire.unlink()
     return chemin
+
+
+# =============================================================================
+# Révolution complète (MC15, lot M6b)
+# =============================================================================
+
+def tourner(points: np.ndarray, centre, direction, angle: float) -> np.ndarray:
+    """Points tournés de `angle` (radians) autour de l'axe (centre,
+    direction) — formule de Rodrigues."""
+    k = np.asarray(direction, dtype=float)
+    k = k / np.linalg.norm(k)
+    v = np.asarray(points, dtype=float) - np.asarray(centre, dtype=float)
+    c, s = np.cos(angle), np.sin(angle)
+    return (v * c + np.cross(k, v) * s + np.outer(v @ k, k) * (1 - c)) + np.asarray(centre, dtype=float)
+
+
+def _plus_proches(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Pour chaque point de `a` : rang du plus proche dans `b` et distance
+    (par paquets, pour borner la mémoire)."""
+    rangs, distances = [], []
+    for debut in range(0, len(a), 2000):
+        d = np.linalg.norm(a[debut:debut + 2000, None, :] - b[None, :, :], axis=2)
+        rangs.append(d.argmin(axis=1))
+        distances.append(d.min(axis=1))
+    if not rangs:
+        return np.zeros(0, dtype=np.int64), np.zeros(0)
+    return np.concatenate(rangs), np.concatenate(distances)
+
+
+def _plan(points: np.ndarray, tolerance: float):
+    """(point, normale) du plan moyen de `points`, ou None s'ils ne sont pas plans."""
+    centre = points.mean(axis=0)
+    _u, valeurs, vecteurs = np.linalg.svd(points - centre, full_matrices=False)
+    normale = vecteurs[-1]
+    if np.abs((points - centre) @ normale).max() > tolerance:
+        return None
+    return centre, normale
+
+
+def trouver_revolution(maillage: MaillageCAO, volume: int, source: int, axe=None,
+                       tolerance: float | None = None):
+    """Cible, axe et angle de la révolution qui mène la face `source` du
+    `volume` sur une autre de ses faces (MC15). Rend (cible, centre,
+    direction, angle, copies) ou None si ce n'est pas une révolution d'un
+    angle qui divise le tour.
+
+    `axe` : deux points (arête choisie), ou None : intersection des plans
+    source et cible (il faut alors deux faces planes)."""
+    x = maillage.noeuds
+    tolerance = tolerance or 1e-6 * float(np.linalg.norm(x.max(axis=0) - x.min(axis=0)) or 1.0)
+    dans_volume = np.unique(maillage.elements[maillage.elements_pieces == volume])
+    dans_volume = dans_volume[dans_volume >= 0]
+    s_rangs, vides = maillage.noeuds_de_faces([source])
+    if vides or not len(s_rangs):
+        return None
+    xs = x[s_rangs]
+    for i, cible in enumerate(maillage.faces_tags.tolist()):
+        if cible == source:
+            continue
+        t_rangs = maillage.faces_noeuds[maillage.faces_debuts[i]:maillage.faces_debuts[i + 1]]
+        if len(t_rangs) != len(s_rangs) or not np.isin(t_rangs, dans_volume).all():
+            continue
+        xt = x[np.unique(t_rangs)]
+        if axe is not None:
+            centre = np.asarray(axe[0], dtype=float)
+            direction = np.asarray(axe[1], dtype=float) - centre
+        else:
+            ps, pt = _plan(xs, 100 * tolerance), _plan(xt, 100 * tolerance)
+            if ps is None or pt is None:
+                continue
+            direction = np.cross(ps[1], pt[1])
+            if np.linalg.norm(direction) < 1e-9:
+                continue                                    # plans parallèles : une extrusion
+            # Un point des deux plans : moindres carrés sur les deux équations.
+            systeme = np.array([ps[1], pt[1], direction])
+            centre = np.linalg.solve(systeme, [ps[1] @ ps[0], pt[1] @ pt[0], direction @ ps[0]])
+        direction = direction / np.linalg.norm(direction)
+
+        def angle_autour(p):
+            v = p - centre - np.outer((p - centre) @ direction, direction)
+            return v
+        vs, vt = angle_autour(xs).mean(axis=0), angle_autour(xt).mean(axis=0)
+        if np.linalg.norm(vs) < tolerance or np.linalg.norm(vt) < tolerance:
+            continue
+        base = np.arccos(np.clip(vs @ vt / (np.linalg.norm(vs) * np.linalg.norm(vt)), -1, 1))
+        for angle in (base, -base, 2 * np.pi - base, base - 2 * np.pi):
+            if abs(angle) < 1e-6:
+                continue
+            _r, d = _plus_proches(tourner(xs, centre, direction, angle), xt)
+            if d.max() <= 100 * tolerance:
+                copies = int(round(2 * np.pi / abs(angle)))
+                if copies < 2 or abs(copies * abs(angle) - 2 * np.pi) > 1e-3:
+                    return None                             # angle qui ne divise pas le tour
+                return cible, centre, direction, float(angle), copies
+    return None
+
+
+def completer_revolution(maillage: MaillageCAO, volume: int, source: int, cible: int,
+                         centre, direction, angle: float, copies: int,
+                         tolerance: float | None = None) -> MaillageCAO:
+    """Maillage où le `volume` est recopié `copies` fois autour de l'axe, de
+    `angle` en `angle` (MC15). Les autres pièces ne changent pas."""
+    x = maillage.noeuds
+    n = len(x)
+    tolerance = tolerance or 1e-6 * float(np.linalg.norm(x.max(axis=0) - x.min(axis=0)) or 1.0)
+    rangs_el = np.flatnonzero(maillage.elements_pieces == volume)
+    noeuds_v = np.unique(maillage.elements[rangs_el])
+    noeuds_v = noeuds_v[noeuds_v >= 0]
+    s_rangs = maillage.noeuds_de_faces([source])[0]
+    t_rangs = maillage.noeuds_de_faces([cible])[0]
+    proche, distance = _plus_proches(tourner(x[s_rangs], centre, direction, angle), x[t_rangs])
+    if len(distance) == 0 or distance.max() > 100 * tolerance:
+        raise ErreurMaillageCAO(tr("Révolution : la face {cible} n'est pas l'image de la face {source}.").format(
+            cible=cible, source=source))
+    t_de_s = dict(zip(s_rangs.tolist(), t_rangs[proche].tolist()))
+    s_de_t = {t: s for s, t in t_de_s.items()}
+    d = np.asarray(direction, dtype=float) / np.linalg.norm(direction)
+    v = x[noeuds_v] - np.asarray(centre, dtype=float)
+    sur_axe = set(noeuds_v[np.linalg.norm(v - np.outer(v @ d, d), axis=1) <= 100 * tolerance].tolist())
+
+    nouveaux_x = [x]
+    suivant = n
+    cartes = [np.arange(n)]                                  # copie 0 : rien ne change
+    for j in range(1, copies):
+        carte = np.arange(n)
+        a_creer = []
+        for noeud in noeuds_v.tolist():
+            if noeud in sur_axe:
+                continue                                     # l'axe n'est pas dupliqué
+            if noeud in t_de_s:
+                carte[noeud] = cartes[j - 1][t_de_s[noeud]]  # raccord avec la copie d'avant
+            elif j == copies - 1 and noeud in s_de_t:
+                carte[noeud] = s_de_t[noeud]                 # fermeture du tour sur la copie 0
+            else:
+                a_creer.append(noeud)
+        a_creer = np.asarray(a_creer, dtype=np.int64)
+        carte[a_creer] = np.arange(suivant, suivant + len(a_creer))
+        suivant += len(a_creer)
+        nouveaux_x.append(tourner(x[a_creer], centre, direction, j * angle) if len(a_creer) else np.zeros((0, 3)))
+        cartes.append(carte)
+    # Le raccord a été écrit « noeud de la source <- cible de la copie d'avant » :
+    # t_de_s va de la source vers la cible PAR LA ROTATION, donc la source de
+    # la copie j est la cible de la copie j-1. La fermeture le fait pour la
+    # dernière copie, dont la cible retombe sur la source de la copie 0.
+    noeuds = np.vstack(nouveaux_x)
+    noeuds_ids = np.concatenate([maillage.noeuds_ids,
+                                 maillage.noeuds_ids.max() + 1 + np.arange(len(noeuds) - n)])
+
+    def appliquer(carte, tableau):
+        rendu = tableau.copy()
+        utiles = rendu >= 0
+        rendu[utiles] = carte[rendu[utiles]]
+        return rendu
+    bloc = maillage.elements[rangs_el]
+    elements = [maillage.elements] + [appliquer(c, bloc) for c in cartes[1:]]
+    m_el = len(rangs_el)
+    elements_ids = np.concatenate([maillage.elements_ids,
+                                   maillage.elements_ids.max() + 1 + np.arange(m_el * (copies - 1))])
+    # Peau : les facettes du volume hors coupes sont recopiées ; les coupes deviennent intérieures.
+    coupe = np.isin(maillage.peau_faces, [source, cible])
+    du_volume = np.all(np.isin(np.where(maillage.peau >= 0, maillage.peau, noeuds_v[0] if len(noeuds_v) else 0),
+                               noeuds_v), axis=1) & ~coupe
+    peau = [maillage.peau[~coupe]] + [appliquer(c, maillage.peau[du_volume]) for c in cartes[1:]]
+    peau_faces = [maillage.peau_faces[~coupe]] + [maillage.peau_faces[du_volume]] * (copies - 1)
+    # Nœuds des faces CAO : union des copies pour les faces du volume, rien pour les coupes.
+    debuts, blocs = [0], []
+    for i, face in enumerate(maillage.faces_tags.tolist()):
+        rangs = maillage.faces_noeuds[maillage.faces_debuts[i]:maillage.faces_debuts[i + 1]]
+        if face in (source, cible):
+            rangs = np.zeros(0, dtype=np.int64)
+        elif len(rangs) and np.isin(rangs, noeuds_v).all():
+            rangs = np.unique(np.concatenate([c[rangs] for c in cartes]))
+        blocs.append(rangs)
+        debuts.append(debuts[-1] + len(rangs))
+    return MaillageCAO(
+        ordre=maillage.ordre, noeuds_ids=noeuds_ids, noeuds=noeuds,
+        elements_ids=elements_ids, elements=np.vstack(elements),
+        elements_pieces=np.concatenate([maillage.elements_pieces] + [maillage.elements_pieces[rangs_el]] * (copies - 1)),
+        elements_types=np.concatenate([maillage.elements_types] + [maillage.elements_types[rangs_el]] * (copies - 1)),
+        qualites=np.concatenate([maillage.qualites] + [maillage.qualites[rangs_el]] * (copies - 1)),
+        faces_tags=maillage.faces_tags.copy(), faces_debuts=np.asarray(debuts, dtype=np.int64),
+        faces_noeuds=np.concatenate(blocs).astype(np.int64) if blocs else np.zeros(0, dtype=np.int64),
+        peau=np.vstack(peau), peau_faces=np.concatenate(peau_faces),
+        reglages=dict(maillage.reglages), version_gmsh=maillage.version_gmsh,
+        avertissements=list(maillage.avertissements) + [
+            tr("Volume {volume} : révolution complétée, {copies} copies de {degres:.4g}°.").format(
+                volume=volume, copies=copies, degres=np.degrees(abs(angle)))])
+
+
+def est_extrusion(maillage: MaillageCAO, volume: int, source: int) -> bool:
+    """Vrai si une autre face du `volume` est la face `source` translatée
+    (MC15) : une extrusion, qu'une révolution complète laisse telle quelle
+    sans avertir."""
+    x = maillage.noeuds
+    s_rangs, vides = maillage.noeuds_de_faces([source])
+    if vides or not len(s_rangs):
+        return False
+    tolerance = 1e-4 * float(np.linalg.norm(x.max(axis=0) - x.min(axis=0)) or 1.0)
+    dans_volume = np.unique(maillage.elements[maillage.elements_pieces == volume])
+    xs = x[s_rangs]
+    for i, face in enumerate(maillage.faces_tags.tolist()):
+        t_rangs = maillage.faces_noeuds[maillage.faces_debuts[i]:maillage.faces_debuts[i + 1]]
+        if face == source or len(t_rangs) != len(s_rangs) or not np.isin(t_rangs, dans_volume).all():
+            continue
+        xt = x[t_rangs]
+        decalage = xt.mean(axis=0) - xs.mean(axis=0)
+        if np.linalg.norm(decalage) > tolerance and _plus_proches(xs + decalage, xt)[1].max() <= tolerance:
+            return True
+    return False

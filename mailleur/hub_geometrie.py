@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-19 : point d'une face et face la plus proche d'un point, GT8, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GT1–GT7)
+VERSION : 1.2 (2026-12-19 : faces en vis-à-vis, chevauchements, arêtes et axes, GT9–GT10, lots M5 et M6b) ; 1.1 (2026-12-19 : point d'une face et face la plus proche d'un point, GT8, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GT1–GT7)
 ================================================================================
 
 ROLE DU MODULE
@@ -56,6 +56,17 @@ GT8 (1.1) REPÈRE D'UNE FACE. `point_de_face` rend un point SUR la face (centre
     point-triangle exacte). Les deux servent à retrouver une face après une
     modification de la CAO, quand les numéros (GT2) ont pu changer : c'est la
     « recette » de PrePoMax (point cliqué rejoué), en plus simple.
+GT9 (1.2) ASSEMBLAGE (lot M5), calculé par l'ouvrier sur la géométrie
+    EXACTE (pas sur la triangulation d'affichage, dont les cordes s'écartent
+    des surfaces courbes) : `vis_a_vis` = [(face A, face B, jeu)] pour les
+    faces de pièces différentes qui se font face, A < B, jeu = distance
+    typique (médiane des points de A posés sur B) ; `chevauchements` =
+    [(pièce, pièce, volume commun)] des pièces qui s'interpénètrent.
+    `paires_en_vis_a_vis(jeu_maxi)` filtre les paires sans relire la CAO.
+GT10 (1.2) ARÊTES (lot M6b) : `arete_la_plus_proche` (distance aux segments
+    d'affichage) et `axe_d_arete` (deux points de l'arête si elle est
+    droite, sinon None) : l'axe d'une révolution se donne en cliquant une
+    arête droite.
 ================================================================================
 """
 
@@ -70,7 +81,7 @@ import numpy as np
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 # Types de face rendus par Gmsh/OpenCASCADE, en mots simples (traduits à
 # l'affichage). Un type absent de la table est montré tel quel.
@@ -92,7 +103,7 @@ def libelle_genre(genre: str) -> str:
     """Type de face en mots simples, traduit (GENRES_FACES)."""
     return tr(GENRES_FACES[genre]) if genre in GENRES_FACES else genre  # LG8-ok
 
-FORMAT = 1                     # GT6 : à augmenter à chaque changement du fichier
+FORMAT = 2                     # GT6 : à augmenter à chaque changement du fichier (2 : GT9)
 
 
 class ErreurGeometrie(Exception):
@@ -144,6 +155,8 @@ class Geometrie:
     pieces: dict[int, PieceCAO] = field(default_factory=dict)
     avertissements: list[str] = field(default_factory=list)
     version_gmsh: str = ""
+    vis_a_vis: list[tuple[int, int, float]] = field(default_factory=list)          # GT9
+    chevauchements: list[tuple[int, int, float]] = field(default_factory=list)     # GT9
 
     # --- questions simples -------------------------------------------------------
 
@@ -187,6 +200,47 @@ class Geometrie:
         distances = distances_points_triangles(np.asarray(point, dtype=float), sommets)
         meilleur = int(np.argmin(distances))
         return int(self.faces_triangles[rangs[meilleur]]), float(distances[meilleur])
+
+    def paires_en_vis_a_vis(self, jeu_maxi: float) -> list[tuple[int, int, float]]:
+        """Paires de faces en vis-à-vis dont le jeu est au plus `jeu_maxi` (GT9)."""
+        return [(a, b, j) for a, b, j in self.vis_a_vis if j <= jeu_maxi]
+
+    def arete_la_plus_proche(self, point, aretes=None) -> tuple[int, float] | None:
+        """(arête, distance) de l'arête dont un segment passe au plus près de
+        `point` (GT10) ; parmi `aretes` seulement si donné. None sans segment."""
+        garder = (np.ones(len(self.segments), dtype=bool) if aretes is None
+                  else np.isin(self.aretes_segments, np.asarray(list(aretes), dtype=np.int64)))
+        if not garder.any():
+            return None
+        p = self.points[self.segments[garder, 0]]
+        q = self.points[self.segments[garder, 1]]
+        point = np.asarray(point, dtype=float)
+        d = q - p
+        l2 = np.einsum("ij,ij->i", d, d)
+        t = np.clip(np.einsum("ij,ij->i", point - p, d) / np.where(l2 > 0, l2, 1), 0.0, 1.0)
+        distances = np.linalg.norm(point - (p + t[:, None] * d), axis=1)
+        meilleur = int(np.argmin(distances))
+        return int(self.aretes_segments[garder][meilleur]), float(distances[meilleur])
+
+    def axe_d_arete(self, tag: int) -> tuple[np.ndarray, np.ndarray] | None:
+        """Deux points distants de l'arête `tag` si elle est droite (GT10) :
+        tous ses points à moins de 1e-6 fois sa longueur de la droite. None
+        si l'arête est courbe ou inconnue."""
+        rangs = np.unique(self.segments[self.aretes_segments == int(tag)])
+        if len(rangs) < 2:
+            return None
+        points = self.points[rangs]
+        # Les deux points les plus éloignés du 1er, puis de celui-là : les bouts.
+        a = points[int(np.argmax(np.linalg.norm(points - points[0], axis=1)))]
+        b = points[int(np.argmax(np.linalg.norm(points - a, axis=1)))]
+        longueur = float(np.linalg.norm(b - a))
+        if longueur <= 0:
+            return None
+        u = (b - a) / longueur
+        ecarts = np.linalg.norm(np.cross(points - a, u), axis=1)
+        if ecarts.max() > 1e-6 * longueur + 1e-12:
+            return None
+        return a.copy(), b.copy()
 
     def resume(self) -> dict:
         """Données simples pour l'interface."""
@@ -248,6 +302,8 @@ def ecrire(geometrie: Geometrie, chemin: str | Path) -> Path:
         "avertissements": list(geometrie.avertissements),
         "faces": [[f.tag, f.genre, list(f.pieces), list(f.aretes), f.nom] for f in geometrie.faces.values()],
         "pieces": [[p.tag, p.nom, list(p.faces)] for p in geometrie.pieces.values()],
+        "vis_a_vis": [[int(a), int(b), float(j)] for a, b, j in geometrie.vis_a_vis],            # GT9
+        "chevauchements": [[int(a), int(b), float(v)] for a, b, v in geometrie.chevauchements],
     }
     temporaire = chemin.with_name(chemin.name + f".{os.getpid()}.tmp")
     with open(temporaire, "wb") as flux:
@@ -292,6 +348,8 @@ def lire(chemin: str | Path) -> Geometrie:
                for t, g, ps, ars, n in meta.get("faces", [])},
         pieces={int(t): PieceCAO(int(t), n, tuple(int(f) for f in fs))
                 for t, n, fs in meta.get("pieces", [])},
+        vis_a_vis=[(int(a), int(b), float(j)) for a, b, j in meta.get("vis_a_vis", [])],
+        chevauchements=[(int(a), int(b), float(v)) for a, b, v in meta.get("chevauchements", [])],
         **tableaux,
     )
     _valider(geometrie, chemin.name)
@@ -311,6 +369,7 @@ def _valider(g: Geometrie, nom: str) -> None:
         (not g.triangles.size or (g.triangles.min() >= 0 and g.triangles.max() < n), "indices des triangles"),
         (not g.segments.size or (g.segments.min() >= 0 and g.segments.max() < n), "indices des segments"),
         (set(np.unique(g.faces_triangles).tolist()) <= set(g.faces), "faces des triangles"),
+        (all(a in g.faces and b in g.faces for a, b, _j in g.vis_a_vis), "faces en vis-à-vis"),
     ]
     for valide, quoi in controles:
         if not valide:

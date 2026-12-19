@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — ouvrier_gmsh.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
+VERSION : 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
 ================================================================================
 
 ROLE DU MODULE
@@ -70,6 +70,23 @@ OG12 (1.2) Types acceptés : tétraèdre 4/10, hexaèdre 8/20 (ordre 2 en
     « serendipity », Mesh.SecondOrderIncomplete), prisme 6. Une pyramide,
     un prisme à 15 nœuds ou un autre type est refusé en clair
     (« MAILLAGE ») : l'inp2rad livré ne les lit pas.
+OG13 (1.3) ASSEMBLAGE, à la lecture (« geometrie ») d'une CAO à plusieurs
+    pièces : faces en vis-à-vis (distance exacte, contrôlée par les
+    triangles d'affichage, GT9) et chevauchements (intersection sur des
+    copies effacées ensuite : la géométrie lue ne change pas, OG3).
+OG14 (1.3) RÉVOLUTION COMPLÈTE (lot M6b) : un volume maillé par balayage
+    dont la source et la cible se déduisent l'une de l'autre par une
+    rotation d'angle 360°/k est recopié k fois autour de l'axe (donné, ou
+    intersection des plans source et cible) par
+    hub_maillage_cao.completer_revolution. La CAO reste le quart.
+OG15 (1.3) PIÈCES COLLÉES (lot M5) : les pièces des liaisons « collée »
+    sont découpées l'une par l'autre (occ.fragment) pour partager leurs
+    nœuds. Le fragment renumérote les faces : une seconde copie de la CAO,
+    lue telle quelle (modèle « reference »), sert à ramener chaque face
+    nouvelle aux faces d'origine qui la portent (point de la face nouvelle
+    à moins de la tolérance de la face d'origine). Le maillage rendu ne
+    parle QUE des numéros d'origine (OG8 tient) : une face commune aux deux
+    pièces compte pour les deux faces d'origine.
 OG6 Numéros (tags) de Gmsh gardés tels quels (GT2) ; aucun renumérotage.
 OG7 Les noms venus du STEP (Geometry.OCCImportLabels) sont gardés : nom de
     pièce = dernier élément du nom du volume (« Shapes/Ensemble/Bride » ->
@@ -84,7 +101,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 FINESSE_PAR_DEFAUT = 16          # OG4 : éléments par tour de courbure
 CODE_OK, CODE_ECHEC, CODE_SANS_GMSH, CODE_ARGUMENTS = 0, 2, 3, 4
@@ -186,6 +203,13 @@ def lire_cao(gmsh, entree: Path, finesse: int):
         faces=faces, pieces=pieces,
         version_gmsh=gmsh.__version__,
     )
+    if len([p for p in pieces if p]) > 1:                          # OG13 : assemblage
+        _dire("AVANCEMENT", "assemblage")
+        geometrie.vis_a_vis = _vis_a_vis(gmsh, faces, points, geometrie, diagonale)
+        geometrie.chevauchements = _chevauchements(gmsh, [p for p in pieces if p], diagonale)
+        for a, b, volume in geometrie.chevauchements:
+            geometrie.avertissements.append(
+                f"pièces {pieces[a].nom} et {pieces[b].nom} : elles se chevauchent ({volume:.4g} mm³ en commun)")
     manquantes = geometrie.faces_sans_triangle()
     if manquantes:                                                 # OG5
         geometrie.avertissements.append(
@@ -193,21 +217,174 @@ def lire_cao(gmsh, entree: Path, finesse: int):
     return geometrie
 
 
+# Remarques de Gmsh attendues, qui ne disent rien à l'utilisateur : le contrôle
+# des chevauchements (OG13) en produit une par paire de pièces qui se touchent.
+BRUITS_GMSH = ("Warning: Intersection is empty",)
+
+# OG13 : réglages de la recherche des faces en vis-à-vis.
+MARGE_VIS_A_VIS = 0.02          # boîtes des deux faces à moins de 2 % de la diagonale
+ECHANTILLONS_VIS_A_VIS = 40     # points de chaque face posés sur l'autre
+
+
+def _vis_a_vis(gmsh, faces, points, geometrie, diagonale) -> list:
+    """[(face A, face B, jeu)] des faces de pièces différentes qui se font
+    face (OG13, GT9). Distance EXACTE (getClosestPoint) ; comme Gmsh
+    projette sur la surface NON découpée (un plan infini), le projeté doit
+    aussi tomber DANS la face découpée (isInside en coordonnées
+    paramétriques), sinon le point ne compte pas (distance infinie)."""
+    import numpy as np
+    seules = [t for t, f in faces.items() if len(f.pieces) == 1]
+    boites = {t: np.array(gmsh.model.getBoundingBox(2, t)) for t in seules}
+    marge = MARGE_VIS_A_VIS * diagonale
+    echantillons = {}
+    for t in seules:
+        rangs = np.unique(geometrie.triangles[geometrie.faces_triangles == t])
+        pas = max(1, len(rangs) // ECHANTILLONS_VIS_A_VIS)
+        echantillons[t] = points[rangs[::pas]]         # nœuds d'affichage : SUR la surface exacte
+
+    def jeu_de(a, b) -> float:
+        valeurs = []
+        for p in echantillons[a]:
+            proche, parametres = gmsh.model.getClosestPoint(2, b, list(p))
+            dedans = gmsh.model.isInside(2, b, list(parametres), parametric=True) > 0
+            valeurs.append(float(np.linalg.norm(np.asarray(proche) - p)) if dedans else np.inf)
+        return float(np.median(valeurs)) if valeurs else np.inf
+
+    rendu = []
+    for i, a in enumerate(seules):
+        for b in seules[i + 1:]:
+            if faces[a].pieces == faces[b].pieces:
+                continue
+            ba, bb = boites[a], boites[b]
+            if np.any(ba[:3] > bb[3:] + marge) or np.any(bb[:3] > ba[3:] + marge):
+                continue
+            jeu = min(jeu_de(a, b), jeu_de(b, a))
+            if jeu <= marge:
+                rendu.append((a, b, jeu))
+    return rendu
+
+
+def _chevauchements(gmsh, volumes, diagonale) -> list:
+    """[(pièce, pièce, volume commun)] des pièces qui s'interpénètrent
+    (OG13, GT9). Intersection OpenCASCADE sur des COPIES gardées à part
+    (removeObject/removeTool à False), effacée ensuite : la géométrie lue
+    ne change pas. Seulement pour les boîtes qui se recoupent."""
+    import numpy as np
+    boites = {v: np.array(gmsh.model.getBoundingBox(3, v)) for v in volumes}
+    seuil = (1e-6 * diagonale) ** 3 * 1e3
+    rendu = []
+    for i, a in enumerate(volumes):
+        for b in volumes[i + 1:]:
+            ba, bb = boites[a], boites[b]
+            if np.any(ba[:3] >= bb[3:]) or np.any(bb[:3] >= ba[3:]):
+                continue
+            try:
+                commun, _carte = gmsh.model.occ.intersect([(3, a)], [(3, b)], removeObject=False, removeTool=False)
+                volume = sum(gmsh.model.occ.getMass(d, t) for d, t in commun if d == 3)
+                if commun:
+                    gmsh.model.occ.remove(commun, recursive=True)
+            except Exception as erreur:  # noqa: BLE001 — un contrôle, jamais un arrêt
+                _dire("AVERTISSEMENT", f"chevauchement de {a} et {b} non vérifié : {erreur}")
+                continue
+            if volume > seuil:
+                rendu.append((a, b, float(volume)))
+    gmsh.model.occ.synchronize()
+    return rendu
+
+
+def _point_dans_face(gmsh, face: int):
+    """Un point SUR la face découpée `face` du modèle courant (OG15) : le
+    premier point d'une grille de ses paramètres qui tombe dedans."""
+    import numpy as np
+    bas, haut = gmsh.model.getParametrizationBounds(2, face)
+    for fu in (0.5, 0.3, 0.7, 0.1, 0.9, 0.2, 0.8, 0.4, 0.6):
+        for fv in (0.5, 0.3, 0.7, 0.1, 0.9, 0.2, 0.8, 0.4, 0.6):
+            parametres = [bas[0] + fu * (haut[0] - bas[0]), bas[1] + fv * (haut[1] - bas[1])]
+            if gmsh.model.isInside(2, face, parametres, parametric=True) > 0:
+                return np.asarray(gmsh.model.getValue(2, face, parametres))
+    return None
+
+
+def _faces_d_origine(gmsh, tolerance: float, volumes_origine: dict[int, list[int]]) -> dict[int, list[int]]:
+    """Face du modèle découpé -> faces du modèle « reference » qui la portent
+    (OG15). Une face d'origine n'est retenue que si elle borde une pièce
+    d'origine de la face nouvelle : deux faces qui coïncident sans être
+    collées (contact) restent distinctes. Le modèle courant doit être
+    « simulhub »."""
+    import numpy as np
+    points = {f: _point_dans_face(gmsh, f) for _d, f in gmsh.model.getEntities(2)}
+    permises = {f: {o for v in gmsh.model.getAdjacencies(2, f)[0] for o in volumes_origine.get(int(v), [int(v)])}
+                for f in points}
+    gmsh.model.setCurrent("reference")
+    boites = {f: np.array(gmsh.model.getBoundingBox(2, f)) for _d, f in gmsh.model.getEntities(2)}
+    pieces = {f: {int(v) for v in gmsh.model.getAdjacencies(2, f)[0]} for f in boites}
+    carte: dict[int, list[int]] = {}
+    for nouvelle, point in points.items():
+        parents = []
+        if point is not None:
+            for ancienne, boite in boites.items():
+                if permises[nouvelle] and not (pieces[ancienne] & permises[nouvelle]):
+                    continue
+                if np.any(point < boite[:3] - tolerance) or np.any(point > boite[3:] + tolerance):
+                    continue
+                proche, parametres = gmsh.model.getClosestPoint(2, ancienne, list(point))
+                if (np.linalg.norm(np.asarray(proche) - point) <= tolerance
+                        and gmsh.model.isInside(2, ancienne, list(parametres), parametric=True) > 0):
+                    parents.append(ancienne)
+        carte[nouvelle] = parents
+    gmsh.model.setCurrent("simulhub")
+    return carte
+
+
 def mailler_cao(gmsh, entree: Path, reglages: dict):
-    """Maillage tétraédrique de la CAO (OG8–OG10) ; rend une
-    hub_maillage_cao.MaillageCAO."""
+    """Maillage volumique de la CAO (OG8–OG15) ; rend une
+    hub_maillage_cao.MaillageCAO qui ne parle que des numéros de faces et de
+    volumes d'ORIGINE (ceux de la géométrie affichée)."""
     import numpy as np
 
-    from mailleur.hub_maillage_cao import MaillageCAO
+    from mailleur import hub_maillage_cao as mc
 
     _dire("AVANCEMENT", "lecture")
     gmsh.option.setNumber("Geometry.OCCImportLabels", 1)                 # OG8
+    collees = [(int(l["a"]), int(l["b"])) for l in reglages.get("liaisons", []) if l.get("genre") == "collee"]
+    if collees:                                                          # OG15 : copie telle quelle
+        gmsh.model.add("reference")
+        gmsh.model.occ.importShapes(str(entree))
+        gmsh.model.occ.synchronize()
     gmsh.model.add("simulhub")
     gmsh.model.occ.importShapes(str(entree))
     gmsh.model.occ.synchronize()
     volumes = [t for _d, t in gmsh.model.getEntities(3)]
     if not volumes:
         raise RuntimeError("SANS_VOLUME aucun volume dans ce fichier : le maillage de coques n'est pas encore prévu")
+    mini = np.array(gmsh.model.getBoundingBox(-1, -1)[:3])
+    maxi = np.array(gmsh.model.getBoundingBox(-1, -1)[3:])
+    tolerance = 1e-5 * (float(np.linalg.norm(maxi - mini)) or 1.0)
+    # Cartes « nouveau numéro -> numéros d'origine » ; l'identité sans collage.
+    volumes_origine = {v: [v] for v in volumes}
+    faces_origine = {f: [f] for _d, f in gmsh.model.getEntities(2)}
+    volumes_de_face = {f: [int(v) for v in gmsh.model.getAdjacencies(2, f)[0]] for f in faces_origine}
+    if collees:                                                          # OG15
+        _dire("AVANCEMENT", "collage")
+        a_coller = sorted({v for a, b in collees for f in (a, b) for v in volumes_de_face.get(f, [])})
+        if len(a_coller) >= 2:
+            _sortie, cartes = gmsh.model.occ.fragment([(3, a_coller[0])], [(3, v) for v in a_coller[1:]])
+            gmsh.model.occ.synchronize()
+            volumes_origine = {v: [v] for v in volumes if v not in a_coller}
+            for origine, enfants in zip(a_coller, cartes):
+                for d, t in enfants:
+                    if d == 3:
+                        volumes_origine.setdefault(t, []).append(origine)
+            volumes = [t for _d, t in gmsh.model.getEntities(3)]
+            faces_origine = _faces_d_origine(gmsh, tolerance, volumes_origine)
+            for volume, origines in volumes_origine.items():
+                if len(origines) > 1:
+                    _dire("AVERTISSEMENT", f"pièces {', '.join(map(str, origines))} : elles se chevauchent, "
+                                           f"leur partie commune est comptée dans la pièce {origines[0]}")
+    enfants: dict[int, list[int]] = {}                                   # face d'origine -> faces maillées
+    for nouvelle, parents in faces_origine.items():
+        for parent in parents:
+            enfants.setdefault(parent, []).append(nouvelle)
     ordre = int(reglages.get("ordre", 1))
     gmsh.option.setNumber("Mesh.MeshSizeMax", float(reglages["taille"]))
     gmsh.option.setNumber("Mesh.MeshSizeMin", float(reglages["taille_min"]))
@@ -215,11 +392,12 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 1)
     gmsh.option.setNumber("Mesh.Optimize", 1)
     for raffinement in reglages.get("raffinements", []):                 # OG9
-        faces = [(2, int(f)) for f in raffinement["faces"]]
+        faces = [(2, n) for f in raffinement["faces"] for n in enfants.get(int(f), [])]
         if faces:
             points = gmsh.model.getBoundary(faces, combined=False, oriented=False, recursive=True)
             gmsh.model.mesh.setSize([(0, abs(t)) for d, t in points if d == 0], float(raffinement["taille"]))
-    hexas = [int(f) for f in reglages.get("hexas", [])]                  # OG11
+    sources = [int(f) for f in reglages.get("hexas", [])]                # OG11, numéros d'origine
+    hexas = [n for f in sources for n in enfants.get(f, [])]
     balayes: set[int] = set()
     if hexas:
         _dire("AVANCEMENT", "balayage")
@@ -233,14 +411,27 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
         balayes = set(gmsh.model.mesh.setExtrudedAutomatic(
             [(3, v) for v in sorted(tous)] + [(2, f) for f in hexas],
             numElements=[couches] if couches > 0 else [], recombine=True,
-            size=float(reglages["taille"]) if couches <= 0 else 0.))
+            size=float(reglages.get("taille_balayage") or reglages["taille"]) if couches <= 0 else 0.))
         # Recombinée APRÈS le tri : une source dont le volume n'est pas un
         # balayage resterait en quadrangles et donnerait des pyramides (OG12).
         for face, touches in visees.items():          # (pas « volumes » : déjà la liste de tous)
             if touches and touches <= balayes:
                 gmsh.model.mesh.setRecombine(2, face)
         for volume in sorted(tous - balayes):
-            _dire("AVERTISSEMENT", f"volume {volume} : pas un balayage depuis la face choisie, reste en tétraèdres")
+            _dire("AVERTISSEMENT", f"volume {volumes_origine.get(volume, [volume])[0]} : pas un balayage "
+                                   f"depuis la face choisie, reste en tétraèdres")
+        # OG15 : une pièce en hexas collée à une pièce en tétraèdres demanderait
+        # des pyramides à l'interface, que l'inp2rad livré ne lit pas (OG12).
+        for volume in sorted(balayes):
+            for _d, face in gmsh.model.getBoundary([(3, volume)], combined=False, oriented=False):
+                for voisin in gmsh.model.getAdjacencies(2, abs(face))[0]:
+                    if int(voisin) != volume and int(voisin) not in balayes:
+                        nom = volumes_origine.get(volume, [volume])[0]
+                        autre = volumes_origine.get(int(voisin), [int(voisin)])[0]
+                        raise RuntimeError(
+                            f"MAILLAGE pièce {nom} en hexas collée à la pièce {autre} en tétraèdres : "
+                            f"l'interface demanderait des pyramides, que inp2rad ne lit pas. Maillez aussi "
+                            f"la pièce {autre} en hexas, ou remplacez la liaison collée par un contact")
     _dire("AVANCEMENT", "maillage")
     gmsh.model.mesh.generate(3)
     if ordre == 2:
@@ -252,7 +443,7 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     etiquettes = np.asarray(etiquettes, dtype=np.int64)
     rang = np.full(int(etiquettes.max()) + 1 if len(etiquettes) else 1, -1, dtype=np.int64)
     rang[etiquettes] = np.arange(len(etiquettes))
-    # OG12 : type Gmsh -> nombre de nœuds accepté (4 tétra, 11 tétra 10, 5 hexa 8, 6 prisme 6).
+    # OG12 : type Gmsh -> nombre de nœuds accepté (4 tétra, 11 tétra 10, 5 hexa 8, 6 prisme 6, 17 hexa 20).
     acceptes = {4: 4, 11: 10, 5: 8, 6: 6, 17: 20}
     ids, elements, pieces, nombres = [], [], [], []
     for volume in volumes:
@@ -264,7 +455,7 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
                                    f"dans le volume {volume}")
             ids.append(np.asarray(liste_ids, dtype=np.int64))
             elements.append(rang[np.asarray(liste, dtype=np.int64)].reshape(-1, n))
-            pieces.append(np.full(len(liste_ids), volume, dtype=np.int64))
+            pieces.append(np.full(len(liste_ids), volumes_origine.get(volume, [volume])[0], dtype=np.int64))
             nombres.append(np.full(len(liste_ids), n, dtype=np.int64))
     if not ids:
         raise RuntimeError("MAILLAGE aucun élément produit")
@@ -273,26 +464,41 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     elements = [np.pad(b, ((0, 0), (0, largeur - b.shape[1])), constant_values=-1) for b in elements]
     _dire("AVANCEMENT", "qualite")
     qualites = np.asarray(gmsh.model.mesh.getElementQualities(ids.tolist(), "minSICN"), dtype=float)
-    faces_tags, debuts, faces_noeuds, peau, peau_faces = [], [0], [], [], []
+    # Faces : rangées sous leurs numéros d'ORIGINE (OG15) ; une face commune à
+    # deux pièces collées compte pour ses deux faces d'origine.
+    noeuds_par_face: dict[int, list] = {}
+    peau, peau_faces = [], []
     for _d, face in gmsh.model.getEntities(2):
+        parents = faces_origine.get(face, [face])
+        if not parents:
+            _dire("AVERTISSEMENT", f"face maillée {face} : aucune face d'origine retrouvée")
+            continue
         noeuds_face = gmsh.model.mesh.getNodes(2, face, includeBoundary=True)[0]
-        bloc = np.unique(rang[np.asarray(noeuds_face, dtype=np.int64)])
-        faces_tags.append(face)
-        faces_noeuds.append(bloc)
-        debuts.append(debuts[-1] + len(bloc))
+        bloc_noeuds = rang[np.asarray(noeuds_face, dtype=np.int64)]
         types, _n, noeuds = gmsh.model.mesh.getElements(2, face)
+        facettes_face = []
         for genre, liste in zip(types, noeuds):
             n = gmsh.model.mesh.getElementProperties(genre)[3]
             bloc = rang[np.asarray(liste, dtype=np.int64)].reshape(-1, n)
             sommets = 4 if gmsh.model.mesh.getElementProperties(genre)[0].startswith("Quad") else 3
             facettes = np.full((len(bloc), 4), -1, dtype=np.int64)          # MC14 : triangle -> -1 en 4e
             facettes[:, :sommets] = bloc[:, :sommets]
-            peau.append(facettes)
-            peau_faces.append(np.full(len(bloc), face, dtype=np.int64))
+            facettes_face.append(facettes)
+        for parent in parents:
+            noeuds_par_face.setdefault(parent, []).append(bloc_noeuds)
+            for facettes in facettes_face:
+                peau.append(facettes)
+                peau_faces.append(np.full(len(facettes), parent, dtype=np.int64))
+    faces_tags = sorted(noeuds_par_face)
+    debuts, faces_noeuds = [0], []
+    for face in faces_tags:
+        bloc = np.unique(np.concatenate(noeuds_par_face[face]))
+        faces_noeuds.append(bloc)
+        debuts.append(debuts[-1] + len(bloc))
 
     def coller(morceaux, forme):
         return np.concatenate(morceaux).astype(np.int64) if morceaux else np.zeros(forme, dtype=np.int64)
-    return MaillageCAO(
+    maillage = mc.MaillageCAO(
         ordre=ordre, noeuds_ids=etiquettes,
         noeuds=np.asarray(coordonnees, dtype=float).reshape(-1, 3),
         elements_ids=ids, elements=np.vstack(elements), elements_pieces=np.concatenate(pieces),
@@ -301,6 +507,24 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
         faces_debuts=np.asarray(debuts, dtype=np.int64), faces_noeuds=coller(faces_noeuds, (0,)),
         peau=coller(peau, (0, 4)), peau_faces=coller(peau_faces, (0,)),
         reglages=dict(reglages), version_gmsh=gmsh.__version__)
+    if reglages.get("revolution_complete") and sources:                  # OG14
+        _dire("AVANCEMENT", "revolution")
+        axe = reglages.get("axe")
+        balayes_origine = {o for v in balayes for o in volumes_origine.get(v, [v])}
+        for source in sources:
+            for volume in volumes_de_face.get(source, []):
+                if volume not in balayes_origine:
+                    continue
+                trouve = mc.trouver_revolution(maillage, volume, source, axe)
+                if trouve is None:
+                    if not mc.est_extrusion(maillage, volume, source):     # une extrusion : rien à dire
+                        _dire("AVERTISSEMENT", f"volume {volume} : pas une révolution d'un angle qui divise "
+                                               f"le tour depuis la face {source}, laissé tel quel")
+                    continue
+                cible, centre, direction, angle, copies = trouve
+                maillage = mc.completer_revolution(maillage, volume, source, cible, centre, direction,
+                                                   angle, copies)
+    return maillage
 
 
 # Débuts de noms qui ne sont que la signature d'un exportateur STEP (OG7).
@@ -362,7 +586,7 @@ def principal(arguments: list[str]) -> int:
                   f"{'LECTURE' if commande == 'geometrie' else 'MAILLAGE'} {texte}")
             return CODE_ECHEC
         for ligne in gmsh.logger.get():
-            if ligne.startswith(("Warning", "Error")):
+            if ligne.startswith(("Warning", "Error")) and not ligne.startswith(BRUITS_GMSH):
                 resultat.avertissements.append(ligne)
                 _dire("AVERTISSEMENT", ligne)
         if commande == "geometrie":

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -92,10 +92,22 @@ GG16 (1.3) HEXAS (façon PrePoMax 2.6, MC12) : « Hexas depuis les faces
     choisies » prend les faces choisies comme SOURCES (avec genre et repère,
     recalées comme les sélections, MF9), en linéaire (C3D8) ou quadratique
     (C3D20) selon « Ordre » ; « Couches » = nombre de couches
-    (0 : d'après la taille) ; « Tout en tétras » retire les sources. Les
+    (0 : d'après « Taille le long du balayage », taille maxi des secteurs
+    d'une révolution, 0 = la taille) ; « Tout en tétras » retire les sources. Les
     pièces dont aucune face n'est source restent en tétraèdres ; une pièce
     qui n'est pas un balayage de sa source aussi (avertissement de l'ouvrier).
     Les sources et les couches font partie des réglages (GG12, GG14).
+GG17 (1.4) RÉVOLUTION (lot M6b, MC15) : « Faire le tour complet (360°) »
+    complète les pièces de révolution maillées en hexas ; l'axe est
+    automatique (plans de coupe) ou donné par une ARÊTE DROITE : « Choisir
+    l'axe… » arme le prochain clic, qui prend l'arête de la face cliquée la
+    plus proche du point cliqué (VG9). Une arête courbe est refusée en clair.
+GG18 (1.4) ASSEMBLAGE (lot M5, MC16) : la liste montre les paires de faces
+    en vis-à-vis de la géométrie (GT9) dont le jeu est au plus « Jeu maxi »,
+    plus les liaisons déjà posées ; cliquer une paire choisit ses deux
+    faces ; « Coller », « Contact », « Aucune » posent la liaison des
+    paires sélectionnées. Les liaisons font partie des réglages (repérées
+    comme les sélections, MF10).
 ================================================================================
 """
 
@@ -115,9 +127,9 @@ from PySide6.QtWidgets import (
 from bureau.hub_gui_vue3d import VUES, ZoneRendu, zone_rendu_vtk
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
-from coeur.hub_langue import tr
+from coeur.hub_langue import marquer, tr
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
@@ -221,6 +233,10 @@ class OngletGeometrie(QWidget):
         self._remplissage = False               # pendant qu'on pose les réglages lus
         self._raffinements: list[tuple[str, float]] = []
         self._hexas: list[dict] = []            # GG16 : faces sources {"face", "genre", "point"}
+        self._axe: list | None = None            # GG17 : deux points, ou None (automatique)
+        self._arete_axe: int | None = None       # GG17 : arête montrée (pas gardée dans le modèle)
+        self._mode_axe = False                   # GG17 : le prochain clic choisit l'arête de l'axe
+        self._liaisons: list[dict] = []          # GG18 : {"genre", "a", "b"} (faces repérées)
         self._signature_lancee: str | None = None
         self._message_ecriture = ""
         self.tache: TacheGeometrie | None = None
@@ -421,7 +437,36 @@ class OngletGeometrie(QWidget):
                                          "« auto » : d'après la taille des éléments."))
         self.champ_couches.valueChanged.connect(self._reglage_change)
         formulaire.addRow(tr("Couches"), self.champ_couches)
+        self.champ_taille_balayage = QDoubleSpinBox()
+        self.champ_taille_balayage.setDecimals(4)
+        self.champ_taille_balayage.setRange(0.0, 1e6)
+        self.champ_taille_balayage.setSpecialValueText(tr("= taille"))
+        self.champ_taille_balayage.setToolTip(tr(
+            "Taille maxi des éléments le long du balayage (pour une révolution : taille maxi des secteurs, "
+            "mesurée au plus grand rayon). Sert quand « Couches » est sur auto."))
+        self.champ_taille_balayage.valueChanged.connect(self._reglage_change)
+        formulaire.addRow(tr("Taille le long du balayage"), self.champ_taille_balayage)
         disposition.addLayout(formulaire)
+        # GG17 : révolution complète.
+        self.case_revolution = QCheckBox(tr("Révolution : faire le tour complet (360°)"))
+        self.case_revolution.setToolTip(tr(
+            "Une pièce de révolution modélisée en quart (ou 1/n) et maillée en hexas est complétée sur 360° ; "
+            "sans cette case, le maillage s'arrête à la pièce."))
+        self.case_revolution.toggled.connect(self._reglage_change)
+        disposition.addWidget(self.case_revolution)
+        self.etiquette_axe = QLabel()
+        self.etiquette_axe.setWordWrap(True)
+        disposition.addWidget(self.etiquette_axe)
+        ligne = QHBoxLayout()
+        self.bouton_axe = QPushButton(tr("Choisir l'axe (arête)…"))
+        self.bouton_axe.setToolTip(tr("Puis cliquez dans la vue tout près d'une arête droite : elle devient l'axe."))
+        self.bouton_axe.clicked.connect(self.armer_choix_axe)
+        self.bouton_axe_auto = QPushButton(tr("Axe automatique"))
+        self.bouton_axe_auto.clicked.connect(self.axe_automatique)
+        ligne.addWidget(self.bouton_axe)
+        ligne.addWidget(self.bouton_axe_auto)
+        disposition.addLayout(ligne)
+        self._construire_assemblage(disposition)
         self.etiquette_raffinements = QLabel()
         self.etiquette_raffinements.setWordWrap(True)
         disposition.addWidget(self.etiquette_raffinements)
@@ -492,6 +537,7 @@ class OngletGeometrie(QWidget):
         self.vue.ouvrir_geometrie(geometrie, self.chemin.name)
         self._charger_modele()                                        # GG8, GG9
         self._poser_reglages()                                        # GG12
+        self._remplir_paires()                                        # GG18
         self._remplir_arbre()
         self._maj_geometrie()
         self._maj_modele()
@@ -773,6 +819,13 @@ class OngletGeometrie(QWidget):
         self._raffinements = list(reglages.raffinements)
         self._hexas = [dict(h) for h in reglages.hexas]                      # GG16
         self.champ_couches.setValue(reglages.couches)
+        self.champ_taille_balayage.setValue(reglages.taille_balayage)
+        self.case_revolution.setChecked(reglages.revolution_complete)        # GG17
+        self._axe = None if reglages.axe is None else [list(p) for p in reglages.axe]
+        self._arete_axe = None
+        self._liaisons = [{"genre": l["genre"], "a": dict(l["a"]), "b": dict(l["b"])} for l in reglages.liaisons]
+        mini, maxi = self.geometrie.boite()
+        self.champ_jeu.setValue(round(float(((maxi - mini) ** 2).sum() ** 0.5) * 1e-3, 4))
         self._remplissage = False
 
     def reglages(self):
@@ -782,7 +835,187 @@ class OngletGeometrie(QWidget):
                                 ordre=int(self.choix_ordre.currentData()), finesse=self.champ_finesse.value(),
                                 raffinements=list(getattr(self, "_raffinements", [])),
                                 hexas=[dict(h) for h in getattr(self, "_hexas", [])],
-                                couches=self.champ_couches.value() if hasattr(self, "champ_couches") else 0)
+                                couches=self.champ_couches.value() if hasattr(self, "champ_couches") else 0,
+                                taille_balayage=(self.champ_taille_balayage.value()
+                                                 if hasattr(self, "champ_taille_balayage") else 0.0),
+                                revolution_complete=(self.case_revolution.isChecked()
+                                                     if hasattr(self, "case_revolution") else False),
+                                axe=None if getattr(self, "_axe", None) is None else [list(p) for p in self._axe],
+                                liaisons=[dict(l) for l in getattr(self, "_liaisons", [])])
+
+    def _construire_assemblage(self, disposition: QVBoxLayout) -> None:
+        """Section ASSEMBLAGE (GG18)."""
+        titre = QLabel(tr("ASSEMBLAGE"))
+        titre.setProperty("role", "surtitre")
+        disposition.addWidget(titre)
+        self.etiquette_assemblage = QLabel()
+        self.etiquette_assemblage.setWordWrap(True)
+        disposition.addWidget(self.etiquette_assemblage)
+        formulaire = QFormLayout()
+        self.champ_jeu = QDoubleSpinBox()
+        self.champ_jeu.setDecimals(4)
+        self.champ_jeu.setRange(0.0, 1e6)
+        self.champ_jeu.setToolTip(tr("Écart maximal entre deux faces pour les dire en vis-à-vis."))
+        self.champ_jeu.valueChanged.connect(lambda _v: self._remplir_paires())
+        formulaire.addRow(tr("Jeu maxi"), self.champ_jeu)
+        disposition.addLayout(formulaire)
+        self.liste_paires = QTreeWidget()
+        self.liste_paires.setHeaderLabels([tr("Faces"), tr("Pièces"), tr("Jeu"), tr("Liaison")])
+        self.liste_paires.setRootIsDecorated(False)
+        self.liste_paires.setSelectionMode(QTreeWidget.ExtendedSelection)
+        self.liste_paires.setMinimumHeight(110)
+        self.liste_paires.itemSelectionChanged.connect(self._paires_choisies)
+        disposition.addWidget(self.liste_paires)
+        ligne = QHBoxLayout()
+        self.boutons_liaison = {}
+        for genre, texte, aide in (("collee", tr("Coller"), tr("Nœuds communs : les deux pièces ne font qu'une à l'interface.")),
+                                   ("contact", tr("Contact"), tr("Deux surfaces CONTACT_n_A / _B dans le .inp, à relier dans la page Modèle.")),
+                                   ("", tr("Aucune"), tr("Pas de liaison : pièces indépendantes."))):
+            bouton = QPushButton(texte)
+            bouton.setToolTip(aide)
+            bouton.setProperty("genre_liaison", genre)
+            bouton.clicked.connect(self._bouton_liaison)
+            ligne.addWidget(bouton)
+            self.boutons_liaison[genre] = bouton
+        disposition.addLayout(ligne)
+
+    LIBELLES_LIAISON = {"collee": marquer("collée"), "contact": marquer("contact"), "": marquer("aucune")}
+
+    def _paires_affichees(self) -> list[tuple[int, int, float | None]]:
+        """Paires en vis-à-vis sous le jeu maxi, plus les liaisons posées (GG18)."""
+        if self.geometrie is None:
+            return []
+        paires = [(a, b, j) for a, b, j in self.geometrie.paires_en_vis_a_vis(self.champ_jeu.value())]
+        connues = {(a, b) for a, b, _j in paires}
+        jeux = {(a, b): j for a, b, j in self.geometrie.vis_a_vis}
+        for liaison in self._liaisons:
+            cle = tuple(sorted((int(liaison["a"]["face"]), int(liaison["b"]["face"]))))
+            if cle not in connues:
+                paires.append((cle[0], cle[1], jeux.get(cle)))
+                connues.add(cle)
+        return paires
+
+    def genre_liaison(self, a: int, b: int) -> str:
+        """« collee », « contact » ou « » pour la paire de faces (a, b)."""
+        cle = tuple(sorted((int(a), int(b))))
+        for liaison in self._liaisons:
+            if tuple(sorted((int(liaison["a"]["face"]), int(liaison["b"]["face"])))) == cle:
+                return liaison["genre"]
+        return ""
+
+    def _remplir_paires(self) -> None:
+        if not hasattr(self, "liste_paires"):
+            return
+        self.liste_paires.blockSignals(True)
+        self.liste_paires.clear()
+        for a, b, jeu in self._paires_affichees():
+            pieces = " / ".join(self.geometrie.pieces[p].nom for f in (a, b)
+                                for p in self.geometrie.faces[f].pieces if p in self.geometrie.pieces)
+            ligne = QTreeWidgetItem([f"{a} / {b}", pieces, "—" if jeu is None else f"{jeu:.4g}",
+                                     tr(self.LIBELLES_LIAISON[self.genre_liaison(a, b)])])  # LG8-ok : marquer()
+            ligne.setData(0, Qt.UserRole, (a, b))
+            self.liste_paires.addTopLevelItem(ligne)
+        self.liste_paires.blockSignals(False)
+        for colonne in range(4):
+            self.liste_paires.resizeColumnToContents(colonne)
+        self._maj_assemblage()
+
+    def _paires_choisies(self) -> None:
+        faces = [f for ligne in self.liste_paires.selectedItems() for f in ligne.data(0, Qt.UserRole)]
+        if faces:
+            self.choisir_faces(faces)
+        self._maj_assemblage()
+
+    def _bouton_liaison(self) -> None:
+        self.poser_liaison(self.sender().property("genre_liaison"))
+
+    def poser_liaison(self, genre: str, paires=None) -> int:
+        """Pose la liaison `genre` (« » = aucune) sur les paires données, ou
+        sur les paires sélectionnées dans la liste (GG18). Rend le nombre de
+        paires changées."""
+        from mailleur import hub_fichier_modele as fm
+        if paires is None:
+            paires = [ligne.data(0, Qt.UserRole) for ligne in self.liste_paires.selectedItems()]
+        if self.geometrie is None or not paires:
+            return 0
+        for a, b in paires:
+            cle = tuple(sorted((int(a), int(b))))
+            self._liaisons = [l for l in self._liaisons
+                              if tuple(sorted((int(l["a"]["face"]), int(l["b"]["face"])))) != cle]
+            if genre:
+                deux = [fm._en_dict(fm.face_retenue(self.geometrie, f)) for f in cle]
+                self._liaisons.append({"genre": genre, "a": deux[0], "b": deux[1]})
+        selection = {tuple(ligne.data(0, Qt.UserRole)) for ligne in self.liste_paires.selectedItems()}
+        self._reglage_change()
+        self._remplir_paires()
+        for i in range(self.liste_paires.topLevelItemCount()):        # la sélection reste en place
+            ligne = self.liste_paires.topLevelItem(i)
+            ligne.setSelected(tuple(ligne.data(0, Qt.UserRole)) in selection)
+        return len(paires)
+
+    def _maj_assemblage(self) -> None:
+        if not hasattr(self, "liste_paires"):
+            return
+        pret = self.geometrie is not None and not (self.tache_maillage is not None and self.tache_maillage.isRunning())
+        choisies = bool(self.liste_paires.selectedItems())
+        for bouton in self.boutons_liaison.values():
+            bouton.setEnabled(pret and choisies)
+        self.champ_jeu.setEnabled(pret)
+        if self.geometrie is None:
+            self.etiquette_assemblage.setText("")
+            return
+        if len([p for p in self.geometrie.pieces if p]) < 2:
+            self.etiquette_assemblage.setText(tr("Une seule pièce : rien à relier."))
+            return
+        collees = sum(1 for l in self._liaisons if l["genre"] == "collee")
+        contacts = sum(1 for l in self._liaisons if l["genre"] == "contact")
+        lignes = [tr("{paires} paire(s) de faces en vis-à-vis ; {collees} collée(s), {contacts} contact(s).").format(
+            paires=self.liste_paires.topLevelItemCount(), collees=collees, contacts=contacts)]
+        for a, b, volume in self.geometrie.chevauchements:
+            lignes.append("⚠ " + tr("{a} et {b} se chevauchent ({volume:.4g} en commun) : corrigez la CAO.").format(
+                a=self.geometrie.pieces[a].nom if a in self.geometrie.pieces else a,
+                b=self.geometrie.pieces[b].nom if b in self.geometrie.pieces else b, volume=volume))
+        self.etiquette_assemblage.setText("\n".join(lignes))
+
+    def armer_choix_axe(self) -> None:
+        """Le prochain clic dans la vue choisit l'arête de l'axe (GG17)."""
+        self._mode_axe = True
+        self.etiquette_axe.setText(tr("Cliquez tout près d'une arête droite (l'axe de révolution)…"))
+
+    def choisir_axe(self, arete: int) -> bool:
+        """L'arête `arete` devient l'axe, si elle est droite (GG17)."""
+        self._mode_axe = False
+        axe = self.geometrie.axe_d_arete(arete) if self.geometrie is not None else None
+        if axe is None:
+            self._maj_axe(tr("⚠ L'arête {arete} n'est pas droite : elle ne peut pas servir d'axe.").format(arete=arete))
+            return False
+        self._axe = [axe[0].tolist(), axe[1].tolist()]
+        self._arete_axe = int(arete)
+        self.vue.montrer_arete(self._arete_axe)
+        self.zone.rendre()
+        self._reglage_change()
+        return True
+
+    def axe_automatique(self) -> None:
+        """Axe déduit des plans de coupe (GG17)."""
+        self._mode_axe = False
+        self._axe, self._arete_axe = None, None
+        self.vue.montrer_arete(None)
+        self.zone.rendre()
+        self._reglage_change()
+
+    def _maj_axe(self, message: str | None = None) -> None:
+        if not hasattr(self, "etiquette_axe"):
+            return
+        if message:
+            self.etiquette_axe.setText(message)
+        elif self._axe is None:
+            self.etiquette_axe.setText(tr("Axe : automatique (intersection des plans de coupe)."))
+        elif self._arete_axe is not None:
+            self.etiquette_axe.setText(tr("Axe : arête {arete}.").format(arete=self._arete_axe))
+        else:
+            self.etiquette_axe.setText(tr("Axe : arête choisie ({a} → {b}).").format(
+                a=", ".join(f"{v:.4g}" for v in self._axe[0]), b=", ".join(f"{v:.4g}" for v in self._axe[1])))
 
     def _reglage_change(self, *_args) -> None:
         if self._remplissage or self.modele is None:
@@ -848,6 +1081,8 @@ class OngletGeometrie(QWidget):
         donnees["raffinements"] = [{"faces": self.modele.selection(n).numeros(), "taille": t}
                                    for n, t in reglages.raffinements]
         donnees["hexas"] = [int(h["face"]) for h in reglages.hexas]          # OG11 : numéros seuls
+        donnees["liaisons"] = [{"genre": l["genre"], "a": int(l["a"]["face"]), "b": int(l["b"]["face"])}
+                               for l in reglages.liaisons]                     # OG15
         self._signature_lancee = self._signature()
         self.tache_maillage = TacheMaillage(self.chemin, donnees, self)
         self.tache_maillage.avancement.connect(self.etiquette_maillage.setText)
@@ -893,7 +1128,10 @@ class OngletGeometrie(QWidget):
             return None
         noms = {t: p.nom for t, p in self.geometrie.pieces.items()}
         selections = [(s.nom, s.numeros()) for s in (self.modele.selections if self.modele else [])]
-        texte, remarques = mc.texte_inp(self.maillage, noms, selections, self.chemin.name)
+        liaisons = [(l["genre"], int(l["a"]["face"]), int(l["b"]["face"])) for l in self._liaisons]   # MC16
+        pieces_de_face = {t: f.pieces for t, f in self.geometrie.faces.items()}                      # MC17
+        texte, remarques = mc.texte_inp(self.maillage, noms, selections, self.chemin.name,
+                                        liaisons=liaisons, pieces_de_face=pieces_de_face)
         try:
             chemin = mc.ecrire_inp(self.chemin_maillage, texte)
         except (mc.ErreurMaillageCAO, OSError) as erreur:
@@ -911,8 +1149,13 @@ class OngletGeometrie(QWidget):
         en_cours = self.tache_maillage is not None and self.tache_maillage.isRunning()
         pret = self.geometrie is not None and not en_cours
         for champ in (self.champ_taille, self.champ_taille_min, self.choix_ordre, self.champ_finesse,
-                      self.bouton_sans_raffinement, self.champ_couches):
+                      self.bouton_sans_raffinement, self.champ_couches, self.champ_taille_balayage,
+                      self.case_revolution,
+                      self.bouton_axe, self.bouton_axe_auto):
             champ.setEnabled(pret)
+        if not self._mode_axe:
+            self._maj_axe()
+        self._maj_assemblage()
         self.bouton_hexas.setEnabled(pret and bool(self.faces_choisies))
         hexas = getattr(self, "_hexas", [])
         self.bouton_tetras.setEnabled(pret and bool(hexas))
@@ -979,6 +1222,11 @@ class OngletGeometrie(QWidget):
     def cliquer(self, x: float, y: float, ajouter: bool = False) -> int | None:
         """Clic au pixel (x, y) : choisit la face touchée (seule, ou en plus
         avec Ctrl). Rend le numéro de face, ou None (clic dans le vide, GG4)."""
+        if self._mode_axe:                                                   # GG17
+            arete = self.vue.arete_sous(x, y)
+            if arete is not None:
+                self.choisir_axe(arete)
+            return None
         touche = self.vue.face_sous(x, y)
         if touche is None:
             return None

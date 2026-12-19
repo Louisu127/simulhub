@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
+VERSION : 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
 ================================================================================
 
 ROLE DU MODULE
@@ -67,6 +67,9 @@ MF9 (1.1) Les faces SOURCES des hexas (clé « hexas » des réglages de
     maillage, MC12 de hub_maillage_cao : dictionnaires face/genre/point)
     sont recalées comme les sélections, sous le nom NOM_HEXAS dans le
     rapport de recalage.
+MF10 (1.2) Les deux faces de chaque LIAISON (clé « liaisons » des réglages,
+    MC16) sont recalées de même. Une liaison dont une face est perdue est
+    retirée (et signalée, comme toute face perdue).
 MF8 VERSION DU FORMAT : un fichier d'un autre `format` ou d'une
     `version_format` plus récente est refusé à la lecture (ErreurModele),
     jamais lu à moitié. Les clés inconnues sont gardées telles quelles
@@ -86,9 +89,10 @@ from pathlib import Path
 
 from coeur.hub_langue import tr
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 NOM_HEXAS = "Hexas"                      # MF9 : nom des sources dans le rapport de recalage
+NOM_LIAISON = "Liaison {numero}"         # MF10 : nom d'une liaison dans le rapport
 
 FORMAT = "simulhub-modele"
 VERSION_FORMAT = 1
@@ -388,10 +392,33 @@ def recaler(modele: ModeleSimulHub, geometrie) -> Recalage:
         except (KeyError, TypeError, ValueError):
             sources = None                       # illisible : ReglagesMaillage.de_dict le refusera
         if sources is not None:
-            modele.maillage["hexas"] = [{"face": f.face, "genre": f.genre,
-                                         "point": None if f.point is None else list(f.point)}
-                                        for f in recaler_liste(NOM_HEXAS, sources)]
+            modele.maillage["hexas"] = [_en_dict(f) for f in recaler_liste(NOM_HEXAS, sources)]
+    liaisons = modele.maillage.get("liaisons") if isinstance(modele.maillage, dict) else None
+    if liaisons:                                                             # MF10
+        gardees = []
+        for numero, liaison in enumerate(liaisons, start=1):
+            try:
+                deux = [_de_dict(liaison["a"]), _de_dict(liaison["b"])]
+            except (KeyError, TypeError, ValueError):
+                gardees.append(liaison)              # illisible : ReglagesMaillage.de_dict le refusera
+                continue
+            nom = NOM_LIAISON.format(numero=numero)
+            recalees = [recaler_liste(nom, [f]) for f in deux]
+            if all(recalees):
+                gardees.append({**liaison, "a": _en_dict(recalees[0][0]), "b": _en_dict(recalees[1][0])})
+        modele.maillage["liaisons"] = gardees
     return rendu
+
+
+def _de_dict(donnees: dict) -> FaceRetenue:
+    """FaceRetenue d'une face repérée des réglages de maillage (MF9, MF10)."""
+    return FaceRetenue(int(donnees["face"]), str(donnees.get("genre", "")),
+                       None if donnees.get("point") is None else tuple(float(v) for v in donnees["point"]))
+
+
+def _en_dict(face: FaceRetenue) -> dict:
+    """Inverse de _de_dict."""
+    return {"face": face.face, "genre": face.genre, "point": None if face.point is None else list(face.point)}
 
 
 def face_retenue(geometrie, numero: int) -> FaceRetenue:

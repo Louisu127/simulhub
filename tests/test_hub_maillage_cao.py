@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-19 : hexas et prismes, éléments mélangés, lot M6a) ; 1.1 (2026-12-19 : *Surface des sélections, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3)
+VERSION : 1.3 (2026-12-19 : révolution complète, liaisons, lots M6b et M5) ; 1.2 (2026-12-19 : hexas et prismes, éléments mélangés, lot M6a) ; 1.1 (2026-12-19 : *Surface des sélections, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3)
 ================================================================================
 
 Tests de mailleur/hub_maillage_cao.py (MC1–MC10) sans Gmsh ni Qt : le
@@ -256,3 +256,84 @@ def test_hexaedre_20_noeuds_ordre_abaqus():
     for rang, (a, b) in enumerate(aretes_abaqus, start=8):
         assert np.allclose(x[numeros[rang]], (x[numeros[a]] + x[numeros[b]]) / 2), rang
     assert "7, S1" in lignes
+
+
+
+def quart_de_couronne() -> mc.MaillageCAO:
+    """Un hexaèdre qui va du plan y = 0 (face source 1) au plan x = 0 (face
+    cible 2) en tournant de 90° autour de l'axe z ; face 3 = extérieur."""
+    source = np.array([[1, 0, 0], [2, 0, 0], [2, 0, 1], [1, 0, 1]], float)
+    cible = mc.tourner(source, [0, 0, 0], [0, 0, 1], np.pi / 2)
+    noeuds = np.vstack([source, cible])
+    return mc.MaillageCAO(
+        ordre=1, noeuds_ids=np.arange(1, 9), noeuds=noeuds,
+        elements_ids=np.array([1]), elements=np.array([[0, 1, 2, 3, 4, 5, 6, 7]]),
+        elements_pieces=np.array([5]), elements_types=np.array([8]), qualites=np.array([0.5]),
+        faces_tags=np.array([1, 2, 3]), faces_debuts=np.array([0, 4, 8, 12]),
+        faces_noeuds=np.array([0, 1, 2, 3, 4, 5, 6, 7, 1, 2, 5, 6]),
+        peau=quatre([[0, 1, 2, 3], [4, 5, 6, 7], [1, 5, 6, 2]]), peau_faces=np.array([1, 2, 3]))
+
+
+def test_revolution_trouvee_et_completee():
+    """MC15 : axe automatique = z, 90°, 4 copies ; tour fermé (16 nœuds, pas
+    de doublon) ; faces de coupe vidées, face extérieure sur tout le tour."""
+    m = quart_de_couronne()
+    cible, centre, direction, angle, copies = mc.trouver_revolution(m, 5, 1)
+    assert cible == 2 and copies == 4 and abs(abs(angle) - np.pi / 2) < 1e-9
+    assert abs(abs(direction[2]) - 1) < 1e-9 and np.allclose(centre[:2], 0)
+    tour = mc.completer_revolution(m, 5, 1, cible, centre, direction, angle, copies)
+    assert len(tour.noeuds) == 16 and len(tour.elements) == 4
+    assert len(np.unique(np.round(tour.noeuds, 9), axis=0)) == 16
+    assert len(np.unique(tour.elements)) == 16                            # tous les nœuds servent
+    assert tour.noeuds_de_faces([1, 2])[1] == [1, 2]                      # coupes intérieures
+    assert len(tour.noeuds_de_faces([3])[0]) == 8 and len(tour.peau) == 4
+    assert len(set(tour.elements_ids.tolist())) == 4 and set(tour.elements_pieces.tolist()) == {5}
+    # Axe donné par deux points (une arête) : même résultat.
+    assert mc.trouver_revolution(m, 5, 1, axe=[[0, 0, -3], [0, 0, 7]])[4] == 4
+    # Un axe faux : pas une révolution.
+    assert mc.trouver_revolution(m, 5, 1, axe=[[5, 5, 0], [5, 5, 1]]) is None
+    assert not mc.est_extrusion(m, 5, 1)
+
+
+def test_extrusion_reconnue_et_angle_qui_ne_divise_pas():
+    """MC15 : une extrusion n'est pas une révolution ; 70° ne divise pas le tour."""
+    m = quart_de_couronne()
+    m.noeuds[4:] = m.noeuds[:4] + [0, 0, 5]                               # cible = source translatée
+    assert mc.trouver_revolution(m, 5, 1) is None and mc.est_extrusion(m, 5, 1)
+    m = quart_de_couronne()
+    m.noeuds[4:] = mc.tourner(m.noeuds[:4], [0, 0, 0], [0, 0, 1], np.radians(70))
+    assert mc.trouver_revolution(m, 5, 1) is None
+
+
+def test_reglages_revolution_et_liaisons():
+    """MC15, MC16 : aller-retour ; axe dégénéré et genre inconnu refusés."""
+    face = {"face": 1, "genre": "Plane", "point": [0, 0, 0]}
+    r = mc.ReglagesMaillage(taille=1, taille_min=0.1, revolution_complete=True, axe=[[0, 0, 0], [0, 0, 1]],
+                            liaisons=[{"genre": "collee", "a": face, "b": dict(face, face=2)}])
+    r.valider([])
+    assert mc.ReglagesMaillage.de_dict(r.en_dict()) == r
+    for mauvais in (dict(axe=[[0, 0, 0], [0, 0, 0]]), dict(liaisons=[{"genre": "soude", "a": face, "b": face}])):
+        with pytest.raises(mc.ErreurMaillageCAO):
+            mc.ReglagesMaillage(taille=1, taille_min=0.1, **mauvais).valider([])
+
+
+def test_inp_contacts_et_collage_sans_noeud_commun():
+    """MC16 : deux *Surface par contact ; collage sans nœud commun signalé.
+    MC17 : la face commune ne prend que le côté de sa pièce."""
+    m = maillage()                                                        # tétra 101 (pièce 1), 102 (pièce 2)
+    m.peau = quatre([[1, 2, 3], [1, 2, 3], [0, 1, 2]])                    # 1-2-3 : commune aux deux pièces
+    m.peau_faces = np.array([40, 50, 10])
+    m.faces_tags = np.array([10, 40, 50])
+    m.faces_debuts = np.array([0, 3, 6, 9])
+    m.faces_noeuds = np.array([0, 1, 2, 1, 2, 3, 1, 2, 3])
+    texte, remarques = mc.texte_inp(m, {}, [], "", liaisons=[("contact", 40, 50), ("collee", 10, 40)],
+                                    pieces_de_face={40: (1,), 50: (2,), 10: (1,)})
+    lignes = texte.splitlines()
+    i = lignes.index("*Surface, Name=CONTACT_1_A, Type=Element")
+    assert lignes[i + 1] == "101, S3" and lignes[i + 2] == "*Surface, Name=CONTACT_1_B, Type=Element"
+    assert lignes[i + 3] == "102, S1"
+    assert not remarques                                                  # 10 et 40 partagent 1 et 2
+    _texte, remarques = mc.texte_inp(m, {}, [], "", liaisons=[("collee", 10, 99)])
+    assert any("aucun nœud commun" in r for r in remarques)
+    assert mc.faces_d_elements(m, [40]) == ([(101, "S3"), (102, "S1")], 0)
+    assert mc.faces_d_elements(m, [40], [1]) == ([(101, "S3")], 0)
