@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_lanceur.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M1, LM1–LM6)
+VERSION : 1.1 (2026-12-19 : maillage volumique, LM7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, LM1–LM6)
 ================================================================================
 
 ROLE DU MODULE
@@ -45,6 +45,11 @@ LM5 Les messages de l'ouvrier (OG2) sont traduits en ErreurMailleur lisibles
     `sur_avancement(texte)`.
 LM6 Arrêt demandé (Execution.arreter) : ErreurMailleur « arrêt demandé »,
     le fichier de sortie partiel n'existe pas (écriture par renommage, GT1).
+LM7 (1.1) `mailler` : mêmes règles (LM1, LM2, LM4–LM6) pour la commande
+    « mailler » de l'ouvrier. Les réglages passent par un .json et le
+    résultat par un .npz, tous deux dans un dossier temporaire PROPRE à cet
+    appel, effacé ensuite : le maillage dépend des réglages, il n'est pas
+    mis en cache (il serait vite périmé et gros).
 ================================================================================
 """
 
@@ -61,7 +66,7 @@ from coeur.hub_outils import ErreurOutil, Execution, interpreteur_console, lance
 from mailleur import hub_geometrie
 from mailleur.ouvrier_gmsh import CODE_SANS_GMSH, FINESSE_PAR_DEFAUT
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 RACINE = Path(__file__).resolve().parents[1]
 EXTENSIONS_CAO = (".step", ".stp", ".iges", ".igs", ".brep")
@@ -71,6 +76,9 @@ ETAPES = {
     "lecture": marquer("Lecture du fichier CAO…"),
     "triangulation": marquer("Triangulation des faces pour l'affichage…"),
     "rassemblement": marquer("Rassemblement des faces et des arêtes…"),
+    "maillage": marquer("Maillage des volumes (tétraèdres)…"),
+    "ordre2": marquer("Passage aux éléments quadratiques…"),
+    "qualite": marquer("Calcul de la qualité des éléments…"),
 }
 MESSAGE_SANS_GMSH = marquer(
     "Gmsh n'est pas installé dans le Python de SimulHub ({detail}). Relancez "
@@ -153,3 +161,71 @@ def lire_geometrie(entree: str | Path,
         return hub_geometrie.lire(cache)
     except hub_geometrie.ErreurGeometrie as erreur:
         raise ErreurMailleur(str(erreur)) from erreur
+
+
+def commande_maillage(entree: str | Path, sortie: str | Path, reglages: str | Path) -> list[str]:
+    """Commande de l'ouvrier pour « mailler » (LM2, LM7)."""
+    code = (f"import sys; sys.path.insert(0, {str(RACINE)!r}); import runpy; "
+            "runpy.run_module('mailleur.ouvrier_gmsh', run_name='__main__', alter_sys=True)")
+    return [interpreteur_console(), "-c", code, "mailler", str(entree), str(sortie), str(reglages)]
+
+
+def mailler(entree: str | Path, reglages: dict,
+            sur_avancement: Callable[[str], None] | None = None,
+            execution: Execution | None = None):
+    """Maillage volumique de la CAO `entree` (LM7) : rend une
+    hub_maillage_cao.MaillageCAO.
+
+    `reglages` : comme ReglagesMaillage.en_dict(), mais chaque raffinement
+    porte déjà ses faces : {"faces": [...], "taille": t}. BLOQUANTE.
+    Raises: ErreurMailleur (LM5, LM6)."""
+    import json
+    import shutil
+
+    from mailleur import hub_maillage_cao
+    entree = Path(entree)
+    if not entree.is_file():
+        raise ErreurMailleur(tr("Fichier introuvable : {chemin}").format(chemin=entree))
+    dossier = Path(tempfile.mkdtemp(prefix="maillage_", dir=_dossier_temporaire()))
+    try:
+        fichier_reglages = dossier / "reglages.json"
+        fichier_reglages.write_text(json.dumps(reglages), encoding="utf-8")
+        sortie = dossier / "maillage.npz"
+        execution = execution or Execution()
+        erreurs: list[str] = []
+
+        def sur_ligne(ligne: str) -> None:
+            genre, _, texte = ligne.strip().partition(" ")
+            if genre == "AVANCEMENT" and sur_avancement is not None:
+                sur_avancement(tr(ETAPES.get(texte, texte)))  # LG8-ok : marquer() dans ETAPES
+            elif genre == "ERREUR":
+                erreurs.append(texte)
+
+        try:
+            code = lancer_et_suivre(commande_maillage(entree, sortie, fichier_reglages),
+                                    dossier_travail=RACINE, sur_ligne=sur_ligne, execution=execution)
+        except ErreurOutil as erreur:
+            raise ErreurMailleur(str(erreur)) from erreur
+        if execution.arret_demande:                                # LM6
+            raise ErreurMailleur(tr("Maillage arrêté à votre demande."))
+        if code == CODE_SANS_GMSH:
+            detail = erreurs[0].partition(" ")[2] if erreurs else ""
+            raise ErreurMailleur(tr(MESSAGE_SANS_GMSH).format(detail=detail))  # LG8-ok
+        if code != 0 or not sortie.is_file():
+            motif = erreurs[0].partition(" ")[2] if erreurs else tr("code de sortie {code}").format(code=code)
+            raise ErreurMailleur(tr("Gmsh n'a pas pu mailler {fichier} : {motif}").format(
+                fichier=entree.name, motif=motif))
+        try:
+            return hub_maillage_cao.lire(sortie)
+        except hub_maillage_cao.ErreurMaillageCAO as erreur:
+            raise ErreurMailleur(str(erreur)) from erreur
+    finally:
+        shutil.rmtree(dossier, ignore_errors=True)
+
+
+def _dossier_temporaire() -> Path:
+    """<temp>/SimulHub, créé au besoin (LM7)."""
+    dossier = Path(tempfile.gettempdir()) / "SimulHub"
+    dossier.mkdir(parents=True, exist_ok=True)
+    return dossier
+
