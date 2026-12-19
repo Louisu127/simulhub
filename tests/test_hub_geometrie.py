@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
+VERSION : 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
 ================================================================================
 Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
 ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
@@ -757,3 +757,190 @@ def test_maillage_reel_hexas_quadratiques(plaque_step):
     x = {int(n): p for n, p in zip(m.noeuds_ids, m.noeuds)}
     for rang, (a, b) in zip((16, 17, 18, 19), [(0, 4), (1, 5), (2, 6), (3, 7)]):   # arêtes verticales, droites
         assert np.allclose(x[numeros[rang]], (x[numeros[a]] + x[numeros[b]]) / 2), rang
+
+
+
+# =============================================================================
+# Lots M5 et M6b : arêtes, assemblages, révolution complète
+# =============================================================================
+
+def test_aretes_et_paires_sans_gmsh(tmp_path):
+    """GT9 : paires filtrées par le jeu, gardées par le fichier ; GT10 :
+    arête la plus proche, axe d'une arête droite, None sinon."""
+    g = geometrie_deux_cubes()
+    g.vis_a_vis = [(2, 7, 0.0), (5, 12, 0.5)]
+    g.chevauchements = [(1, 2, 3.0)]
+    assert g.paires_en_vis_a_vis(0.1) == [(2, 7, 0.0)]
+    relu = hg.lire(hg.ecrire(g, tmp_path / "g.npz"))
+    assert relu.vis_a_vis == g.vis_a_vis and relu.chevauchements == g.chevauchements
+    assert g.arete_la_plus_proche((0.5, 0.1, 0.0)) == (1, pytest.approx(0.1))
+    assert g.arete_la_plus_proche((2.5, 0.0, 0.0), [1])[0] == 1
+    a, b = g.axe_d_arete(1)
+    assert sorted([tuple(a), tuple(b)]) == [(0, 0, 0), (1, 0, 0)]
+    assert g.axe_d_arete(99) is None
+    g.points = g.points.copy()
+    g.segments = np.array([(0, 1), (1, 2)], dtype=np.int64)               # arête 5 en L : pas droite
+    g.aretes_segments = np.array([5, 5], dtype=np.int64)
+    assert g.axe_d_arete(5) is None
+
+
+@pytest.fixture(scope="module")
+def assemblage_step(tmp_path_factory):
+    """Socle + bloc posé dessus (contact partiel) + bloc collé à côté + plaque
+    trouée avec goupille + deux cubes qui se chevauchent."""
+    try:
+        import gmsh
+    except (ImportError, OSError) as erreur:
+        pytest.skip(f"gmsh indisponible : {erreur}")
+    chemin = tmp_path_factory.mktemp("cao") / "assemblage.step"
+    gmsh.initialize(readConfigFiles=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        o = gmsh.model.occ
+        o.addBox(0, 0, 0, 20, 20, 10)
+        o.addBox(5, 5, 10, 10, 10, 5)
+        o.addBox(20, 0, 0, 10, 20, 10)
+        plaque = o.addBox(40, 0, 0, 30, 20, 5)
+        o.cut([(3, plaque)], [(3, o.addCylinder(55, 10, -1, 0, 0, 7, 4))])
+        o.addCylinder(55, 10, -3, 0, 0, 10, 4)
+        o.addBox(80, 0, 0, 10, 10, 10)
+        o.addBox(85, 5, 5, 10, 10, 10)
+        o.synchronize()
+        gmsh.write(str(chemin))
+    finally:
+        gmsh.finalize()
+    return chemin
+
+
+def _face(g, piece, genre, test):
+    return next(t for t in g.pieces[piece].faces if g.faces[t].genre == genre and test(g.point_de_face(t)))
+
+
+def test_assemblage_reel_vis_a_vis_chevauchement_collage_contact(assemblage_step, tmp_path):
+    """OG13 : 3 paires (plan partiel, plan entier, cylindre dans le trou),
+    pas les faces coplanaires côte à côte ; chevauchement signalé. OG15 :
+    collage = nœuds communs, numéros d'origine gardés ; MC16 : contact en
+    deux *Surface ; hexas collés à des tétras refusés en clair."""
+    from mailleur import hub_maillage_cao as mc
+    g = hl.lire_geometrie(assemblage_step, utiliser_cache=False)
+    pieces_des_paires = sorted(tuple(sorted(g.faces[a].pieces + g.faces[b].pieces)) for a, b, _j in g.vis_a_vis)
+    assert len(g.vis_a_vis) == 3 and all(j < 1e-6 for _a, _b, j in g.vis_a_vis)
+    assert len(g.chevauchements) == 1 and abs(g.chevauchements[0][2] - 125) < 1e-3
+    assert any("chevauchent" in a for a in g.avertissements)
+    assert not any("Intersection is empty" in a for a in g.avertissements)
+    socle, cote = next((a, b) for a, b, _j in g.vis_a_vis
+                       if {g.faces[a].pieces[0], g.faces[b].pieces[0]} == {1, 3})
+    dessus, bloc = next((a, b) for a, b, _j in g.vis_a_vis
+                        if {g.faces[a].pieces[0], g.faces[b].pieces[0]} == {1, 2})
+    assert len(pieces_des_paires) == 3
+    m = hl.mailler(assemblage_step, {"taille": 3, "taille_min": 0.3,
+                                     "liaisons": [{"genre": "collee", "a": socle, "b": cote},
+                                                  {"genre": "contact", "a": dessus, "b": bloc}]})
+    assert set(m.faces_tags.tolist()) == set(g.faces)                     # OG15 : numéros d'origine
+    assert set(m.elements_pieces.tolist()) == set(g.pieces)
+    commun = np.intersect1d(m.noeuds_de_faces([socle])[0], m.noeuds_de_faces([cote])[0])
+    assert len(commun) == len(m.noeuds_de_faces([socle])[0]) > 3          # nœuds communs
+    assert not len(np.intersect1d(m.noeuds_de_faces([dessus])[0], m.noeuds_de_faces([bloc])[0]))
+    pieces_de_face = {t: f.pieces for t, f in g.faces.items()}
+    texte, remarques = mc.texte_inp(m, {}, [], "", liaisons=[("collee", socle, cote), ("contact", dessus, bloc)],
+                                    pieces_de_face=pieces_de_face)
+    assert not remarques and "*Surface, Name=CONTACT_2_A, Type=Element" in texte
+    cotes = mc.faces_d_elements(m, [socle], [1])[0]
+    assert cotes and {e for e, _c in cotes} <= set(m.elements_ids[m.elements_pieces == 1].tolist())
+    plat = _face(g, 1, "Plane", lambda p: abs(p[2]) < 1e-6)                # dessous du socle
+    with pytest.raises(hl.ErreurMailleur, match="pyramides"):
+        hl.mailler(assemblage_step, {"taille": 3, "taille_min": 0.3, "hexas": [plat],
+                                     "liaisons": [{"genre": "collee", "a": socle, "b": cote}]})
+
+
+@pytest.fixture(scope="module")
+def quart_de_tube_step(tmp_path_factory):
+    """Quart de tube (rayons 20 et 30, hauteur 30, axe z) ; profil dans le plan y = 0."""
+    try:
+        import gmsh
+    except (ImportError, OSError) as erreur:
+        pytest.skip(f"gmsh indisponible : {erreur}")
+    chemin = tmp_path_factory.mktemp("cao") / "quart.step"
+    gmsh.initialize(readConfigFiles=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        o = gmsh.model.occ
+        profil = o.addRectangle(20, 0, 0, 10, 30)
+        o.rotate([(2, profil)], 0, 0, 0, 1, 0, 0, np.pi / 2)
+        o.revolve([(2, profil)], 0, 0, 0, 0, 0, 1, np.pi / 2)
+        o.synchronize()
+        gmsh.write(str(chemin))
+    finally:
+        gmsh.finalize()
+    return chemin
+
+
+def test_revolution_complete_reelle(quart_de_tube_step):
+    """OG14, MC15 : quart en hexas complété sur 360° ; taille le long du
+    balayage = taille maxi des secteurs au plus grand rayon ; maillage fermé
+    (chaque face d'élément vue une ou deux fois, faces vues une fois = peau)."""
+    from collections import Counter
+
+    from mailleur import hub_maillage_cao as mc
+    g = hl.lire_geometrie(quart_de_tube_step, utiliser_cache=False)
+    profil = _face(g, 1, "Plane", lambda p: abs(p[1]) < 1e-6 and p[0] > 1)
+    reglages = {"taille": 5, "taille_min": 0.5, "hexas": [profil], "taille_balayage": 4,
+                "revolution_complete": True}
+    m = hl.mailler(quart_de_tube_step, reglages)
+    assert [t for t, _n in m.composition()] == ["C3D8"]
+    angles = np.unique(np.round(np.degrees(np.arctan2(m.noeuds[:, 1], m.noeuds[:, 0])), 3))
+    assert len(angles) == 48                                              # 12 secteurs par quart x 4
+    assert len(np.unique(np.round(m.noeuds, 6), axis=0)) == len(m.noeuds)  # pas de doublon
+    vues = Counter(tuple(sorted(e[list(c)])) for e, k in zip(m.elements, m.elements_types)
+                   for c in mc.FACES_ABAQUS[int(k)].values())
+    assert set(vues.values()) <= {1, 2} and sum(v == 1 for v in vues.values()) == len(m.peau)
+    assert any("révolution complétée" in a for a in m.avertissements)
+    # Axe donné par une arête droite (un bord vertical du profil) : même tour.
+    arete = next(a for a in g.faces[profil].aretes if (axe := g.axe_d_arete(a)) is not None
+                 and abs(axe[0][0] - 20) < 1e-6 and abs(axe[1][0] - 20) < 1e-6)
+    a, b = g.axe_d_arete(arete)
+    decale = [[0, 0, a[2]], [0, 0, b[2]]]                                  # l'axe vrai est x = y = 0
+    m2 = hl.mailler(quart_de_tube_step, dict(reglages, axe=decale))
+    assert len(m2.noeuds) == len(m.noeuds)
+    m3 = hl.mailler(quart_de_tube_step, dict(reglages, axe=[list(map(float, a)), list(map(float, b))]))
+    assert len(m3.elements) < len(m.elements)                              # arête hors axe : quart laissé
+    assert any("pas une révolution" in w for w in m3.avertissements)
+
+
+def test_onglet_assemblage_et_axe(fabrique, etude_cao):
+    """GG18 : paires listées, liaison posée sur la sélection, rangée dans le
+    modèle ; GG17 : axe par arête droite, refus d'une arête courbe, axe
+    automatique ; le clic armé choisit une arête."""
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    cao, chemin = etude_cao
+    g = geometrie_deux_cubes()
+    g.vis_a_vis = [(5, 12, 0.0)]                                          # x = 1 contre x = 2 : jeu 0 pour l'essai
+    onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin)
+    onglet.afficher(g)
+    assert onglet.liste_paires.topLevelItemCount() == 1
+    assert not onglet.boutons_liaison["collee"].isEnabled()
+    onglet.liste_paires.topLevelItem(0).setSelected(True)
+    assert onglet.faces_choisies == [5, 12] and onglet.boutons_liaison["collee"].isEnabled()
+    assert onglet.poser_liaison("contact") == 1 and onglet.genre_liaison(12, 5) == "contact"
+    assert onglet.modele.maillage["liaisons"][0]["genre"] == "contact" and onglet.modifie
+    assert "1 contact" in onglet.etiquette_assemblage.text()
+    onglet.champ_jeu.setValue(0)
+    onglet.geometrie.vis_a_vis = []
+    onglet._remplir_paires()
+    assert onglet.liste_paires.topLevelItemCount() == 1                    # liaison posée : toujours là
+    onglet.poser_liaison("", [(5, 12)])
+    assert onglet.modele.maillage["liaisons"] == [] and onglet.liste_paires.topLevelItemCount() == 0
+    assert onglet.choisir_axe(1) and onglet.modele.maillage["axe"] is not None
+    assert "arête 1" in onglet.etiquette_axe.text()
+    onglet.geometrie.segments = np.array([(0, 1), (1, 2), (8, 9)], dtype=np.int64)
+    onglet.geometrie.aretes_segments = np.array([1, 1, 13], dtype=np.int64)  # arête 1 devient un L
+    assert not onglet.choisir_axe(1) and "pas droite" in onglet.etiquette_axe.text()
+    onglet.axe_automatique()
+    assert onglet.modele.maillage["axe"] is None and "automatique" in onglet.etiquette_axe.text()
+    onglet.armer_choix_axe()
+    onglet.vue.arete_sous = lambda x, y: 13
+    assert onglet.cliquer(10, 10) is None and onglet._axe is not None and not onglet._mode_axe
+    onglet.case_revolution.setChecked(True)
+    onglet.champ_taille_balayage.setValue(2)
+    assert onglet.modele.maillage["revolution_complete"] and onglet.modele.maillage["taille_balayage"] == 2
+    onglet.fermer()

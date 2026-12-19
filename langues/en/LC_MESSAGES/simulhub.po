@@ -3281,7 +3281,7 @@ msgstr "aligned with y1"
 msgid "pointillés propres"
 msgstr "own dotted grid"
 
-#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+#: bureau/hub_gui_courbes.py bureau/hub_gui_geometrie.py serveur/appli/hub_service_courbes.py
 msgid "aucune"
 msgstr "none"
 
@@ -4316,6 +4316,14 @@ msgstr "{n} archive(s) in this study. Files missing from the view may be in them
 msgid " ({n} fichiers)"
 msgstr " ({n} files)"
 
+#: bureau/hub_gui_geometrie.py
+msgid "collée"
+msgstr "glued"
+
+#: bureau/hub_gui_geometrie.py
+msgid "contact"
+msgstr "contact"
+
 #: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py
 msgid "Arêtes"
 msgstr "Edges"
@@ -4465,6 +4473,38 @@ msgid "Couches"
 msgstr "Layers"
 
 #: bureau/hub_gui_geometrie.py
+msgid "= taille"
+msgstr "= size"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Taille maxi des éléments le long du balayage (pour une révolution : taille maxi des secteurs, mesurée au plus grand rayon). Sert quand « Couches » est sur auto."
+msgstr "Maximum element size along the sweep (for a revolution: maximum sector size, measured at the largest radius). Used when \"Layers\" is on auto."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Taille le long du balayage"
+msgstr "Size along the sweep"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Révolution : faire le tour complet (360°)"
+msgstr "Revolution: go all the way round (360°)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Une pièce de révolution modélisée en quart (ou 1/n) et maillée en hexas est complétée sur 360° ; sans cette case, le maillage s'arrête à la pièce."
+msgstr "A revolved part modelled as a quarter (or 1/n) and meshed in hexes is completed over 360°; without this box, the mesh stops at the part."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Choisir l'axe (arête)…"
+msgstr "Choose the axis (edge)…"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Puis cliquez dans la vue tout près d'une arête droite : elle devient l'axe."
+msgstr "Then click in the view right next to a straight edge: it becomes the axis."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Axe automatique"
+msgstr "Automatic axis"
+
+#: bureau/hub_gui_geometrie.py
 msgid "Raffiner la sélection…"
 msgstr "Refine the selection…"
 
@@ -4495,6 +4535,22 @@ msgstr "Selection name:"
 #: bureau/hub_gui_geometrie.py
 msgid "Sélections nommées"
 msgstr "Named selections"
+
+#: bureau/hub_gui_geometrie.py
+msgid "ASSEMBLAGE"
+msgstr "ASSEMBLY"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Écart maximal entre deux faces pour les dire en vis-à-vis."
+msgstr "Maximum gap between two faces to call them facing each other."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Jeu maxi"
+msgstr "Max gap"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Cliquez tout près d'une arête droite (l'axe de révolution)…"
+msgstr "Click right next to a straight edge (the revolution axis)…"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Maillage en cours…"
@@ -4531,6 +4587,46 @@ msgstr "Name the selection"
 #: bureau/hub_gui_geometrie.py
 msgid "Renommer la sélection"
 msgstr "Rename the selection"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Pièces"
+msgstr "Parts"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Jeu"
+msgstr "Gap"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Liaison"
+msgstr "Link"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Coller"
+msgstr "Glue"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Nœuds communs : les deux pièces ne font qu'une à l'interface."
+msgstr "Shared nodes: the two parts are one at the interface."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Contact"
+msgstr "Contact"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Deux surfaces CONTACT_n_A / _B dans le .inp, à relier dans la page Modèle."
+msgstr "Two surfaces CONTACT_n_A / _B in the .inp, to be linked in the Model page."
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_materiau.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Aucune"
+msgstr "None"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Pas de liaison : pièces indépendantes."
+msgstr "No link: independent parts."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Une seule pièce : rien à relier."
+msgstr "A single part: nothing to link."
 
 #: bureau/hub_gui_geometrie.py
 msgid "Raffiner la sélection"
@@ -4577,6 +4673,14 @@ msgid "Sélection"
 msgstr "Selection"
 
 #: bureau/hub_gui_geometrie.py
+msgid "{paires} paire(s) de faces en vis-à-vis ; {collees} collée(s), {contacts} contact(s)."
+msgstr "{paires} pair(s) of facing faces; {collees} glued, {contacts} contact(s)."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Axe : automatique (intersection des plans de coupe)."
+msgstr "Axis: automatic (intersection of the cut planes)."
+
+#: bureau/hub_gui_geometrie.py
 msgid "⚠ Réglages ou sélections changés depuis : maillage périmé, remaillez."
 msgstr "⚠ Settings or selections changed since: mesh out of date, mesh again."
 
@@ -4603,6 +4707,10 @@ msgstr "Read by Gmsh {version}"
 #: bureau/hub_gui_geometrie.py
 msgid "⚠ Faces non affichables (triangulation échouée) : {liste}"
 msgstr "⚠ Faces that cannot be displayed (triangulation failed): {liste}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "⚠ L'arête {arete} n'est pas droite : elle ne peut pas servir d'axe."
+msgstr "⚠ Edge {arete} is not straight: it cannot be used as an axis."
 
 #: bureau/hub_gui_geometrie.py
 msgid "Taille sur « {nom} » :"
@@ -4644,9 +4752,21 @@ msgstr "⚠ {selection}: face {face} not found, removed"
 msgid "{nombre} faces : {liste}"
 msgstr "{nombre} faces: {liste}"
 
+#: bureau/hub_gui_geometrie.py
+msgid "{a} et {b} se chevauchent ({volume:.4g} en commun) : corrigez la CAO."
+msgstr "{a} and {b} overlap ({volume:.4g} in common): fix the CAD."
+
 #: bureau/hub_gui_geometrie.py vue3d/hub_vue_geometrie.py
 msgid "Face {numero} · {genre}"
 msgstr "Face {numero} · {genre}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Axe : arête {arete}."
+msgstr "Axis: edge {arete}."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Axe : arête choisie ({a} → {b})."
+msgstr "Axis: chosen edge ({a} → {b})."
 
 #: bureau/hub_gui_materiau.py
 msgid "Matériau de la bibliothèque"
@@ -4675,10 +4795,6 @@ msgstr "Options:"
 #: bureau/hub_gui_materiau.py
 msgid "Écrire les lignes d'en-tête des colonnes"
 msgstr "Write the column header lines"
-
-#: bureau/hub_gui_materiau.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Aucune"
-msgstr "None"
 
 #: bureau/hub_gui_materiau.py
 msgid "Affecter à la pièce désignée"
@@ -4991,10 +5107,6 @@ msgstr "Initial velocity of these nodes (/INIVEL)…"
 #: bureau/hub_gui_modele.py
 msgid "Un .inp se modifie dans PrePoMax : la page Modèle modifie seulement le starter .rad."
 msgstr "An .inp is edited in PrePoMax: the Model page only edits the starter .rad."
-
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Pièces"
-msgstr "Parts"
 
 #: bureau/hub_gui_modele.py
 msgid "Groupes de nœuds"
@@ -7866,6 +7978,18 @@ msgid "Rassemblement des faces et des arêtes…"
 msgstr "Gathering faces and edges…"
 
 #: mailleur/hub_lanceur.py
+msgid "Recherche des faces en contact et des chevauchements…"
+msgstr "Looking for faces in contact and overlaps…"
+
+#: mailleur/hub_lanceur.py
+msgid "Découpage des pièces collées (nœuds communs)…"
+msgstr "Splitting glued parts (shared nodes)…"
+
+#: mailleur/hub_lanceur.py
+msgid "Révolution complétée par copies tournées…"
+msgstr "Completing the revolution with rotated copies…"
+
+#: mailleur/hub_lanceur.py
 msgid "Maillage des volumes (tétraèdres)…"
 msgstr "Meshing volumes (tetrahedra)…"
 
@@ -7902,8 +8026,16 @@ msgid "Gmsh n'a pas pu mailler {fichier} : {motif}"
 msgstr "Gmsh could not mesh {fichier}: {motif}"
 
 #: mailleur/hub_maillage_cao.py
+msgid "Axe de révolution : deux points distincts attendus."
+msgstr "Revolution axis: two distinct points expected."
+
+#: mailleur/hub_maillage_cao.py
 msgid "Maillage abîmé : {fichier}"
 msgstr "Damaged mesh: {fichier}"
+
+#: mailleur/hub_maillage_cao.py
+msgid "Révolution : la face {cible} n'est pas l'image de la face {source}."
+msgstr "Revolution: face {cible} is not the image of face {source}."
 
 #: mailleur/hub_maillage_cao.py
 msgid "Taille des éléments : {valeur} (positive attendue)."
@@ -7920,6 +8052,10 @@ msgstr "Order: {valeur} (1 or 2)."
 #: mailleur/hub_maillage_cao.py
 msgid "Finesse sur les courbures : {valeur} (de 4 à 100)."
 msgstr "Curvature fineness: {valeur} (4 to 100)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Taille le long du balayage : {valeur} (positive, ou 0)."
+msgstr "Size along the sweep: {valeur} (positive, or 0)."
 
 #: mailleur/hub_maillage_cao.py
 msgid "Couches : {valeur} (de 0 à 1000)."
@@ -7942,6 +8078,10 @@ msgid "{fichier} existe et n'a pas été écrit par le mailleur de SimulHub (Pre
 msgstr "{fichier} exists and was not written by the SimulHub mesher (PrePoMax, by hand…): it is not replaced. Rename or move it, then try again."
 
 #: mailleur/hub_maillage_cao.py
+msgid "Liaison : genre « {genre} » inconnu (collee ou contact)."
+msgstr "Link: unknown kind \"{genre}\" (collee or contact)."
+
+#: mailleur/hub_maillage_cao.py
 msgid "Raffinement sur « {nom} » : pas de sélection de ce nom."
 msgstr "Refinement on “{nom}”: no selection with this name."
 
@@ -7956,6 +8096,18 @@ msgstr "Damaged mesh settings: {erreur}"
 #: mailleur/hub_maillage_cao.py
 msgid "Maillage d'un autre format : {fichier}"
 msgstr "Mesh in another format: {fichier}"
+
+#: mailleur/hub_maillage_cao.py
+msgid "Liaison collée {numero} (faces {a} et {b}) : aucun nœud commun ; les pièces ne se touchent pas exactement."
+msgstr "Glued link {numero} (faces {a} and {b}): no shared node; the parts do not touch exactly."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Contact {numero} : face {face} sans élément."
+msgstr "Contact {numero}: face {face} has no element."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Volume {volume} : révolution complétée, {copies} copies de {degres:.4g}°."
+msgstr "Volume {volume}: revolution completed, {copies} copies of {degres:.4g}°."
 
 #~ msgid "Linéaire (C3D4)"
 #~ msgstr "Linear (C3D4)"

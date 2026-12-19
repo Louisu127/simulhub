@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_vue_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-19 : quadrangles de peau des hexas, VG8, lot M6a) ; 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
+VERSION : 1.3 (2026-12-19 : arête sous le clic et arête montrée, VG9, lot M6b) ; 1.2 (2026-12-19 : quadrangles de peau des hexas, VG8, lot M6a) ; 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
 ================================================================================
 
 ROLE DU MODULE
@@ -49,6 +49,10 @@ VG7 (1.1) MAILLAGE : `montrer_maillage` dessine les arêtes des triangles de
 VG8 (1.2) La peau mêle triangles et quadrangles (hexas, MC14) : chaque
     facette est dessinée telle quelle, un quadrangle n'est pas coupé en deux
     (sa diagonale serait une fausse arête du maillage).
+VG9 (1.3) ARÊTE : `arete_sous` rend l'arête de la face cliquée la plus
+    proche du point cliqué (GT10) : on vise une arête en cliquant tout
+    près d'elle, sans viser un trait d'un pixel. `montrer_arete` la dessine
+    en trait épais (axe de révolution choisi).
 ================================================================================
 """
 
@@ -65,7 +69,7 @@ from coeur.hub_langue import tr
 from mailleur.hub_geometrie import Geometrie, libelle_genre
 from vue3d.hub_vue3d import COULEURS_PIECES, Vue3D
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 FACE_ID = "Face_ID"                       # VG3
 COULEUR_ARETES_CAO = (0.08, 0.08, 0.08)
@@ -259,6 +263,37 @@ class VueGeometrie(Vue3D):
         tableau = piece.mapper.GetInput().GetCellData().GetArray(FACE_ID)
         return {"face": int(tableau.GetValue(capteur.GetCellId())), "piece": piece.tag,
                 "position": list(capteur.GetPickPosition())}
+
+    def arete_sous(self, x: float, y: float) -> int | None:
+        """Arête de la face sous le pixel la plus proche du point cliqué (VG9)."""
+        touche = self.face_sous(x, y)
+        if touche is None or self.geometrie is None:
+            return None
+        face = self.geometrie.faces.get(touche["face"])
+        trouve = self.geometrie.arete_la_plus_proche(touche["position"], face.aretes if face else None)
+        return None if trouve is None else trouve[0]
+
+    def montrer_arete(self, tag: int | None) -> None:
+        """Dessine l'arête `tag` en trait épais ; None efface (VG9)."""
+        ancien = self._acteurs_choix.pop("arete", None)
+        if ancien is not None:
+            self.renderer.RemoveActor(ancien)
+        if tag is None or self.geometrie is None or self._points is None:
+            return
+        segments = self.geometrie.segments[self.geometrie.aretes_segments == int(tag)]
+        if not len(segments):
+            return
+        mapper = vtkPolyDataMapper()
+        mapper.SetInputData(_poly(self._points, segments, 2))
+        mapper.ScalarVisibilityOff()
+        acteur = vtkActor()
+        acteur.SetMapper(mapper)
+        acteur.PickableOff()
+        acteur.GetProperty().SetColor(*COULEUR_CHOIX)
+        acteur.GetProperty().SetLineWidth(5)
+        acteur.GetProperty().LightingOff()
+        self.renderer.AddActor(acteur)
+        self._acteurs_choix["arete"] = acteur
 
     def designer(self, face: int | None, position=None) -> dict | None:
         """Garde la face désignée (repère) ; None efface. Rend la sélection."""

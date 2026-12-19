@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_lanceur.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-19 : avertissements de l'ouvrier gardés, LM8, lot M6a) ; 1.1 (2026-12-19 : maillage volumique, LM7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, LM1–LM6)
+VERSION : 1.3 (2026-12-19 : étapes assemblage, collage et révolution, lots M5 et M6b) ; 1.2 (2026-12-19 : avertissements de l'ouvrier gardés, LM8, lot M6a) ; 1.1 (2026-12-19 : maillage volumique, LM7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, LM1–LM6)
 ================================================================================
 
 ROLE DU MODULE
@@ -69,7 +69,7 @@ from coeur.hub_outils import ErreurOutil, Execution, interpreteur_console, lance
 from mailleur import hub_geometrie
 from mailleur.ouvrier_gmsh import CODE_SANS_GMSH, FINESSE_PAR_DEFAUT
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 RACINE = Path(__file__).resolve().parents[1]
 EXTENSIONS_CAO = (".step", ".stp", ".iges", ".igs", ".brep")
@@ -79,6 +79,9 @@ ETAPES = {
     "lecture": marquer("Lecture du fichier CAO…"),
     "triangulation": marquer("Triangulation des faces pour l'affichage…"),
     "rassemblement": marquer("Rassemblement des faces et des arêtes…"),
+    "assemblage": marquer("Recherche des faces en contact et des chevauchements…"),
+    "collage": marquer("Découpage des pièces collées (nœuds communs)…"),
+    "revolution": marquer("Révolution complétée par copies tournées…"),
     "maillage": marquer("Maillage des volumes (tétraèdres)…"),
     "balayage": marquer("Préparation des hexas par balayage…"),
     "ordre2": marquer("Passage aux éléments quadratiques…"),
