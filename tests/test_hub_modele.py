@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — test_hub_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-19 : lot 7, conditions GM15, BD1–BD3) ;
+VERSION : 1.7 (2026-12-19 : lot 7, sélection à la souris, GM16, MO7–MO10) ;
+          1.6 (2026-12-19 : lot 7, conditions GM15, BD1–BD3) ;
           1.5 (2026-12-19 : agencement par type, GM14) ;
           1.4 (2026-12-19 : bibliothèques modifiables, GM13, BL1–BL2, BK8–BK9) ;
           1.3 (2026-12-18 : lot 6c, contacts GM12, BC1–BC3) ;
@@ -32,7 +33,7 @@ from vue3d import hub_modele as hm  # noqa: E402
 from vue3d.hub_maillage import ErreurMaillage  # noqa: E402
 from vue3d.hub_vue3d import ID_ELEMENT, ID_NOEUD, ErreurVue3D  # noqa: E402
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 RACINE = Path(__file__).resolve().parents[1]
 STARTER = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele" / "bille_0000.rad"
@@ -128,6 +129,60 @@ def test_clic_reel_hors_ecran(vue):
         pytest.skip("rendu hors écran sans profondeur sur ce poste")
     assert selection["piece"] == 1 and selection["element"] == 5
     assert selection["noeud"] in range(11, 19)
+
+
+def test_noeuds_dans_un_cadre_traversant_et_pieces_cachees(vue):
+    """MO7 : le cadre prend aussi les nœuds de derrière ; une pièce cachée ne
+    donne plus ses nœuds propres."""
+    vue.fenetre.SetSize(300, 300)
+    vue.mettre_a_jour()
+    vue.orienter("+y")
+    try:
+        vue.fenetre.Render()
+    except Exception:  # noqa: BLE001
+        pytest.skip("rendu hors écran indisponible")
+    assert vue.noeuds_dans_cadre(0, 0, 300, 300) == set(range(11, 19))
+    ecran = vue.projeter(__import__("numpy").array([0, 6]))         # nœuds 11 et 17
+    x, y = ecran[0]
+    assert vue.noeuds_dans_cadre(x + 3, y + 3, x - 3, y - 3) >= {11}   # coins dans le désordre
+    assert 17 not in vue.noeuds_dans_cadre(x + 3, y + 3, x - 3, y - 3)
+    vue.montrer_piece(1, False)
+    assert vue.noeuds_dans_cadre(0, 0, 300, 300) == {11, 12, 13}     # le triangle seul
+
+
+def test_face_d_un_element_orientee_vers_l_exterieur(vue):
+    """MO8, MO9 : face la plus proche du point, normale sortante ; coque telle
+    quelle ; élément inconnu = None (cas limite)."""
+    import numpy as np
+    face = vue.face_d_element(1, 5, (0.5, 0.0, 0.5))                # face y = 0
+    assert set(face) == {11, 12, 15, 16}
+    rangs = vue.maillage.rangs()
+    normale = hm._normale(vue.maillage.coordonnees[[rangs[n] for n in face]])
+    assert np.dot(normale, (0, -1, 0)) > 0
+    face_haut = vue.face_d_element(1, 5, (0.5, 0.5, 1.0))
+    assert set(face_haut) == {15, 16, 17, 18}
+    assert np.dot(hm._normale(vue.maillage.coordonnees[[rangs[n] for n in face_haut]]), (0, 0, 1)) > 0
+    assert vue.face_d_element(2, 6, (0.2, 0.2, 0.0)) == (11, 12, 13)
+    assert vue.face_d_element(2, 7, (0, 0, 0)) is None               # écarté (nœud absent)
+    vue.montrer_choix({11, 12, 999}, [face, (11, 12, 999)])          # inconnus ignorés
+    assert len(vue._acteurs_choix) == 2
+    vue.montrer_choix((), ())
+    assert vue._acteurs_choix == []
+
+
+def test_face_sous_un_clic_reel(vue):
+    vue.fenetre.SetSize(300, 300)
+    vue.montrer_piece(2, False)
+    vue.mettre_a_jour()
+    vue.orienter("+y")
+    try:
+        vue.fenetre.Render()
+    except Exception:  # noqa: BLE001
+        pytest.skip("rendu hors écran indisponible")
+    face = vue.face_sous(150, 150)
+    if face is None:
+        pytest.skip("rendu hors écran sans profondeur sur ce poste")
+    assert face["element"] == 5 and len(face["noeuds"]) == 4
 
 
 def test_ouvrir_un_fichier_sans_noeud_leve(tmp_path):
@@ -747,3 +802,80 @@ def test_menu_d_un_groupe_propose_les_conditions(page, bille):
     libelles = [l for l, _ in onglet.actions_menu((GROUPE, 2))]
     assert "Bloquer ce groupe (/BCS)…" in libelles
     assert "Vitesse initiale de ce groupe (/INIVEL)…" in libelles
+
+
+# =============================================================================
+# 1.7 : lot 7, sélection à la souris (GM16, MO7–MO10, ED17–ED19, BD4)
+# =============================================================================
+
+def _une_face(onglet):
+    """Une face extérieure d'un élément de la bille, sans clic (MO8)."""
+    vue = onglet.vue
+    bloc = next(b for b in vue.maillage.blocs if b.genre in ("hexa8", "tetra4", "penta6", "tetra10"))
+    rangs = vue.maillage.rangs()
+    position = vue.maillage.coordonnees[rangs[bloc.noeuds[0][0]]]
+    return vue.face_d_element(bloc.piece, bloc.numeros[0], position)
+
+
+def test_selection_souris_groupe_surface_et_blocage_puis_enregistre(page, bille, monkeypatch):
+    from bureau.hub_gui_modele import NOEUDS, DESIGNER
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    assert onglet.section_choix.isHidden()                         # rien choisi, mode désigner
+    onglet.regler_mode(NOEUDS)
+    assert not onglet.section_choix.isHidden() and not onglet.case_sonde.isEnabled()
+    assert not onglet.boutons_choix["grnod"].isEnabled()
+    face = _une_face(onglet)
+    assert len(face) in (3, 4)
+    assert onglet.basculer_face(face) and not onglet.basculer_face(tuple(reversed(face)))  # retirée
+    onglet.basculer_face(face)
+    onglet.choix_noeuds |= {int(n) for n in onglet.vue.maillage.ids[:3]}
+    onglet._maj_choix()
+    assert onglet.boutons_choix["surf"].isEnabled() and len(onglet.vue._acteurs_choix) == 2
+    monkeypatch.setattr(panneau, "saisir_titre", lambda quoi, defaut: "Appui")
+    assert onglet.creer_groupe_choisi() and onglet.creer_surface_choisie()
+    textes = [panneau.liste_attente.item(r).text() for r in range(panneau.liste_attente.count())]
+    assert textes[0].startswith("Groupe de nœuds « Appui » (/GRNOD/NODE ")
+    assert textes[1].startswith("Surface « Appui » (/SURF/SEG 103, 1 face(s))")
+    vus = {}
+
+    def remplir(boite):
+        vus["noeuds"] = boite.choix_noeuds.isChecked()              # BD4
+        boite.accept()
+        return boite.ajout is not None
+
+    monkeypatch.setattr(panneau, "executer", remplir)
+    assert onglet.condition_sur_choix("BCS") and vus["noeuds"]
+    assert "nœud(s) sélectionné(s)" in panneau.liste_attente.item(2).text()
+    monkeypatch.setattr(panneau, "confirmer", lambda *a: True)
+    panneau.enregistrer()
+    texte = bille.read_text(encoding="latin-1")
+    assert "/SURF/SEG/103" in texte and texte.count("/GRNOD/NODE/") >= 8
+    assert onglet.noeuds_choisis()                                  # survit à l'enregistrement
+    onglet.vider_choix()
+    onglet.regler_mode(DESIGNER)
+    assert onglet.section_choix.isHidden() and onglet.case_sonde.isEnabled()
+
+
+def test_titre_annule_ou_selection_vide_rien_en_attente(page, bille, monkeypatch):
+    """Cas limites : titre annulé = rien ; surface sans face = motif affiché."""
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    onglet.choix_noeuds = {int(onglet.vue.maillage.ids[0])}
+    monkeypatch.setattr(panneau, "saisir_titre", lambda quoi, defaut: None)
+    assert not onglet.creer_groupe_choisi()
+    monkeypatch.setattr(panneau, "saisir_titre", lambda quoi, defaut: defaut)
+    assert not onglet.creer_surface_choisie()
+    assert "aucune face" in panneau.etiquette_etat.text()
+    assert panneau.liste_attente.count() == 0
+
+
+def test_inp_montre_la_selection_sans_boutons_d_edition(page, tmp_path):
+    from bureau.hub_gui_modele import FACES
+    inp = tmp_path / "m.inp"
+    inp.write_text("*NODE\n1, 0, 0, 0\n2, 1, 0, 0\n3, 0, 1, 0\n4, 0, 0, 1\n"
+                   "*ELEMENT, TYPE=C3D4, ELSET=P\n1, 1, 2, 3, 4\n", encoding="utf-8")
+    onglet = page.ouvrir(inp)
+    onglet.regler_mode(FACES)
+    assert all(b.isHidden() for b in onglet.boutons_choix.values())
+    assert not onglet.creer_groupe_choisi() and not onglet.condition_sur_choix("BCS")

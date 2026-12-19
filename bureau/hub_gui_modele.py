@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-19 : lot 7, blocage et vitesse initiale, GM15) ;
+VERSION : 1.7 (2026-12-19 : lot 7, sélection à la souris : nœuds au cadre,
+          faces au clic, groupe, surface et conditions, GM16) ;
+          1.6 (2026-12-19 : lot 7, blocage et vitesse initiale, GM15) ;
           1.5 (2026-12-19 : agencement façon PrePoMax, arbre par type,
           fiche de l'élément choisi, modifications en bas, GM14) ;
           1.4 (2026-12-19 : bibliothèques de matériaux et de contacts
@@ -123,6 +125,24 @@ GM15 (1.6, lot 7) CONDITIONS. « + Condition » (barre d'outils) et le clic
     Le résultat est un AJOUT en attente (rad_edition.AjoutCondition, ED14),
     retiré et enregistré comme les autres. Aucune ressource n'est chargée
     (pas de catalogue : formats ED15).
+GM16 (1.7, lot 7) SÉLECTION À LA SOURIS. La liste « Clic » de la barre
+    d'outils choisit ce que fait la souris dans la vue :
+      - « désigner » : comme avant (GM4, case « Désigner au clic ») ;
+      - « nœuds au cadre » : le glisser du bouton gauche trace un cadre
+        (vtkInteractorStyleRubberBand3D) ; les nœuds dedans s'AJOUTENT à la
+        sélection, Ctrl retire (MO7 : le cadre traverse le modèle). Tourner :
+        bouton droit ; déplacer : bouton du milieu ; zoom : molette ;
+      - « faces au clic » : un clic sans glisser ajoute la face extérieure
+        touchée, ou la retire si elle était déjà prise (MO8).
+    La sélection (`choix_noeuds`, `choix_faces`) est REPÉRÉE dans la vue
+    (MO10) et résumée dans la section « SÉLECTION À LA SOURIS », toujours
+    visible quand elle n'est pas vide ou que le mode n'est pas « désigner ».
+    Ses boutons composent, par rad_edition (ED17–ED19), un /GRNOD/NODE, un
+    /SURF/SEG (faces seulement), un /BCS ou un /INIVEL sur ses nœuds (nœuds
+    choisis + nœuds des faces) : des AJOUTS en attente comme les autres,
+    rien n'est écrit avant « Enregistrer… ». Un .inp montre la sélection
+    mais n'a pas ces boutons (GM7). La sélection survit à un enregistrement
+    (mêmes numéros de nœuds) ; « Vider » l'efface.
 ================================================================================
 """
 
@@ -144,7 +164,7 @@ from bureau.hub_gui_vue3d import VUES, PageVue3D, ZoneRendu, est_modele, zone_re
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 # Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
 TITRE_PAGE = marquer("Modèle")
@@ -177,6 +197,14 @@ TITRES_RUBRIQUES = {
 }
 TITRES_BIBLIOTHEQUES = {"materiaux": marquer("Matériaux"), "contacts": marquer("Contacts")}
 
+# Modes de la souris dans la vue (GM16) : clé, libellé de la liste.
+DESIGNER, NOEUDS, FACES = "designer", "noeuds", "faces"
+MODES_SOURIS = (
+    (DESIGNER, marquer("Clic : désigner une pièce")),
+    (NOEUDS, marquer("Cadre : choisir des nœuds")),
+    (FACES, marquer("Clic : choisir des faces")),
+)
+
 
 def _pastille(couleur: str) -> QIcon:
     """Petit carré de la couleur de la pièce ou du groupe (GM3)."""
@@ -205,6 +233,11 @@ class OngletModele(QWidget):
         self.vue = hub_modele.VueModele(fenetre=self.zone.fenetre, incrustations=True)
         self.vue.ouvrir(self.chemin)       # ErreurMaillage remonte à la page
         self._appui: tuple[int, int] | None = None
+        self.mode = DESIGNER                                 # GM16
+        self.choix_noeuds: set[int] = set()
+        self.choix_faces: dict[frozenset, tuple[int, ...]] = {}
+        self._style_normal = None
+        self._style_cadre = None
         self._construire()
         self._remplir()
         self._brancher_clic()
@@ -260,6 +293,15 @@ class OngletModele(QWidget):
         self.case_sonde.setToolTip(tr("Un clic sans glisser sur le modèle donne sa pièce, "
                                       "l'élément et le nœud le plus proche."))
         barre.addWidget(self.case_sonde)
+        self.liste_modes = QComboBox()                       # GM16
+        for cle, libelle in MODES_SOURIS:
+            self.liste_modes.addItem(tr(libelle), cle)  # LG8-ok : marquer() dans MODES_SOURIS
+        self.liste_modes.setToolTip(tr("Ce que fait la souris dans la vue. En mode cadre : "
+                                       "glisser = cadre (Ctrl retire), bouton droit = tourner, "
+                                       "milieu = déplacer, molette = zoom."))
+        self.liste_modes.currentIndexChanged.connect(
+            lambda _rang: self.regler_mode(self.liste_modes.currentData()))
+        barre.addWidget(self.liste_modes)
         bouton_recadrer = QPushButton(tr("Recadrer"))
         bouton_recadrer.clicked.connect(self.recadrer)
         barre.addWidget(bouton_recadrer)
@@ -338,6 +380,33 @@ class OngletModele(QWidget):
         bloc.addLayout(rangee)
         disposition.addWidget(self.section_selection)
 
+        # GM16 : sélection à la souris, indépendante de la fiche choisie.
+        self.section_choix = QWidget()
+        bloc = QVBoxLayout(self.section_choix)
+        bloc.setContentsMargins(0, 0, 0, 0)
+        titre_choix = QLabel(tr("SÉLECTION À LA SOURIS"))
+        titre_choix.setProperty("role", "surtitre")
+        bloc.addWidget(titre_choix)
+        self.etiquette_choix = QLabel()
+        self.etiquette_choix.setWordWrap(True)
+        bloc.addWidget(self.etiquette_choix)
+        self.boutons_choix: dict[str, QPushButton] = {}
+        for cle, libelle, action in (
+                ("grnod", tr("Créer un groupe de nœuds (/GRNOD/NODE)…"), self.creer_groupe_choisi),
+                ("surf", tr("Créer une surface (/SURF/SEG)…"), self.creer_surface_choisie),
+                ("bcs", tr("Bloquer ces nœuds (/BCS)…"), lambda: self.condition_sur_choix("BCS")),
+                ("inivel", tr("Vitesse initiale de ces nœuds (/INIVEL)…"),
+                 lambda: self.condition_sur_choix("INIVEL"))):
+            bouton = QPushButton(libelle)
+            bouton.clicked.connect(action)
+            bouton.setVisible(self.edition is not None)       # GM7 : pas pour un .inp
+            bloc.addWidget(bouton)
+            self.boutons_choix[cle] = bouton
+        self.bouton_vider = QPushButton(tr("Vider la sélection"))
+        self.bouton_vider.clicked.connect(self.vider_choix)
+        bloc.addWidget(self.bouton_vider)
+        disposition.addWidget(self.section_choix)
+
         if self.edition is not None:
             disposition.addWidget(self.edition)
         else:
@@ -382,6 +451,7 @@ class OngletModele(QWidget):
         if self.edition is not None:
             colonne.addWidget(self.edition.zone_attente)            # GM14 : en bas
         self.montrer_fiche(None, None)
+        self._maj_choix()
 
     def _remplir(self) -> None:
         """Arbre par type (GM14) : pièces (cochées) et groupes (décochés, MO5)
@@ -577,11 +647,125 @@ class OngletModele(QWidget):
 
     def _clic_relache(self, interacteur, _evenement) -> None:
         appui, self._appui = self._appui, None
-        if appui is None or not self.case_sonde.isChecked():
+        if appui is None:
             return
         x, y = interacteur.GetEventPosition()
-        if abs(x - appui[0]) <= self.SEUIL_CLIC_PX and abs(y - appui[1]) <= self.SEUIL_CLIC_PX:
+        if abs(x - appui[0]) > self.SEUIL_CLIC_PX or abs(y - appui[1]) > self.SEUIL_CLIC_PX:
+            return
+        if self.mode == FACES:                               # GM16
+            self.choisir_face_en(x, y)
+        elif self.mode == DESIGNER and self.case_sonde.isChecked():
             self.sonder_en(x, y)
+
+    # --- sélection à la souris (GM16) -------------------------------------------------
+
+    def regler_mode(self, mode: str) -> None:
+        """Change ce que fait la souris (GM16). En mode NOEUDS, le style
+        d'interaction devient le cadre de VTK ; il est rendu en sortant."""
+        if mode not in (DESIGNER, NOEUDS, FACES):
+            return
+        self.mode = mode
+        rang = self.liste_modes.findData(mode)
+        if rang != self.liste_modes.currentIndex():
+            self.liste_modes.blockSignals(True)
+            self.liste_modes.setCurrentIndex(rang)
+            self.liste_modes.blockSignals(False)
+        self.case_sonde.setEnabled(mode == DESIGNER)
+        interacteur = self.zone.fenetre.GetInteractor()
+        if interacteur is not None:
+            if self._style_normal is None:
+                self._style_normal = interacteur.GetInteractorStyle()
+            if mode == NOEUDS:
+                if self._style_cadre is None:
+                    from vtkmodules.vtkInteractionStyle import vtkInteractorStyleRubberBand3D
+                    self._style_cadre = vtkInteractorStyleRubberBand3D()
+                    self._style_cadre.AddObserver("SelectionChangedEvent", self._cadre_trace)
+                interacteur.SetInteractorStyle(self._style_cadre)
+            elif self._style_normal is not None:
+                interacteur.SetInteractorStyle(self._style_normal)
+        self._maj_choix()
+
+    def _cadre_trace(self, style, _evenement) -> None:
+        debut, fin = style.GetStartPosition(), style.GetEndPosition()
+        interacteur = style.GetInteractor()
+        retirer = bool(interacteur is not None and interacteur.GetControlKey())
+        self.choisir_noeuds_cadre(debut[0], debut[1], fin[0], fin[1], retirer=retirer)
+
+    def choisir_noeuds_cadre(self, x0: float, y0: float, x1: float, y1: float,
+                             retirer: bool = False) -> int:
+        """Ajoute (ou retire) les nœuds du cadre (MO7). Rend leur nombre."""
+        noeuds = self.vue.noeuds_dans_cadre(x0, y0, x1, y1)
+        if retirer:
+            self.choix_noeuds -= noeuds
+        else:
+            self.choix_noeuds |= noeuds
+        self._maj_choix()
+        return len(noeuds)
+
+    def choisir_face_en(self, x: float, y: float) -> dict | None:
+        """Ajoute la face sous le pixel, ou la retire si elle était prise (MO8)."""
+        face = self.vue.face_sous(x, y)
+        if face is not None:
+            self.basculer_face(face["noeuds"])
+        return face
+
+    def basculer_face(self, noeuds: tuple[int, ...]) -> bool:
+        """Prend la face si elle ne l'est pas, la retire sinon. Rend True si
+        elle est prise après l'appel."""
+        cle = frozenset(noeuds)
+        prise = cle not in self.choix_faces
+        if prise:
+            self.choix_faces[cle] = tuple(noeuds)
+        else:
+            del self.choix_faces[cle]
+        self._maj_choix()
+        return prise
+
+    def noeuds_choisis(self) -> set[int]:
+        """Nœuds de la sélection : ceux du cadre et ceux des faces."""
+        return self.choix_noeuds | {n for face in self.choix_faces.values() for n in face}
+
+    def vider_choix(self) -> None:
+        """Efface la sélection à la souris et son repérage."""
+        self.choix_noeuds, self.choix_faces = set(), {}
+        self._maj_choix()
+
+    def _maj_choix(self) -> None:
+        self.vue.montrer_choix(self.choix_noeuds, list(self.choix_faces.values()))
+        self.zone.rendre()
+        noeuds = self.noeuds_choisis()
+        vide = not noeuds
+        self.section_choix.setVisible(not vide or self.mode != DESIGNER)
+        if vide:
+            texte = (tr("Glissez un cadre sur la vue pour prendre des nœuds (Ctrl : retirer).")
+                     if self.mode == NOEUDS else
+                     tr("Cliquez sur une face pour la prendre, recliquez pour la retirer.")
+                     if self.mode == FACES else "")
+        else:
+            texte = tr("{noeuds} nœud(s) au total : {cadre} pris au cadre, plus ceux de {faces} face(s).").format(
+                noeuds=len(noeuds), faces=len(self.choix_faces), cadre=len(self.choix_noeuds))
+        self.etiquette_choix.setText(texte)
+        for cle, bouton in self.boutons_choix.items():
+            bouton.setEnabled(not vide if cle != "surf" else bool(self.choix_faces))
+        self.bouton_vider.setEnabled(not vide)
+
+    def creer_groupe_choisi(self) -> bool:
+        """/GRNOD/NODE des nœuds choisis, mis en attente (ED17)."""
+        if self.edition is None:
+            return False
+        return self.edition.ajouter_ensemble(self.edition.ed.GRNOD, sorted(self.noeuds_choisis()))
+
+    def creer_surface_choisie(self) -> bool:
+        """/SURF/SEG des faces choisies, mis en attente (ED17)."""
+        if self.edition is None:
+            return False
+        return self.edition.ajouter_ensemble(self.edition.ed.SURF, list(self.choix_faces.values()))
+
+    def condition_sur_choix(self, genre: str) -> bool:
+        """Blocage ou vitesse initiale sur les nœuds choisis (ED19, BD4)."""
+        if self.edition is None:
+            return False
+        return self.edition.ouvrir_condition(genre, noeuds=sorted(self.noeuds_choisis()))
 
     def sonder_en(self, x: int, y: int) -> dict | None:
         """Désigne ce qu'il y a sous le pixel (x, y) (origine en bas à gauche)."""
@@ -792,6 +976,7 @@ class OngletModele(QWidget):
         self._remplir()
         if selection and selection["piece"] in self.vue.pieces_modele:
             self.vue.selectionner(selection["piece"], None)
+        self._maj_choix()                                    # GM16 : repérage redessiné
         self.actualiser()
 
     def titre_court(self) -> str:
@@ -1191,6 +1376,12 @@ class PanneauEdition(QWidget):
         return "\n".join(lignes)
 
     def _texte_changement(self, changement) -> str:
+        if isinstance(changement, self.ed.AjoutEnsemble):
+            if changement.genre == self.ed.GRNOD:
+                return tr("Groupe de nœuds « {titre} » (/GRNOD/NODE {numero}, {nombre} nœud(s))").format(
+                    titre=changement.titre, numero=changement.ids_de("GRNOD")[0], nombre=changement.nombre)
+            return tr("Surface « {titre} » (/SURF/SEG {numero}, {nombre} face(s))").format(
+                titre=changement.titre, numero=changement.ids_de("SURF")[0], nombre=changement.nombre)
         if isinstance(changement, self.ed.AjoutCondition):
             quoi = tr("Blocage") if changement.genre == self.ed.BCS else tr("Vitesse initiale")
             return tr("{quoi} « {titre} » sur {cible} (/{famille} {numero})").format(
@@ -1323,15 +1514,17 @@ class PanneauEdition(QWidget):
         rad_ressources.relire_bibliotheque(self.ressources)
         self.etiquette_etat.setText("")
 
-    def ouvrir_condition(self, genre: str, groupe: int | None = None) -> bool:
+    def ouvrir_condition(self, genre: str, groupe: int | None = None, noeuds=None) -> bool:
         """Boîte « Blocage » ou « Vitesse initiale », puis mise en attente (GM15).
 
-        `groupe` : /GRNOD existant choisi d'avance ; sinon la pièce désignée.
+        `groupe` : /GRNOD existant choisi d'avance ; (GM16) `noeuds` : nœuds
+        choisis à la souris ; sinon la pièce désignée.
         """
         if self.modele is None:
             return False
         from bureau.hub_gui_condition import BoiteCondition
-        boite = BoiteCondition(self.modele, self.attente, genre, self.piece, self, groupe=groupe)
+        boite = BoiteCondition(self.modele, self.attente, genre, self.piece, self, groupe=groupe,
+                               noeuds=noeuds)
         if not self.executer(boite) or boite.ajout is None:
             return False
         try:
@@ -1342,6 +1535,36 @@ class PanneauEdition(QWidget):
         self.etiquette_etat.setText("")
         self.actualiser()
         return True
+
+    def ajouter_ensemble(self, genre: str, donnees) -> bool:
+        """Demande un titre, compose un /GRNOD/NODE (`donnees` = nœuds) ou un
+        /SURF/SEG (`donnees` = faces) et le met en attente (GM16, ED17)."""
+        if self.modele is None:
+            return False
+        defaut = self.ed.TITRES_PAR_DEFAUT[genre]
+        titre = self.saisir_titre(tr("Groupe de nœuds") if genre == self.ed.GRNOD else tr("Surface"),
+                                  defaut)
+        if titre is None:
+            return False
+        try:
+            if genre == self.ed.GRNOD:
+                ajout = self.ed.composer_groupe_noeuds(self.modele, self.attente, donnees, titre)
+            else:
+                ajout = self.ed.composer_surface(self.modele, self.attente, donnees, titre)
+            self.attente = self.modele.ajouter(self.attente, ajout)
+        except self.ed.ErreurEdition as erreur:
+            self.etiquette_etat.setText(str(erreur))
+            return False
+        self.etiquette_etat.setText("")
+        self.actualiser()
+        return True
+
+    def saisir_titre(self, quoi: str, defaut: str) -> str | None:
+        """Titre de la carte (une ligne) ; None si l'utilisateur annule.
+        Remplacée dans les tests."""
+        from PySide6.QtWidgets import QInputDialog
+        texte, ok = QInputDialog.getText(self, quoi, tr("Titre (une ligne, latin-1) :"), text=defaut)
+        return texte if ok else None
 
     def executer(self, boite) -> bool:
         """Montre une boîte modale ; remplacée dans les tests."""

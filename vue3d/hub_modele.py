@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-17 : couleurs des pièces prises dans hub_vue3d, P20) ;
+VERSION : 1.2 (2026-12-19 : lot 7, nœuds pris dans un cadre, face sous un
+          clic, repérage de la sélection, MO7–MO9) ;
+          1.1 (2026-12-17 : couleurs des pièces prises dans hub_vue3d, P20) ;
           1.0 (2026-12-17 : lot 5 de la vue 3D, « voir le modèle »)
 ================================================================================
 
@@ -44,6 +46,26 @@ MO5 Les groupes de nœuds sont cachés à l'ouverture : on en montre un en le
     être montré ; l'interface le grise.
 MO6 Réglages d'affichage (pièce montrée, groupe montré, arêtes) : aucun
     recalcul de géométrie, un rendu suffit.
+MO7 (1.2) NŒUDS DANS UN CADRE : `noeuds_dans_cadre` rend les numéros (du
+    fichier, MO3) des nœuds des pièces VISIBLES dont la projection à l'écran
+    tombe dans le cadre. Le cadre TRAVERSE le modèle : les nœuds cachés
+    derrière une face sont pris aussi (pas de test de visibilité). C'est
+    voulu pour bloquer toute une épaisseur ; pour n'en prendre qu'une face,
+    cacher les pièces de devant ou choisir des faces (MO8). Projection par la
+    matrice de la caméra, en numpy : pas de boucle VTK par nœud.
+MO8 (1.2) FACE SOUS UN CLIC : `face_sous` rend la face EXTÉRIEURE touchée :
+    pour un élément volumique, la face de l'élément (coins seulement, 3 ou 4
+    nœuds, aussi pour un élément quadratique) dont le plan passe le plus près
+    du point touché ; pour une coque, la coque elle-même ; pour une barre,
+    rien. Le point touché est sur la peau (vtkDataSetSurfaceFilter), donc la
+    face trouvée est une face extérieure.
+MO9 (1.2) ORIENTATION D'UNE FACE : pour un élément volumique, les nœuds sont
+    rangés pour que la normale (règle de la main droite) sorte de l'élément ;
+    pour une coque, l'ordre de l'élément est gardé. rad_edition (ED17) écrit
+    cet ordre tel quel dans /SURF/SEG.
+MO10 (1.2) REPÉRAGE : `montrer_choix` dessine les nœuds et faces choisis
+    (couleurs COULEUR_CHOIX, par-dessus les pièces) ; c'est un affichage,
+    la sélection elle-même est gardée par l'interface.
 ================================================================================
 """
 
@@ -56,14 +78,16 @@ from vtkmodules.util import numpy_support
 from vtkmodules.vtkCommonCore import vtkPoints
 from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPolyData, vtkUnstructuredGrid
 from vtkmodules.vtkFiltersGeometry import vtkDataSetSurfaceFilter
-from vtkmodules.vtkRenderingCore import vtkActor, vtkCellPicker, vtkPolyDataMapper, vtkRenderer
+from vtkmodules.vtkRenderingCore import (
+    vtkActor, vtkCellPicker, vtkPolyDataMapper, vtkRenderer,
+)
 
 from coeur.hub_langue import tr
 from vue3d.hub_maillage import GENRES, Maillage, lire_modele
 from vue3d.hub_vue3d import COULEURS_PIECES as COULEURS_PIECES_VUE
 from vue3d.hub_vue3d import ID_ELEMENT, ID_NOEUD, ErreurVue3D, Vue3D
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 # MO2 : couleurs des pièces (cycle de 10, couleurs claires et distinctes,
 # lisibles sur le fond sombre de la vue).
@@ -75,6 +99,12 @@ COULEURS_GROUPES = [
 ]
 COULEUR_ARETES = (0.12, 0.12, 0.12)
 TAILLE_POINTS = 7
+# MO10 : sélection à la souris (nœuds en rouge, faces en magenta : couleurs
+# absentes du cycle des pièces, pour rester visibles sur toutes).
+COULEUR_CHOIX_NOEUDS = (1.0, 0.15, 0.15)
+COULEUR_CHOIX_FACES = (0.95, 0.1, 0.85)
+OPACITE_CHOIX_FACES = 0.9
+TAILLE_CHOIX = 9
 
 
 def couleur_hex(rgb: tuple[float, float, float]) -> str:
@@ -142,6 +172,9 @@ class VueModele(Vue3D):
         self.aretes = True
         self.ecartes = 0                 # MO4 : éléments non affichés
         self.selection: dict | None = None
+        self._rangs_noeuds: dict[int, int] | None = None     # numéro -> rang (MO7, MO10)
+        self._points: vtkPoints | None = None
+        self._acteurs_choix: list[vtkActor] = []
 
     # --- ouverture --------------------------------------------------------------
 
@@ -159,6 +192,7 @@ class VueModele(Vue3D):
         rangs = maillage.rangs()
         points = vtkPoints()
         points.SetData(numpy_support.numpy_to_vtk(np.ascontiguousarray(maillage.coordonnees), deep=True))
+        self._points, self._rangs_noeuds = points, rangs
         ids_noeuds = numpy_support.numpy_to_vtk(maillage.ids.astype(np.int64), deep=True)
         ids_noeuds.SetName(ID_NOEUD)
         blocs_par_piece: dict[int, list] = {}
@@ -207,6 +241,7 @@ class VueModele(Vue3D):
             self.renderer.RemoveActor(objet.acteur)
         self.pieces_modele, self.groupes_modele = {}, {}
         self.selection = None
+        self.montrer_choix((), ())
 
     # --- réglages (MO6) ---------------------------------------------------------
 
@@ -324,6 +359,163 @@ class VueModele(Vue3D):
         self.selection = None
         self.placer_reperes()
 
+    # --- sélection à la souris (MO7–MO10) ---------------------------------------------
+
+    def projeter(self, rangs: np.ndarray) -> np.ndarray:
+        """Coordonnées écran (pixels VTK, origine en bas à gauche) des nœuds de
+        rangs `rangs` : tableau (n, 2). Hors du champ de la caméra : NaN."""
+        largeur, hauteur = self.renderer.GetSize()
+        if not len(rangs) or not largeur or not hauteur:
+            return np.full((len(rangs), 2), np.nan)
+        x0, y0 = self.renderer.GetOrigin()
+        camera = self.renderer.GetActiveCamera()
+        matrice = camera.GetCompositeProjectionTransformMatrix(self.renderer.GetTiledAspectRatio(), -1, 1)
+        m = np.array([[matrice.GetElement(i, j) for j in range(4)] for i in range(4)])
+        xyz = np.asarray(self.maillage.coordonnees, dtype=float)[rangs]
+        homogenes = np.c_[xyz, np.ones(len(xyz))] @ m.T
+        w = homogenes[:, 3]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            ndc = homogenes[:, :2] / w[:, None]
+        ndc[w <= 0] = np.nan                       # derrière la caméra
+        return np.c_[x0 + (ndc[:, 0] + 1) * largeur / 2, y0 + (ndc[:, 1] + 1) * hauteur / 2]
+
+    def _rangs_visibles(self) -> np.ndarray:
+        """Rangs des nœuds cités par les éléments des pièces visibles."""
+        morceaux = []
+        for piece in self.pieces_modele.values():
+            if piece.visible and piece.grille.GetNumberOfCells():
+                connectivite = piece.grille.GetCells().GetConnectivityArray()
+                morceaux.append(numpy_support.vtk_to_numpy(connectivite))
+        return np.unique(np.concatenate(morceaux)) if morceaux else np.zeros(0, dtype=np.int64)
+
+    def noeuds_dans_cadre(self, x0: float, y0: float, x1: float, y1: float) -> set[int]:
+        """Numéros des nœuds des pièces visibles dont la projection tombe dans
+        le cadre (pixels VTK, coins dans n'importe quel ordre). Le cadre
+        traverse le modèle (MO7)."""
+        if self.maillage is None:
+            return set()
+        rangs = self._rangs_visibles()
+        ecran = self.projeter(rangs)
+        xa, xb = sorted((float(x0), float(x1)))
+        ya, yb = sorted((float(y0), float(y1)))
+        with np.errstate(invalid="ignore"):
+            dedans = ((ecran[:, 0] >= xa) & (ecran[:, 0] <= xb)
+                      & (ecran[:, 1] >= ya) & (ecran[:, 1] <= yb))
+        return {int(n) for n in np.asarray(self.maillage.ids)[rangs[dedans]]}
+
+    def face_sous(self, x: float, y: float) -> dict | None:
+        """Face extérieure sous le pixel (x, y) (MO8, MO9) : {"piece",
+        "element", "noeuds"} (numéros du fichier, 3 ou 4, normale sortante),
+        ou None (rien touché, ou une barre)."""
+        capteur = vtkCellPicker()
+        capteur.SetTolerance(0.0005)
+        capteur.PickFromListOn()
+        for piece in self.pieces_modele.values():
+            if piece.visible:
+                capteur.AddPickList(piece.acteur)
+        if not capteur.Pick(float(x), float(y), 0.0, self.renderer):
+            return None
+        piece = next((p for p in self.pieces_modele.values() if p.acteur is capteur.GetActor()), None)
+        if piece is None or capteur.GetCellId() < 0:
+            return None
+        surface = piece.mapper.GetInput()
+        element = int(surface.GetCellData().GetArray(ID_ELEMENT).GetTuple1(capteur.GetCellId()))
+        noeuds = self.face_d_element(piece.numero, element, capteur.GetPickPosition())
+        if noeuds is None:
+            return None
+        return {"piece": piece.numero, "element": element, "noeuds": noeuds}
+
+    def face_d_element(self, piece: int, element: int, position) -> tuple[int, ...] | None:
+        """Face de l'élément `element` de la pièce `piece` la plus proche du
+        point `position` (MO8), orientée (MO9). None pour une barre ou un
+        élément inconnu. Séparée de `face_sous` pour être vérifiée sans clic."""
+        grille = self.pieces_modele[int(piece)].grille
+        numeros = numpy_support.vtk_to_numpy(grille.GetCellData().GetArray(ID_ELEMENT))
+        trouves = np.flatnonzero(numeros == int(element))
+        if not len(trouves):
+            return None
+        cellule = grille.GetCell(int(trouves[0]))
+        xyz = np.asarray(self.maillage.coordonnees, dtype=float)
+        position = np.asarray(position, dtype=float)
+        dimension = cellule.GetCellDimension()
+        if dimension == 2:
+            return tuple(self._numeros(_coins(cellule)))
+        if dimension != 3:
+            return None
+        tous = [cellule.GetPointId(i) for i in range(cellule.GetNumberOfPoints())]
+        centre_element = xyz[tous].mean(axis=0)
+        meilleure, cle_meilleure = None, None
+        for rang in range(cellule.GetNumberOfFaces()):
+            coins = _coins(cellule.GetFace(rang))
+            sommets = xyz[coins]
+            centre = sommets.mean(axis=0)
+            normale = _normale(sommets)
+            longueur = float(np.linalg.norm(normale))
+            if longueur == 0:
+                continue
+            normale /= longueur
+            cle = (abs(float(np.dot(position - centre, normale))),
+                   float(np.linalg.norm(position - centre)))
+            if cle_meilleure is None or cle < cle_meilleure:
+                if float(np.dot(normale, centre - centre_element)) < 0:      # MO9 : sortante
+                    coins = coins[::-1]
+                meilleure, cle_meilleure = coins, cle
+        return None if meilleure is None else tuple(self._numeros(meilleure))
+
+    def _numeros(self, rangs: list[int]) -> list[int]:
+        ids = np.asarray(self.maillage.ids)
+        return [int(ids[r]) for r in rangs]
+
+    def montrer_choix(self, noeuds, faces) -> None:
+        """Dessine les nœuds et faces choisis (MO10). `noeuds` : numéros du
+        fichier ; `faces` : suites de numéros. Vide : efface le repérage."""
+        for acteur in self._acteurs_choix:
+            self.renderer.RemoveActor(acteur)
+        self._acteurs_choix = []
+        if self._points is None or self._rangs_noeuds is None:
+            return
+        rangs = self._rangs_noeuds
+        gardes = [rangs[int(n)] for n in noeuds if int(n) in rangs]
+        if gardes:
+            poly = vtkPolyData()
+            poly.SetPoints(self._points)
+            sommets = vtkCellArray()
+            for indice in gardes:
+                sommets.InsertNextCell(1)
+                sommets.InsertCellPoint(indice)
+            poly.SetVerts(sommets)
+            acteur = self._acteur_choix(poly)
+            acteur.GetProperty().SetColor(*COULEUR_CHOIX_NOEUDS)
+            acteur.GetProperty().SetPointSize(TAILLE_CHOIX)
+            acteur.GetProperty().RenderPointsAsSpheresOn()
+        polygones = vtkCellArray()
+        for face in faces:
+            if all(int(n) in rangs for n in face):
+                polygones.InsertNextCell(len(face))
+                for n in face:
+                    polygones.InsertCellPoint(rangs[int(n)])
+        if polygones.GetNumberOfCells():
+            poly = vtkPolyData()
+            poly.SetPoints(self._points)
+            poly.SetPolys(polygones)
+            acteur = self._acteur_choix(poly)
+            acteur.GetProperty().SetColor(*COULEUR_CHOIX_FACES)
+            acteur.GetProperty().SetOpacity(OPACITE_CHOIX_FACES)
+
+    def _acteur_choix(self, poly: vtkPolyData) -> vtkActor:
+        mapper = vtkPolyDataMapper()
+        mapper.SetInputData(poly)
+        mapper.ScalarVisibilityOff()
+        # Par-dessus les faces des pièces qu'il recouvre exactement.
+        mapper.SetResolveCoincidentTopologyToPolygonOffset()
+        mapper.SetRelativeCoincidentTopologyPolygonOffsetParameters(-2, -2)
+        acteur = vtkActor()
+        acteur.SetMapper(mapper)
+        acteur.PickableOff()
+        self.renderer.AddActor(acteur)
+        self._acteurs_choix.append(acteur)
+        return acteur
+
     # --- état -------------------------------------------------------------------
 
     def resume(self) -> dict:
@@ -371,6 +563,25 @@ def _remplir(grille: vtkUnstructuredGrid, types: list, connectivites: list, nume
     ids = numpy_support.numpy_to_vtk(np.concatenate(numeros).astype(np.int64), deep=True)
     ids.SetName(ID_ELEMENT)
     grille.GetCellData().AddArray(ids)
+
+
+def _coins(cellule) -> list[int]:
+    """Rangs des nœuds de COIN d'une face ou d'une coque (MO8) : les 3 ou 4
+    premiers, ceux d'un élément quadratique venant ensuite (ordre VTK)."""
+    nombre = 3 if cellule.GetCellType() in (5, 22) else 4      # triangle, triangle quadratique
+    nombre = min(nombre, cellule.GetNumberOfPoints())
+    return [cellule.GetPointId(i) for i in range(nombre)]
+
+
+def _normale(sommets: np.ndarray) -> np.ndarray:
+    """Normale (non unitaire) d'un polygone par la méthode de Newell : juste
+    aussi pour un quadrangle gauche."""
+    suivants = np.roll(sommets, -1, axis=0)
+    return np.array([
+        np.sum((sommets[:, 1] - suivants[:, 1]) * (sommets[:, 2] + suivants[:, 2])),
+        np.sum((sommets[:, 2] - suivants[:, 2]) * (sommets[:, 0] + suivants[:, 0])),
+        np.sum((sommets[:, 0] - suivants[:, 0]) * (sommets[:, 1] + suivants[:, 1])),
+    ])
 
 
 def texte_selection(selection: dict) -> str:

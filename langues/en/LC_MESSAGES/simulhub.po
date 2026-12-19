@@ -3054,6 +3054,10 @@ msgid "Unités du deck illisibles dans /BEGIN : vérifiez les valeurs saisies, e
 msgstr "Deck units unreadable in /BEGIN: check the values entered, they are written as they are."
 
 #: bureau/hub_gui_condition.py
+msgid "Nœuds sélectionnés dans la vue ({nombre}) (un /GRNOD/NODE est créé)"
+msgstr "Nodes selected in the view ({nombre}) (a /GRNOD/NODE is created)"
+
+#: bureau/hub_gui_condition.py
 msgid "vide = 0"
 msgstr "empty = 0"
 
@@ -4437,6 +4441,18 @@ msgid "Une conversion plus récente attend dans _inp2rad : vos modifications n'y
 msgstr "A newer conversion is waiting in _inp2rad: your changes are not in it. \"Take the original\" puts it in place (current copy backed up)."
 
 #: bureau/hub_gui_modele.py
+msgid "Clic : désigner une pièce"
+msgstr "Click: pick a part"
+
+#: bureau/hub_gui_modele.py
+msgid "Cadre : choisir des nœuds"
+msgstr "Box: select nodes"
+
+#: bureau/hub_gui_modele.py
+msgid "Clic : choisir des faces"
+msgstr "Click: select faces"
+
+#: bureau/hub_gui_modele.py
 msgid "Cliquez sur le modèle, ou choisissez une pièce dans la liste."
 msgstr "Click on the model, or pick a part in the list."
 
@@ -4459,6 +4475,10 @@ msgstr "Pick on click"
 #: bureau/hub_gui_modele.py
 msgid "Un clic sans glisser sur le modèle donne sa pièce, l'élément et le nœud le plus proche."
 msgstr "A click without dragging on the model gives its part, the element and the nearest node."
+
+#: bureau/hub_gui_modele.py
+msgid "Ce que fait la souris dans la vue. En mode cadre : glisser = cadre (Ctrl retire), bouton droit = tourner, milieu = déplacer, molette = zoom."
+msgstr "What the mouse does in the view. In box mode: drag = box (Ctrl removes), right button = rotate, middle = pan, wheel = zoom."
 
 #: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
 msgid "Recadrer"
@@ -4495,6 +4515,14 @@ msgstr "Isolate"
 #: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Tout montrer"
 msgstr "Show all"
+
+#: bureau/hub_gui_modele.py
+msgid "SÉLECTION À LA SOURIS"
+msgstr "MOUSE SELECTION"
+
+#: bureau/hub_gui_modele.py
+msgid "Vider la sélection"
+msgstr "Clear the selection"
 
 #: bureau/hub_gui_modele.py
 msgid "Lignes de la carte, telles qu'écrites dans le fichier (lecture seule)."
@@ -4585,6 +4613,10 @@ msgid "propriété"
 msgstr "property"
 
 #: bureau/hub_gui_modele.py
+msgid "Titre (une ligne, latin-1) :"
+msgstr "Title (one line, latin-1):"
+
+#: bureau/hub_gui_modele.py
 msgid "+ Condition"
 msgstr "+ Condition"
 
@@ -4613,6 +4645,22 @@ msgid "Nombre"
 msgstr "Count"
 
 #: bureau/hub_gui_modele.py
+msgid "Créer un groupe de nœuds (/GRNOD/NODE)…"
+msgstr "Create a node group (/GRNOD/NODE)…"
+
+#: bureau/hub_gui_modele.py
+msgid "Créer une surface (/SURF/SEG)…"
+msgstr "Create a surface (/SURF/SEG)…"
+
+#: bureau/hub_gui_modele.py
+msgid "Bloquer ces nœuds (/BCS)…"
+msgstr "Fix these nodes (/BCS)…"
+
+#: bureau/hub_gui_modele.py
+msgid "Vitesse initiale de ces nœuds (/INIVEL)…"
+msgstr "Initial velocity of these nodes (/INIVEL)…"
+
+#: bureau/hub_gui_modele.py
 msgid "Un .inp se modifie dans PrePoMax : la page Modèle modifie seulement le starter .rad."
 msgstr "An .inp is edited in PrePoMax: the Model page only edits the starter .rad."
 
@@ -4631,6 +4679,10 @@ msgstr "Used by no part of the main file."
 #: bureau/hub_gui_modele.py
 msgid "Modifier les valeurs d'un matériau : plus tard (lot 6d). Pour en changer, « Matériau de la bibliothèque… »."
 msgstr "Editing the values of a material: later (lot 6d). To change it, “Library material…”."
+
+#: bureau/hub_gui_modele.py
+msgid "Glissez un cadre sur la vue pour prendre des nœuds (Ctrl : retirer)."
+msgstr "Drag a box over the view to select nodes (Ctrl: remove)."
 
 #: bureau/hub_gui_modele.py
 msgid "Montrer toutes les pièces"
@@ -4671,6 +4723,14 @@ msgstr "Initial velocity"
 #: bureau/hub_gui_modele.py
 msgid "Pièce {piece} : {quoi} {ancien} → {nouveau}"
 msgstr "Part {piece}: {quoi} {ancien} → {nouveau}"
+
+#: bureau/hub_gui_modele.py
+msgid "Groupe de nœuds"
+msgstr "Node group"
+
+#: bureau/hub_gui_modele.py
+msgid "Surface"
+msgstr "Surface"
 
 #: bureau/hub_gui_modele.py
 msgid "Écrire {nombre} modification(s) dans {fichier} ?\n\nL'état actuel est sauvegardé dans _radedit ; l'original de la conversion reste dans _inp2rad. Une reconversion par inp2rad ne remplacera plus cette copie de travail."
@@ -4715,6 +4775,14 @@ msgstr "Open the editor…"
 #: bureau/hub_gui_modele.py
 msgid "Montrer seulement ces pièces"
 msgstr "Show only these parts"
+
+#: bureau/hub_gui_modele.py
+msgid "Cliquez sur une face pour la prendre, recliquez pour la retirer."
+msgstr "Click a face to select it, click again to remove it."
+
+#: bureau/hub_gui_modele.py
+msgid "{noeuds} nœud(s) au total : {cadre} pris au cadre, plus ceux de {faces} face(s)."
+msgstr "{noeuds} node(s) in total: {cadre} from boxes, plus those of {faces} face(s)."
 
 #: bureau/hub_gui_modele.py
 msgid "Isoler cette pièce"
@@ -4773,6 +4841,10 @@ msgid "Choisissez une pièce (clic sur le modèle ou dans la liste)."
 msgstr "Choose a part (click on the model or in the list)."
 
 #: bureau/hub_gui_modele.py
+msgid "Surface « {titre} » (/SURF/SEG {numero}, {nombre} face(s))"
+msgstr "Surface “{titre}” (/SURF/SEG {numero}, {nombre} face(s))"
+
+#: bureau/hub_gui_modele.py
 msgid "{quoi} « {titre} » sur {cible} (/{famille} {numero})"
 msgstr "{quoi} “{titre}” on {cible} (/{famille} {numero})"
 
@@ -4811,6 +4883,10 @@ msgstr "Show only the parts that use it"
 #: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "{chemin}\n\nSimulHub n'écrase jamais un fichier : choisissez un autre nom."
 msgstr "{chemin}\n\nSimulHub never overwrites a file: choose another name."
+
+#: bureau/hub_gui_modele.py
+msgid "Groupe de nœuds « {titre} » (/GRNOD/NODE {numero}, {nombre} nœud(s))"
+msgstr "Node group “{titre}” (/GRNOD/NODE {numero}, {nombre} node(s))"
 
 #: bureau/hub_gui_modele.py
 msgid "Ligne {numero}"
