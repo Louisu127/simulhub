@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M3)
+VERSION : 1.1 (2026-12-19 : *Surface des sélections, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3)
 ================================================================================
 
 Tests de mailleur/hub_maillage_cao.py (MC1–MC10) sans Gmsh ni Qt : le
@@ -104,6 +104,7 @@ def test_texte_inp_lineaire():
     assert "101, 1, 2, 3, 4" in lignes
     i = lignes.index("*Nset, Nset=Encastrement_e")
     assert lignes[i + 1] == "1, 2, 3"
+    assert lignes[i + 2:i + 4] == ["*Surface, Name=Encastrement_e, Type=Element", "101, S1"]   # MC11
     assert "Nset=Vide" not in texte and remarques == ["« Vide » : face(s) sans nœud 30"]
     assert f"*Solid section, Elset=Bride_d_appui_2, Material={mc.MATERIAU_PROVISOIRE}" in lignes
 
@@ -140,3 +141,20 @@ def test_nom_abaqus_cas_limites():
     assert mc.nom_abaqus("  ", pris) == "SANS_NOM"
     assert mc.nom_abaqus("3 trous", pris) == "N_3_trous"
     assert mc.nom_abaqus("sans_nom", pris) == "sans_nom_2"
+
+
+def test_faces_d_elements():
+    """MC11 : face S1 du 1er tétraèdre ; une face commune donne ses deux côtés ;
+    un triangle sans tétraèdre est compté."""
+    m = maillage()
+    assert mc.faces_d_elements(m, [10]) == ([(101, "S1")], 0)
+    m.peau = np.array([[1, 2, 3], [0, 1, 4]])                            # 1-2-3 commune ; 0-1-4 : aucun tétraèdre
+    m.peau_faces = np.array([20, 20])
+    cotes, orphelins = mc.faces_d_elements(m, [20])
+    assert orphelins == 1 and cotes == [(101, "S3"), (102, "S1")]
+    assert mc.faces_d_elements(m, [99]) == ([], 0)
+    # Les 4 faces S1..S4 du tétraèdre 0-1-2-3, dans l'ordre Abaqus.
+    for cote, tri in (("S1", [0, 1, 2]), ("S2", [0, 3, 1]), ("S3", [1, 3, 2]), ("S4", [2, 3, 0])):
+        m.peau, m.peau_faces = np.array([tri]), np.array([30])
+        assert (101, cote) in mc.faces_d_elements(m, [30])[0]
+
