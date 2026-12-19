@@ -1,7 +1,8 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_ressources.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.2 (2026-12-18, lot 6c : bibliothèque de contacts) ; 0.1
+VERSION : 0.3 (2026-12-19 : empreinte d'une bibliothèque, RS5) ; 0.2
+          (2026-12-18, lot 6c : bibliothèque de contacts) ; 0.1
           (2026-12-18, lot 6b : matériau de la bibliothèque depuis la page
           Modèle)
 ================================================================================
@@ -42,19 +43,25 @@ INVARIANTS
       bibliothèque, petite, est RELUE à chaque ouverture de la boîte
       (`relire_bibliotheque`) : un matériau ajouté dans RadEdit Legacy
       pendant la session est vu sans redémarrer SimulHub.
+  RS5 (0.3) EMPREINTE D'UNE BIBLIOTHÈQUE (SHA-256 des octets, vide si le
+      fichier n'existe pas) : les éditeurs de bibliothèques (bureau/
+      hub_bib_materiaux, hub_bib_contacts) la notent à l'ouverture et
+      refusent d'enregistrer si elle a changé, pour que SimulHub et RadEdit
+      ouverts ensemble ne s'écrasent pas l'un l'autre.
 
 ================================================================================
 """
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import rad_config, rad_contacts, rad_materiaux
 from .rad_cartes import ErreurRadEdit, charger_catalogue
 
-__version__ = "0.2"
+__version__ = "0.3"
 
 
 @dataclass
@@ -145,7 +152,8 @@ def relire_bibliotheque(ressources: Ressources) -> Ressources:
     if not ressources.materiaux:
         ressources.motif_materiaux = (
             f"La bibliothèque de matériaux est vide ({ressources.chemin_bibliotheque}). "
-            "Elle se remplit dans RadEdit Legacy (menu Carte).")
+            "Elle se remplit par « Bibliothèques > Matériaux… » de la page Modèle, ou dans "
+            "RadEdit Legacy (menu Carte).")
     _relire_contacts(ressources)
     return ressources
 
@@ -167,4 +175,20 @@ def _relire_contacts(ressources: Ressources) -> None:
     if not bibliotheque.contacts:
         ressources.motif_contacts = (
             f"La bibliothèque de contacts est vide ({ressources.chemin_contacts}). "
-            "Elle se remplit dans RadEdit Legacy (menu Carte).")
+            "Elle se remplit par « Bibliothèques > Contacts… » de la page Modèle, ou dans "
+            "RadEdit Legacy (menu Carte).")
+
+
+def empreinte_bibliotheque(chemin: Path | None) -> str:
+    """SHA-256 du fichier, ou chaîne vide s'il n'existe pas (RS5).
+
+    Un fichier illisible (droits) donne aussi une chaîne vide : l'éditeur
+    comparera deux vides et laissera rad_materiaux / rad_contacts signaler
+    l'échec d'écriture, avec leur propre message.
+    """
+    if chemin is None:
+        return ""
+    try:
+        return hashlib.sha256(Path(chemin).read_bytes()).hexdigest()
+    except OSError:
+        return ""

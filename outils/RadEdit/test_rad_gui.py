@@ -43,7 +43,7 @@ rester testable sur une machine sans interface graphique.
 from __future__ import annotations
 
 # Version de ce fichier de tests.
-__version__ = "0.18"  # 0.18 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.17 (2026-12-18) : imports vers radcoeur, chantier R
+__version__ = "0.19"  # 0.19 (2026-12-19) : QTableWidgetItem importé de PySide6 (plus de rad_gui) ; 0.18 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.17 (2026-12-18) : imports vers radcoeur, chantier R
 
 import os
 from pathlib import Path
@@ -57,7 +57,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6", reason="interface non installée")
 pytest.importorskip("pyside6_scintilla", reason="composant Scintilla non installé")
 
-from PySide6.QtWidgets import QApplication          # noqa: E402
+from PySide6.QtWidgets import QApplication, QTableWidgetItem  # noqa: E402
 
 import rad_gui                                      # noqa: E402
 import copy                                                                     # noqa: E402
@@ -913,8 +913,8 @@ def test_editeur_cree_et_enregistre_un_materiau(fenetre_materiaux, monkeypatch):
         boite.saisies["coefficient_poisson"].setText("0,33")     # virgule acceptée
         tableau = boite.tableaux["bq_echelle"]
         boite._ajouter_point(tableau)
-        tableau.setItem(0, 0, rad_gui.QTableWidgetItem("1"))
-        tableau.setItem(0, 1, rad_gui.QTableWidgetItem("1"))
+        tableau.setItem(0, 0, QTableWidgetItem("1"))
+        tableau.setItem(0, 1, QTableWidgetItem("1"))
         assert boite.enregistrer()
         assert not boite.modifie
     finally:
@@ -1070,7 +1070,7 @@ def test_ligne_incomplete_refusee(fenetre_materiaux):
     try:
         tableau = boite.tableaux_faisceaux["l36_courbes"]
         boite._ajouter_point(tableau)
-        tableau.setItem(0, 0, rad_gui.QTableWidgetItem("0"))
+        tableau.setItem(0, 0, QTableWidgetItem("0"))
         assert "all columns are required" in boite.relire_formulaire()
     finally:
         boite.modifie = False
@@ -1292,3 +1292,32 @@ def test_loi_d_un_autre_type_refusee_a_la_composition(fenetre_materiaux):
 def systeme_mg_mm_s():
     from radcoeur.rad_unites import systeme
     return systeme("Mg", "mm", "s")
+
+
+# =============================================================================
+# 0.19 : éditeurs de bibliothèques partagés avec SimulHub (G21)
+# =============================================================================
+
+def test_atelier_dossier_echange_et_texte_deck(fenetre, tmp_path):
+    """BL1 / BK8 : la fenêtre sert d'atelier aux éditeurs déplacés dans bureau/."""
+    assert fenetre.dossier_echange() == "" and fenetre.texte_deck() is None   # rien d'ouvert
+    chemin = tmp_path / "deck.rad"
+    chemin.write_text("/BEGIN\nessai\n", encoding="latin-1")
+    fenetre.ouvrir(chemin)
+    assert fenetre.dossier_echange() == str(tmp_path)
+    assert fenetre.texte_deck().startswith("/BEGIN")
+
+
+def test_installer_langue_suit_les_preferences_de_simulhub(tmp_path):
+    """G21 : la langue choisie dans SimulHub ; français si rien n'est lisible (cas limite)."""
+    import json
+    import shutil
+    from coeur import hub_langue
+    assert rad_gui.installer_langue(tmp_path) == "fr"          # ni préférences ni catalogue
+    assert hub_langue.tr("Importer…") == "Importer…"
+    racine_reelle = Path(rad_gui.__file__).resolve().parents[2]
+    shutil.copytree(racine_reelle / "langues", tmp_path / "langues")
+    (tmp_path / "hub_preferences.json").write_text(json.dumps({"format": 1, "langue": "en"}),
+                                                   encoding="utf-8")
+    assert rad_gui.installer_langue(tmp_path) == "en"
+    assert hub_langue.tr("Importer…") == "Import…"

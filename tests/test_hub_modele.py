@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — test_hub_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-18 : lot 6c, contacts GM12, BC1–BC3) ;
+VERSION : 1.4 (2026-12-19 : bibliothèques modifiables, GM13, BL1–BL2, BK8–BK9) ;
+          1.3 (2026-12-18 : lot 6c, contacts GM12, BC1–BC3) ;
           1.2 (2026-12-18 : lot 6b, matériau de la bibliothèque GM11, BM1–BM3) ;
           1.1 (2026-12-18 : lot 6a, panneau d'édition GM7–GM10) ; 1.0 (2026-12-17 : lot 5 de la vue 3D ; page Modèle séparée)
 ================================================================================
@@ -29,7 +30,7 @@ from vue3d import hub_modele as hm  # noqa: E402
 from vue3d.hub_maillage import ErreurMaillage  # noqa: E402
 from vue3d.hub_vue3d import ID_ELEMENT, ID_NOEUD, ErreurVue3D  # noqa: E402
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 RACINE = Path(__file__).resolve().parents[1]
 STARTER = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele" / "bille_0000.rad"
@@ -484,3 +485,140 @@ def test_contacts_indisponibles_motif_affiche(page, bille):
     panneau.ressources = Ressources(motif_contacts="La bibliothèque de contacts est vide (essai).")
     assert not panneau.ouvrir_contacts()
     assert "contacts est vide" in panneau.etiquette_etat.text()
+
+
+# =============================================================================
+# 1.4 : bibliothèques modifiables depuis la page (GM13 ; BL1–BL2, BK8–BK9)
+# =============================================================================
+
+@pytest.fixture
+def ressources_bibliotheques(tmp_path, monkeypatch):
+    """Ressources dont les deux bibliothèques sont de vrais fichiers de tmp_path.
+
+    relire_bibliotheque (RS4) est neutralisée : ces réglages factices n'ont pas
+    de schéma à relire ; on vérifie seulement qu'elle est appelée.
+    """
+    from types import SimpleNamespace
+    from radcoeur import rad_contacts, rad_materiaux, rad_ressources
+    from radcoeur.rad_ressources import Ressources
+    materiaux = _module_d_essai("test_rad_materiaux")
+    contacts = _module_d_essai("test_rad_contacts")
+    chemin_mat = tmp_path / "rad_materiaux.json"
+    chemin_con = tmp_path / "rad_contacts.json"
+    rad_materiaux.enregistrer_bibliotheque([materiaux.acier()], chemin_mat)
+    rad_contacts.enregistrer(rad_contacts.Bibliotheque(contacts=[contacts.balistique()]),
+                             chemin_con)
+    reglages = SimpleNamespace(
+        contacts=SimpleNamespace(base_id_surf=100, base_id_grnod=1000, base_id_inter=200,
+                                 mots_cles_groupes=("/SURF/PART/EXT", "/GRNOD/PART")),
+        police="Courier New", taille_police=10, unites_par_defaut=("Mg", "mm", "s"))
+    ressources = Ressources(reglages=reglages, catalogue=contacts.catalogue(),
+                            schema=materiaux.SCHEMA, materiaux=[],
+                            chemin_bibliotheque=chemin_mat, chemin_contacts=chemin_con,
+                            contacts=rad_contacts.Bibliotheque(),
+                            motif_materiaux="vide", motif_contacts="vide")
+    relectures = []
+    monkeypatch.setattr(rad_ressources, "relire_bibliotheque", relectures.append)
+    ressources.relectures = relectures
+    return ressources
+
+
+def test_gerer_materiaux_relit_le_disque_et_enregistre(page, bille, monkeypatch,
+                                                       ressources_bibliotheques):
+    """GM13 + BL2 : l'éditeur part du FICHIER, même si les ressources sont vides."""
+    from radcoeur import rad_materiaux
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    panneau.ressources = ressources_bibliotheques
+    vus = {}
+
+    def editer(boite):
+        vus["noms"] = [m.nom for m in boite.materiaux]
+        vus["dossier"] = boite.fenetre.dossier_echange()
+        copie = boite.materiaux[0].__class__(**{**boite.materiaux[0].__dict__})
+        copie.nom = "Acier bis"
+        boite.materiaux.append(copie)
+        boite.courant = None                     # pas de fiche à relire
+        vus["enregistre"] = boite.enregistrer()
+        return False
+
+    monkeypatch.setattr(panneau, "executer", editer)
+    assert panneau.gerer_materiaux()
+    assert vus["noms"] == [ressources_bibliotheques.materiaux[0].nom]   # relu (BL2)
+    assert vus["dossier"] == str(bille.parent)
+    assert vus["enregistre"]
+    relus, _ = rad_materiaux.charger_bibliotheque(
+        ressources_bibliotheques.schema, ressources_bibliotheques.chemin_bibliotheque)
+    assert "Acier bis" in [m.nom for m in relus]
+    assert ressources_bibliotheques.relectures                            # RS4 après fermeture
+    assert bille.read_bytes() == STARTER.read_bytes()                     # le .rad n'est pas touché
+
+
+def test_gerer_materiaux_refuse_si_le_fichier_a_change(page, bille, monkeypatch,
+                                                       ressources_bibliotheques):
+    """BL2, cas limite : RadEdit a écrit entre-temps ; rien n'est écrasé."""
+    from radcoeur import rad_materiaux
+    from bureau import hub_bib_materiaux
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    panneau.ressources = ressources_bibliotheques
+    avertissements = []
+    monkeypatch.setattr(hub_bib_materiaux.QMessageBox, "warning",
+                        lambda _p, titre, texte: avertissements.append(texte))
+    chemin = ressources_bibliotheques.chemin_bibliotheque
+
+    def editer(boite):
+        rad_materiaux.enregistrer_bibliotheque([], chemin)               # « l'autre » éditeur
+        boite.courant = None
+        assert not boite.enregistrer()
+        boite.modifie = False
+        return False
+
+    monkeypatch.setattr(panneau, "executer", editer)
+    panneau.gerer_materiaux()
+    assert avertissements and "modifiée ailleurs" in avertissements[0]
+    relus, _ = rad_materiaux.charger_bibliotheque(ressources_bibliotheques.schema, chemin)
+    assert relus == []
+
+
+def test_gerer_contacts_relit_le_disque_et_refuse_un_conflit(page, bille, monkeypatch,
+                                                             ressources_bibliotheques):
+    """GM13 + BK8 + BK9 : bibliothèque relue, unités du .rad, conflit refusé."""
+    from radcoeur import rad_contacts
+    from bureau import hub_bib_contacts
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    panneau.ressources = ressources_bibliotheques
+    avertissements = []
+    monkeypatch.setattr(hub_bib_contacts.QMessageBox, "warning",
+                        lambda _p, titre, texte: avertissements.append(texte))
+    vus = {}
+
+    def editer(boite):
+        vus["noms"] = [c.nom for c in boite.bibliotheque.contacts]
+        vus["deck"] = boite.fenetre.texte_deck()
+        vus["premier"] = boite.enregistrer()                            # rien n'a changé
+        rad_contacts.enregistrer(rad_contacts.Bibliotheque(), boite.fenetre.chemin_contacts)
+        vus["second"] = boite.enregistrer()
+        boite.modifie = False
+        return False
+
+    monkeypatch.setattr(panneau, "executer", editer)
+    assert panneau.gerer_contacts()
+    assert vus["noms"] == ["Balistique"]
+    assert "/BEGIN" in vus["deck"]
+    assert vus["premier"] and not vus["second"]
+    assert avertissements and "modifiée ailleurs" in avertissements[-1]
+
+
+def test_gerer_sans_schema_motif_affiche(page, bille):
+    """Cas limite : sans schéma ni catalogue, les deux éditeurs refusent avec le motif."""
+    from radcoeur.rad_ressources import Ressources
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    panneau.ressources = Ressources(motif_materiaux="Schéma des lois de matériaux invalide : x",
+                                    motif_contacts="Section [contacts] absente")
+    assert not panneau.gerer_materiaux()
+    assert "Schéma" in panneau.etiquette_etat.text()
+    assert not panneau.gerer_contacts()
+    assert "[contacts]" in panneau.etiquette_etat.text()

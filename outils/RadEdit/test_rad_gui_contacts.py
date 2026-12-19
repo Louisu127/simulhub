@@ -35,7 +35,7 @@ lancer RadEdit pour les vérifier.
 
 from __future__ import annotations
 
-__version__ = "0.6"  # 0.6 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.5 (2026-12-18) : imports vers radcoeur, chantier R
+__version__ = "0.7"  # 0.7 (2026-12-19) : éditeur partagé, textes vus en anglais (conftest 0.2) ; 0.6 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.5 (2026-12-18) : imports vers radcoeur, chantier R
 
 import copy
 import json
@@ -491,9 +491,9 @@ def test_boite_import_compte_les_problemes(fenetre, tmp_path):
     boite = BoiteContacts(fenetre)
     lignes = rk.planifier_import(boite.bibliotheque.contacts, [incomplete, balistique()])
     choix = BoiteImport(boite, tmp_path / "e.json", lignes)
-    assert choix.tableau.item(0, 2).text() != "aucun"
+    assert choix.tableau.item(0, 2).text() != "none"
     assert "interface" in choix.tableau.item(0, 2).toolTip()
-    assert choix.tableau.item(1, 2).text() == "aucun"
+    assert choix.tableau.item(1, 2).text() == "none"  # catalogue anglais (conftest 0.2)
 
 
 def test_importer_annule_ne_change_rien(fenetre, tmp_path, monkeypatch):

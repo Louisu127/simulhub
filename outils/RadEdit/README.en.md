@@ -1,4 +1,4 @@
-<!-- File version: 1.3 (2026-12-18). Translated from README.md version 0.25.1. When the French README changes, update this file and the version above (tests/test_hub_traductions.py at the SimulHub root checks it). -->
+<!-- File version: 1.4 (2026-12-19). Translated from README.md version 0.25.2. When the French README changes, update this file and the version above (tests/test_hub_traductions.py at the SimulHub root checks it). -->
 # RadEdit 0.25 (Legacy)
 
 *[Version française](README.md)*
@@ -35,6 +35,14 @@ but no new features are added. It runs on **SimulHub's Python** (Louis's
 choice); its former `python\` folder is no longer used and can be deleted.
 The `rad_materiaux.json` and `rad_contacts.json` libraries stay in this
 folder: SimulHub reads the same ones.
+
+**Shared library editors (2026-12-19).** The material library and contact
+library editors (Card menu) are now SimulHub's
+(`SimulHub\bureau\hub_bib_materiaux.py` and `hub_bib_contacts.py`), also
+opened from the Model page. They are written in French and follow the
+language chosen in SimulHub; the rest of RadEdit stays in English. Opening a
+library reads it again from disk, and saving is refused if the other program
+changed it in the meantime: nothing is overwritten.
 
 **English interface (0.24).** RadEdit becomes a "Legacy" tool: its core will
 be shared with SimulHub. Until then, its menus, buttons and messages are

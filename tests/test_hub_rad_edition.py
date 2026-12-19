@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-18, lot 6c : contacts, ED11–ED12, RS 0.2) ;
+VERSION : 1.3 (2026-12-19 : empreinte d'une bibliothèque, RS5) ;
+          1.2 (2026-12-18, lot 6c : contacts, ED11–ED12, RS 0.2) ;
           1.1 (2026-12-18, lot 6b : matériau de la bibliothèque,
           ED8–ED10, et radcoeur/rad_ressources RS1–RS3) ; 1.0 (lot 6a)
 ================================================================================
@@ -27,7 +28,7 @@ import pytest
 from radcoeur import rad_edition as ed
 from radcoeur import rad_fichier
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 RACINE = Path(__file__).resolve().parents[1]
 BILLE = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele" / "bille_0000.rad"
@@ -431,3 +432,22 @@ def test_ressources_contacts_sans_section():
     ressources = Ressources(reglages=reglages)
     _relire_contacts(ressources)
     assert not ressources.contacts_disponibles and "[contacts]" in ressources.motif_contacts
+
+
+# --- radcoeur/rad_ressources RS5 (1.3) ---------------------------------------------
+
+def test_empreinte_change_avec_le_contenu(tmp_path):
+    from radcoeur.rad_ressources import empreinte_bibliotheque
+    chemin = tmp_path / "rad_materiaux.json"
+    chemin.write_text('{"materiaux": []}', encoding="utf-8")
+    avant = empreinte_bibliotheque(chemin)
+    assert len(avant) == 64 and avant == empreinte_bibliotheque(chemin)
+    chemin.write_text('{"materiaux": [1]}', encoding="utf-8")
+    assert empreinte_bibliotheque(chemin) != avant
+
+
+def test_empreinte_fichier_absent_ou_none(tmp_path):
+    """Cas limite : fichier absent ou chemin None donnent une chaîne vide (RS5)."""
+    from radcoeur.rad_ressources import empreinte_bibliotheque
+    assert empreinte_bibliotheque(tmp_path / "absent.json") == ""
+    assert empreinte_bibliotheque(None) == ""

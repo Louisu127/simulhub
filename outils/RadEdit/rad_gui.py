@@ -148,6 +148,17 @@ INVARIANTS
       rad_materiaux_lois.toml restent en français jusqu'à ce partage. Les
       valeurs enregistrées (« nom (importé) », clés, mots-clés RADIOSS) ne
       sont jamais traduites.
+  G21 (0.22) LES ÉDITEURS DE BIBLIOTHÈQUES SONT PARTAGÉS AVEC SIMULHUB (choix
+      de Louis, 2026-12-19). BoiteBibliotheque (matériaux) et BoiteContacts
+      (contacts) vivent dans bureau/hub_bib_materiaux.py et
+      bureau/hub_bib_contacts.py, écrits en français ; ils sont ré-exportés
+      ici sous leurs anciens noms. La fenêtre leur sert d'« atelier » (BL1,
+      BK8 : dossier_echange, texte_deck). Au démarrage, RadEdit installe la
+      langue des préférences de SimulHub (installer_langue) : ces deux
+      éditeurs s'affichent dans cette langue, le reste de RadEdit reste en
+      anglais (G20). Ouvrir une bibliothèque la RELIT sur le disque, et
+      l'enregistrement est refusé si SimulHub l'a modifiée entre-temps
+      (BL2, BK9).
 
 LIMITES CONNUES
 ---------------
@@ -189,8 +200,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QListWidget,
-    QListWidgetItem,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
@@ -198,10 +207,7 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSpinBox,
     QSplitter,
-    QHeaderView,
     QTabWidget,
-    QTableWidget,
-    QTableWidgetItem,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -230,10 +236,22 @@ from radcoeur import rad_materiaux
 from radcoeur.rad_materiaux import ErreurMateriaux
 from radcoeur import rad_contacts
 from rad_gui_contacts import BoiteContacts, BoiteInsertionContact
+# 0.22 : éditeur de bibliothèque de matériaux déplacé, ré-exporté sous ses
+# anciens noms (les tests et d'éventuels scripts appellent rad_gui.BoiteBibliotheque).
+from bureau.hub_bib_materiaux import (  # noqa: F401
+    FILTRE_ECHANGE_MATERIAUX,
+    LIBELLES_ETAT,
+    LIBELLES_IMPORT,
+    BoiteBibliotheque,
+    BoiteExportMateriaux,
+    BoiteImportMateriaux,
+)
+from coeur import hub_langue
+from coeur.hub_reglages import lire_preferences
 from radcoeur.rad_unites import lire_begin
 from radcoeur.rad_unites import systeme as systeme_unites
 
-__version__ = "0.21"  # 0.21 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.20 (2026-12-18) : imports vers radcoeur, chantier R ; getText de pyside6-scintilla 5.6.9
+__version__ = "0.22"  # 0.22 (2026-12-19) : éditeurs de bibliothèques déplacés dans bureau/ (hub_bib_materiaux, hub_bib_contacts), G21 langue de SimulHub ; 0.21 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.20 (2026-12-18) : imports vers radcoeur, chantier R ; getText de pyside6-scintilla 5.6.9
 
 
 # =============================================================================
@@ -1397,925 +1415,13 @@ class BoiteMateriau(QDialog):
 
 
 # =============================================================================
-# Bibliothèque de matériaux — éditeur (enregistrement)
+# Bibliothèque de matériaux : DÉPLACÉE (0.22)
 # =============================================================================
-
-class BoiteBibliotheque(QDialog):
-    """Crée, modifie et supprime les matériaux de la bibliothèque.
-
-    Un onglet par groupe du schéma. Chaque champ porte le libellé du
-    paramètre et son unité ; sa description est en bulle d'aide. Les courbes
-    se saisissent dans un tableau de points, les séries (0.17) dans un tableau
-    de termes (G17).
-
-    Les modifications portent sur une COPIE de la liste. Rien n'est écrit
-    avant « Enregistrer », et l'écriture passe par la fenêtre, qui appelle
-    rad_materiaux (M1). Quitter avec des modifications demande confirmation.
-    L'import (0.18) ajoute à cette copie, l'export écrit les matériaux cochés
-    de cette copie (G19).
-
-    Le formulaire est relu dans la copie à chaque changement de matériau et
-    avant l'enregistrement ; une valeur illisible bloque l'opération et le
-    message nomme le champ, plutôt que de perdre la saisie en silence.
-    """
-
-    def __init__(self, parent: "Fenetre"):
-        super().__init__(parent)
-        self.fenetre = parent
-        self.schema = parent.schema
-        self.materiaux = copy.deepcopy(parent.materiaux)
-        self.courant: str = ""              # nom du matériau affiché
-        self.modifie = False
-        self._chargement = False            # vrai pendant le remplissage
-        self.saisies: dict[str, QLineEdit] = {}
-        self.tableaux: dict[str, QTableWidget] = {}       # courbes isolées
-        self.tableaux_faisceaux: dict[str, QTableWidget] = {}
-        self.tableaux_series: dict[str, QTableWidget] = {}   # 0.17 (G17)
-        # Nombres de colonnes admis au collage, par tableau (id Python) : un
-        # tableau absent de ce dictionnaire exige toutes ses colonnes.
-        self._colonnes_collables: dict[int, tuple[int, ...]] = {}
-
-        self.setWindowTitle("Material library")
-        self.resize(1180, 740)      # huit onglets visibles sans flèches
-        disposition = QHBoxLayout(self)
-
-        # --- liste des matériaux -------------------------------------------
-        gauche = QVBoxLayout()
-        self.liste = QListWidget()
-        self.liste.currentItemChanged.connect(self._changer_de_selection)
-        gauche.addWidget(self.liste, 1)
-        for libelle, action in (("New", self.nouveau), ("Duplicate", self.dupliquer),
-                                ("Delete", self.supprimer)):
-            bouton = QPushButton(libelle)
-            bouton.clicked.connect(action)
-            gauche.addWidget(bouton)
-        # 0.18 (G19) : échange avec d'autres fichiers. Les lambdas évitent que
-        # le booléen « checked » de clicked soit pris pour un chemin.
-        for libelle, action in (("Import…", lambda: self.importer()),
-                                ("Export…", lambda: self.exporter())):
-            bouton = QPushButton(libelle)
-            bouton.clicked.connect(action)
-            gauche.addWidget(bouton)
-        disposition.addLayout(gauche, 1)
-
-        # --- fiche ------------------------------------------------------------
-        droite = QVBoxLayout()
-        entete = QFormLayout()
-        self.choix_type = QComboBox()
-        for type_materiau in self.schema.types.values():
-            self.choix_type.addItem(type_materiau.libelle, type_materiau.nom)
-            self.choix_type.setItemData(
-                self.choix_type.count() - 1, type_materiau.description,
-                Qt.ItemDataRole.ToolTipRole,
-            )
-        self.choix_type.currentIndexChanged.connect(self._changer_de_type)
-        entete.addRow("Type:", self.choix_type)
-
-        self.nom = QLineEdit()
-        self.nom.setToolTip("Becomes the title of the /MAT card (latin-1, one line).")
-        self.description = QLineEdit()
-        self.source = QLineEdit()
-        self.source.setToolTip("Origin of the values. Not written in the deck.")
-        for libelle, saisie in (("Name:", self.nom), ("Description:", self.description),
-                                ("Source:", self.source)):
-            saisie.textChanged.connect(self._marquer)
-            entete.addRow(libelle, saisie)
-        droite.addLayout(entete)
-
-        self.onglets = QTabWidget()
-        for groupe in self.schema.groupes:
-            self.onglets.addTab(self._onglet(groupe), groupe.libelle)
-        droite.addWidget(self.onglets, 1)
-
-        boutons = QHBoxLayout()
-        # Ligne d'état (0.18) : compte rendu d'import ou d'export, sans boîte
-        # modale à fermer à chaque fois.
-        self.etat = QLabel("")
-        self.etat.setWordWrap(True)
-        boutons.addWidget(self.etat, 1)
-        self.bouton_enregistrer = QPushButton("Save")
-        self.bouton_enregistrer.clicked.connect(self.enregistrer)
-        boutons.addWidget(self.bouton_enregistrer)
-        fermer = QPushButton("Close")
-        fermer.clicked.connect(self.close)
-        boutons.addWidget(fermer)
-        droite.addLayout(boutons)
-        disposition.addLayout(droite, 3)
-
-        self._remplir_liste()
-
-    # -- construction --------------------------------------------------------
-
-    def _onglet(self, groupe) -> QWidget:
-        """Un onglet : un champ par paramètre, un tableau par courbe, faisceau
-        ou série."""
-        conteneur = QWidget()
-        vertical = QVBoxLayout(conteneur)
-        grille = QFormLayout()
-        for nom in groupe.parametres:
-            spec = self.schema.parametres[nom]
-            saisie = QLineEdit()
-            saisie.setToolTip(spec.description)
-            if spec.valeurs_admises:
-                saisie.setPlaceholderText(
-                    "values: " + ", ".join(str(v) for v in spec.valeurs_admises)
-                )
-            else:
-                saisie.setPlaceholderText("empty = not filled in")
-            saisie.textChanged.connect(self._marquer)
-            etiquette = QLabel(f"{spec.libelle}  [{spec.unite}]")
-            etiquette.setToolTip(spec.description)
-            grille.addRow(etiquette, saisie)
-            self.saisies[nom] = saisie
-        vertical.addLayout(grille)
-
-        for nom in groupe.courbes:
-            spec = self.schema.courbes[nom]
-            self.tableaux[nom] = self._tableau_de_points(
-                vertical, f"{spec.libelle}  [x : {spec.unite_x} ; y : {spec.unite_y}]",
-                spec.description, ["x", "y"],
-            )
-
-        for nom in groupe.faisceaux:
-            spec = self.schema.faisceaux[nom]
-            # Une seule table à trois colonnes plutôt qu'un onglet par courbe :
-            # c'est la forme dans laquelle les données arrivent d'un tableur,
-            # donc celle qui se colle directement.
-            self.tableaux_faisceaux[nom] = self._tableau_de_points(
-                vertical,
-                f"{spec.libelle}  [{spec.libelle_indice.lower()} : {spec.unite_indice} ; "
-                f"x : {spec.unite_x} ; y : {spec.unite_y}]",
-                spec.description + "  One line per point; points with the same "
-                                   f"{spec.libelle_indice.lower()} form a curve.",
-                [spec.libelle_indice, "x", "y"],
-            )
-
-        for nom in groupe.series:
-            # G17 : un tableau par série, une ligne par terme. Les en-têtes
-            # portent l'unité, et « (facultatif) » quand la colonne peut
-            # rester vide.
-            spec = self.schema.series[nom]
-            entetes = [
-                f"{c.libelle} [{c.unite}]" + (" (optional)" if c.facultative else "")
-                for c in spec.colonnes
-            ]
-            tableau = self._tableau_de_points(
-                vertical, f"{spec.libelle}  — {spec.nombre_max} terms at most",
-                spec.description + "  One line per term.", entetes,
-                libelle_ajout="Add a term", libelle_retrait="Remove the term",
-            )
-            self.tableaux_series[nom] = tableau
-            self._colonnes_collables[id(tableau)] = tuple(
-                range(spec.nombre_obligatoires, len(spec.colonnes) + 1)
-            )
-
-        vertical.addStretch(1)
-        defilement = QScrollArea()
-        defilement.setWidgetResizable(True)
-        defilement.setWidget(conteneur)
-        return defilement
-
-    def _tableau_de_points(self, vertical, titre: str, aide: str,
-                           colonnes: list[str], libelle_ajout: str = "Add a point",
-                           libelle_retrait: str = "Remove the point") -> QTableWidget:
-        """Un tableau de points (ou de termes) avec son titre et ses trois boutons."""
-        etiquette = QLabel(titre)
-        etiquette.setToolTip(aide)
-        etiquette.setWordWrap(True)
-        vertical.addWidget(etiquette)
-
-        tableau = QTableWidget(0, len(colonnes))
-        tableau.setHorizontalHeaderLabels(colonnes)
-        tableau.setToolTip(aide)
-        # Colonnes réparties sur toute la largeur : sinon l'en-tête d'un
-        # faisceau (« Vitesse de déformation ») est tronqué, et la moitié
-        # droite du tableau reste vide.
-        tableau.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        tableau.itemChanged.connect(self._marquer)
-        vertical.addWidget(tableau, 1)
-
-        rangee = QHBoxLayout()
-        for libelle, action in (
-            (libelle_ajout, self._ajouter_point),
-            (libelle_retrait, self._retirer_point),
-            ("Paste from a spreadsheet", self.coller_points),
-        ):
-            bouton = QPushButton(libelle)
-            bouton.clicked.connect(lambda _=False, t=tableau, a=action: a(t))
-            rangee.addWidget(bouton)
-        rangee.addStretch(1)
-        vertical.addLayout(rangee)
-        return tableau
-
-    def _ajouter_point(self, tableau: QTableWidget) -> None:
-        tableau.insertRow(tableau.rowCount())
-        self._marquer()
-
-    def _retirer_point(self, tableau: QTableWidget) -> None:
-        rang = tableau.currentRow()
-        tableau.removeRow(rang if rang >= 0 else tableau.rowCount() - 1)
-        self._marquer()
-
-    def coller_points(self, tableau: QTableWidget) -> None:
-        """Remplace le contenu d'un tableau par les nombres du presse-papiers (G12).
-
-        Le nombre de colonnes du tableau décide de ce qui est attendu : deux
-        pour une courbe, trois pour un faisceau. Pour une série (G17), un bloc
-        qui n'a que les premières colonnes est admis, à partir du nombre de
-        colonnes obligatoires. Le remplacement est total, pas un ajout : coller
-        deux fois de suite ne duplique rien.
-        """
-        colonnes = self._colonnes_collables.get(id(tableau), (tableau.columnCount(),))
-        try:
-            lignes = rad_materiaux.lire_tableau_colle(
-                QApplication.clipboard().text(), colonnes
-            )
-        except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Cannot paste", str(erreur))
-            return
-        self._remplir_tableau(tableau, lignes)
-        self._marquer()
-
-    @staticmethod
-    def _remplir_tableau(tableau: QTableWidget, lignes) -> None:
-        """Réécrit un tableau de points. Les signaux sont coupés le temps du
-        remplissage : sinon chaque cellule déclencherait un `_marquer`.
-
-        Une valeur None (cellule facultative vide d'une série) laisse la
-        cellule vide.
-        """
-        tableau.blockSignals(True)
-        tableau.setRowCount(len(lignes))
-        for rang, valeurs in enumerate(lignes):
-            for colonne, valeur in enumerate(valeurs):
-                tableau.setItem(rang, colonne, QTableWidgetItem(_afficher_nombre(valeur)))
-        tableau.blockSignals(False)
-
-    def _marquer(self, *_arguments) -> None:
-        if not self._chargement:
-            self.modifie = True
-
-    # -- liste ---------------------------------------------------------------
-
-    def _remplir_liste(self, selection: str = "") -> None:
-        self.liste.blockSignals(True)
-        self.liste.clear()
-        for materiau in self.materiaux:
-            self.liste.addItem(materiau.nom)
-        self.liste.blockSignals(False)
-        noms = [m.nom for m in self.materiaux]
-        cible = selection if selection in noms else (noms[0] if noms else "")
-        if cible:
-            self.liste.setCurrentRow(noms.index(cible))    # déclenche l'affichage
-        else:
-            self._afficher(None)
-
-    def _changer_de_selection(self, courant, precedent) -> None:
-        """Relit la fiche quittée avant d'afficher la nouvelle."""
-        if precedent is not None and self.courant:
-            motif = self.relire_formulaire()
-            if motif:
-                QMessageBox.warning(self, "Unreadable value", motif)
-                self.liste.blockSignals(True)
-                self.liste.setCurrentItem(precedent)
-                self.liste.blockSignals(False)
-                return
-        nom = courant.text() if courant is not None else ""
-        self._afficher(next((m for m in self.materiaux if m.nom == nom), None))
-
-    def _afficher(self, materiau) -> None:
-        """Remplit le formulaire avec un matériau (ou le vide)."""
-        self._chargement = True
-        self.courant = materiau.nom if materiau else ""
-        self.nom.setText(materiau.nom if materiau else "")
-        self.description.setText(materiau.description if materiau else "")
-        self.source.setText(materiau.source if materiau else "")
-        for nom, saisie in self.saisies.items():
-            valeur = materiau.valeurs.get(nom) if materiau else None
-            saisie.setText(_afficher_nombre(valeur.valeur) if valeur else "")
-        for nom, tableau in self.tableaux.items():
-            courbe = materiau.courbes.get(nom) if materiau else None
-            self._remplir_tableau(tableau, courbe.points if courbe else [])
-        for nom, tableau in self.tableaux_faisceaux.items():
-            courbes = materiau.faisceaux.get(nom, []) if materiau else []
-            self._remplir_tableau(tableau, [
-                (courbe.indice.valeur, x, y) for courbe in courbes for x, y in courbe.points
-            ])
-        for nom, tableau in self.tableaux_series.items():
-            spec = self.schema.series[nom]
-            termes = materiau.series.get(nom, []) if materiau else []
-            # Chaque valeur est montrée dans l'unité de la colonne (M3) : une
-            # valeur enregistrée dans une autre unité de même dimension est
-            # convertie ; une unité incompatible laisse la cellule vide plutôt
-            # que d'afficher un nombre faux (la composition la refusera).
-            lignes = []
-            for terme in termes:
-                ligne = []
-                for colonne in spec.colonnes:
-                    valeur = terme.get(colonne.nom)
-                    try:
-                        ligne.append(None if valeur is None else rad_materiaux.valeur_dans_unite(
-                            self.schema, valeur, colonne.unite, colonne.libelle))
-                    except ErreurRadEdit:
-                        ligne.append(None)
-                lignes.append(ligne)
-            self._remplir_tableau(tableau, lignes)
-        self._appliquer_le_type(materiau.type if materiau else "")
-        for widget in [self.nom, self.description, self.source, self.onglets,
-                       self.choix_type]:
-            widget.setEnabled(materiau is not None)
-        self._chargement = False
-
-    def _appliquer_le_type(self, type_materiau: str) -> None:
-        """Place le sélecteur et masque les onglets des autres types (G14)."""
-        self.choix_type.blockSignals(True)
-        rang = self.choix_type.findData(type_materiau)
-        self.choix_type.setCurrentIndex(max(0, rang))
-        self.choix_type.blockSignals(False)
-
-        visibles = {g.nom for g in self.schema.groupes_du_type(type_materiau)}
-        for indice, groupe in enumerate(self.schema.groupes):
-            self.onglets.setTabVisible(indice, groupe.nom in visibles)
-        if not self.onglets.isTabVisible(self.onglets.currentIndex()):
-            for indice in range(self.onglets.count()):
-                if self.onglets.isTabVisible(indice):
-                    self.onglets.setCurrentIndex(indice)
-                    break
-
-    def _elements_visibles(self, type_materiau: str) -> set[str]:
-        """Noms des éléments (paramètres, courbes, faisceaux, séries) affichés
-        pour ce type."""
-        visibles: set[str] = set()
-        for groupe in self.schema.groupes_du_type(type_materiau):
-            visibles |= set(groupe.elements)
-        return visibles
-
-    def _valeurs_masquees(self, materiau, type_materiau: str) -> list[str]:
-        """Libellés des éléments renseignés qu'un changement de type masquerait."""
-        visibles = self._elements_visibles(type_materiau)
-        renseignes = (set(materiau.valeurs) | set(materiau.courbes)
-                      | {n for n, c in materiau.faisceaux.items() if c}
-                      | {n for n, t in materiau.series.items() if t})
-        return sorted(self.schema.libelle(nom) for nom in renseignes - visibles)
-
-    def _changer_de_type(self, *_arguments) -> None:
-        """Change le type du matériau courant, en avertissant s'il masque des
-        valeurs déjà saisies (G14, M8)."""
-        if self._chargement or not self.courant:
-            return
-        nouveau = self.choix_type.currentData()
-        materiau = next(m for m in self.materiaux if m.nom == self.courant)
-        masquees = self._valeurs_masquees(materiau, nouveau)
-        if masquees:
-            reponse = QMessageBox.question(
-                self, "Change the type",
-                f"{len(masquees)} value(s) already entered do not belong to type "
-                f"“{self.choix_type.currentText()}”: "
-                f"{', '.join(masquees[:6])}{'…' if len(masquees) > 6 else ''}.\n\nThey will be "
-                "hidden, but KEPT in the file: going back to the previous type shows them again. "
-                "Continue?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            )
-            if reponse != QMessageBox.StandardButton.Yes:
-                self._appliquer_le_type(materiau.type)
-                return
-        materiau.type = nouveau
-        self.modifie = True
-        self._afficher(materiau)
-
-    # -- lecture du formulaire -----------------------------------------------
-
-    def relire_formulaire(self) -> str:
-        """Recopie le formulaire dans le matériau courant. Retourne un motif
-        de refus (vide si tout est lisible) ; en cas de refus, rien n'est
-        modifié."""
-        if not self.courant:
-            return ""
-        nom = self.nom.text().strip()
-        motif = rad_materiaux.controler_nom(nom)
-        if motif:
-            return motif
-        if nom != self.courant and any(m.nom == nom for m in self.materiaux):
-            return f"A material is already called “{nom}”."
-
-        # Seuls les éléments du type courant sont relus : les autres ne sont
-        # pas affichés, donc leurs champs sont vides, et les relire effacerait
-        # des valeurs que M8 impose de conserver.
-        visibles = self._elements_visibles(self.choix_type.currentData() or "")
-
-        valeurs: dict = {}
-        for parametre, saisie in self.saisies.items():
-            if parametre not in visibles:
-                continue
-            spec = self.schema.parametres[parametre]
-            try:
-                nombre = _lire_nombre(saisie.text())
-            except ValueError:
-                return f"“{spec.libelle}”: “{saisie.text()}” is not a number."
-            if nombre is None:
-                continue
-            motif = rad_materiaux.controler_valeur(self.schema, parametre, nombre)
-            if motif:
-                return motif
-            valeurs[parametre] = rad_materiaux.Valeur(nombre, spec.unite)
-
-        courbes: dict = {}
-        for nom_courbe, tableau in self.tableaux.items():
-            if nom_courbe not in visibles:
-                continue
-            spec = self.schema.courbes[nom_courbe]
-            points = self._lire_tableau(tableau, spec.libelle, 2)
-            if isinstance(points, str):
-                return points
-            if points:
-                courbes[nom_courbe] = rad_materiaux.Courbe(
-                    [(x, y) for x, y in points], spec.unite_x, spec.unite_y
-                )
-
-        faisceaux: dict = {}
-        for nom_faisceau, tableau in self.tableaux_faisceaux.items():
-            if nom_faisceau not in visibles:
-                continue
-            spec = self.schema.faisceaux[nom_faisceau]
-            lignes_lues = self._lire_tableau(tableau, spec.libelle, 3)
-            if isinstance(lignes_lues, str):
-                return lignes_lues
-            if not lignes_lues:
-                continue
-            # Nom distinct de `courbes` (les courbes isolées, lues plus haut) :
-            # les confondre avait effacé leur dictionnaire.
-            du_faisceau = []
-            for indice, points in rad_materiaux.grouper_par_indice(lignes_lues):
-                motif = rad_materiaux.controler_points(
-                    points, f"{spec.libelle}, {spec.libelle_indice.lower()} {indice:g}"
-                )
-                if motif:
-                    return motif
-                du_faisceau.append(rad_materiaux.CourbeIndexee(
-                    indice=rad_materiaux.Valeur(indice, spec.unite_indice),
-                    points=points, unite_x=spec.unite_x, unite_y=spec.unite_y,
-                ))
-            faisceaux[nom_faisceau] = du_faisceau
-
-        series: dict = {}
-        for nom_serie, tableau in self.tableaux_series.items():
-            if nom_serie not in visibles:
-                continue
-            termes = self._lire_serie(tableau, self.schema.series[nom_serie])
-            if isinstance(termes, str):
-                return termes
-            if termes:
-                series[nom_serie] = termes
-
-        materiau = next(m for m in self.materiaux if m.nom == self.courant)
-        # Conservées telles quelles : les valeurs des éléments inconnus du
-        # schéma (M6) ET celles des autres types, masquées mais gardées (M8).
-        inconnues = {k: v for k, v in materiau.valeurs.items()
-                     if k not in self.schema.parametres or k not in visibles}
-        inconnues_c = {k: v for k, v in materiau.courbes.items()
-                       if k not in self.schema.courbes or k not in visibles}
-        inconnues_f = {k: v for k, v in materiau.faisceaux.items()
-                       if k not in self.schema.faisceaux or k not in visibles}
-        inconnues_s = {k: v for k, v in materiau.series.items()
-                       if k not in self.schema.series or k not in visibles}
-        materiau.nom = nom
-        materiau.description = self.description.text().strip()
-        materiau.source = self.source.text().strip()
-        materiau.valeurs = {**inconnues, **valeurs}
-        materiau.courbes = {**inconnues_c, **courbes}
-        materiau.faisceaux = {**inconnues_f, **faisceaux}
-        materiau.series = {**inconnues_s, **series}
-        if nom != self.courant:
-            self.courant = nom
-            self.materiaux.sort(key=lambda m: m.nom.lower())
-            self._remplir_liste(nom)
-        return ""
-
-    @staticmethod
-    def _lire_tableau(tableau: QTableWidget, libelle: str, colonnes: int):
-        """Points d'un tableau, ou un motif de refus (une chaîne).
-
-        Les lignes entièrement vides sont ignorées ; une ligne partiellement
-        remplie est un refus, pour ne pas inventer la valeur absente.
-        """
-        points: list[tuple[float, ...]] = []
-        for rang in range(tableau.rowCount()):
-            cellules = [tableau.item(rang, c) for c in range(colonnes)]
-            textes = [c.text() if c is not None else "" for c in cellules]
-            if not any(t.strip() for t in textes):
-                continue
-            try:
-                nombres = [_lire_nombre(t) for t in textes]
-            except ValueError:
-                return f"“{libelle}”, line {rang + 1}: unreadable number."
-            if any(n is None for n in nombres):
-                return f"“{libelle}”, line {rang + 1}: all columns are required."
-            points.append(tuple(nombres))
-        return points
-
-    @staticmethod
-    def _lire_serie(tableau: QTableWidget, spec):
-        """Termes d'un tableau de série, ou un motif de refus (une chaîne) (G17).
-
-        Une ligne entièrement vide est ignorée. Dans une ligne commencée, une
-        colonne obligatoire vide est un refus ; une colonne facultative vide
-        reste absente du terme (M9). Le nombre de termes est contrôlé par
-        rad_materiaux, pour que l'éditeur et la composition disent la même
-        chose.
-        """
-        termes: list[dict] = []
-        for rang in range(tableau.rowCount()):
-            textes = []
-            for c in range(len(spec.colonnes)):
-                cellule = tableau.item(rang, c)
-                textes.append(cellule.text() if cellule is not None else "")
-            if not any(t.strip() for t in textes):
-                continue
-            terme: dict = {}
-            for colonne, texte in zip(spec.colonnes, textes):
-                try:
-                    nombre = _lire_nombre(texte)
-                except ValueError:
-                    return (f"“{spec.libelle}”, line {rang + 1}, {colonne.libelle}: “{texte}” is "
-                            "not a number.")
-                if nombre is None:
-                    if not colonne.facultative:
-                        return (f"“{spec.libelle}”, line {rang + 1}: column “{colonne.libelle}” is "
-                                "mandatory.")
-                    continue
-                terme[colonne.nom] = rad_materiaux.Valeur(nombre, colonne.unite)
-            termes.append(terme)
-        motif = rad_materiaux.controler_serie(spec, termes)
-        return motif if motif else termes
-
-    # -- actions -------------------------------------------------------------
-
-    def _nom_libre(self, base: str) -> str:
-        noms = {m.nom for m in self.materiaux}
-        if base not in noms:
-            return base
-        rang = 2
-        while f"{base} ({rang})" in noms:
-            rang += 1
-        return f"{base} ({rang})"
-
-    def nouveau(self) -> None:
-        """Crée un matériau, après avoir demandé son type (G14)."""
-        motif = self.relire_formulaire()
-        if motif:
-            QMessageBox.warning(self, "Unreadable value", motif)
-            return
-        types = list(self.schema.types.values())
-        libelle, accepte = QInputDialog.getItem(
-            self, "New material",
-            "Material type:\n(it decides the parameters to enter and the laws proposed at "
-            "insertion)",
-            [t.libelle for t in types], 0, False,
-        )
-        if not accepte:
-            return
-        type_choisi = next(t.nom for t in types if t.libelle == libelle)
-        materiau = rad_materiaux.Materiau(nom=self._nom_libre("New material"),
-                                          type=type_choisi)
-        self.materiaux = rad_materiaux.ajouter(self.materiaux, materiau)
-        self.modifie = True
-        self._remplir_liste(materiau.nom)
-
-    def dupliquer(self) -> None:
-        motif = self.relire_formulaire()
-        if motif or not self.courant:
-            if motif:
-                QMessageBox.warning(self, "Unreadable value", motif)
-            return
-        source = next(m for m in self.materiaux if m.nom == self.courant)
-        copie = copy.deepcopy(source)
-        copie.nom = self._nom_libre(source.nom + " copy")
-        self.materiaux = rad_materiaux.ajouter(self.materiaux, copie)
-        self.modifie = True
-        self._remplir_liste(copie.nom)
-
-    def supprimer(self) -> None:
-        if not self.courant:
-            return
-        reponse = QMessageBox.question(
-            self, "Delete this material",
-            f"Remove “{self.courant}” from the library?\n(Effective when saved.)",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-        )
-        if reponse != QMessageBox.StandardButton.Yes:
-            return
-        self.materiaux = rad_materiaux.retirer(self.materiaux, self.courant)
-        self.courant = ""
-        self.modifie = True
-        self._remplir_liste()
-
-    # -- échange avec d'autres fichiers (G19, M1, M11) — 0.18 ----------------
-
-    def _dossier_d_echange(self) -> str:
-        """Dossier proposé par les boîtes de fichiers : celui du deck ouvert."""
-        document = getattr(self.fenetre, "document", None)
-        chemin = getattr(document, "chemin", None)
-        return str(Path(chemin).parent) if chemin else ""
-
-    def _signaler(self, texte: str, probleme: bool = False) -> None:
-        """Message dans la ligne d'état de la boîte."""
-        self.etat.setStyleSheet(f"color: {COULEUR_MOTCLE_INCONNU};" if probleme else "")
-        self.etat.setText(texte)
-
-    def exporter(self, chemin: Path | None = None, noms: list[str] | None = None) -> bool:
-        """Écrit une sélection de matériaux dans un fichier d'échange (G19, M1).
-
-        Args:
-            chemin : fichier cible ; absent, il est demandé (la boîte de
-                     fichier fait confirmer le remplacement d'un fichier).
-            noms   : matériaux à exporter ; absent, ils sont choisis dans une
-                     boîte, le matériau courant coché d'avance.
-
-        Returns:
-            True si le fichier a été écrit.
-        """
-        # La fiche affichée est relue d'abord : on exporte ce qu'on voit.
-        motif = self.relire_formulaire()
-        if motif:
-            QMessageBox.warning(self, "Cannot export", motif)
-            return False
-        if not self.materiaux:
-            QMessageBox.information(self, "Export", "The library contains no material.")
-            return False
-        if noms is None:
-            boite = BoiteExportMateriaux(self, self.materiaux, self.courant)
-            if boite.exec() != QDialog.DialogCode.Accepted:
-                return False
-            selection = boite.selection()
-        else:
-            voulus = set(noms)
-            selection = [m for m in self.materiaux if m.nom in voulus]
-        if not selection:
-            QMessageBox.information(self, "Export", "No material checked: nothing to export.")
-            return False
-        if chemin is None:
-            proposition = str(Path(self._dossier_d_echange()) / "materiaux_export.json")
-            brut, _ = QFileDialog.getSaveFileName(self, "Export materials",
-                                                  proposition, FILTRE_ECHANGE_MATERIAUX)
-            if not brut:
-                return False
-            chemin = Path(brut)
-            if not chemin.suffix:
-                chemin = chemin.with_suffix(".json")
-        try:
-            rad_materiaux.exporter(selection, chemin,
-                                   chemin_bibliotheque=self.fenetre.chemin_bibliotheque)
-        except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Cannot export", str(erreur))
-            return False
-        non_enregistre = " (unsaved changes included)" if self.modifie else ""
-        self._signaler(f"{len(selection)} material(s) exported to "
-                       f"{Path(chemin).name}{non_enregistre}.")
-        return True
-
-    def importer(self, chemin: Path | None = None,
-                 actions: list[str] | None = None) -> bool:
-        """Ajoute à la copie de travail les matériaux d'un fichier d'échange (G19).
-
-        Args:
-            chemin  : fichier à lire ; absent, il est demandé.
-            actions : une action par matériau lu (constantes IMPORT_* de
-                      rad_materiaux) ; absent, elles sont choisies dans la
-                      boîte d'import, préremplie avec le plan par défaut (M11).
-
-        Returns:
-            True si au moins un matériau a été importé. Rien n'est écrit :
-            l'enregistrement reste à faire (G19).
-        """
-        motif = self.relire_formulaire()
-        if motif:
-            QMessageBox.warning(self, "Cannot import", motif)
-            return False
-        if chemin is None:
-            brut, _ = QFileDialog.getOpenFileName(self, "Import materials",
-                                                  self._dossier_d_echange(),
-                                                  FILTRE_ECHANGE_MATERIAUX)
-            if not brut:
-                return False
-            chemin = Path(brut)
-        chemin = Path(chemin)
-        if rad_materiaux.est_la_bibliotheque(chemin, self.fenetre.chemin_bibliotheque):
-            QMessageBox.information(
-                self, "Import",
-                "This file is the library in use: importing it into itself would bring every "
-                "material back as a duplicate, under “(importé)”.")
-            return False
-        try:
-            echange = rad_materiaux.lire_echange(self.schema, chemin)
-        except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Cannot import", str(erreur))
-            return False
-        if not echange.materiaux:
-            QMessageBox.information(
-                self, "Import",
-                f"No readable material in “{chemin.name}”.\n{echange.avertissement}".strip())
-            return False
-
-        lignes = rad_materiaux.planifier_import(self.materiaux, echange.materiaux)
-        if actions is None:
-            boite = BoiteImportMateriaux(self, lignes, echange.avertissement)
-            if boite.exec() != QDialog.DialogCode.Accepted:
-                return False
-            actions = boite.actions()
-        # Sans boîte (tests, appel scripté), l'avertissement de lecture n'est
-        # pas montré ici ; les retraits M3 restent signalés dans la ligne
-        # d'état, plus bas.
-        if len(actions) != len(lignes):
-            raise ValueError(f"{len(actions)} action(s) for {len(lignes)} material(s)")
-        for ligne, action in zip(lignes, actions):
-            ligne.action = action
-        try:
-            resultat = rad_materiaux.appliquer_import(self.materiaux, lignes)
-        except ErreurRadEdit as erreur:
-            QMessageBox.warning(self, "Cannot import", str(erreur))
-            return False
-
-        importes = len(resultat.ajoutes) + len(resultat.remplaces)
-        if not importes:
-            self._signaler("Import: no material kept.")
-            return False
-        self.materiaux = resultat.materiaux
-        self.modifie = True
-        # On affiche le dernier matériau importé : c'est celui qu'on veut
-        # vérifier en premier.
-        dernier = (resultat.ajoutes + resultat.remplaces)[-1]
-        self.courant = ""        # la fiche a déjà été relue : ne pas la relire
-        self._remplir_liste(dernier)
-        morceaux = [f"{importes} material(s) imported from {chemin.name}"]
-        if resultat.renommes:
-            morceaux.append(f"{len(resultat.renommes)} renamed “(importé)”")
-        if resultat.remplaces:
-            morceaux.append(f"{len(resultat.remplaces)} replaced")
-        if resultat.ignores:
-            morceaux.append(f"{resultat.ignores} skipped")
-        texte = ", ".join(morceaux) + ". To be saved."
-        if echange.retraits:
-            texte += (f" {len(echange.retraits)} value(s) removed for an unknown or wrong unit "
-                      "(M3).")
-        self._signaler(texte, probleme=bool(echange.retraits))
-        return True
-
-    def enregistrer(self) -> bool:
-        """Relit la fiche courante puis écrit la bibliothèque. True si écrit."""
-        motif = self.relire_formulaire()
-        if motif:
-            QMessageBox.warning(self, "Cannot save", motif)
-            return False
-        if not self.fenetre.enregistrer_materiaux(self.materiaux):
-            return False
-        self.modifie = False
-        return True
-
-    def closeEvent(self, evenement) -> None:  # noqa: N802
-        """Demande confirmation si des modifications ne sont pas enregistrées."""
-        if self.modifie:
-            reponse = QMessageBox.question(
-                self, "Unsaved changes",
-                "The library has been modified. Save before closing?",
-                QMessageBox.StandardButton.Save
-                | QMessageBox.StandardButton.Discard
-                | QMessageBox.StandardButton.Cancel,
-            )
-            if reponse == QMessageBox.StandardButton.Cancel:
-                evenement.ignore()
-                return
-            if reponse == QMessageBox.StandardButton.Save and not self.enregistrer():
-                evenement.ignore()
-                return
-        evenement.accept()
-
-    def reject(self) -> None:  # noqa: D102 — Échap passe par la même confirmation
-        self.close()
-
-
-# =============================================================================
-# Boîtes de l'échange de matériaux (G19) — 0.18
-# =============================================================================
-
-FILTRE_ECHANGE_MATERIAUX = "RadEdit materials (*.json);;All files (*)"
-
-LIBELLES_IMPORT = {
-    rad_materiaux.IMPORT_AJOUTER: "Add",
-    rad_materiaux.IMPORT_RENOMMER: "Add as “(importé)”",
-    rad_materiaux.IMPORT_REMPLACER: "Replace the existing one",
-    rad_materiaux.IMPORT_IGNORER: "Do not import",
-}
-
-LIBELLES_ETAT = {
-    rad_materiaux.ETAT_NOUVEAU: "New",
-    rad_materiaux.ETAT_NOM_PRIS: "Name already taken in the library",
-    rad_materiaux.ETAT_DOUBLON: "Duplicate name in the file",
-}
-
-
-class BoiteExportMateriaux(QDialog):
-    """Choix des matériaux à exporter : liste cochable, matériau courant coché."""
-
-    def __init__(self, parent: QWidget, materiaux: list, courant: str = ""):
-        super().__init__(parent)
-        self.setWindowTitle("Export materials")
-        self.resize(420, 480)
-        self._materiaux = list(materiaux)
-        disposition = QVBoxLayout(self)
-        disposition.addWidget(QLabel("Materials to write to the exchange file:"))
-        self.liste = QListWidget()
-        for materiau in self._materiaux:
-            item = QListWidgetItem(materiau.nom)
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            # Rien de coché s'il n'y a pas de matériau courant : on ne devine pas.
-            item.setCheckState(Qt.CheckState.Checked if materiau.nom == courant
-                               else Qt.CheckState.Unchecked)
-            self.liste.addItem(item)
-        disposition.addWidget(self.liste, 1)
-        rangee = QHBoxLayout()
-        for libelle, etat in (("Check all", Qt.CheckState.Checked),
-                              ("Uncheck all", Qt.CheckState.Unchecked)):
-            bouton = QPushButton(libelle)
-            bouton.clicked.connect(lambda _=False, e=etat: self.tout(e))
-            rangee.addWidget(bouton)
-        rangee.addStretch(1)
-        disposition.addLayout(rangee)
-        valider = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok
-                                   | QDialogButtonBox.StandardButton.Cancel)
-        valider.accepted.connect(self.accept)
-        valider.rejected.connect(self.reject)
-        disposition.addWidget(valider)
-
-    def tout(self, etat) -> None:
-        """Coche ou décoche toute la liste."""
-        for rang in range(self.liste.count()):
-            self.liste.item(rang).setCheckState(etat)
-
-    def selection(self) -> list:
-        """Les matériaux cochés, dans l'ordre de la liste."""
-        return [m for rang, m in enumerate(self._materiaux)
-                if self.liste.item(rang).checkState() == Qt.CheckState.Checked]
-
-
-class BoiteImportMateriaux(QDialog):
-    """Une ligne par matériau lu : état et action choisie (G19, M11).
-
-    Les actions proposées dépendent de l'état (`actions_possibles` de
-    rad_materiaux) ; la première est préselectionnée, et ce n'est jamais
-    « Remplacer ». L'avertissement de lecture (valeurs retirées pour unité
-    inconnue, entrées illisibles, format plus récent) est affiché au-dessus
-    du tableau : on le lit avant de décider.
-    """
-
-    def __init__(self, parent: QWidget, lignes: list, avertissement: str = ""):
-        super().__init__(parent)
-        self.setWindowTitle("Import materials")
-        self.resize(760, 460)
-        self._lignes = lignes
-        self.choix: list[QComboBox] = []
-        disposition = QVBoxLayout(self)
-        if avertissement:
-            alerte = QLabel(avertissement)
-            alerte.setWordWrap(True)
-            alerte.setStyleSheet(f"color: {COULEUR_MOTCLE_INCONNU};")
-            disposition.addWidget(alerte)
-        disposition.addWidget(QLabel(
-            "Imported materials are added to the editor list. Nothing is written before “Save”; "
-            "the imported file is not modified."))
-        self.tableau = QTableWidget(len(lignes), 4)
-        self.tableau.setHorizontalHeaderLabels(["Material", "Type", "Status", "Action"])
-        self.tableau.verticalHeader().setVisible(False)
-        types = parent.schema.types if hasattr(parent, "schema") else {}
-        for rang, ligne in enumerate(lignes):
-            materiau = ligne.materiau
-            for colonne, texte in enumerate((
-                materiau.nom,
-                types[materiau.type].libelle if materiau.type in types else "(no type)",
-                LIBELLES_ETAT.get(ligne.etat, ligne.etat),
-            )):
-                item = QTableWidgetItem(texte)
-                item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
-                self.tableau.setItem(rang, colonne, item)
-            choix = QComboBox()
-            for action in rad_materiaux.actions_possibles(ligne.etat):
-                choix.addItem(LIBELLES_IMPORT[action], action)
-            choix.setCurrentIndex(max(0, choix.findData(ligne.action)))
-            self.tableau.setCellWidget(rang, 3, choix)
-            self.choix.append(choix)
-        self.tableau.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        self.tableau.resizeColumnsToContents()
-        disposition.addWidget(self.tableau, 1)
-        valider = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok
-                                   | QDialogButtonBox.StandardButton.Cancel)
-        valider.button(QDialogButtonBox.StandardButton.Ok).setText("Import")
-        valider.accepted.connect(self.accept)
-        valider.rejected.connect(self.reject)
-        disposition.addWidget(valider)
-
-    def actions(self) -> list[str]:
-        """Action retenue pour chaque ligne, dans l'ordre du plan."""
-        return [choix.currentData() for choix in self.choix]
-
+# BoiteBibliotheque, BoiteExportMateriaux et BoiteImportMateriaux vivent dans
+# bureau/hub_bib_materiaux.py (choix de Louis, 2026-12-19 : un seul éditeur,
+# partagé avec la page Modèle de SimulHub, traduit en français). Ils sont
+# importés en tête de ce module sous leurs anciens noms ; G12, G14, G17 et
+# G19 y sont devenus BL3. La fenêtre leur sert d'« atelier » (BL1).
 
 # =============================================================================
 # Préférences
@@ -3094,6 +2200,21 @@ class Fenetre(QMainWindow):
         )
         return True
 
+    def dossier_echange(self) -> str:
+        """Dossier proposé à l'import / export des bibliothèques (atelier, BL1/BK8).
+
+        Celui du fichier ouvert, ou vide (la boîte de fichiers choisit alors).
+        """
+        chemin = getattr(self.document, "chemin", None)
+        return str(Path(chemin).parent) if chemin else ""
+
+    def texte_deck(self) -> str | None:
+        """Texte du tampon si un fichier est ouvert, sinon None (atelier, BK8).
+
+        Sert à l'aperçu de l'éditeur de contacts : unités du /BEGIN.
+        """
+        return self.editeur.texte() if self.document is not None else None
+
     def ouvrir_contacts(self) -> None:
         """Ouvre l'éditeur de recettes de contact (G15)."""
         if self.motif_contacts:
@@ -3520,6 +2641,22 @@ class Fenetre(QMainWindow):
 # Démarrage
 # =============================================================================
 
+def installer_langue(racine: Path | None = None) -> str:
+    """Installe la langue choisie dans SimulHub (G21). Rend son code.
+
+    Les éditeurs de bibliothèques (bureau/hub_bib_*) sont écrits en français
+    et traduits par hub_langue ; RadEdit Legacy suit donc la langue des
+    préférences de SimulHub (Réglages > Langue). Le reste de RadEdit, écrit en
+    anglais, n'est pas traduit. Ne lève jamais : préférences illisibles ou
+    catalogue absent donnent le français (R6 de hub_reglages, LG2 et LG5).
+    """
+    racine = Path(__file__).resolve().parents[2] if racine is None else racine
+    langue = lire_preferences(racine / "hub_config.ini").get("langue")
+    catalogue = hub_langue.charger(racine / "langues", "simulhub", langue)
+    hub_langue.installer(catalogue)
+    return catalogue.langue
+
+
 def demarrer(argv: list[str] | None = None) -> int:
     """Point d'entrée. Un chemin de fichier peut être passé en argument.
 
@@ -3528,6 +2665,7 @@ def demarrer(argv: list[str] | None = None) -> int:
     """
     argv = sys.argv if argv is None else argv
     application = QApplication(argv)
+    installer_langue()                                          # G21
 
     # G3 : toute erreur de configuration ou de catalogue devient une boîte de
     # dialogue, jamais une trace Python dans une console invisible.
