@@ -1,4 +1,4 @@
-<!-- File version: 1.20 (2026-12-19). Translated from README.md version 1.26. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.21 (2026-12-19). Translated from README.md version 1.27. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -92,7 +92,8 @@ simulhub/
 │   ├── hub_vue3d.py          3D view of a .vtkhdf (time steps, field and component, eroded elements, clip, parts, deformation scale, probe, min / max)
 │   ├── hub_serie.py          value of one point over all steps (h5py), for a probe curve
 │   ├── hub_maillage.py       reads the geometry of a .rad or .inp file (no VTK)
-│   └── hub_modele.py         3D view of a model before the run (colour per part, groups, click, nodes by box, faces by click)
+│   ├── hub_faces.py          skin of a part and whole face up to sharp edges (no VTK)
+│   └── hub_modele.py         3D view of a model before the run (colour per part, groups, click, nodes by box, faces by click, whole face)
 │
 ├── radcoeur/                 SHARED .rad CORE (formerly RadEdit's): standard library only, RadEdit and SimulHub
 │   └── rad_cartes, rad_deck, rad_fichier, rad_unites, rad_insertion, rad_materiaux, rad_contacts, rad_edition, rad_config, rad_ressources

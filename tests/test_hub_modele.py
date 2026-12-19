@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — test_hub_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-19 : lot 7, sélection à la souris, GM16, MO7–MO10) ;
+VERSION : 1.8 (2026-12-19 : lot M0 du chantier mailleur, face entière, MO11, GM17) ;
+          1.7 (2026-12-19 : lot 7, sélection à la souris, GM16, MO7–MO10) ;
           1.6 (2026-12-19 : lot 7, conditions GM15, BD1–BD3) ;
           1.5 (2026-12-19 : agencement par type, GM14) ;
           1.4 (2026-12-19 : bibliothèques modifiables, GM13, BL1–BL2, BK8–BK9) ;
@@ -33,7 +34,7 @@ from vue3d import hub_modele as hm  # noqa: E402
 from vue3d.hub_maillage import ErreurMaillage  # noqa: E402
 from vue3d.hub_vue3d import ID_ELEMENT, ID_NOEUD, ErreurVue3D  # noqa: E402
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 RACINE = Path(__file__).resolve().parents[1]
 STARTER = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele" / "bille_0000.rad"
@@ -879,3 +880,86 @@ def test_inp_montre_la_selection_sans_boutons_d_edition(page, tmp_path):
     onglet.regler_mode(FACES)
     assert all(b.isHidden() for b in onglet.boutons_choix.values())
     assert not onglet.creer_groupe_choisi() and not onglet.condition_sur_choix("BCS")
+
+
+# =============================================================================
+# 1.8 : lot M0 du chantier mailleur, face entière par angle (MO11, GM17)
+# =============================================================================
+
+def test_face_entiere_d_un_cube_et_d_une_coque(vue):
+    """MO11 : un cube seul : la face seule sous 90°, les 6 au-delà ; une coque
+    donne elle-même ; une face hors de la peau ou une pièce inconnue : rien."""
+    face = vue.face_d_element(1, 5, (0.5, 0.0, 0.5))
+    assert [set(f) for f in vue.faces_par_angle(1, face, 30)] == [set(face)]
+    toutes = vue.faces_par_angle(1, face, 91)
+    assert len(toutes) == 6 and set(toutes[0]) == set(face)
+    assert vue.faces_par_angle(2, (13, 11, 12)) == [(11, 12, 13)]
+    assert vue.faces_par_angle(1, (11, 12, 17)) == []            # pas une face de la peau
+    assert vue.faces_par_angle(9, face) == [] and vue.faces_par_angle(1, (11, 12, 999)) == []
+
+
+def test_face_entiere_orientee_comme_face_sous(vue):
+    """MO11 = MO9 : les faces rendues ont la normale sortante, comme face_d_element."""
+    import numpy as np
+    rangs = vue.maillage.rangs()
+    centre = vue.maillage.coordonnees.mean(axis=0)
+    for face in vue.faces_par_angle(1, vue.face_d_element(1, 5, (0.5, 0.5, 1.0)), 91):
+        sommets = vue.maillage.coordonnees[[rangs[n] for n in face]]
+        assert np.dot(hm._normale(sommets), sommets.mean(axis=0) - centre) > 0
+
+
+def test_face_entiere_de_la_bille_toute_face_cliquable_est_sur_la_peau(page, bille):
+    """MO8 et MO11 d'accord sur un vrai modèle : chaque face donnée par
+    face_d_element est retrouvée sur la peau ; une face du mur s'arrête à
+    ses arêtes."""
+    onglet = page.ouvrir(bille)
+    vue = onglet.vue
+    rangs = vue.maillage.rangs()
+    trouvees = 0
+    for bloc in vue.maillage.blocs[:4]:
+        for numero, noeuds in list(zip(bloc.numeros, bloc.noeuds))[:20]:
+            face = vue.face_d_element(bloc.piece, numero, vue.maillage.coordonnees[rangs[noeuds[0]]])
+            if face is not None and vue.peau(bloc.piece).trouver(rangs[n] for n in face) is not None:
+                assert set(vue.faces_par_angle(bloc.piece, face, 30)[0]) == set(face)
+                trouvees += 1
+    assert trouvees > 0
+    mur = vue.peau(1)
+    entiere = vue.faces_par_angle(1, vue._numeros(list(mur.coins(0))), 30)
+    assert 1 < len(entiere) < len(mur)
+
+
+def test_mode_face_entiere_ajoute_puis_retire_tout(page, bille):
+    """GM17 : angle visible dans ce mode seulement ; l'ensemble trouvé est
+    ajouté, puis retiré en entier en recliquant sa face de départ ; les
+    boutons /SURF suivent."""
+    from bureau.hub_gui_modele import DESIGNER, ENTIERES
+    onglet = page.ouvrir(bille)
+    assert onglet.champ_angle.isHidden()
+    onglet.regler_mode(ENTIERES)
+    assert not onglet.champ_angle.isHidden() and onglet.champ_angle.value() == 30
+    assert "en entier" in onglet.etiquette_choix.text()
+    vue = onglet.vue
+    depart = tuple(vue._numeros(list(vue.peau(1).coins(0))))
+    faces = vue.faces_par_angle(1, depart, onglet.champ_angle.value())
+    assert onglet.basculer_faces(depart, faces)
+    assert len(onglet.choix_faces) == len(faces) and onglet.boutons_choix["surf"].isEnabled()
+    assert not onglet.basculer_faces(tuple(reversed(depart)), faces)      # retirée en entier
+    assert onglet.choix_faces == {}
+    onglet.regler_mode(DESIGNER)
+    assert onglet.champ_angle.isHidden()
+
+
+def test_face_entiere_sous_un_clic_reel(vue):
+    vue.fenetre.SetSize(300, 300)
+    vue.montrer_piece(2, False)
+    vue.mettre_a_jour()
+    vue.orienter("+y")
+    try:
+        vue.fenetre.Render()
+    except Exception:  # noqa: BLE001
+        pytest.skip("rendu hors écran indisponible")
+    trouve = vue.face_entiere_sous(150, 150, 30)
+    if trouve is None:
+        pytest.skip("rendu hors écran sans profondeur sur ce poste")
+    assert trouve["piece"] == 1 and len(trouve["faces"]) == 1
+    assert vue.face_entiere_sous(1, 1) is None                       # rien dans le coin
