@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -11,14 +11,18 @@ Onglet de la page Modèle pour un fichier CAO (STEP, IGES, BREP) : la
 géométrie est lue par Gmsh dans un processus séparé (mailleur/hub_lanceur),
 en tâche de fond, puis affichée face par face (vue3d/hub_vue_geometrie). On
 choisit des FACES CAO entières à la souris ou dans l'arbre, comme dans
-PrePoMax. Aux lots suivants : sélections nommées (M2), maillage (M3).
+PrePoMax. (1.1, lot M2) Les faces choisies deviennent des SÉLECTIONS
+NOMMÉES, enregistrées dans le fichier modèle SimulHub (.shm,
+mailleur/hub_fichier_modele). Au lot suivant : maillage (M3).
 
     +------------------------------------------------------------------+
     | [x] Arêtes   Recadrer   Vues   Capture PNG…                       |
     +-------------------+------------------------------+---------------+
     | Pièces            |                              | GÉOMÉTRIE     |
     |  [x] ■ Plaque  7  |        vue 3D                | FACES CHOISIES|
-    |     Face 1 · plan |                              |               |
+    |     Face 1 · plan |                              | SÉLECTIONS    |
+    |  Sélections nommées                              |  NOMMÉES      |
+    |     Encastrement 2|                              | [Enregistrer] |
     +-------------------+------------------------------+---------------+
 
 PLACE DANS L'ARCHITECTURE
@@ -36,9 +40,11 @@ GG2 LECTURE EN TÂCHE DE FOND : l'onglet s'ouvre tout de suite avec l'étape
     en cours (« Lecture du fichier CAO… ») et un bouton Arrêter ; l'interface
     ne se fige jamais, même sur un gros assemblage. Une erreur (Gmsh absent,
     fichier illisible) s'affiche DANS l'onglet, avec le motif.
-GG3 Rien n'est écrit dans le dossier de l'étude (LM3, LM4) ; la capture PNG
-    passe par hub_actions.ecrire_fichier_neuf, jamais par-dessus un fichier
-    (GM2).
+GG3 Un seul fichier est écrit dans l'étude : le fichier modèle, sur
+    « Enregistrer » seulement (MF1, MF2 de hub_fichier_modele ; fin de la
+    lecture seule, contexte_projet.md v6.6). Le cache de lecture reste hors
+    de l'étude (LM3). La capture PNG passe par hub_actions.ecrire_fichier_neuf,
+    jamais par-dessus un fichier (GM2).
 GG4 GESTES : clic sans glisser sur une face = la choisir seule ; Ctrl+clic =
     l'ajouter ou la retirer ; clic dans le vide = rien ne change ; glisser =
     tourner (observateurs PASSIFS, U14 de hub_gui_vue3d). Survol : la face
@@ -51,6 +57,20 @@ GG6 Ce qui n'a pas marché est montré (GT3) : faces sans triangulation et
 GG7 Interface commune aux onglets de la page (U5, U6, U21) : `chemin`,
     `titre_court`, `arreter_animation`, `fermer` (la lecture en cours est
     arrêtée, puis la fenêtre OpenGL libérée).
+GG8 (1.1) FICHIER MODÈLE : `chemin_modele` est donné par la page (I25 de
+    hub_core). S'il existe, il est lu à la première géométrie affichée ; sinon
+    un modèle neuf attend le premier « Enregistrer ». Un fichier modèle
+    illisible n'est JAMAIS remplacé : l'onglet le dit et refuse d'enregistrer.
+GG9 (1.1) RECALAGE : après chaque lecture de la géométrie, les sélections
+    sont recalées (MF7) ; faces renumérotées ou perdues sont dites dans la
+    section SÉLECTIONS NOMMÉES et le modèle passe « modifié ».
+GG10 (1.1) SÉLECTIONS : « Nommer le choix… » crée une sélection avec les
+    faces choisies ; cliquer une sélection dans l'arbre choisit ses faces ;
+    « Remplacer par le choix », « Renommer… », « Supprimer » agissent sur la
+    sélection courante. Toute modification marque le modèle « modifié »
+    (titre de l'onglet suivi de « * »).
+GG11 (1.1) Fermer un onglet modifié demande Enregistrer / Ne pas
+    enregistrer / Annuler (`peut_fermer`, appelé par la page, U25).
 ================================================================================
 """
 
@@ -60,10 +80,11 @@ from pathlib import Path
 from typing import Callable
 
 from PySide6.QtCore import QThread, QTimer, Qt, Signal
-from PySide6.QtGui import QColor, QIcon, QPixmap
+from PySide6.QtGui import QColor, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
-    QCheckBox, QFileDialog, QHBoxLayout, QHeaderView, QLabel, QMenu, QMessageBox, QPushButton,
-    QSplitter, QStackedWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QCheckBox, QFileDialog, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QMenu,
+    QMessageBox, QPushButton, QSplitter, QStackedWidget, QToolButton, QTreeWidget, QTreeWidgetItem,
+    QVBoxLayout, QWidget,
 )
 
 from bureau.hub_gui_vue3d import VUES, ZoneRendu, zone_rendu_vtk
@@ -71,10 +92,10 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import tr
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 ROLE = Qt.UserRole
-PIECE, FACE = "piece", "face"
+PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
 
 
 class TacheGeometrie(QThread):
@@ -121,8 +142,11 @@ class OngletGeometrie(QWidget):
     SEUIL_CLIC_PX = 3                      # U14 de hub_gui_vue3d
     DELAI_SURVOL_MS = 40                   # GG4
 
+    titre_change = Signal(str)             # GG10 : « * » quand le modèle est modifié
+
     def __init__(self, chemin: Path, fabrique_zone: Callable[[], ZoneRendu] = zone_rendu_vtk,
-                 parent: QWidget | None = None, lancer: bool = True) -> None:
+                 parent: QWidget | None = None, lancer: bool = True,
+                 chemin_modele: Path | None = None) -> None:
         super().__init__(parent)
         from vue3d import hub_vue_geometrie     # U2 : VTK seulement à l'ouverture
         self.chemin = Path(chemin)
@@ -130,6 +154,14 @@ class OngletGeometrie(QWidget):
         self.vue = hub_vue_geometrie.VueGeometrie(fenetre=self.zone.fenetre, incrustations=True)
         self.geometrie = None
         self.faces_choisies: list[int] = []     # dans l'ordre des clics
+        # GG8 : fichier modèle (à côté de la CAO si la page n'en donne pas).
+        self.chemin_modele = Path(chemin_modele) if chemin_modele else self.chemin.with_suffix(".shm")
+        self.modele = None                      # ModeleSimulHub, à la 1re géométrie
+        self.modele_illisible = ""              # GG8 : motif, et enregistrement refusé
+        self.modifie = False
+        self.selection_courante = None          # SelectionNommee choisie dans l'arbre
+        self._ligne_selections: QTreeWidgetItem | None = None
+        self._recalage = None                   # GG9 : dernier recalage à montrer
         self.tache: TacheGeometrie | None = None
         self._appui: tuple[int, int] | None = None
         self._lignes_faces: dict[int, QTreeWidgetItem] = {}
@@ -223,8 +255,36 @@ class OngletGeometrie(QWidget):
         self.bouton_vider = QPushButton(tr("Vider le choix"))
         self.bouton_vider.clicked.connect(lambda: self.choisir_faces([]))
         disposition.addWidget(self.bouton_vider)
-        note = QLabel(tr("Les faces choisies serviront aux sélections nommées et aux conditions "
-                         "(prochain lot) : elles s'appliqueront aux nœuds quel que soit le maillage."))
+        titre = QLabel(tr("SÉLECTIONS NOMMÉES"))
+        titre.setProperty("role", "surtitre")
+        disposition.addWidget(titre)
+        grille = QGridLayout()
+        self.bouton_nommer = QPushButton(tr("Nommer le choix…"))
+        self.bouton_nommer.setToolTip(tr("Crée une sélection nommée avec les faces choisies."))
+        self.bouton_nommer.clicked.connect(lambda: self.nommer_choix())
+        self.bouton_remplacer = QPushButton(tr("Remplacer par le choix"))
+        self.bouton_remplacer.setToolTip(tr("La sélection courante prend les faces choisies."))
+        self.bouton_remplacer.clicked.connect(self.remplacer_par_choix)
+        self.bouton_renommer = QPushButton(tr("Renommer…"))
+        self.bouton_renommer.clicked.connect(lambda: self.renommer_selection())
+        self.bouton_supprimer = QPushButton(tr("Supprimer"))
+        self.bouton_supprimer.clicked.connect(self.supprimer_selection)
+        for rang, bouton in enumerate((self.bouton_nommer, self.bouton_remplacer,
+                                       self.bouton_renommer, self.bouton_supprimer)):
+            grille.addWidget(bouton, rang // 2, rang % 2)
+        disposition.addLayout(grille)
+        self.etiquette_modele = QLabel()
+        self.etiquette_modele.setWordWrap(True)
+        self.etiquette_modele.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        disposition.addWidget(self.etiquette_modele)
+        self.bouton_enregistrer = QPushButton(tr("Enregistrer le modèle"))
+        self.bouton_enregistrer.setToolTip(tr("Écrit le fichier modèle SimulHub (Ctrl+S)."))
+        self.bouton_enregistrer.clicked.connect(self.enregistrer)
+        disposition.addWidget(self.bouton_enregistrer)
+        QShortcut(QKeySequence.Save, self, activated=self.enregistrer,
+                  context=Qt.WidgetWithChildrenShortcut)
+        note = QLabel(tr("Une sélection retient des faces de la CAO : elle s'appliquera aux nœuds "
+                         "quel que soit le maillage (lots suivants)."))
         note.setWordWrap(True)
         note.setProperty("role", "note")
         disposition.addWidget(note)
@@ -235,6 +295,7 @@ class OngletGeometrie(QWidget):
         self.pile.addWidget(separateur)
         colonne.addWidget(self.pile, 1)
         self._maj_faces()
+        self._maj_modele()
 
     # --- lecture (GG2) ------------------------------------------------------------
 
@@ -273,8 +334,10 @@ class OngletGeometrie(QWidget):
         """Affiche une géométrie lue (aussi appelé directement par les tests)."""
         self.geometrie = geometrie
         self.vue.ouvrir_geometrie(geometrie, self.chemin.name)
+        self._charger_modele()                                        # GG8, GG9
         self._remplir_arbre()
         self._maj_geometrie()
+        self._maj_modele()
         self.pile.setCurrentIndex(1)
         self.zone.rendre()
 
@@ -304,6 +367,26 @@ class OngletGeometrie(QWidget):
                 enfant.setData(0, ROLE, (FACE, face))
                 ligne.addChild(enfant)
                 self._lignes_faces[face] = enfant
+        self._ligne_selections = QTreeWidgetItem([tr("Sélections nommées"), ""])
+        self._ligne_selections.setData(0, ROLE, (BRANCHE_SELECTIONS, None))
+        self.arbre.addTopLevelItem(self._ligne_selections)
+        self.arbre.blockSignals(False)
+        self._remplir_selections()
+
+    def _remplir_selections(self) -> None:
+        """Branche « Sélections nommées » de l'arbre (GG10)."""
+        if self._ligne_selections is None:
+            return
+        self.arbre.blockSignals(True)
+        self._ligne_selections.takeChildren()
+        for selection in (self.modele.selections if self.modele else []):
+            enfant = QTreeWidgetItem([selection.nom, str(len(selection.faces))])
+            enfant.setData(0, ROLE, (SELECTION, selection.nom))
+            self._ligne_selections.addChild(enfant)
+            if selection is self.selection_courante:
+                enfant.setSelected(True)
+        self._ligne_selections.setText(1, str(self._ligne_selections.childCount()))
+        self._ligne_selections.setExpanded(True)
         self.arbre.blockSignals(False)
 
     def _ligne_cochee(self, ligne: QTreeWidgetItem, colonne: int) -> None:
@@ -316,6 +399,12 @@ class OngletGeometrie(QWidget):
     def _selection_arbre(self) -> None:
         faces = [l.data(0, ROLE)[1] for l in self.arbre.selectedItems()
                  if l.data(0, ROLE) and l.data(0, ROLE)[0] == FACE]
+        noms = [l.data(0, ROLE)[1] for l in self.arbre.selectedItems()
+                if l.data(0, ROLE) and l.data(0, ROLE)[0] == SELECTION]
+        selections = [self.modele.selection(n) for n in noms] if self.modele else []
+        self.selection_courante = selections[0] if len(selections) == 1 else None
+        for selection in selections:                            # GG10 : ses faces
+            faces += [f for f in selection.numeros() if f not in faces]
         pieces = [l.data(0, ROLE)[1] for l in self.arbre.selectedItems()
                   if l.data(0, ROLE) and l.data(0, ROLE)[0] == PIECE]
         for tag in pieces:                                      # une pièce = toutes ses faces
@@ -353,6 +442,7 @@ class OngletGeometrie(QWidget):
                     self.arbre.scrollToItem(ligne)
             self.arbre.blockSignals(False)
         self._maj_faces()
+        self._maj_modele()
         self.zone.rendre()
 
     def _maj_faces(self) -> None:
@@ -369,6 +459,146 @@ class OngletGeometrie(QWidget):
 
     def _maj_geometrie(self) -> None:
         self.etiquette_geometrie.setText(texte_geometrie(self.geometrie.resume()))
+
+    # --- fichier modèle et sélections nommées (GG8–GG11) -----------------------------
+
+    def _charger_modele(self) -> None:
+        """Lit le fichier modèle à la 1re géométrie, puis recale (GG8, GG9)."""
+        from mailleur import hub_fichier_modele as fm
+        if self.modele is None and not self.modele_illisible:
+            try:
+                self.modele = (fm.lire(self.chemin_modele) if self.chemin_modele.exists()
+                               else fm.nouveau(self.chemin_modele, self.chemin))
+            except fm.ErreurModele as erreur:
+                self.modele_illisible = str(erreur)
+                return
+        if self.modele is None:
+            return
+        self._recalage = fm.recaler(self.modele, self.geometrie)
+        if not self._recalage.vide():
+            self._marquer_modifie()
+        if self.selection_courante is not None and self.selection_courante not in self.modele.selections:
+            self.selection_courante = None
+
+    def _faces_retenues(self) -> list:
+        from mailleur import hub_fichier_modele as fm
+        return [fm.face_retenue(self.geometrie, f) for f in self.faces_choisies]
+
+    def _demander_nom(self, titre: str, defaut: str) -> str | None:
+        """Boîte de saisie du nom (remplacée dans les tests)."""
+        nom, ok = QInputDialog.getText(self, titre, tr("Nom de la sélection :"), text=defaut)
+        return nom if ok else None
+
+    def _avertir(self, message: str) -> None:
+        QMessageBox.warning(self, tr("Sélections nommées"), message)
+
+    def nommer_choix(self, nom: str | None = None):
+        """Crée une sélection nommée avec les faces choisies (GG10).
+        Rend la sélection créée, ou None (annulé, nom refusé, rien de choisi)."""
+        from mailleur.hub_fichier_modele import ErreurModele
+        if self.modele is None or not self.faces_choisies:
+            return None
+        if nom is None:
+            nom = self._demander_nom(tr("Nommer le choix"), self.modele.nom_libre(tr("Sélection")))
+            if nom is None:
+                return None
+        try:
+            selection = self.modele.ajouter_selection(nom, self._faces_retenues())
+        except ErreurModele as erreur:
+            self._avertir(str(erreur))
+            return None
+        self.selection_courante = selection
+        self._apres_changement()
+        return selection
+
+    def remplacer_par_choix(self) -> None:
+        """La sélection courante prend les faces choisies (GG10)."""
+        if self.modele is None or self.selection_courante is None or not self.faces_choisies:
+            return
+        self.modele.remplacer_faces(self.selection_courante, self._faces_retenues())
+        self._apres_changement()
+
+    def renommer_selection(self, nom: str | None = None) -> bool:
+        """Renomme la sélection courante (GG10). Rend True si c'est fait."""
+        from mailleur.hub_fichier_modele import ErreurModele
+        selection = self.selection_courante
+        if self.modele is None or selection is None:
+            return False
+        if nom is None:
+            nom = self._demander_nom(tr("Renommer la sélection"), selection.nom)
+            if nom is None:
+                return False
+        try:
+            self.modele.renommer(selection, nom)
+        except ErreurModele as erreur:
+            self._avertir(str(erreur))
+            return False
+        self._apres_changement()
+        return True
+
+    def supprimer_selection(self) -> None:
+        """Retire la sélection courante (GG10)."""
+        if self.modele is None or self.selection_courante is None:
+            return
+        self.modele.supprimer(self.selection_courante)
+        self.selection_courante = None
+        self._apres_changement()
+
+    def _apres_changement(self) -> None:
+        self._recalage = None
+        self._marquer_modifie()
+        self._remplir_selections()
+        self._maj_modele()
+
+    def _marquer_modifie(self) -> None:
+        if not self.modifie:
+            self.modifie = True
+            self.titre_change.emit(self.titre_court())
+
+    def enregistrer(self) -> Path | None:
+        """Écrit le fichier modèle (GG3, MF1, MF2). Rend son chemin, ou None."""
+        from mailleur import hub_fichier_modele as fm
+        if self.modele is None:
+            return None
+        try:
+            self.modele.noter_cao()
+            chemin = fm.ecrire(self.modele)
+        except (fm.ErreurModele, OSError) as erreur:
+            self._avertir(str(erreur))
+            return None
+        self.modifie = False
+        self._recalage = None
+        self.titre_change.emit(self.titre_court())
+        self._maj_modele()
+        return chemin
+
+    def _maj_modele(self) -> None:
+        """Section SÉLECTIONS NOMMÉES : état du fichier et des boutons."""
+        pret = self.modele is not None
+        courante = self.selection_courante is not None
+        self.bouton_nommer.setEnabled(pret and bool(self.faces_choisies))
+        self.bouton_remplacer.setEnabled(pret and courante and bool(self.faces_choisies))
+        self.bouton_renommer.setEnabled(pret and courante)
+        self.bouton_supprimer.setEnabled(pret and courante)
+        self.bouton_enregistrer.setEnabled(pret and (self.modifie or not self.chemin_modele.exists()))
+        self.etiquette_modele.setText(texte_modele(self))
+
+    def peut_fermer(self) -> bool:
+        """GG11 : vrai si l'onglet peut se fermer (enregistré, ou choix de l'utilisateur)."""
+        if not self.modifie:
+            return True
+        reponse = self._demander_fermeture()
+        if reponse == QMessageBox.Save:
+            return self.enregistrer() is not None
+        return reponse == QMessageBox.Discard
+
+    def _demander_fermeture(self):
+        """Boîte Enregistrer / Ne pas enregistrer / Annuler (remplacée dans les tests)."""
+        return QMessageBox.question(
+            self, tr("Modèle modifié"),
+            tr("Les sélections de {fichier} ont changé. Enregistrer le fichier modèle ?").format(
+                fichier=self.chemin.name),
+            QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel, QMessageBox.Save)
 
     # --- souris (GG4) -------------------------------------------------------------------
 
@@ -460,7 +690,7 @@ class OngletGeometrie(QWidget):
     # --- interface commune des onglets (GG7) -------------------------------------------
 
     def titre_court(self) -> str:
-        return self.chemin.name
+        return self.chemin.name + (" *" if self.modifie else "")
 
     def arreter_animation(self) -> None:
         """Rien à animer."""
@@ -472,6 +702,33 @@ class OngletGeometrie(QWidget):
             self.tache.execution.arreter()
             self.tache.wait(5000)
         self.zone.fermer()
+
+
+def texte_modele(onglet: OngletGeometrie) -> str:
+    """Texte de la section SÉLECTIONS NOMMÉES (GG8, GG9)."""
+    if onglet.modele_illisible:
+        return tr("⚠ Fichier modèle illisible, il ne sera pas remplacé :\n{motif}").format(
+            motif=onglet.modele_illisible)
+    if onglet.modele is None:
+        return ""
+    lignes = []
+    nom = onglet.chemin_modele.name
+    if not onglet.chemin_modele.exists():
+        lignes.append(tr("Fichier modèle {fichier} : pas encore enregistré.").format(fichier=nom))
+    elif onglet.modifie:
+        lignes.append(tr("Fichier modèle {fichier} : modifié, pas encore enregistré.").format(fichier=nom))
+    else:
+        lignes.append(tr("Fichier modèle {fichier} : enregistré.").format(fichier=nom))
+    recalage = getattr(onglet, "_recalage", None)
+    if recalage is not None and not recalage.vide():
+        lignes.append(tr("⚠ La CAO a changé depuis l'enregistrement."))
+        for selection, avant, apres in recalage.renumerotees:
+            lignes.append(tr("{selection} : face {avant} devenue face {apres}").format(
+                selection=selection, avant=avant, apres=apres))
+        for selection, face in recalage.perdues:
+            lignes.append(tr("⚠ {selection} : face {face} introuvable, retirée").format(
+                selection=selection, face=face))
+    return "\n".join(lignes)
 
 
 def texte_geometrie(resume: dict) -> str:

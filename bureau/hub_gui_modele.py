@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.9 (2026-12-19 : chantier mailleur, lot M1 — un fichier CAO
+VERSION : 2.0 (2026-12-19 : fichier modèle SimulHub .shm ouvert dans la page, GM19, lot M2 du chantier mailleur) ; 1.9 (2026-12-19 : chantier mailleur, lot M1 — un fichier CAO
           s'ouvre dans un onglet de géométrie, GM18) ;
           1.8 (2026-12-19 : lot M0 du chantier mailleur, mode « face
           entière » avec angle limite, GM17) ;
@@ -165,6 +165,12 @@ GM18 (1.9, lot M1 du chantier mailleur) CAO. La page accepte aussi les
     (bureau/hub_gui_geometrie, GG1–GG7) au lieu d'un OngletModele. La
     lecture par Gmsh se fait en tâche de fond, dans l'onglet ; une erreur
     (Gmsh absent) s'y affiche, la page ne refuse pas le fichier.
+GM19 (2.0, lot M2) FICHIER MODÈLE SIMULHUB. Chaque onglet CAO reçoit le
+    chemin de son fichier modèle par `regle_modele` (posée par hub_gui :
+    chemin_modele_simulhub de hub_core, I25 ; à côté de la CAO par défaut).
+    Ouvrir un fichier modèle (.shm) ouvre l'onglet de SA CAO avec ce fichier
+    modèle ; un onglet déjà ouvert sur la CAO est montré tel quel. Un fichier
+    modèle illisible est refusé avec son motif.
 ================================================================================
 """
 
@@ -186,17 +192,17 @@ from bureau.hub_gui_vue3d import VUES, PageVue3D, ZoneRendu, est_modele, zone_re
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.9"
+__version__ = "2.0"
 
 # Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
 TITRE_PAGE = marquer("Modèle")
-BULLE_OUVRIR = marquer("Ouvrir un modèle .rad (starter) ou .inp, ou une géométrie CAO "
-                       "(STEP, IGES, BREP), dans un nouveau sous-onglet.")
+BULLE_OUVRIR = marquer("Ouvrir un modèle .rad (starter) ou .inp, une géométrie CAO "
+                       "(STEP, IGES, BREP) ou un fichier modèle SimulHub (.shm), dans un nouveau sous-onglet.")
 AIDE_VIDE = marquer("Aucun modèle ouvert. Depuis une étude : clic droit sur un starter "
                     "(_0000.rad), un .inp ou une CAO (.step), « Ouvrir avec… > Vue 3D SimulHub », ou "
                     "« Ouvrir un fichier… ».")
 TITRE_DIALOGUE = marquer("Ouvrir un modèle")
-FILTRE = marquer("Modèles et CAO (*.rad *.inp *.step *.stp *.iges *.igs *.brep)")
+FILTRE = marquer("Modèles et CAO (*.rad *.inp *.step *.stp *.iges *.igs *.brep *.shm)")
 MESSAGE_MAUVAISE_PAGE = marquer("{fichier} n'est pas un modèle (.rad, .inp) ni une CAO : "
                                 "un résultat s'ouvre dans la page Vue 3D.")
 
@@ -1759,8 +1765,33 @@ class PageModele(PageVue3D):
         """Vrai pour un .rad, un .inp ou un fichier CAO (GM18)."""
         return est_modele(chemin)
 
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        # GM19 : fichier modèle d'une CAO ; hub_gui pose la règle du .ini.
+        self.regle_modele: Callable[[Path], Path] = lambda cao: Path(cao).with_suffix(".shm")
+        self._modeles_imposes: dict[Path, Path] = {}
+
+    def ouvrir(self, chemin: Path):
+        """Comme PageVue3D.ouvrir ; un fichier modèle ouvre sa CAO (GM19)."""
+        from bureau.hub_gui_vue3d import est_fichier_modele_simulhub
+        chemin = Path(chemin)
+        if est_fichier_modele_simulhub(chemin):
+            from mailleur import hub_fichier_modele as fm
+            try:
+                cao = fm.lire(chemin).cao
+            except fm.ErreurModele as erreur:
+                self._avertir(tr("Ouverture impossible"), str(erreur))
+                return None
+            self._modeles_imposes[cao.resolve()] = chemin
+            try:
+                return super().ouvrir(cao)
+            finally:
+                self._modeles_imposes.pop(cao.resolve(), None)
+        return super().ouvrir(chemin)
+
     def _creer_onglet(self, chemin: Path):
         if Path(chemin).suffix.lower() in (".rad", ".inp"):
             return OngletModele(chemin, fabrique_zone=self.fabrique_zone)
         from bureau.hub_gui_geometrie import OngletGeometrie             # GM18
-        return OngletGeometrie(chemin, fabrique_zone=self.fabrique_zone)
+        modele = self._modeles_imposes.get(Path(chemin).resolve()) or self.regle_modele(Path(chemin))
+        return OngletGeometrie(chemin, fabrique_zone=self.fabrique_zone, chemin_modele=modele)

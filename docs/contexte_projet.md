@@ -4,7 +4,7 @@
 et l'état d'avancement. À relire et à corriger quand une décision change :
 c'est lui qui évite de refaire les mêmes discussions.*
 
-État : **version 6.5** (2026-12-18 : lot 6b, `rad_config.ini` de RadEdit seule source des réglages .rad pour SimulHub, section 7 ; 6.4 : lot 6a, fin de la lecture seule pour le seul starter .rad depuis la page Modèle, copie de travail et original dans `_inp2rad/`, section 2 ; 6.3 : chantier R, cœur de RadEdit partagé dans `radcoeur/` et un seul Python, section 7). Avant : la version 6 a refondu la conversion des animations :
+État : **version 6.6** (2026-12-19 : chantier mailleur, la règle de lecture seule est supprimée (décision de Louis), écriture encadrée des fichiers de pré-traitement, section 2 ; PrePoMax gardé pour la seule branche CalculiX, section 1 ; 6.5 (2026-12-18 : lot 6b, `rad_config.ini` de RadEdit seule source des réglages .rad pour SimulHub, section 7 ; 6.4 : lot 6a, fin de la lecture seule pour le seul starter .rad depuis la page Modèle, copie de travail et original dans `_inp2rad/`, section 2 ; 6.3 : chantier R, cœur de RadEdit partagé dans `radcoeur/` et un seul Python, section 7). Avant : la version 6 a refondu la conversion des animations :
 une phase peut proposer **plusieurs outils interchangeables**, et la façon dont
 un outil consomme ses entrées et produit ses sorties est décrite sur l'**outil**,
 plus sur la phase. Le convertisseur VTKHDF de Kitware est l'outil par défaut des
@@ -79,7 +79,11 @@ non interactives — seul, en lot, et sur plusieurs études à la fois.
 
 ### Ce qui n'est pas l'objectif
 
-- Remplacer PrePoMax ou ParaView, ni les piloter de l'intérieur.
+- Piloter PrePoMax ou ParaView de l'intérieur. (v6.6) **Remplacer PrePoMax
+  est devenu un objectif pour la branche OpenRADIOSS** (décision de Louis du
+  2026-12-19, chantier « mailleur intégré », Gmsh) : PrePoMax n'est gardé que
+  pour la branche CalculiX. La vue 3D maison remplace déjà ParaView au
+  quotidien, ParaView restant en secours.
 - Refaire un PLM (révisions, verrous, nomenclatures) : c'est FreePLM, séparé.
 - Gérer une base de données. Le disque reste la source de vérité pour ce qui
   existe ; les rares fichiers écrits par SimulHub portent ce que le disque ne
@@ -105,19 +109,24 @@ non interactives — seul, en lot, et sur plusieurs études à la fois.
   il n'apparaît que dans les `.bat`.
 - **Windows** en usage réel, cœur indépendant du système autant que possible
   (pathlib, pas de commande shell).
-- **Écriture strictement encadrée.** SimulHub crée des dossiers, copie des
-  fichiers, écrit son propre fichier d'état, ses réglages, et des archives. Il
-  ne modifie et ne déplace **jamais un fichier de simulation**. La seule
-  suppression possible est l'archivage-purge, encadrée (section 11).
-  **Une seule exception (v6.4, lot 6a, décision de Louis du 2026-12-17)** :
-  la page Modèle peut modifier le **starter .rad** (`*_0000.rad`) ouvert, sur
-  demande explicite (« Enregistrer… » après aperçu des lignes changées), et
-  seulement par `radcoeur.rad_fichier` (écriture atomique, sauvegarde dans
-  `_radedit`, contrôle de fidélité, refus si le fichier a changé sur le
-  disque). Jamais un résultat, un listing, un .inp ni un fichier inclus.
-  Ce .rad est la **copie de travail** ; l'**original** de la conversion
-  inp2rad est rangé dans `_inp2rad/` (choix de Louis du 2026-12-18), et une
-  reconversion ne remplace plus une copie de travail modifiée.
+- **Écriture encadrée (v6.6).** La règle de lecture seule sur les dossiers
+  d'études est **supprimée** (décision de Louis du 2026-12-19 : trop
+  contraignante pour le pré-traitement intégré). Ce qui reste la règle :
+  - SimulHub ne modifie **jamais un résultat ni un listing**, et ne supprime
+    rien hors de l'archivage-purge encadré (section 11).
+  - Il peut **créer ou modifier ses propres fichiers de pré-traitement**
+    (fichier modèle SimulHub `.shm` depuis le lot M2 du mailleur ; maillage et
+    starter aux lots suivants), sur demande explicite (« Enregistrer »), par
+    écriture atomique (fichier temporaire puis remplacement), relue et
+    contrôlée. Nom et emplacement viennent de `hub_config.ini`.
+  - Un fichier qu'il n'a pas écrit lui-même (starter converti par inp2rad,
+    fichier tapé à la main) n'est modifié que par `radcoeur.rad_fichier`
+    (écriture atomique, sauvegarde dans `_radedit`, contrôle de fidélité,
+    refus si le fichier a changé sur le disque) : c'est le cas du **starter
+    .rad** depuis la page Modèle (v6.4, lot 6a). L'**original** de la
+    conversion inp2rad est rangé dans `_inp2rad/` (choix de Louis du
+    2026-12-18), et une reconversion ne remplace plus une copie de travail
+    modifiée.
 - **Volume.** ~20 études par projet, jusqu'à 500 fichiers pour les plus grosses,
   en majorité des animations. Local sur SSD externe : la latence disque n'est
   pas le facteur, le nombre de lignes affichées et le débit d'écriture le sont.

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M1)
+VERSION : 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
 ================================================================================
 Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
 ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
@@ -367,7 +367,7 @@ def test_onglet_arbre_et_choix_des_faces(fabrique):
     onglet = OngletGeometrie(Path("deux_cubes.step"), fabrique_zone=fabrique, lancer=False)
     onglet.afficher(geometrie_deux_cubes())
     assert onglet.pile.currentIndex() == 1
-    assert onglet.arbre.topLevelItemCount() == 2 and onglet.arbre.topLevelItem(0).childCount() == 6
+    assert onglet.arbre.topLevelItemCount() == 3 and onglet.arbre.topLevelItem(0).childCount() == 6  # + Sélections nommées
     assert "2 pièce(s), 12 faces" in onglet.etiquette_geometrie.text()
     onglet._lignes_faces[8].setSelected(True)
     assert onglet.faces_choisies == [8] and "Face 8" in onglet.etiquette_faces.text()
@@ -427,3 +427,149 @@ def test_page_modele_ouvre_un_step_dans_un_onglet_de_geometrie(fabrique, tmp_pat
     assert page.ouvrir(cao) is onglet                                   # U5 : pas de doublon
     page.fermer_tout()
     assert page.nombre() == 0
+
+
+# =============================================================================
+# Lot M2 : sélections nommées et fichier modèle (GG8–GG11, GM19, U25)
+# =============================================================================
+
+@pytest.fixture
+def etude_cao(tmp_path):
+    """(cao, fichier modèle) d'une étude : geometrie/deux_cubes.step, modele/deux_cubes.shm."""
+    cao = tmp_path / "Etude" / "geometrie" / "deux_cubes.step"
+    cao.parent.mkdir(parents=True)
+    cao.write_text("ISO-10303-21; deux cubes", encoding="utf-8")
+    return cao, tmp_path / "Etude" / "modele" / "deux_cubes.shm"
+
+
+def test_onglet_selections_nommees(fabrique, etude_cao):
+    """GG10 : nommer, choisir par l'arbre, renommer, remplacer, supprimer ;
+    GG3 : rien n'est écrit avant « Enregistrer » ; GG11 : fermeture consultée."""
+    from PySide6.QtWidgets import QMessageBox
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    from mailleur import hub_fichier_modele as fm
+    cao, chemin = etude_cao
+    onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin)
+    titres = []
+    onglet.titre_change.connect(titres.append)
+    onglet.afficher(geometrie_deux_cubes())
+    assert not onglet.bouton_nommer.isEnabled()                          # rien de choisi
+    onglet.choisir_faces([1, 2])
+    selection = onglet.nommer_choix("Encastrement")
+    assert selection.numeros() == [1, 2] and onglet.modifie and titres == ["deux_cubes.step *"]
+    assert onglet._ligne_selections.childCount() == 1
+    assert not chemin.exists()                                           # GG3
+    assert onglet.enregistrer() == chemin and not onglet.modifie
+    assert fm.lire(chemin).selection("Encastrement").numeros() == [1, 2]
+    assert "enregistré" in onglet.etiquette_modele.text()
+    # Choisir la sélection dans l'arbre choisit ses faces.
+    onglet.choisir_faces([])
+    onglet._ligne_selections.child(0).setSelected(True)
+    assert onglet.faces_choisies == [1, 2] and onglet.selection_courante is selection
+    assert onglet.renommer_selection("Appui") and onglet._ligne_selections.child(0).text(0) == "Appui"
+    onglet.choisir_faces([7])
+    onglet.remplacer_par_choix()
+    assert selection.numeros() == [7] and onglet.modifie
+    # GG11 : Annuler garde l'onglet ; Ne pas enregistrer le laisse fermer.
+    onglet._demander_fermeture = lambda: QMessageBox.Cancel
+    assert not onglet.peut_fermer()
+    onglet._demander_fermeture = lambda: QMessageBox.Discard
+    assert onglet.peut_fermer()
+    onglet.supprimer_selection()
+    assert onglet.modele.selections == [] and onglet.selection_courante is None
+    onglet.fermer()
+
+
+def test_onglet_nom_refuse_affiche_un_message(fabrique, etude_cao, monkeypatch):
+    """MF5 via GG10 : un doublon est refusé avec un message, rien n'est créé."""
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    cao, chemin = etude_cao
+    onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin)
+    messages = []
+    monkeypatch.setattr(onglet, "_avertir", messages.append)
+    onglet.afficher(geometrie_deux_cubes())
+    onglet.choisir_faces([1])
+    onglet.nommer_choix("A")
+    assert onglet.nommer_choix(" a ") is None and len(messages) == 1
+    monkeypatch.setattr(onglet, "_demander_nom", lambda _t, defaut: None)  # Annuler
+    assert onglet.nommer_choix() is None and len(onglet.modele.selections) == 1
+    onglet.fermer()
+
+
+def test_onglet_relit_le_modele_et_recale(fabrique, etude_cao):
+    """GG8, GG9 : le fichier modèle est relu ; une face renumérotée est
+    retrouvée par son repère et le changement est dit."""
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    from mailleur import hub_fichier_modele as fm
+    cao, chemin = etude_cao
+    g = geometrie_deux_cubes()
+    modele = fm.nouveau(chemin, cao)
+    ancienne = fm.face_retenue(g, 3)
+    ancienne.face = 33                                                   # numéro d'une « ancienne » CAO
+    modele.ajouter_selection("Bride", [ancienne])
+    fm.ecrire(modele)
+    onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin)
+    onglet.afficher(g)
+    assert onglet.modele.selection("Bride").numeros() == [3] and onglet.modifie
+    assert "face 33 devenue face 3" in onglet.etiquette_modele.text()
+    onglet.fermer()
+
+
+def test_onglet_modele_illisible_jamais_remplace(fabrique, etude_cao):
+    """GG8 : un fichier modèle abîmé est signalé, et l'enregistrement est refusé."""
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    cao, chemin = etude_cao
+    chemin.parent.mkdir(parents=True)
+    chemin.write_text("abîmé", encoding="utf-8")
+    onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin)
+    onglet.afficher(geometrie_deux_cubes())
+    assert "illisible" in onglet.etiquette_modele.text()
+    assert not onglet.bouton_enregistrer.isEnabled() and onglet.enregistrer() is None
+    assert chemin.read_text(encoding="utf-8") == "abîmé"
+    onglet.fermer()
+
+
+def test_page_modele_ouvre_un_fichier_modele(fabrique, etude_cao, monkeypatch):
+    """GM19 : ouvrir le .shm ouvre l'onglet de sa CAO avec ce fichier modèle ;
+    la règle de la page donne le fichier modèle d'une CAO ; .shm abîmé refusé."""
+    from bureau import hub_gui_geometrie
+    from bureau.hub_gui_modele import PageModele
+    from mailleur import hub_fichier_modele as fm
+    monkeypatch.setattr(hub_gui_geometrie.OngletGeometrie, "lancer_lecture", lambda self: None)
+    cao, chemin = etude_cao
+    autre = chemin.with_name("autre_nom.shm")
+    fm.ecrire(fm.nouveau(autre, cao))
+    page = PageModele()
+    page.fabrique_zone = fabrique
+    onglet = page.ouvrir(autre)
+    assert onglet.chemin == cao and onglet.chemin_modele == autre
+    assert page.ouvrir(cao) is onglet                                    # U5
+    page.fermer_tout()
+    page.regle_modele = lambda c: Path(c).parent.parent / "modele" / (Path(c).stem + ".shm")
+    assert page.ouvrir(cao).chemin_modele == chemin
+    page.fermer_tout()
+    messages = []
+    monkeypatch.setattr(page, "_avertir", lambda titre, message: messages.append(message))
+    autre.write_text("{}", encoding="utf-8")
+    assert page.ouvrir(autre) is None and messages
+
+
+def test_page_fermeture_consulte_l_onglet(fabrique, etude_cao, monkeypatch):
+    """U25 : la croix d'un onglet modifié le consulte ; peut_tout_fermer aussi."""
+    from bureau import hub_gui_geometrie
+    from bureau.hub_gui_modele import PageModele
+    monkeypatch.setattr(hub_gui_geometrie.OngletGeometrie, "lancer_lecture", lambda self: None)
+    cao, chemin = etude_cao
+    page = PageModele()
+    page.fabrique_zone = fabrique
+    onglet = page.ouvrir(cao)
+    onglet.afficher(geometrie_deux_cubes())
+    onglet.choisir_faces([1])
+    onglet.nommer_choix("A")
+    assert page.onglets.tabText(0) == "deux_cubes.step *"
+    monkeypatch.setattr(onglet, "peut_fermer", lambda: False)
+    assert not page.fermer_onglet(0) and page.nombre() == 1
+    assert not page.peut_tout_fermer()
+    page.fermer_tout()                                                   # sans redemander
+    assert page.nombre() == 0
+

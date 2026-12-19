@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.9 (2026-12-17 : page d'une étape, I24) ; 4.8 (2026-12-17 : fichiers conservés d'un outil, I23) ; 4.7 (2026-12-17 : fichier local de surcharge, I22) ; 4.6 (2026-12-16 : libellés traduits, I21) ; 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
+VERSION : 4.10 (2026-12-19 : fichier modèle SimulHub, I25) ; 4.9 (2026-12-17 : page d'une étape, I24) ; 4.8 (2026-12-17 : fichiers conservés d'un outil, I23) ; 4.7 (2026-12-17 : fichier local de surcharge, I22) ; 4.6 (2026-12-16 : libellés traduits, I21) ; 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
 ================================================================================
 
 ROLE DU MODULE
@@ -1572,3 +1572,42 @@ def test_page_inconnue_refusee_au_chargement(tmp_path):
     ini = INI_PAGES.replace("page = vue3d", "page = resultat")
     with pytest.raises(ErreurConfiguration, match="page"):
         config_pour(tmp_path, tmp_path / "simu", ini)
+
+
+# =============================================================================
+# I25 (VERSION 4.12) : fichier modèle SimulHub
+# =============================================================================
+
+def test_modele_simulhub_valeurs_par_defaut(tmp_path):
+    """Sans section [modele_simulhub] : .shm, geometrie -> modele."""
+    config = config_pour(tmp_path, tmp_path)
+    assert (config.modele_extension, config.modele_dossier_cao, config.modele_dossier) == (
+        ".shm", "geometrie", "modele")
+    etude = tmp_path / "Etude 1"
+    assert hub_core.chemin_modele_simulhub(config, etude / "geometrie" / "bride.step") == (
+        etude / "modele" / "bride.shm")
+    # Casse du dossier ignorée (Windows).
+    assert hub_core.chemin_modele_simulhub(config, etude / "Geometrie" / "b.STP") == (
+        etude / "modele" / "b.shm")
+    # Cas limite : CAO rangée ailleurs -> à côté d'elle, rien n'est créé.
+    assert hub_core.chemin_modele_simulhub(config, tmp_path / "cao" / "b.igs") == tmp_path / "cao" / "b.shm"
+    assert not (etude / "modele").exists()
+
+
+def test_modele_simulhub_section_lue_et_verifiee(tmp_path):
+    """Extension et dossiers lus ; dossier vide = à côté de la CAO ; extension invalide refusée."""
+    config = config_pour(tmp_path, tmp_path, INI_MINIMAL + """
+[modele_simulhub]
+extension = .SimMod
+dossier_cao = cao
+dossier_modele =
+""")
+    assert config.modele_extension == ".simmod"
+    assert hub_core.chemin_modele_simulhub(config, tmp_path / "cao" / "x.step") == tmp_path / "cao" / "x.simmod"
+    for mauvaise in ("shm", ".s h", "."):
+        with pytest.raises(ErreurConfiguration):
+            config_pour(tmp_path, tmp_path, INI_MINIMAL + f"""
+[modele_simulhub]
+extension = {mauvaise}
+""")
+

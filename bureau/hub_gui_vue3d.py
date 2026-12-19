@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.3 (2026-12-19 : chantier mailleur, lot M1 — les fichiers CAO
+VERSION : 2.4 (2026-12-19 : chantier mailleur, lot M2 — un onglet modifié peut refuser de se fermer, titre suivi, U25) ; 2.3 (2026-12-19 : chantier mailleur, lot M1 — les fichiers CAO
           (STEP, IGES, BREP) vont aussi à la page Modèle (U21)) ;
           2.2 (2026-12-17 : refonte RF3 — « Ouvrir dans la page Courbes »
           depuis le panneau des courbes (U24)) ;
@@ -154,7 +154,9 @@ U21 (1.9) Pré et post-traitement SÉPARÉS (demande de Louis, 2026-12-17) :
     .igs ou .brep (EXTENSIONS_MODELE) s'ouvre dans la page
     « Modèle » (bureau/hub_gui_modele.PageModele, qui hérite de PageVue3D),
     jamais ici ; cette page le refuse avec un message. Les deux pages ont
-    les mêmes règles d'onglets (U5, U6).
+    les mêmes règles d'onglets (U5, U6). (2.4) Le fichier modèle SimulHub
+    aussi : son extension vient de hub_config.ini (I25), hub_gui la déclare
+    par `declarer_extension_modele` au chargement de la configuration.
 U22 (2.0) Onglets rangés par étude (refonte RF1, demande de Louis) : la page
     sait dire quels fichiers sont ouverts (chemins_ouverts, chemin_courant),
     fermer une liste de fichiers (fermer_chemins) et les rouvrir
@@ -179,6 +181,12 @@ U24 (2.2) Passerelle vers la page Courbes (refonte RF3) : « Page Courbes… »
     ce fichier dans l'assistant (G36). Rien n'est passé en mémoire : un
     modèle de courbes ne référence que des fichiers (T2 de hub_courbes),
     et un fichier temporaire disparaîtrait de ses références.
+U25 (2.4) FERMETURE REFUSABLE : un onglet qui a `peut_fermer` (onglet CAO de
+    la page Modèle, GG11) est consulté avant sa fermeture par la croix ou au
+    changement d'étude ; « Annuler » le garde ouvert. `peut_tout_fermer`
+    consulte tous les onglets avant de quitter SimulHub (hub_gui) ;
+    `fermer_tout` ferme ensuite sans redemander. Un onglet qui a
+    `titre_change` voit le texte de son onglet suivi (« * » si modifié).
 ================================================================================
 """
 
@@ -1821,9 +1829,25 @@ class OngletVue3D(QWidget):
 # La page : des onglets
 # =============================================================================
 
+# U21 (2.4) : extension du fichier modèle SimulHub, lue dans hub_config.ini.
+_EXTENSIONS_DECLAREES: set[str] = {".shm"}
+
+
+def declarer_extension_modele(extension: str) -> None:
+    """Extension du fichier modèle SimulHub ([modele_simulhub], I25) : ces
+    fichiers s'ouvrent aussi dans la page Modèle (U21). Remplace la précédente."""
+    _EXTENSIONS_DECLAREES.clear()
+    _EXTENSIONS_DECLAREES.add(extension.lower())
+
+
+def est_fichier_modele_simulhub(chemin: Path) -> bool:
+    """Vrai pour un fichier modèle SimulHub (.shm par défaut, U21)."""
+    return Path(chemin).suffix.lower() in _EXTENSIONS_DECLAREES
+
+
 def est_modele(chemin: Path) -> bool:
     """Vrai pour un fichier ouvert en onglet « modèle » (U21)."""
-    return Path(chemin).suffix.lower() in EXTENSIONS_MODELE
+    return Path(chemin).suffix.lower() in EXTENSIONS_MODELE or est_fichier_modele_simulhub(chemin)
 
 
 class PageVue3D(QWidget):
@@ -1913,11 +1937,22 @@ class PageVue3D(QWidget):
             return None
         if hasattr(onglet, "vers_courbes"):                               # U24
             onglet.vers_courbes.connect(self.vers_courbes)
+        if hasattr(onglet, "titre_change"):                               # U25
+            # Méthode liée et non lambda : Qt coupe seul la connexion quand la
+            # page disparaît (une lambda gardait l'onglet et faisait planter
+            # la destruction différée).
+            onglet.titre_change.connect(self._titre_d_onglet)
         index = self.onglets.addTab(onglet, hub_theme.icone(self.ICONE), onglet.titre_court())
         self.onglets.setTabToolTip(index, str(onglet.chemin))
         self.onglets.setCurrentIndex(index)
         self._actualiser()
         return onglet
+
+    def _titre_d_onglet(self, titre: str) -> None:
+        """U25 : texte de l'onglet qui a émis `titre_change`."""
+        index = self.onglets.indexOf(self.sender())
+        if index >= 0:
+            self.onglets.setTabText(index, titre)
 
     def accepte(self, chemin: Path) -> bool:
         """Vrai si le fichier s'ouvre dans CETTE page (U21 : pas un modèle)."""
@@ -1938,20 +1973,34 @@ class PageVue3D(QWidget):
 
     # --- fermeture -------------------------------------------------------------
 
-    def fermer_onglet(self, index: int) -> None:
-        """Croix d'un sous-onglet (U6 : fenêtre OpenGL libérée d'abord)."""
+    def fermer_onglet(self, index: int, demander: bool = True) -> bool:
+        """Croix d'un sous-onglet (U6 : fenêtre OpenGL libérée d'abord).
+        Rend False si l'onglet a refusé de se fermer (U25)."""
         onglet = self.onglets.widget(index)
         if onglet is None:
-            return
+            return True
+        if demander and hasattr(onglet, "peut_fermer") and not onglet.peut_fermer():
+            return False
         onglet.fermer()
         self.onglets.removeTab(index)
         onglet.deleteLater()
         self._actualiser()
+        return True
+
+    def peut_tout_fermer(self) -> bool:
+        """Consulte chaque onglet avant de quitter (U25) ; False = annulé."""
+        for index in range(self.onglets.count()):
+            onglet = self.onglets.widget(index)
+            if hasattr(onglet, "peut_fermer"):
+                self.onglets.setCurrentIndex(index)
+                if not onglet.peut_fermer():
+                    return False
+        return True
 
     def fermer_tout(self) -> None:
         """Ferme tous les onglets (fin de SimulHub)."""
         while self.onglets.count():
-            self.fermer_onglet(0)
+            self.fermer_onglet(0, demander=False)
 
     # --- onglets rangés par étude (U22) ---------------------------------------
 
