@@ -20,7 +20,7 @@ Branche `claude/mailleur-m5-m6b`, depuis `chantier-mailleur` (M1–M4 et M6a fus
 **M5 (assemblages)** :
 - **`mailleur/hub_geometrie.py` 1.2 (GT9–GT10, format 2)** : `vis_a_vis` (faces de pièces différentes qui se font face, jeu exact), `chevauchements`, `arete_la_plus_proche`, `axe_d_arete`.
 - **`mailleur/ouvrier_gmsh.py` 1.3 (OG13–OG15)** : vis-à-vis par `getClosestPoint` + `isInside` (Gmsh projette sur la surface non découpée) ; chevauchements par intersection sur copies ; collage par `occ.fragment` des seules pièces collées, faces ramenées aux numéros d'origine par une 2e copie de la CAO (modèle « reference ») ; hexas collés à des tétras refusés (pyramides).
-- **`mailleur/hub_fichier_modele.py` 1.2 (MF10)** : faces des liaisons recalées. **`mailleur/hub_lanceur.py`** : 3 étapes de plus. **`vue3d/hub_vue_geometrie.py` 1.3 (VG9)** : `arete_sous`, `montrer_arete`.
+- **`mailleur/hub_fichier_modele.py` 1.2 (MF10)** : faces des liaisons recalées. **`mailleur/hub_lanceur.py` 1.3** : 3 étapes de plus. **`vue3d/hub_vue_geometrie.py` 1.3 (VG9)** : `arete_sous`, `montrer_arete`.
 - **`bureau/hub_gui_geometrie.py` 1.4 (GG17–GG18)** : case « Révolution : faire le tour complet (360°) », « Choisir l'axe (arête)… », « Axe automatique », « Taille le long du balayage » ; section ASSEMBLAGE (jeu maxi, liste des paires, Coller / Contact / Aucune).
 - Essais : assemblage de 7 pièces (3 paires trouvées, faces coplanaires côte à côte écartées, chevauchement de 125 mm³ signalé) ; collé = nœuds communs ; contact = 2 *Surface ; inp2rad : 7 /PART, /SURF/SEG des contacts ; quart de tube complété en C3D8 et C3D20 (maillage fermé, pas de doublon) → /BRIC20.
 - Catalogue anglais : 38 textes. README 1.33 / en 1.27.
