@@ -3,7 +3,8 @@
 CONTEXTE POUR REPRISE DU CODE — paquet radcoeur
 ================================================================================
 
-VERSION : 1.3 (2026-12-18 : contacts dans rad_edition et rad_ressources, lot 6c) ;
+VERSION : 1.4 (2026-12-19 : rad_ressources 0.3, empreinte RS5) ;
+          1.3 (2026-12-18 : contacts dans rad_edition et rad_ressources, lot 6c) ;
           1.2 (2026-12-18 : rad_config et rad_ressources, lot 6b) ;
           1.1 (2026-12-18 : rad_edition, lot 6a) ; 1.0 (2026-12-18, chantier R)
 
@@ -25,7 +26,7 @@ tout ce qu'il faut pour lire, comprendre, composer et ÉCRIRE un .rad :
     rad_config.py      (1.2, lot 6b) lit outils/RadEdit/rad_config.ini (N1–N6),
                        pour RadEdit et SimulHub
     rad_ressources.py  (1.2, lot 6b) réglages, catalogue, schéma et bibliothèque
-                       de matériaux et de contacts chargés pour SimulHub, sans exception (RS1–RS4)
+                       de matériaux et de contacts chargés pour SimulHub, sans exception, empreinte d'une bibliothèque (RS1–RS5)
     rad_materiaux_lois.toml  schéma livré des lois de matériaux
 
 Les noms des modules et leurs invariants (C, D, F, U, S, M, K...) sont ceux
@@ -70,7 +71,7 @@ INVARIANTS
 
 from pathlib import Path
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 # Dossier de RadEdit, où vivent les bibliothèques de l'utilisateur (RC3).
 # Calculé depuis l'emplacement réel du paquet : <SimulHub>/radcoeur/ ->

@@ -28,7 +28,7 @@ seul endroit où ils sont définis.
 
 from __future__ import annotations
 
-__version__ = "0.2"
+__version__ = "0.3"  # 0.3 (2026-12-19) : bibliothèque écrite sur le disque (l'éditeur la relit, BL2)
 
 import os
 from types import SimpleNamespace
@@ -47,6 +47,7 @@ from PySide6.QtWidgets import (                         # noqa: E402
 )
 
 import rad_gui                                          # noqa: E402
+from radcoeur import rad_materiaux                      # noqa: E402
 import test_rad_materiaux as essais                     # noqa: E402
 
 
@@ -77,9 +78,13 @@ def avertissements(monkeypatch):
 class ParentFactice(QWidget):
     """Ce que les deux boîtes lisent de la fenêtre principale, et rien de plus."""
 
-    def __init__(self, materiaux):
+    def __init__(self, materiaux, chemin_bibliotheque):
         super().__init__()
         self.schema = essais.SCHEMA
+        # L'éditeur relit la bibliothèque sur le disque à l'ouverture (BL2 de
+        # bureau/hub_bib_materiaux) : elle est donc écrite pour de vrai.
+        self.chemin_bibliotheque = chemin_bibliotheque
+        rad_materiaux.enregistrer_bibliotheque(materiaux, chemin_bibliotheque)
         self.materiaux = materiaux
         self.catalogue = essais.catalogue()
         self.reglages = SimpleNamespace(police="Courier New", taille_police=10,
@@ -92,9 +97,9 @@ class ParentFactice(QWidget):
 
 
 @pytest.fixture
-def parent(application):
+def parent(application, tmp_path):
     nez = essais.avec_prony(essais.nez_sirx())
-    fen = ParentFactice([nez, essais.mousse_law62()])
+    fen = ParentFactice([nez, essais.mousse_law62()], tmp_path / "rad_materiaux.json")
     yield fen
     fen.close()
 

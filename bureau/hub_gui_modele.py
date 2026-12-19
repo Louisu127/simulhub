@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-18 : lot 6c, contacts de la pièce et contact de la
+VERSION : 1.4 (2026-12-19 : bibliothèques de matériaux et de contacts
+          modifiables depuis la page, GM13) ;
+          1.3 (2026-12-18 : lot 6c, contacts de la pièce et contact de la
           bibliothèque, GM12) ; 1.2 (2026-12-18 : lot 6b, matériau de la
           bibliothèque, GM11) ;
           1.1 (2026-12-18 : lot 6a, changer le matériau ou la propriété
@@ -86,6 +88,17 @@ GM12 (1.3, lot 6c) CONTACTS. Section « CONTACTS » : les /SURF, /GRNOD et
     de la bibliothèque… » ouvre la boîte de hub_gui_contact, dont le
     résultat est un AJOUT en attente (rad_edition.AjoutContact), retiré
     comme les autres. Mêmes ressources que GM11.
+GM13 (1.4) BIBLIOTHÈQUES MODIFIABLES (demande de Louis, 2026-12-19 ; choix
+    « éditeurs partagés (déplacés) »). Section « BIBLIOTHÈQUES » :
+    « Matériaux… » et « Contacts… » ouvrent LES MÊMES éditeurs que RadEdit
+    Legacy (bureau/hub_bib_materiaux, hub_bib_contacts). Ils écrivent
+    rad_materiaux.json / rad_contacts.json de l'utilisateur, JAMAIS le .rad
+    (pas une exception de plus à la lecture seule). Ils lisent les
+    ressources par l'adaptateur AtelierModele (BL1, BK8). Ils restent
+    utilisables bibliothèque vide (c'est là qu'on la remplit) ; seuls un
+    schéma ou un catalogue manquants les désactivent, motif affiché. Après
+    fermeture, les ressources sont relues (RS4) : un matériau créé est
+    aussitôt proposé par « Matériau de la bibliothèque… ».
 ================================================================================
 """
 
@@ -106,7 +119,7 @@ from bureau.hub_gui_vue3d import VUES, PageVue3D, ZoneRendu, est_modele, zone_re
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 # Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
 TITRE_PAGE = marquer("Modèle")
@@ -543,6 +556,100 @@ def _ressources_partagees():
     return _RESSOURCES[0]
 
 
+class AtelierModele:
+    """Ce que les éditeurs de bibliothèques lisent et appellent (GM13, BL1, BK8).
+
+    Adaptateur au-dessus de radcoeur.rad_ressources.Ressources : mêmes noms
+    que la fenêtre de RadEdit Legacy, pour que les éditeurs partagés ne
+    connaissent ni l'une ni l'autre. L'écriture passe par radcoeur
+    (rad_materiaux M1, rad_contacts K1) ; une erreur devient une boîte.
+    """
+
+    def __init__(self, ressources, chemin_rad: Path | None, parent: QWidget | None) -> None:
+        self.ressources = ressources
+        self.chemin_rad = Path(chemin_rad) if chemin_rad else None
+        self.parent = parent
+
+    # --- lecture, mêmes noms que rad_gui.Fenetre ---------------------------------
+    @property
+    def schema(self):
+        return self.ressources.schema
+
+    @property
+    def catalogue(self):
+        return self.ressources.catalogue
+
+    @property
+    def reglages(self):
+        return self.ressources.reglages
+
+    @property
+    def chemin_bibliotheque(self):
+        return self.ressources.chemin_bibliotheque
+
+    @property
+    def chemin_contacts(self):
+        return self.ressources.chemin_contacts
+
+    @property
+    def materiaux(self) -> list:
+        return self.ressources.materiaux
+
+    @materiaux.setter
+    def materiaux(self, valeur: list) -> None:
+        self.ressources.materiaux = valeur
+
+    @property
+    def bibliotheque_contacts(self):
+        return self.ressources.contacts
+
+    @bibliotheque_contacts.setter
+    def bibliotheque_contacts(self, valeur) -> None:
+        self.ressources.contacts = valeur
+
+    def dossier_echange(self) -> str:
+        """Dossier proposé à l'import / export : celui du .rad ouvert."""
+        return str(self.chemin_rad.parent) if self.chemin_rad else ""
+
+    def texte_deck(self) -> str | None:
+        """Texte du .rad ouvert, pour les unités de l'aperçu des contacts (BK5)."""
+        if self.chemin_rad is None:
+            return None
+        from radcoeur import rad_fichier
+        from radcoeur.rad_cartes import ErreurRadEdit
+        try:
+            return rad_fichier.lire(self.chemin_rad).texte
+        except ErreurRadEdit:          # aperçu seulement : repli sur rad_config.ini
+            return None
+
+    # --- écriture -----------------------------------------------------------------
+    def enregistrer_materiaux(self, materiaux: list) -> bool:
+        """Écrit rad_materiaux.json (M1). False et boîte d'erreur si refusé."""
+        import copy
+        from radcoeur import rad_materiaux
+        from radcoeur.rad_cartes import ErreurRadEdit
+        try:
+            rad_materiaux.enregistrer_bibliotheque(materiaux, self.chemin_bibliotheque)
+        except ErreurRadEdit as erreur:
+            QMessageBox.critical(self.parent, tr("Bibliothèque non enregistrée"), str(erreur))
+            return False
+        self.materiaux = copy.deepcopy(materiaux)
+        return True
+
+    def enregistrer_contacts(self, bibliotheque) -> bool:
+        """Écrit rad_contacts.json (K1). False et boîte d'erreur si refusé."""
+        import copy
+        from radcoeur import rad_contacts
+        from radcoeur.rad_cartes import ErreurRadEdit
+        try:
+            rad_contacts.enregistrer(bibliotheque, self.chemin_contacts)
+        except ErreurRadEdit as erreur:
+            QMessageBox.critical(self.parent, tr("Bibliothèque non enregistrée"), str(erreur))
+            return False
+        self.bibliotheque_contacts = copy.deepcopy(bibliotheque)
+        return True
+
+
 class PanneauEdition(QWidget):
     """Panneau « Pièce » et « Modifications en attente » d'un starter .rad.
 
@@ -624,6 +731,25 @@ class PanneauEdition(QWidget):
                                           "pièces choisies, dans les unités du fichier."))
         self.bouton_contact.clicked.connect(lambda: self.ouvrir_contacts())
         disposition.addWidget(self.bouton_contact)
+
+        # GM13 : éditeurs des bibliothèques, partagés avec RadEdit Legacy.
+        titre = QLabel(tr("BIBLIOTHÈQUES"))
+        titre.setProperty("role", "surtitre")
+        disposition.addWidget(titre)
+        rangee = QHBoxLayout()
+        self.bouton_gerer_materiaux = QPushButton(tr("Matériaux…"))
+        self.bouton_gerer_materiaux.setToolTip(tr("Créer, modifier, importer ou exporter les "
+                                                  "matériaux de votre bibliothèque (la même que "
+                                                  "RadEdit). N'écrit pas dans le .rad."))
+        self.bouton_gerer_materiaux.clicked.connect(lambda: self.gerer_materiaux())
+        rangee.addWidget(self.bouton_gerer_materiaux)
+        self.bouton_gerer_contacts = QPushButton(tr("Contacts…"))
+        self.bouton_gerer_contacts.setToolTip(tr("Créer, modifier, importer ou exporter les "
+                                                 "recettes de contact de votre bibliothèque (la "
+                                                 "même que RadEdit). N'écrit pas dans le .rad."))
+        self.bouton_gerer_contacts.clicked.connect(lambda: self.gerer_contacts())
+        rangee.addWidget(self.bouton_gerer_contacts)
+        disposition.addLayout(rangee)
 
         titre = QLabel(tr("MODIFICATIONS EN ATTENTE"))
         titre.setProperty("role", "surtitre")
@@ -822,6 +948,42 @@ class PanneauEdition(QWidget):
         self.etiquette_etat.setText("")
         self.actualiser()
         return True
+
+    # --- GM13 : éditeurs des bibliothèques ---------------------------------------
+
+    def atelier(self) -> AtelierModele:
+        """Adaptateur des éditeurs partagés (BL1, BK8) sur les ressources."""
+        return AtelierModele(self.charger_ressources(), self.chemin, self)
+
+    def gerer_materiaux(self) -> bool:
+        """Ouvre l'éditeur de la bibliothèque de matériaux (GM13). False s'il manque le schéma."""
+        atelier = self.atelier()
+        if atelier.schema is None or atelier.chemin_bibliotheque is None:
+            self.etiquette_etat.setText(atelier.ressources.motif_materiaux)
+            return False
+        from bureau.hub_bib_materiaux import BoiteBibliotheque
+        self.executer(BoiteBibliotheque(self, atelier))
+        self._apres_bibliotheque()
+        return True
+
+    def gerer_contacts(self) -> bool:
+        """Ouvre l'éditeur des recettes de contact (GM13). False s'il manque une ressource."""
+        atelier = self.atelier()
+        if (atelier.schema is None or atelier.catalogue is None
+                or getattr(atelier.reglages, "contacts", None) is None
+                or atelier.chemin_contacts is None):
+            self.etiquette_etat.setText(atelier.ressources.motif_contacts)
+            return False
+        from bureau.hub_bib_contacts import BoiteContacts
+        self.executer(BoiteContacts(self, atelier))
+        self._apres_bibliotheque()
+        return True
+
+    def _apres_bibliotheque(self) -> None:
+        """Relit les bibliothèques (RS4) : ce qui vient d'être créé est proposé."""
+        from radcoeur import rad_ressources
+        rad_ressources.relire_bibliotheque(self.ressources)
+        self.etiquette_etat.setText("")
 
     def executer(self, boite) -> bool:
         """Montre une boîte modale ; remplacée dans les tests."""

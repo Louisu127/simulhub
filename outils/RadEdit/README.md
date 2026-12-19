@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 0.25.1 (2026-12-18 : rad_config.py déplacé dans radcoeur, lot 6b de SimulHub) ; 0.25 (2026-12-18 : chantier R, cœur partagé et Python de SimulHub) ; 0.24 (2026-12-16) ; 0.22 (2026-11-16) -->
+<!-- Version de ce fichier : 0.25.2 (2026-12-19 : éditeurs des bibliothèques partagés avec la page Modèle de SimulHub) ; 0.25.1 (2026-12-18 : rad_config.py déplacé dans radcoeur, lot 6b de SimulHub) ; 0.25 (2026-12-18 : chantier R, cœur partagé et Python de SimulHub) ; 0.24 (2026-12-16) ; 0.22 (2026-11-16) -->
 # RadEdit 0.25 (Legacy)
 
 Éditeur spécialisé pour les fichiers `.rad` d'OpenRADIOSS.
@@ -28,6 +28,15 @@ verts, mais on n'y ajoute plus de fonctions. Il tourne sur **le Python de
 SimulHub** (choix de Louis) ; son ancien dossier `python\` n'est plus utilisé
 et peut être supprimé. Les bibliothèques `rad_materiaux.json` et
 `rad_contacts.json` restent dans ce dossier : SimulHub lit les mêmes.
+
+**Éditeurs des bibliothèques partagés (2026-12-19).** Les éditeurs de la
+bibliothèque de matériaux et de la bibliothèque de contacts (menu Carte) sont
+désormais ceux de SimulHub (`SimulHub\bureau\hub_bib_materiaux.py` et
+`hub_bib_contacts.py`), ouverts aussi depuis la page Modèle. Ils sont écrits en
+français et suivent la langue choisie dans SimulHub ; le reste de RadEdit
+reste en anglais. Ouvrir une bibliothèque la relit sur le disque, et
+l'enregistrement est refusé si l'autre programme l'a modifiée entre-temps :
+rien n'est écrasé.
 
 **Interface en anglais (0.24).** RadEdit passe « Legacy » : son cœur sera
 partagé avec SimulHub. En attendant, ses menus, boutons et messages sont

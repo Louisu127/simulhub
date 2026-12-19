@@ -1,12 +1,22 @@
 # RadEdit — État des versions
 
-**Version de ce fichier : v1.14 (mis à jour le 2026-12-18 : rad_config.py déplacé dans radcoeur, lot 6b de SimulHub ; v1.13 : chantier R, cœur sorti dans SimulHub\radcoeur, Python de SimulHub ; v1.12 : réglages personnels dans rad_config_local.ini ; v1.11 : interface en anglais, 0.24 ; v1.10 : socle de traduction de l'interface ; v1.9 : documentation en anglais)**
+**Version de ce fichier : v1.15 (mis à jour le 2026-12-19 : éditeurs des bibliothèques déplacés dans SimulHub\bureau, partagés avec la page Modèle ; v1.14 : rad_config.py déplacé dans radcoeur, lot 6b de SimulHub ; v1.13 : chantier R, cœur sorti dans SimulHub\radcoeur, Python de SimulHub ; v1.12 : réglages personnels dans rad_config_local.ini ; v1.11 : interface en anglais, 0.24 ; v1.10 : socle de traduction de l'interface ; v1.9 : documentation en anglais)**
 Source : v1.7 du 2026-11-16, plus la livraison 0.23 (RadEdit web pour la version serveur de SimulHub).
 Ce fichier est la référence des versions par fichier.
 
 ## État courant
 
 Version globale : **v0.25** (Legacy) : cœur partagé avec SimulHub dans `radcoeur/`, Python de SimulHub (0.24 : interface écrite en anglais ; 0.23 : RadEdit web ajouté).
+
+### v0.25 (suite) — éditeurs des bibliothèques partagés avec SimulHub (2026-12-19)
+
+Choix de Louis (2026-12-19, carte) : les éditeurs de bibliothèques sortent de RadEdit pour être ouverts aussi depuis la page Modèle de SimulHub.
+
+- **`rad_gui.py` 0.22 (G21)** : `BoiteBibliotheque`, `BoiteExportMateriaux`, `BoiteImportMateriaux` déplacées dans `SimulHub\bureau\hub_bib_materiaux.py` (1.0, BL1–BL4) et ré-exportées sous leurs anciens noms. La fenêtre gagne `dossier_echange()` et `texte_deck()` (protocole « atelier »). `installer_langue()` au démarrage : ces éditeurs, écrits en français, suivent la langue choisie dans SimulHub ; le reste de RadEdit reste en anglais (G20).
+- **`rad_gui_contacts.py` 0.6** : ne garde que l'assistant d'insertion ; `BoiteContacts`, `BoiteExport`, `BoiteImport` déplacées dans `SimulHub\bureau\hub_bib_contacts.py` (1.0, BK1–BK10, ex-E1–E7) et ré-exportées.
+- Nouveau comportement : ouvrir une bibliothèque la RELIT sur le disque, et « Save » est refusé si SimulHub (ou autre chose) a écrit le fichier depuis l'ouverture.
+- Tests : `conftest.py` 0.2 (catalogue anglais installé : les textes vérifiés sont ceux d'avant), `test_rad_gui.py` 0.19 (atelier, langue), `test_rad_gui_contacts.py` 0.7, `test_rad_gui_series.py` 0.3 (bibliothèque écrite sur le disque).
+- Suite RadEdit chez Claude, sous Linux : **720 passés, 3 ignorés**.
 
 ### v0.25 (suite) — rad_config.py dans radcoeur (2026-12-18, lot 6b de SimulHub)
 

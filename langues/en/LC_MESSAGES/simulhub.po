@@ -1081,7 +1081,7 @@ msgstr "Invalid template: curve {numero} refers to an unknown source (\"{source}
 msgid "Modèle invalide : la courbe « {identifiant} » désigne une courbe inconnue (« {ident} »)."
 msgstr "Invalid template: curve \"{identifiant}\" refers to an unknown curve (\"{ident}\")."
 
-#: coeur/hub_courbes.py
+#: coeur/hub_courbes.py bureau/hub_bib_contacts.py
 msgid "aucun"
 msgstr "none"
 
@@ -1589,6 +1589,794 @@ msgstr "unknown format {valeur!r}"
 msgid "--- Le processus s'est terminé avec le code {code}.{detail} ---"
 msgstr "--- The process ended with code {code}.{detail} ---"
 
+#: bureau/hub_bib_contacts.py
+msgid "Recettes de contact (*.json);;Tous les fichiers (*)"
+msgstr "Contact recipes (*.json);;All files (*)"
+
+#: bureau/hub_bib_contacts.py
+msgid "La bibliothèque de contacts a été modifiée ailleurs (RadEdit ou SimulHub) depuis l'ouverture de cette fenêtre. Rien n'a été écrit, pour ne pas effacer ces modifications.\n\nPour garder votre saisie : « Exporter… » les recettes concernées, fermez sans enregistrer, rouvrez la bibliothèque, puis « Importer… »."
+msgstr "The contact library was modified elsewhere (RadEdit or SimulHub) since this window was opened. Nothing was written, so as not to erase those changes.\n\nTo keep your entries: “Export…” the recipes concerned, close without saving, reopen the library, then “Import…”."
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui_contact.py bureau/hub_gui_materiau.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+msgid "Ajouter"
+msgstr "Add"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Ajouter en « (importé) »"
+msgstr "Add as “(importé)”"
+
+#: bureau/hub_bib_contacts.py
+msgid "Remplacer l'existante"
+msgstr "Replace the existing one"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Ne pas importer"
+msgstr "Do not import"
+
+#: bureau/hub_bib_contacts.py
+msgid "nouvelle"
+msgstr "new"
+
+#: bureau/hub_bib_contacts.py
+msgid "nom déjà dans la bibliothèque"
+msgstr "name already in the library"
+
+#: bureau/hub_bib_contacts.py
+msgid "nom en double dans le fichier"
+msgstr "duplicate name in the file"
+
+#: bureau/hub_bib_contacts.py
+msgid "Bibliothèque de contacts"
+msgstr "Contact library"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Importer…"
+msgstr "Import…"
+
+#: bureau/hub_bib_contacts.py
+msgid "Ajoute les recettes d'un fichier .json (format de rad_contacts.json). Rien n'est écrasé sans votre choix ; enregistrez ensuite."
+msgstr "Adds the recipes of a .json file (rad_contacts.json format). Nothing is overwritten without your choice; save afterwards."
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Exporter…"
+msgstr "Export…"
+
+#: bureau/hub_bib_contacts.py
+msgid "Écrit les recettes choisies dans un autre fichier .json."
+msgstr "Writes the chosen recipes to another .json file."
+
+#: bureau/hub_bib_contacts.py
+msgid "Entre dans le titre de chaque carte créée (latin-1, une ligne)."
+msgstr "Goes into the title of each card created (latin-1, one line)."
+
+#: bureau/hub_bib_contacts.py
+msgid "ex. balistique"
+msgstr "e.g. ballistics"
+
+#: bureau/hub_bib_contacts.py
+msgid "Rôles"
+msgstr "Roles"
+
+#: bureau/hub_bib_contacts.py
+msgid "Paramètres"
+msgstr "Parameters"
+
+#: bureau/hub_bib_contacts.py
+msgid "Surfaces et groupes"
+msgstr "Surfaces and groups"
+
+#: bureau/hub_bib_contacts.py
+msgid "Interfaces"
+msgstr "Interfaces"
+
+#: bureau/hub_bib_contacts.py
+msgid "Aperçu"
+msgstr "Preview"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui.py bureau/hub_gui_courbes.py bureau/hub_gui_reglages.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+msgid "Enregistrer"
+msgstr "Save"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_notes.py serveur/appli/hub_web.py
+msgid "Fermer"
+msgstr "Close"
+
+#: bureau/hub_bib_contacts.py
+msgid "Un rôle reçoit une ou plusieurs pièces du deck à l'insertion. Le nom interne est fixé à la création ; le libellé se modifie librement."
+msgstr "A role receives one or more parts of the deck at insertion time. The internal name is fixed at creation; the label can be changed freely."
+
+#: bureau/hub_bib_contacts.py
+msgid "Un paramètre porte une unité : sa valeur est convertie dans les unités du deck. Un champ RÉEL ne reçoit qu'un paramètre (K3). Un paramètre entier est sans dimension (unité « - »)."
+msgstr "A parameter carries a unit: its value is converted into the deck units. A REAL field can only receive a parameter (K3). An integer parameter is dimensionless (unit “-”)."
+
+#: bureau/hub_bib_contacts.py
+msgid "Une surface ou un groupe de nœuds par couple (rôle, mot-clé). Il est créé une fois à l'insertion et réutilisé par toutes les interfaces qui le citent. Pour le changer, retirez-le et ajoutez-en un autre."
+msgstr "One surface or node group per (role, keyword) pair. It is created once at insertion and reused by all the interfaces that cite it. To change it, remove it and add another one."
+
+#: bureau/hub_bib_contacts.py
+msgid "Supprimer la recette"
+msgstr "Delete the recipe"
+
+#: bureau/hub_bib_contacts.py
+msgid "Retrait impossible"
+msgstr "Cannot remove"
+
+#: bureau/hub_bib_contacts.py
+msgid "Nouveau rôle"
+msgstr "New role"
+
+#: bureau/hub_bib_contacts.py
+msgid "Libellé du rôle :"
+msgstr "Role label:"
+
+#: bureau/hub_bib_contacts.py
+msgid "Nouveau paramètre"
+msgstr "New parameter"
+
+#: bureau/hub_bib_contacts.py
+msgid "Libellé du paramètre :"
+msgstr "Parameter label:"
+
+#: bureau/hub_bib_contacts.py
+msgid "Nouveau groupe"
+msgstr "New group"
+
+#: bureau/hub_bib_contacts.py
+msgid "Rôle :"
+msgstr "Role:"
+
+#: bureau/hub_bib_contacts.py
+msgid "Mot-clé (liste de rad_config.ini, [contacts] mots_cles_groupes) :"
+msgstr "Keyword (list from rad_config.ini, [contacts] mots_cles_groupes):"
+
+#: bureau/hub_bib_contacts.py
+msgid "Nouvelle interface"
+msgstr "New interface"
+
+#: bureau/hub_bib_contacts.py
+msgid "Carte /INTER :"
+msgstr "/INTER card:"
+
+#: bureau/hub_bib_contacts.py
+msgid "Nom (entre dans le titre de la carte) :"
+msgstr "Name (goes into the card title):"
+
+#: bureau/hub_bib_contacts.py
+msgid "Renommer l'interface"
+msgstr "Rename the interface"
+
+#: bureau/hub_bib_contacts.py
+msgid "Nouveau nom :"
+msgstr "New name:"
+
+#: bureau/hub_bib_contacts.py
+msgid "Aucune unité pour l'aperçu : ouvrez un deck avec /BEGIN, ou renseignez unites_par_defaut dans rad_config.ini."
+msgstr "No units available for the preview: open a deck with /BEGIN, or fill in unites_par_defaut in rad_config.ini."
+
+#: bureau/hub_bib_contacts.py
+msgid "Exporter des recettes"
+msgstr "Export recipes"
+
+#: bureau/hub_bib_contacts.py
+msgid "Les recettes s'ajoutent à la liste de l'éditeur, pas encore au fichier : enregistrez ensuite pour les garder. Un nom déjà pris est renommé « (importé) », sauf si vous choisissez de remplacer."
+msgstr "The recipes are added to the editor list, not yet to the file: save afterwards to keep them. A name already taken is renamed “(importé)”, unless you choose to replace."
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Importer"
+msgstr "Import"
+
+#: bureau/hub_bib_contacts.py
+msgid "Nouvelle"
+msgstr "New"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Dupliquer"
+msgstr "Duplicate"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Supprimer"
+msgstr "Delete"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Nom :"
+msgstr "Name:"
+
+#: bureau/hub_bib_contacts.py
+msgid "Catégorie :"
+msgstr "Category:"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Description :"
+msgstr "Description:"
+
+#: bureau/hub_bib_contacts.py
+msgid "Bibliothèque en lecture seule : un import ne pourrait pas être enregistré."
+msgstr "Read-only library: an import could not be saved."
+
+#: bureau/hub_bib_contacts.py
+msgid "Nom interne"
+msgstr "Internal name"
+
+#: bureau/hub_bib_contacts.py bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Libellé"
+msgstr "Label"
+
+#: bureau/hub_bib_contacts.py
+msgid "Description"
+msgstr "Description"
+
+#: bureau/hub_bib_contacts.py bureau/hub_gui_contact.py bureau/hub_gui_vue3d.py
+msgid "Unité"
+msgstr "Unit"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Type"
+msgstr "Type"
+
+#: bureau/hub_bib_contacts.py
+msgid "Défaut"
+msgstr "Default"
+
+#: bureau/hub_bib_contacts.py
+msgid "Rôle"
+msgstr "Role"
+
+#: bureau/hub_bib_contacts.py
+msgid "Mot-clé"
+msgstr "Keyword"
+
+#: bureau/hub_bib_contacts.py
+msgid "Clé"
+msgstr "Key"
+
+#: bureau/hub_bib_contacts.py
+msgid "Ajouter…"
+msgstr "Add…"
+
+#: bureau/hub_bib_contacts.py
+msgid "Renommer…"
+msgstr "Rename…"
+
+#: bureau/hub_bib_contacts.py bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
+msgid "Retirer"
+msgstr "Remove"
+
+#: bureau/hub_bib_contacts.py
+msgid "(copie)"
+msgstr "(copy)"
+
+#: bureau/hub_bib_contacts.py
+msgid "Vide (défaut RADIOSS)"
+msgstr "Empty (RADIOSS default)"
+
+#: bureau/hub_bib_contacts.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Champ"
+msgstr "Field"
+
+#: bureau/hub_bib_contacts.py
+msgid "Source"
+msgstr "Source"
+
+#: bureau/hub_bib_contacts.py
+msgid "Valeur fixe"
+msgstr "Fixed value"
+
+#: bureau/hub_bib_contacts.py
+msgid "Saisie incomplète"
+msgstr "Incomplete entry"
+
+#: bureau/hub_bib_contacts.py
+msgid "Changez d'abord ces sources."
+msgstr "Change these sources first."
+
+#: bureau/hub_bib_contacts.py
+msgid "Aucun rôle"
+msgstr "No role"
+
+#: bureau/hub_bib_contacts.py
+msgid "Déclarez d'abord un rôle."
+msgstr "Declare a role first."
+
+#: bureau/hub_bib_contacts.py
+msgid "Groupe existant"
+msgstr "Existing group"
+
+#: bureau/hub_bib_contacts.py
+msgid "Aucune interface"
+msgstr "No interface"
+
+#: bureau/hub_bib_contacts.py
+msgid "Le catalogue ne décrit aucune carte /INTER."
+msgstr "The catalogue describes no /INTER card."
+
+#: bureau/hub_bib_contacts.py
+msgid "Nom pris"
+msgstr "Name taken"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py
+msgid "Export impossible"
+msgstr "Export failed"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui.py bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
+msgid "Export"
+msgstr "Export"
+
+#: bureau/hub_bib_contacts.py
+msgid "La bibliothèque ne contient aucune recette."
+msgstr "The library contains no recipe."
+
+#: bureau/hub_bib_contacts.py
+msgid "Aucune recette cochée : rien à exporter."
+msgstr "No recipe checked: nothing to export."
+
+#: bureau/hub_bib_contacts.py
+msgid "Exporter des recettes de contact"
+msgstr "Export contact recipes"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "(modifications non enregistrées comprises)"
+msgstr "(unsaved changes included)"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Import"
+msgstr "Import"
+
+#: bureau/hub_bib_contacts.py
+msgid "Bibliothèque en lecture seule : un import ne pourrait pas être enregistré (K4)."
+msgstr "Read-only library: an import could not be saved (K4)."
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui.py bureau/hub_gui_reglages.py
+msgid "Import impossible"
+msgstr "Import failed"
+
+#: bureau/hub_bib_contacts.py
+msgid "Importer des recettes de contact"
+msgstr "Import contact recipes"
+
+#: bureau/hub_bib_contacts.py
+msgid "Aucune recette importée."
+msgstr "No recipe imported."
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "À enregistrer."
+msgstr "To be saved."
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui.py
+msgid "Enregistrement impossible"
+msgstr "Could not save"
+
+#: bureau/hub_bib_contacts.py
+msgid "Enregistré."
+msgstr "Saved."
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Modifications non enregistrées"
+msgstr "Unsaved changes"
+
+#: bureau/hub_bib_contacts.py
+msgid "La bibliothèque de contacts a été modifiée. Enregistrer avant de fermer ?"
+msgstr "The contact library has been modified. Save before closing?"
+
+#: bureau/hub_bib_contacts.py
+msgid "Recettes à écrire dans le fichier d'échange :"
+msgstr "Recipes to write to the exchange file:"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Tout cocher"
+msgstr "Check all"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Tout décocher"
+msgstr "Uncheck all"
+
+#: bureau/hub_bib_contacts.py
+msgid "Recette"
+msgstr "Recipe"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "État"
+msgstr "Status"
+
+#: bureau/hub_bib_contacts.py
+msgid "Problèmes"
+msgstr "Problems"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Action"
+msgstr "Action"
+
+#: bureau/hub_bib_contacts.py
+msgid "Ajouter un rôle…"
+msgstr "Add a role…"
+
+#: bureau/hub_bib_contacts.py
+msgid "Ajouter un paramètre…"
+msgstr "Add a parameter…"
+
+#: bureau/hub_bib_contacts.py
+msgid "Actualiser"
+msgstr "Refresh"
+
+#: bureau/hub_bib_contacts.py
+msgid "Nouveau contact"
+msgstr "New contact"
+
+#: bureau/hub_bib_contacts.py
+msgid "Supprimer la recette « {nom} » ? Elle ne sera retirée du fichier qu'à l'enregistrement."
+msgstr "Delete the recipe “{nom}”? It will only be removed from the file when saved."
+
+#: bureau/hub_bib_contacts.py
+msgid "Titre généré"
+msgstr "Generated title"
+
+#: bureau/hub_bib_contacts.py
+msgid "Valeur fixe (entier)"
+msgstr "Fixed value (integer)"
+
+#: bureau/hub_bib_contacts.py
+msgid "Ligne {numero} : {noms}"
+msgstr "Line {numero}: {noms}"
+
+#: bureau/hub_bib_contacts.py
+msgid "Colonnes réservées vides par le .cfg."
+msgstr "Columns reserved empty by the .cfg."
+
+#: bureau/hub_bib_contacts.py
+msgid "Le rôle « {nom} »"
+msgstr "Role “{nom}”"
+
+#: bureau/hub_bib_contacts.py
+msgid "Le paramètre « {nom} »"
+msgstr "Parameter “{nom}”"
+
+#: bureau/hub_bib_contacts.py
+msgid "Mot-clé inutilisable"
+msgstr "Unusable keyword"
+
+#: bureau/hub_bib_contacts.py
+msgid "Le groupe {nom}"
+msgstr "Group {nom}"
+
+#: bureau/hub_bib_contacts.py
+msgid "APERÇU FICTIF : pièces n° 1, 2… par rôle, identifiants à partir des bases de rad_config.ini, deck supposé vide."
+msgstr "MOCK PREVIEW: parts no. 1, 2… per role, identifiers from the bases of rad_config.ini, deck assumed empty."
+
+#: bureau/hub_bib_contacts.py
+msgid "{nombre} recette(s) exportée(s) dans {fichier}{suite}."
+msgstr "{nombre} recipe(s) exported to {fichier}{suite}."
+
+#: bureau/hub_bib_contacts.py
+msgid "Aucune recette lisible dans ce fichier."
+msgstr "No readable recipe in this file."
+
+#: bureau/hub_bib_contacts.py
+msgid "{nombre} recette(s) importée(s) de {fichier}"
+msgstr "{nombre} recipe(s) imported from {fichier}"
+
+#: bureau/hub_bib_contacts.py
+msgid "renommées : "
+msgstr "renamed: "
+
+#: bureau/hub_bib_contacts.py
+msgid "remplacées : "
+msgstr "replaced: "
+
+#: bureau/hub_bib_contacts.py
+msgid "à compléter avant insertion : "
+msgstr "to complete before insertion: "
+
+#: bureau/hub_bib_contacts.py
+msgid "Chaque recette doit avoir un nom, différent des autres."
+msgstr "Each recipe must have a name, different from the others."
+
+#: bureau/hub_bib_contacts.py
+msgid "Importer {fichier}"
+msgstr "Import {fichier}"
+
+#: bureau/hub_bib_contacts.py
+msgid "Rôle A"
+msgstr "Role A"
+
+#: bureau/hub_bib_contacts.py
+msgid "Rôle B"
+msgstr "Role B"
+
+#: bureau/hub_bib_contacts.py
+msgid "groupe {nom}"
+msgstr "group {nom}"
+
+#: bureau/hub_bib_contacts.py
+msgid "Le groupe {nom} existe déjà (K6)."
+msgstr "Group {nom} already exists (K6)."
+
+#: bureau/hub_bib_contacts.py
+msgid "L'interface « {nom} » existe déjà."
+msgstr "Interface “{nom}” already exists."
+
+#: bureau/hub_bib_contacts.py
+msgid "Paramètre(s) sans valeur par défaut, laissé(s) blanc(s) : {liste}. Il faudra les saisir à l'insertion."
+msgstr "Parameter(s) without a default value, left blank: {liste}. They will have to be entered at insertion."
+
+#: bureau/hub_bib_contacts.py
+msgid "« {fichier} » est la bibliothèque en service : l'importer en elle-même ne ferait que doubler ses recettes."
+msgstr "“{fichier}” is the library in use: importing it into itself would only duplicate its recipes."
+
+#: bureau/hub_bib_contacts.py
+msgid "{nombre} ignorée(s)"
+msgstr "{nombre} skipped"
+
+#: bureau/hub_bib_contacts.py
+msgid "Enregistré. Recette(s) encore incomplète(s), pas insérable(s) pour l'instant (voir l'onglet Aperçu) : {liste}."
+msgstr "Saved. Recipe(s) still incomplete, not insertable for now (see the Preview tab): {liste}."
+
+#: bureau/hub_bib_contacts.py
+msgid "« {mot_cle} » est inconnu du catalogue {version} : les lignes de cette interface sont gardées telles quelles mais ne peuvent pas être modifiées."
+msgstr "“{mot_cle}” is unknown to catalogue {version}: the lines of this interface are kept as they are but cannot be modified."
+
+#: bureau/hub_bib_contacts.py
+msgid "{nombre} ligne(s) de cette recette n'existent plus dans le catalogue {version} (K2). Elles sont gardées, mais la recette ne peut pas être insérée."
+msgstr "{nombre} line(s) of this recipe no longer exist in catalogue {version} (K2). They are kept, but the recipe cannot be inserted."
+
+#: bureau/hub_bib_contacts.py
+msgid "Paramètre : {nom} [{unite}]"
+msgstr "Parameter: {nom} [{unite}]"
+
+#: bureau/hub_bib_contacts.py
+msgid "Paramètre « {nom} » : valeur par défaut illisible « {texte} »."
+msgstr "Parameter “{nom}”: unreadable default value “{texte}”."
+
+#: bureau/hub_bib_contacts.py
+msgid "« {mot_cle} » est inconnu du catalogue."
+msgstr "“{mot_cle}” is unknown to the catalogue."
+
+#: bureau/hub_bib_contacts.py
+msgid "Unités du deck : {unites} ({origine})."
+msgstr "Deck units: {unites} ({origine})."
+
+#: bureau/hub_bib_contacts.py
+msgid "Unités de rad_config.ini : {unites} (pas de /BEGIN lisible dans le fichier ouvert)."
+msgstr "Units of rad_config.ini: {unites} (no readable /BEGIN in the open file)."
+
+#: bureau/hub_bib_contacts.py
+msgid "ID de : {role} {mot_cle}"
+msgstr "ID of: {role} {mot_cle}"
+
+#: bureau/hub_bib_contacts.py
+msgid "Interface « {interface} », champ {champ} : valeur fixe vide. Choisissez « Vide » pour garder le défaut de RADIOSS."
+msgstr "Interface “{interface}”, field {champ}: empty fixed value. Choose “Empty” to keep the RADIOSS default."
+
+#: bureau/hub_bib_contacts.py
+msgid "{nombre} problème(s) : la recette ne peut pas être insérée."
+msgstr "{nombre} problem(s): the recipe cannot be inserted."
+
+#: bureau/hub_bib_contacts.py
+msgid "{quoi} sert ici :"
+msgstr "{quoi} is used here:"
+
+#: bureau/hub_bib_contacts.py
+msgid "Doublons : {liste}"
+msgstr "Duplicates: {liste}"
+
+#: bureau/hub_bib_materiaux.py
+msgid "La bibliothèque a été modifiée ailleurs (RadEdit ou SimulHub) depuis l'ouverture de cette fenêtre. Rien n'a été écrit, pour ne pas effacer ces modifications.\n\nPour garder votre saisie : « Exporter… » les matériaux concernés, fermez sans enregistrer, rouvrez la bibliothèque, puis « Importer… »."
+msgstr "The library was modified elsewhere (RadEdit or SimulHub) since this window was opened. Nothing was written, so as not to erase those changes.\n\nTo keep your entries: “Export…” the materials concerned, close without saving, reopen the library, then “Import…”."
+
+#: bureau/hub_bib_materiaux.py
+msgid "Matériaux RadEdit (*.json);;Tous les fichiers (*)"
+msgstr "RadEdit materials (*.json);;All files (*)"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Remplacer l'existant"
+msgstr "Replace the existing one"
+
+#: bureau/hub_bib_materiaux.py bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Nouveau"
+msgstr "New"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Nom déjà pris dans la bibliothèque"
+msgstr "Name already taken in the library"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Nom en double dans le fichier"
+msgstr "Duplicate name in the file"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Bibliothèque de matériaux"
+msgstr "Material library"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Type :"
+msgstr "Type:"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Devient le titre de la carte /MAT (latin-1, une ligne)."
+msgstr "Becomes the title of the /MAT card (latin-1, one line)."
+
+#: bureau/hub_bib_materiaux.py
+msgid "Origine des valeurs. Non écrite dans le deck."
+msgstr "Origin of the values. Not written in the deck."
+
+#: bureau/hub_bib_materiaux.py
+msgid "Nouveau matériau"
+msgstr "New material"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Type de matériau :\n(il décide des paramètres à saisir et des lois proposées à l'insertion)"
+msgstr "Material type:\n(it decides the parameters to enter and the laws proposed at insertion)"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Supprimer ce matériau"
+msgstr "Delete this material"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Exporter des matériaux"
+msgstr "Export materials"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Importer des matériaux"
+msgstr "Import materials"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Source :"
+msgstr "Source:"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Coller depuis un tableur"
+msgstr "Paste from a spreadsheet"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Changer le type"
+msgstr "Change the type"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Valeur illisible"
+msgstr "Unreadable value"
+
+#: bureau/hub_bib_materiaux.py
+msgid "copie"
+msgstr "copy"
+
+#: bureau/hub_bib_materiaux.py bureau/hub_gui_materiau.py
+msgid "La bibliothèque ne contient aucun matériau."
+msgstr "The library contains no material."
+
+#: bureau/hub_bib_materiaux.py
+msgid "Aucun matériau coché : rien à exporter."
+msgstr "No material checked: nothing to export."
+
+#: bureau/hub_bib_materiaux.py
+msgid "Ce fichier est la bibliothèque en service : l'importer en elle-même ramènerait chaque matériau en double, sous « (importé) »."
+msgstr "This file is the library in use: importing it into itself would bring every material back as a duplicate, under “(importé)”."
+
+#: bureau/hub_bib_materiaux.py
+msgid "Import : aucun matériau retenu."
+msgstr "Import: no material kept."
+
+#: bureau/hub_bib_materiaux.py
+msgid "La bibliothèque a été modifiée. Enregistrer avant de fermer ?"
+msgstr "The library has been modified. Save before closing?"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Matériaux à écrire dans le fichier d'échange :"
+msgstr "Materials to write to the exchange file:"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Les matériaux importés s'ajoutent à la liste de l'éditeur. Rien n'est écrit avant « Enregistrer » ; le fichier importé n'est pas modifié."
+msgstr "Imported materials are added to the editor list. Nothing is written before “Save”; the imported file is not modified."
+
+#: bureau/hub_bib_materiaux.py bureau/hub_gui_modele.py
+msgid "Matériau"
+msgstr "Material"
+
+#: bureau/hub_bib_materiaux.py
+msgid "vide = non renseigné"
+msgstr "empty = not filled in"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Une ligne par terme."
+msgstr "One line per term."
+
+#: bureau/hub_bib_materiaux.py
+msgid "Ajouter un terme"
+msgstr "Add a term"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Retirer le terme"
+msgstr "Remove the term"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Ajouter un point"
+msgstr "Add a point"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Retirer le point"
+msgstr "Remove the point"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Collage impossible"
+msgstr "Cannot paste"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Un matériau s'appelle déjà « {nom} »."
+msgstr "A material is already called “{nom}”."
+
+#: bureau/hub_bib_materiaux.py
+msgid "Retirer « {nom} » de la bibliothèque ?\n(Effectif à l'enregistrement.)"
+msgstr "Remove “{nom}” from the library?\n(Effective when saved.)"
+
+#: bureau/hub_bib_materiaux.py
+msgid "{nombre} matériau(x) exporté(s) dans {fichier}{suite}."
+msgstr "{nombre} material(s) exported to {fichier}{suite}."
+
+#: bureau/hub_bib_materiaux.py
+msgid "{nombre} matériau(x) importé(s) de {fichier}"
+msgstr "{nombre} material(s) imported from {fichier}"
+
+#: bureau/hub_bib_materiaux.py
+msgid "valeurs : "
+msgstr "values: "
+
+#: bureau/hub_bib_materiaux.py
+msgid "{serie}  — {nombre} termes au plus"
+msgstr "{serie}  — {nombre} terms at most"
+
+#: bureau/hub_bib_materiaux.py
+msgid "{nombre} valeur(s) déjà saisie(s) n'appartiennent pas au type « {type} » : {liste}.\n\nElles seront masquées, mais GARDÉES dans le fichier : revenir au type précédent les montre de nouveau. Continuer ?"
+msgstr "{nombre} value(s) already entered do not belong to type “{type}”: {liste}.\n\nThey will be hidden, but KEPT in the file: going back to the previous type shows them again. Continue?"
+
+#: bureau/hub_bib_materiaux.py
+msgid "« {tableau} », ligne {ligne} : toutes les colonnes sont obligatoires."
+msgstr "“{tableau}”, line {ligne}: all columns are required."
+
+#: bureau/hub_bib_materiaux.py
+msgid "{nombre} renommé(s) « (importé) »"
+msgstr "{nombre} renamed “(importé)”"
+
+#: bureau/hub_bib_materiaux.py
+msgid "{nombre} remplacé(s)"
+msgstr "{nombre} replaced"
+
+#: bureau/hub_bib_materiaux.py
+msgid "{nombre} ignoré(s)"
+msgstr "{nombre} skipped"
+
+#: bureau/hub_bib_materiaux.py
+msgid "{nombre} valeur(s) retirée(s) pour une unité inconnue ou fausse (M3)."
+msgstr "{nombre} value(s) removed for an unknown or wrong unit (M3)."
+
+#: bureau/hub_bib_materiaux.py
+msgid "(sans type)"
+msgstr "(no type)"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Une ligne par point ; les points de même {indice} forment une courbe."
+msgstr "One line per point; points with the same {indice} form a curve."
+
+#: bureau/hub_bib_materiaux.py
+msgid "(facultatif)"
+msgstr "(optional)"
+
+#: bureau/hub_bib_materiaux.py
+msgid "« {champ} » : « {texte} » n'est pas un nombre."
+msgstr "“{champ}”: “{texte}” is not a number."
+
+#: bureau/hub_bib_materiaux.py
+msgid "« {tableau} », ligne {ligne} : nombre illisible."
+msgstr "“{tableau}”, line {ligne}: unreadable number."
+
+#: bureau/hub_bib_materiaux.py
+msgid "« {serie} », ligne {ligne}, {colonne} : « {texte} » n'est pas un nombre."
+msgstr "“{serie}”, line {ligne}, {colonne}: “{texte}” is not a number."
+
+#: bureau/hub_bib_materiaux.py
+msgid "« {serie} », ligne {ligne} : la colonne « {colonne} » est obligatoire."
+msgstr "“{serie}”, line {ligne}: column “{colonne}” is mandatory."
+
+#: bureau/hub_bib_materiaux.py
+msgid "Aucun matériau lisible dans « {fichier} »."
+msgstr "No readable material in “{fichier}”."
+
 #: bureau/hub_carte.py
 msgid "Carte du pipeline"
 msgstr "Pipeline map"
@@ -1772,10 +2560,6 @@ msgstr "Save the archive"
 #: bureau/hub_gui.py
 msgid "Archives (*.zip)"
 msgstr "Archives (*.zip)"
-
-#: bureau/hub_gui.py bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
-msgid "Export"
-msgstr "Export"
 
 #: bureau/hub_gui.py
 msgid "Assistant de courbes indisponible"
@@ -1981,17 +2765,9 @@ msgstr "Study notes — {nom}"
 msgid "Note non enregistrée"
 msgstr "Note not saved"
 
-#: bureau/hub_gui.py bureau/hub_gui_courbes.py bureau/hub_gui_reglages.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
-msgid "Enregistrer"
-msgstr "Save"
-
 #: bureau/hub_gui.py
 msgid "Enregistrement de l'avancement impossible"
 msgstr "Could not save the progress"
-
-#: bureau/hub_gui.py
-msgid "Enregistrement impossible"
-msgstr "Could not save"
 
 #: bureau/hub_gui.py
 msgid "{n} phase(s) marquée(s) à refaire."
@@ -2048,10 +2824,6 @@ msgstr "Destination"
 #: bureau/hub_gui.py
 msgid "Sous-dossier de l'étude :"
 msgstr "Sub-folder of the study:"
-
-#: bureau/hub_gui.py bureau/hub_gui_reglages.py
-msgid "Import impossible"
-msgstr "Import failed"
 
 #: bureau/hub_gui.py
 msgid "Importé : {destination}"
@@ -2265,10 +3037,6 @@ msgstr "File units:"
 msgid "Paramètres (pour cette insertion seulement)"
 msgstr "Parameters (for this insertion only)"
 
-#: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
-msgid "Ajouter"
-msgstr "Add"
-
 #: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py bureau/hub_gui_modele.py bureau/hub_gui_reglages.py bureau/hub_gui_vue3d.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
 msgid "Annuler"
 msgstr "Cancel"
@@ -2284,10 +3052,6 @@ msgstr "Parameter"
 #: bureau/hub_gui_contact.py
 msgid "Valeur"
 msgstr "Value"
-
-#: bureau/hub_gui_contact.py bureau/hub_gui_vue3d.py
-msgid "Unité"
-msgstr "Unit"
 
 #: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py
 msgid "Aperçu (inséré avant /END) :"
@@ -2356,10 +3120,6 @@ msgstr "Id"
 #: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
 msgid "Définition"
 msgstr "Definition"
-
-#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
-msgid "Libellé"
-msgstr "Label"
 
 #: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
 msgid "Graphe"
@@ -2589,10 +3349,6 @@ msgstr "Applies to curves CREATED afterwards. Each curve keeps its\nown method, 
 msgid "À propos de l'assistant de courbes"
 msgstr "About the curve assistant"
 
-#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
-msgid "Nouveau"
-msgstr "New"
-
 #: bureau/hub_gui_courbes.py
 msgid "Enregistrer le modèle de tracé (références aux fichiers, pas les données)."
 msgstr "Save the plot template (references to the files, not the data)."
@@ -2688,10 +3444,6 @@ msgstr "Its curves are not deleted: they move, hidden,\nto the first remaining c
 #: bureau/hub_gui_courbes.py
 msgid "Ajouter des fichiers…"
 msgstr "Add files…"
-
-#: bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
-msgid "Retirer"
-msgstr "Remove"
 
 #: bureau/hub_gui_courbes.py
 msgid "La lecture détecte seule le séparateur, la décimale et la ligne\nd'en-tête. En cas de doute, imposez-les dans le tableau : la\ndétection retenue est toujours écrite dans la colonne « Lecture »."
@@ -3010,10 +3762,6 @@ msgid "Spectre (FFT)…"
 msgstr "Spectrum (FFT)…"
 
 #: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
-msgid "Dupliquer"
-msgstr "Duplicate"
-
-#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
 msgid "Monter"
 msgstr "Move up"
 
@@ -3152,10 +3900,6 @@ msgstr "Export {quoi}"
 #: bureau/hub_gui_courbes.py
 msgid "Exporter {quoi} du graphe affiché, ou de tous les graphes (un fichier par graphe) ?"
 msgstr "Export {quoi} of the displayed chart, or of all charts (one file per chart)?"
-
-#: bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py
-msgid "Export impossible"
-msgstr "Export failed"
 
 #: bureau/hub_gui_courbes.py
 msgid "Écrit : {ecrit}"
@@ -3557,10 +4301,6 @@ msgid "Affecter à la pièce désignée"
 msgstr "Assign to the selected part"
 
 #: bureau/hub_gui_materiau.py
-msgid "La bibliothèque ne contient aucun matériau."
-msgstr "The library contains no material."
-
-#: bureau/hub_gui_materiau.py
 msgid "Aucune loi n'est entièrement renseignée pour ce matériau. Complétez-le dans la bibliothèque (RadEdit Legacy, menu Carte)."
 msgstr "No law is fully filled in for this material. Complete it in the library (RadEdit Legacy, Card menu)."
 
@@ -3619,10 +4359,6 @@ msgstr "A newer conversion is waiting in _inp2rad: your changes are not in it. \
 #: bureau/hub_gui_modele.py
 msgid "Cliquez sur le modèle, ou choisissez une pièce dans la liste."
 msgstr "Click on the model, or pick a part in the list."
-
-#: bureau/hub_gui_modele.py
-msgid "Matériau"
-msgstr "Material"
 
 #: bureau/hub_gui_modele.py
 msgid "Propriété"
@@ -3731,6 +4467,26 @@ msgstr "Library contact…"
 #: bureau/hub_gui_modele.py
 msgid "Ajoute une recette de contact de votre bibliothèque (celle de RadEdit) : surfaces et interfaces pour les pièces choisies, dans les unités du fichier."
 msgstr "Adds a contact recipe from your library (RadEdit's): surfaces and interfaces for the chosen parts, in the file units."
+
+#: bureau/hub_gui_modele.py
+msgid "BIBLIOTHÈQUES"
+msgstr "LIBRARIES"
+
+#: bureau/hub_gui_modele.py
+msgid "Matériaux…"
+msgstr "Materials…"
+
+#: bureau/hub_gui_modele.py
+msgid "Créer, modifier, importer ou exporter les matériaux de votre bibliothèque (la même que RadEdit). N'écrit pas dans le .rad."
+msgstr "Create, edit, import or export the materials of your library (the same as RadEdit's). Does not write to the .rad."
+
+#: bureau/hub_gui_modele.py
+msgid "Contacts…"
+msgstr "Contacts…"
+
+#: bureau/hub_gui_modele.py
+msgid "Créer, modifier, importer ou exporter les recettes de contact de votre bibliothèque (la même que RadEdit). N'écrit pas dans le .rad."
+msgstr "Create, edit, import or export the contact recipes of your library (the same as RadEdit's). Does not write to the .rad."
 
 #: bureau/hub_gui_modele.py
 msgid "MODIFICATIONS EN ATTENTE"
@@ -3843,6 +4599,10 @@ msgstr "Element {numero} ({carte})"
 #: bureau/hub_gui_modele.py
 msgid "Nœud {numero} : {x:.6g}, {y:.6g}, {z:.6g}"
 msgstr "Node {numero}: {x:.6g}, {y:.6g}, {z:.6g}"
+
+#: bureau/hub_gui_modele.py
+msgid "Bibliothèque non enregistrée"
+msgstr "Library not saved"
 
 #: bureau/hub_gui_modele.py
 msgid "Choisissez une pièce (clic sur le modèle ou dans la liste)."
@@ -4796,10 +5556,6 @@ msgstr "The video encoder no longer responds."
 msgid "Temps"
 msgstr "Time"
 
-#: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Champ"
-msgstr "Field"
-
 #: bureau/hub_gui_vue3d.py
 msgid "Composante"
 msgstr "Component"
@@ -4987,10 +5743,6 @@ msgstr "History:"
 #: bureau/hub_notes.py
 msgid "Ce qu'il faut modifier, pourquoi, ce qui a été constaté…"
 msgstr "What needs to change, why, what was observed…"
-
-#: bureau/hub_notes.py serveur/appli/hub_web.py
-msgid "Fermer"
-msgstr "Close"
 
 #: bureau/hub_notes.py
 msgid "passées à « à refaire » : {liste}"
