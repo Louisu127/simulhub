@@ -2385,7 +2385,7 @@ msgstr "Pipeline map"
 msgid "Suivante"
 msgstr "Next"
 
-#: bureau/hub_gui.py bureau/hub_moniteur.py serveur/appli/hub_web.py
+#: bureau/hub_gui.py bureau/hub_gui_geometrie.py bureau/hub_moniteur.py serveur/appli/hub_web.py
 msgid "Arrêter"
 msgstr "Stop"
 
@@ -4308,6 +4308,114 @@ msgstr "{n} archive(s) in this study. Files missing from the view may be in them
 msgid " ({n} fichiers)"
 msgstr " ({n} files)"
 
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py
+msgid "Arêtes"
+msgstr "Edges"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Dessiner les arêtes de la CAO."
+msgstr "Draw the CAD edges."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Clic : choisir une face · Ctrl+clic : ajouter ou retirer · glisser : tourner"
+msgstr "Click: pick a face · Ctrl+click: add or remove · drag: rotate"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Recadrer"
+msgstr "Reset view"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Vues"
+msgstr "Views"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Capture PNG…"
+msgstr "PNG screenshot…"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Lecture de la géométrie…"
+msgstr "Reading the geometry…"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Relire"
+msgstr "Read again"
+
+#: bureau/hub_gui_geometrie.py
+msgid "GÉOMÉTRIE"
+msgstr "GEOMETRY"
+
+#: bureau/hub_gui_geometrie.py
+msgid "FACES CHOISIES"
+msgstr "SELECTED FACES"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Vider le choix"
+msgstr "Clear selection"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Les faces choisies serviront aux sélections nommées et aux conditions (prochain lot) : elles s'appliqueront aux nœuds quel que soit le maillage."
+msgstr "The selected faces will be used for named selections and conditions (next stage): they will apply to the nodes whatever the mesh."
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Enregistrer la capture"
+msgstr "Save the screenshot"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Images PNG (*.png)"
+msgstr "PNG images (*.png)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Géométrie"
+msgstr "Geometry"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Faces"
+msgstr "Faces"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Aucune face choisie. Cliquez sur une face dans la vue ou dans l'arbre."
+msgstr "No face selected. Click a face in the view or in the tree."
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Fichier existant"
+msgstr "Existing file"
+
+#: bureau/hub_gui_geometrie.py
+msgid "{pieces} pièce(s), {faces} faces, {aretes} arêtes"
+msgstr "{pieces} part(s), {faces} faces, {aretes} edges"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Encombrement : {dx:.4g} × {dy:.4g} × {dz:.4g} {unite}"
+msgstr "Bounding box: {dx:.4g} × {dy:.4g} × {dz:.4g} {unite}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Géométrie non lue.\n\n{motif}"
+msgstr "Geometry not read.\n\n{motif}"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Capture impossible"
+msgstr "Screenshot failed"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Lu par Gmsh {version}"
+msgstr "Read by Gmsh {version}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "⚠ Faces non affichables (triangulation échouée) : {liste}"
+msgstr "⚠ Faces that cannot be displayed (triangulation failed): {liste}"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "{chemin}\n\nSimulHub n'écrase jamais un fichier : choisissez un autre nom."
+msgstr "{chemin}\n\nSimulHub never overwrites a file: choose another name."
+
+#: bureau/hub_gui_geometrie.py
+msgid "{nombre} faces : {liste}"
+msgstr "{nombre} faces: {liste}"
+
+#: bureau/hub_gui_geometrie.py vue3d/hub_vue_geometrie.py
+msgid "Face {numero} · {genre}"
+msgstr "Face {numero} · {genre}"
+
 #: bureau/hub_gui_materiau.py
 msgid "Matériau de la bibliothèque"
 msgstr "Library material"
@@ -4365,24 +4473,24 @@ msgid "manque : {quoi}"
 msgstr "missing: {quoi}"
 
 #: bureau/hub_gui_modele.py
-msgid "Ouvrir un modèle .rad (starter) ou .inp dans un nouveau sous-onglet."
-msgstr "Open a .rad (starter) or .inp model in a new sub-tab."
+msgid "Ouvrir un modèle .rad (starter) ou .inp, ou une géométrie CAO (STEP, IGES, BREP), dans un nouveau sous-onglet."
+msgstr "Open a .rad (starter) or .inp model, or a CAD geometry (STEP, IGES, BREP), in a new sub-tab."
 
 #: bureau/hub_gui_modele.py
-msgid "Aucun modèle ouvert. Depuis une étude : clic droit sur un starter (_0000.rad) ou un .inp, « Ouvrir avec… > Vue 3D SimulHub », ou « Ouvrir un fichier… »."
-msgstr "No model open. From a study: right-click a starter (_0000.rad) or an .inp, “Open with… > SimulHub 3D view”, or “Open a file…”."
+msgid "Aucun modèle ouvert. Depuis une étude : clic droit sur un starter (_0000.rad), un .inp ou une CAO (.step), « Ouvrir avec… > Vue 3D SimulHub », ou « Ouvrir un fichier… »."
+msgstr "No model open. From a study: right-click a starter (_0000.rad), an .inp or a CAD file (.step), “Open with… > SimulHub 3D view”, or “Open a file…”."
 
 #: bureau/hub_gui_modele.py
 msgid "Ouvrir un modèle"
 msgstr "Open a model"
 
 #: bureau/hub_gui_modele.py
-msgid "Modèles (*.rad *.inp)"
-msgstr "Models (*.rad *.inp)"
+msgid "Modèles et CAO (*.rad *.inp *.step *.stp *.iges *.igs *.brep)"
+msgstr "Models and CAD (*.rad *.inp *.step *.stp *.iges *.igs *.brep)"
 
 #: bureau/hub_gui_modele.py
-msgid "{fichier} n'est pas un modèle (.rad, .inp) : un résultat s'ouvre dans la page Vue 3D."
-msgstr "{fichier} is not a model (.rad, .inp): results open in the 3D view page."
+msgid "{fichier} n'est pas un modèle (.rad, .inp) ni une CAO : un résultat s'ouvre dans la page Vue 3D."
+msgstr "{fichier} is neither a model (.rad, .inp) nor a CAD file: a result opens in the 3D View page."
 
 #: bureau/hub_gui_modele.py
 msgid "Surfaces"
@@ -4465,10 +4573,6 @@ msgid "Propriété"
 msgstr "Property"
 
 #: bureau/hub_gui_modele.py
-msgid "Arêtes"
-msgstr "Edges"
-
-#: bureau/hub_gui_modele.py
 msgid "Dessiner les arêtes des éléments."
 msgstr "Draw element edges."
 
@@ -4491,18 +4595,6 @@ msgstr "Angle limit: "
 #: bureau/hub_gui_modele.py
 msgid "Une face entière s'arrête aux arêtes plus vives que cet angle entre faces voisines. Plus petit : s'arrête plus tôt (un trou grossièrement maillé peut être coupé) ; plus grand : passe des arêtes arrondies. La sélection porte sur les faces du maillage : elle ne suit pas un remaillage."
 msgstr "A whole face stops at edges sharper than this angle between neighbouring faces. Smaller: stops sooner (a coarsely meshed hole may be cut); larger: crosses rounded edges. The selection is made of mesh faces: it does not follow a remesh."
-
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Recadrer"
-msgstr "Reset view"
-
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Vues"
-msgstr "Views"
-
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Capture PNG…"
-msgstr "PNG screenshot…"
 
 #: bureau/hub_gui_modele.py
 msgid "Filtrer l'arbre…"
@@ -4539,14 +4631,6 @@ msgstr "Clear the selection"
 #: bureau/hub_gui_modele.py
 msgid "Lignes de la carte, telles qu'écrites dans le fichier (lecture seule)."
 msgstr "Lines of the card, as written in the file (read-only)."
-
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Enregistrer la capture"
-msgstr "Save the screenshot"
-
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Images PNG (*.png)"
-msgstr "PNG images (*.png)"
 
 #: bureau/hub_gui_modele.py
 msgid "Non lus (non affichés) :"
@@ -4704,10 +4788,6 @@ msgstr "Show all parts"
 msgid "Cacher tous les groupes"
 msgstr "Hide all groups"
 
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Fichier existant"
-msgstr "Existing file"
-
 #: bureau/hub_gui_modele.py
 msgid "Pièce {numero} : {nom}"
 msgstr "Part {numero}: {nom}"
@@ -4828,10 +4908,6 @@ msgstr "Add a fixation (/BCS)…"
 msgid "Ajouter une vitesse initiale (/INIVEL)…"
 msgstr "Add an initial velocity (/INIVEL)…"
 
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Capture impossible"
-msgstr "Screenshot failed"
-
 #: bureau/hub_gui_modele.py
 msgid "Titre : {titre}"
 msgstr "Title: {titre}"
@@ -4895,10 +4971,6 @@ msgstr "Fix (/BCS)…"
 #: bureau/hub_gui_modele.py
 msgid "Montrer seulement les pièces qui l'utilisent"
 msgstr "Show only the parts that use it"
-
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "{chemin}\n\nSimulHub n'écrase jamais un fichier : choisissez un autre nom."
-msgstr "{chemin}\n\nSimulHub never overwrites a file: choose another name."
 
 #: bureau/hub_gui_modele.py
 msgid "Groupe de nœuds « {titre} » (/GRNOD/NODE {numero}, {nombre} nœud(s))"
@@ -7464,6 +7536,22 @@ msgstr "Component {numero}"
 #: vue3d/hub_vue3d.py
 msgid "Nœuds : "
 msgstr "Nodes: "
+
+#: vue3d/hub_vue_geometrie.py
+msgid "Pièce : {noms}"
+msgstr "Part: {noms}"
+
+#~ msgid "Ouvrir un modèle .rad (starter) ou .inp dans un nouveau sous-onglet."
+#~ msgstr "Open a .rad (starter) or .inp model in a new sub-tab."
+
+#~ msgid "Aucun modèle ouvert. Depuis une étude : clic droit sur un starter (_0000.rad) ou un .inp, « Ouvrir avec… > Vue 3D SimulHub », ou « Ouvrir un fichier… »."
+#~ msgstr "No model open. From a study: right-click a starter (_0000.rad) or an .inp, “Open with… > SimulHub 3D view”, or “Open a file…”."
+
+#~ msgid "Modèles (*.rad *.inp)"
+#~ msgstr "Models (*.rad *.inp)"
+
+#~ msgid "{fichier} n'est pas un modèle (.rad, .inp) : un résultat s'ouvre dans la page Vue 3D."
+#~ msgstr "{fichier} is not a model (.rad, .inp): results open in the 3D view page."
 
 #~ msgid "COPIE DE TRAVAIL"
 #~ msgstr "WORKING COPY"

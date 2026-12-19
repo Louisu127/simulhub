@@ -1,0 +1,304 @@
+# -*- coding: utf-8 -*-
+"""
+================================================================================
+SimulHub — hub_vue_geometrie.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
+================================================================================
+
+ROLE DU MODULE
+--------------
+Afficher une GÉOMÉTRIE CAO (mailleur/hub_geometrie.Geometrie) dans une vue
+VTK : une couleur par pièce, les arêtes CAO en traits, et dire quelle FACE
+CAO est sous un clic. C'est la moitié « géométrie » de PrePoMax : on clique
+une face entière, jamais des nœuds.
+
+VueGeometrie HÉRITE de Vue3D (hub_vue3d) la fenêtre, la caméra (recadrer,
+orienter) et la capture (capture, png), comme VueModele (hub_modele). Les
+fonctions propres aux résultats ne sont pas appelées par son interface
+(bureau/hub_gui_geometrie).
+
+PLACE DANS L'ARCHITECTURE
+-------------------------
+    mailleur/hub_geometrie.py     données de la géométrie (sans VTK)
+    vue3d/hub_vue_geometrie.py    CE MODULE : objets VTK, couleurs, clic
+    bureau/hub_gui_geometrie.py   onglet de la page Modèle pour un fichier CAO
+
+INVARIANTS
+----------
+VG1 Lecture seule : rien n'est écrit (la capture PNG passe par l'interface,
+    comme pour la vue du modèle, GM2).
+VG2 Une pièce = un acteur de faces + un acteur d'arêtes, couleur tirée de
+    COULEURS_PIECES dans l'ordre des numéros de pièce (MO2 de hub_modele :
+    mêmes couleurs que la vue du maillage). Une face commune à deux pièces
+    est dessinée avec la première (GT4).
+VG3 Chaque triangle affiché porte le numéro de SA face CAO dans le tableau
+    de cellules FACE_ID (GT3) ; le lissage des normales (vtkPolyDataNormals)
+    garde ce tableau et l'ordre des triangles : un clic rend donc une face.
+VG4 `face_sous` ne regarde que les pièces visibles ; il rend le numéro de
+    face, la pièce et le point touché, ou None.
+VG5 Repérage : `montrer_faces` dessine des faces par-dessus leur pièce
+    (couleur COULEUR_CHOIX), `montrer_survol` une face survolée (couleur
+    plus claire). Ce sont des affichages ; ce qui est choisi est gardé par
+    l'interface.
+VG6 Réglages d'affichage (pièce montrée, arêtes) : aucun recalcul, un rendu
+    suffit.
+================================================================================
+"""
+
+from __future__ import annotations
+
+import numpy as np
+from vtkmodules.util import numpy_support
+from vtkmodules.vtkCommonCore import vtkPoints
+from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPolyData
+from vtkmodules.vtkFiltersCore import vtkPolyDataNormals
+from vtkmodules.vtkRenderingCore import vtkActor, vtkCellPicker, vtkPolyDataMapper
+
+from coeur.hub_langue import tr
+from mailleur.hub_geometrie import Geometrie, libelle_genre
+from vue3d.hub_vue3d import COULEURS_PIECES, Vue3D
+
+__version__ = "1.0"
+
+FACE_ID = "Face_ID"                       # VG3
+COULEUR_ARETES_CAO = (0.08, 0.08, 0.08)
+EPAISSEUR_ARETES = 1.6
+COULEUR_CHOIX = (0.95, 0.1, 0.85)          # même magenta que les faces choisies du modèle (MO10)
+COULEUR_SURVOL = (1.0, 0.85, 0.3)
+
+
+def _poly(points: vtkPoints, cellules: np.ndarray, taille: int) -> vtkPolyData:
+    """Polydonnée de triangles (taille 3) ou de segments (taille 2), en une fois."""
+    poly = vtkPolyData()
+    poly.SetPoints(points)
+    tableau = vtkCellArray()
+    if len(cellules):
+        decalages = np.arange(0, (len(cellules) + 1) * taille, taille, dtype=np.int64)
+        tableau.SetData(numpy_support.numpy_to_vtk(decalages, deep=True),
+                        numpy_support.numpy_to_vtk(np.ascontiguousarray(cellules, dtype=np.int64).reshape(-1),
+                                                   deep=True))
+    if taille == 3:
+        poly.SetPolys(tableau)
+    else:
+        poly.SetLines(tableau)
+    return poly
+
+
+class _PieceCAO:
+    """Acteurs d'une pièce (VG2)."""
+
+    def __init__(self, tag: int, nom: str, faces: vtkPolyData, aretes: vtkPolyData, couleur, renderer) -> None:
+        self.tag, self.nom, self.couleur = tag, nom, couleur
+        self.visible = True
+        self.lissage = vtkPolyDataNormals()                   # VG3
+        self.lissage.SetInputData(faces)
+        self.lissage.SetFeatureAngle(35.0)
+        self.lissage.SplittingOn()
+        self.lissage.ConsistencyOff()                         # garde l'ordre des sommets
+        self.lissage.Update()
+        self.mapper = vtkPolyDataMapper()
+        self.mapper.SetInputData(self.lissage.GetOutput())
+        self.mapper.ScalarVisibilityOff()
+        self.acteur = vtkActor()
+        self.acteur.SetMapper(self.mapper)
+        self.acteur.GetProperty().SetColor(*couleur)
+        renderer.AddActor(self.acteur)
+        mapper_aretes = vtkPolyDataMapper()
+        mapper_aretes.SetInputData(aretes)
+        mapper_aretes.ScalarVisibilityOff()
+        mapper_aretes.SetResolveCoincidentTopologyToPolygonOffset()
+        self.acteur_aretes = vtkActor()
+        self.acteur_aretes.SetMapper(mapper_aretes)
+        self.acteur_aretes.PickableOff()
+        proprietes = self.acteur_aretes.GetProperty()
+        proprietes.SetColor(*COULEUR_ARETES_CAO)
+        proprietes.SetLineWidth(EPAISSEUR_ARETES)
+        renderer.AddActor(self.acteur_aretes)
+
+
+class VueGeometrie(Vue3D):
+    """Vue 3D d'une géométrie CAO.
+
+    Usage :
+        vue = VueGeometrie()
+        vue.ouvrir_geometrie(geometrie)       # mailleur.hub_geometrie.Geometrie
+        vue.face_sous(x, y)                   # {"face", "piece", "position"} ou None
+    """
+
+    def __init__(self, hors_ecran: bool = True, fenetre=None, incrustations: bool = False) -> None:
+        super().__init__(hors_ecran=hors_ecran, fenetre=fenetre, incrustations=incrustations)
+        self.geometrie: Geometrie | None = None
+        self.pieces_cao: dict[int, _PieceCAO] = {}
+        self.aretes = True
+        self.selection: dict | None = None
+        self._points: vtkPoints | None = None
+        self._acteurs_choix: dict[str, vtkActor] = {}
+
+    # --- ouverture --------------------------------------------------------------
+
+    def ouvrir_geometrie(self, geometrie: Geometrie, titre: str = "") -> None:
+        """Construit les acteurs (une fois pour toutes)."""
+        self._vider()
+        self.geometrie = geometrie
+        points = vtkPoints()
+        points.SetData(numpy_support.numpy_to_vtk(np.ascontiguousarray(geometrie.points, dtype=float), deep=True))
+        self._points = points
+        piece_de_face = {tag: geometrie.piece_de_face(tag) for tag in geometrie.faces}
+        pieces_triangles = np.array([piece_de_face.get(int(f), 0) for f in geometrie.faces_triangles],
+                                    dtype=np.int64)
+        for rang, tag in enumerate(sorted(geometrie.pieces)):
+            piece = geometrie.pieces[tag]
+            garder = pieces_triangles == tag
+            faces = _poly(points, geometrie.triangles[garder], 3)
+            ids = numpy_support.numpy_to_vtk(geometrie.faces_triangles[garder].astype(np.int64), deep=True)
+            ids.SetName(FACE_ID)
+            faces.GetCellData().AddArray(ids)
+            aretes_piece = {a for f in piece.faces if f in geometrie.faces for a in geometrie.faces[f].aretes}
+            garder_segments = np.isin(geometrie.aretes_segments, np.asarray(sorted(aretes_piece), dtype=np.int64))
+            aretes = _poly(points, geometrie.segments[garder_segments], 2)
+            couleur = COULEURS_PIECES[rang % len(COULEURS_PIECES)]
+            self.pieces_cao[tag] = _PieceCAO(tag, piece.nom, faces, aretes, couleur, self.renderer)
+        self.titre = titre or geometrie.source
+        self.mettre_a_jour()
+        self.orienter("iso")
+
+    def _vider(self) -> None:
+        for piece in self.pieces_cao.values():
+            self.renderer.RemoveActor(piece.acteur)
+            self.renderer.RemoveActor(piece.acteur_aretes)
+        self.pieces_cao = {}
+        for acteur in self._acteurs_choix.values():
+            self.renderer.RemoveActor(acteur)
+        self._acteurs_choix = {}
+        self.selection = None
+
+    # --- réglages (VG6) -----------------------------------------------------------
+
+    def montrer_piece(self, tag, visible: bool) -> None:  # type: ignore[override]
+        """Montre ou cache une pièce (par son numéro)."""
+        if int(tag) in self.pieces_cao:
+            self.pieces_cao[int(tag)].visible = bool(visible)
+
+    def regler_aretes(self, visibles: bool) -> None:
+        self.aretes = bool(visibles)
+
+    def couleur_piece(self, tag: int) -> str:
+        """Couleur de la pièce en « #rrggbb » (VG2)."""
+        return "#" + "".join(f"{int(round(c * 255)):02x}" for c in self.pieces_cao[int(tag)].couleur)
+
+    def mettre_a_jour(self) -> None:
+        """Applique les réglages aux acteurs (aucun recalcul, VG6)."""
+        for piece in self.pieces_cao.values():
+            piece.acteur.SetVisibility(piece.visible)
+            piece.acteur_aretes.SetVisibility(piece.visible and self.aretes)
+        self.placer_reperes()
+        self._incruster()
+
+    def _incruster(self) -> None:
+        if self.barre is not None:
+            self.barre.VisibilityOff()
+        if self.texte is not None:
+            self.texte.SetInput(self.titre)
+            self.texte.SetVisibility(bool(self.montrer_incrustations))
+
+    def placer_reperes(self) -> None:
+        """Étiquette de la face désignée (même repère que la sonde)."""
+        montrer = bool(self.selection and self.selection.get("position") is not None)
+        if montrer or "sonde" in self._reperes:
+            repere = self._repere("sonde")
+            repere.SetVisibility(montrer)
+            if montrer:
+                repere.SetAttachmentPoint(*self.selection["position"])
+                repere.SetCaption(texte_face(self.geometrie, self.selection["face"]))
+
+    # --- clic (VG4) -----------------------------------------------------------------
+
+    def face_sous(self, x: float, y: float) -> dict | None:
+        """Face CAO sous le pixel (x, y) (pixels VTK, origine en bas à gauche) :
+        {"face", "piece", "position"}, ou None."""
+        capteur = vtkCellPicker()
+        capteur.SetTolerance(0.0005)
+        capteur.PickFromListOn()
+        for piece in self.pieces_cao.values():
+            if piece.visible:
+                capteur.AddPickList(piece.acteur)
+        if not capteur.Pick(float(x), float(y), 0.0, self.renderer):
+            return None
+        piece = next((p for p in self.pieces_cao.values() if p.acteur is capteur.GetActor()), None)
+        if piece is None or capteur.GetCellId() < 0:
+            return None
+        tableau = piece.mapper.GetInput().GetCellData().GetArray(FACE_ID)
+        return {"face": int(tableau.GetValue(capteur.GetCellId())), "piece": piece.tag,
+                "position": list(capteur.GetPickPosition())}
+
+    def designer(self, face: int | None, position=None) -> dict | None:
+        """Garde la face désignée (repère) ; None efface. Rend la sélection."""
+        if face is None or self.geometrie is None or int(face) not in self.geometrie.faces:
+            self.selection = None
+        else:
+            if position is None:                    # sans clic : milieu de ses triangles
+                rangs = self.geometrie.triangles_de_faces([face])
+                position = (self.geometrie.points[self.geometrie.triangles[rangs].reshape(-1)].mean(axis=0).tolist()
+                            if len(rangs) else None)
+            self.selection = {"face": int(face), "piece": self.geometrie.piece_de_face(face),
+                              "position": position}
+        self.placer_reperes()
+        return self.selection
+
+    # --- repérage (VG5) ---------------------------------------------------------------
+
+    def montrer_faces(self, tags) -> None:
+        """Dessine les faces `tags` par-dessus leur pièce ; vide : efface."""
+        self._dessiner("choix", tags, COULEUR_CHOIX, 0.95)
+
+    def montrer_survol(self, tag: int | None) -> None:
+        """Dessine la face survolée ; None : efface."""
+        self._dessiner("survol", [] if tag is None else [tag], COULEUR_SURVOL, 0.6)
+
+    def _dessiner(self, cle: str, tags, couleur, opacite: float) -> None:
+        ancien = self._acteurs_choix.pop(cle, None)
+        if ancien is not None:
+            self.renderer.RemoveActor(ancien)
+        if self.geometrie is None or self._points is None:
+            return
+        rangs = self.geometrie.triangles_de_faces(list(tags))
+        if not len(rangs):
+            return
+        mapper = vtkPolyDataMapper()
+        mapper.SetInputData(_poly(self._points, self.geometrie.triangles[rangs], 3))
+        mapper.ScalarVisibilityOff()
+        mapper.SetResolveCoincidentTopologyToPolygonOffset()
+        mapper.SetRelativeCoincidentTopologyPolygonOffsetParameters(-2, -2)
+        acteur = vtkActor()
+        acteur.SetMapper(mapper)
+        acteur.PickableOff()
+        acteur.GetProperty().SetColor(*couleur)
+        acteur.GetProperty().SetOpacity(opacite)
+        self.renderer.AddActor(acteur)
+        self._acteurs_choix[cle] = acteur
+
+    # --- état -----------------------------------------------------------------------
+
+    def resume(self) -> dict:
+        """État de la vue, en données simples pour l'interface."""
+        if self.geometrie is None:
+            return {"pieces": []}
+        donnees = self.geometrie.resume()
+        donnees["liste_pieces"] = [{
+            "tag": p.tag, "nom": p.nom, "faces": len(p.faces),
+            "visible": self.pieces_cao[p.tag].visible if p.tag in self.pieces_cao else False,
+        } for p in sorted(self.geometrie.pieces.values(), key=lambda p: p.tag)]
+        donnees["selection"] = self.selection
+        return donnees
+
+
+def texte_face(geometrie: Geometrie | None, tag: int) -> str:
+    """Texte court d'une face : « Face 6 · plan » puis la pièce."""
+    if geometrie is None or int(tag) not in geometrie.faces:
+        return ""
+    face = geometrie.faces[int(tag)]
+    lignes = [tr("Face {numero} · {genre}").format(numero=face.tag, genre=libelle_genre(face.genre))]
+    if face.pieces:
+        noms = ", ".join(geometrie.pieces[p].nom for p in face.pieces if p in geometrie.pieces)
+        lignes.append(tr("Pièce : {noms}").format(noms=noms))
+    return "\n".join(lignes)

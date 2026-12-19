@@ -1,0 +1,155 @@
+# -*- coding: utf-8 -*-
+"""
+================================================================================
+SimulHub — hub_lanceur.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M1, LM1–LM6)
+================================================================================
+
+ROLE DU MODULE
+--------------
+Lancer l'ouvrier Gmsh (mailleur/ouvrier_gmsh.py) dans un PROCESSUS SÉPARÉ,
+suivre ses messages, et rendre la géométrie lue (mailleur/hub_geometrie).
+Les résultats sont gardés dans un CACHE hors des études : rouvrir le même
+fichier CAO, non modifié, est immédiat.
+
+Fonction BLOQUANTE (`lire_geometrie`) : l'interface l'appelle dans un fil
+d'exécution (bureau/hub_gui_geometrie, tâche de fond) ; les tests l'appellent
+directement.
+
+PLACE DANS L'ARCHITECTURE
+-------------------------
+    coeur/hub_outils.py        lancer_et_suivre, Execution (O6) : réutilisés ici
+    mailleur/hub_lanceur.py    CE MODULE : commande, cache, lecture du résultat
+    mailleur/ouvrier_gmsh.py   le processus lancé (seul à importer gmsh)
+    mailleur/hub_geometrie.py  format du résultat
+
+INVARIANTS
+----------
+LM1 SimulHub n'importe jamais gmsh : il lance l'ouvrier par
+    coeur.hub_outils.lancer_et_suivre (pas de shell, pas de console noire
+    sous Windows, arrêt possible par Execution).
+LM2 Commande : interpréteur de console (hub_outils.interpreteur_console) et
+    « -c » qui met la racine de SimulHub en tête de sys.path puis lance le
+    module par runpy : seule façon qui marche aussi dans le Python
+    embeddable, où PYTHONPATH est ignoré (même solution que la conversion
+    VTKHDF).
+LM3 CACHE hors des études : <dossier temporaire>/SimulHub/geometrie/<clé>.npz.
+    La clé dépend du chemin absolu du fichier CAO, de sa taille, de sa date
+    de modification, du FORMAT de hub_geometrie et de la finesse : un
+    fichier CAO modifié ou un nouveau format refont le calcul. Un cache
+    illisible est ignoré et refait, jamais une erreur pour l'utilisateur.
+LM4 Le fichier CAO n'est jamais modifié ni déplacé ; rien n'est écrit dans
+    son dossier.
+LM5 Les messages de l'ouvrier (OG2) sont traduits en ErreurMailleur lisibles
+    (Gmsh absent : dire comment l'installer) ; l'avancement est transmis à
+    `sur_avancement(texte)`.
+LM6 Arrêt demandé (Execution.arreter) : ErreurMailleur « arrêt demandé »,
+    le fichier de sortie partiel n'existe pas (écriture par renommage, GT1).
+================================================================================
+"""
+
+from __future__ import annotations
+
+import hashlib
+import tempfile
+from pathlib import Path
+from typing import Callable
+
+from coeur.hub_core import ErreurSimulHub
+from coeur.hub_langue import marquer, tr
+from coeur.hub_outils import ErreurOutil, Execution, interpreteur_console, lancer_et_suivre
+from mailleur import hub_geometrie
+from mailleur.ouvrier_gmsh import CODE_SANS_GMSH, FINESSE_PAR_DEFAUT
+
+__version__ = "1.0"
+
+RACINE = Path(__file__).resolve().parents[1]
+EXTENSIONS_CAO = (".step", ".stp", ".iges", ".igs", ".brep")
+
+# Étapes annoncées par l'ouvrier (OG2), traduites à l'affichage.
+ETAPES = {
+    "lecture": marquer("Lecture du fichier CAO…"),
+    "triangulation": marquer("Triangulation des faces pour l'affichage…"),
+    "rassemblement": marquer("Rassemblement des faces et des arêtes…"),
+}
+MESSAGE_SANS_GMSH = marquer(
+    "Gmsh n'est pas installé dans le Python de SimulHub ({detail}). Relancez "
+    "Installer_dependances.bat (ou « pip install gmsh ») puis rouvrez le fichier.")
+
+
+class ErreurMailleur(ErreurSimulHub):
+    """Lecture de la CAO impossible (message lisible, LM5)."""
+
+
+def est_cao(chemin: str | Path) -> bool:
+    """Vrai pour un fichier CAO que l'ouvrier sait lire."""
+    return Path(chemin).suffix.lower() in EXTENSIONS_CAO
+
+
+def dossier_cache() -> Path:
+    """Dossier du cache (LM3), hors des études."""
+    return Path(tempfile.gettempdir()) / "SimulHub" / "geometrie"
+
+
+def chemin_cache(entree: str | Path, finesse: int = FINESSE_PAR_DEFAUT) -> Path:
+    """Fichier de cache de cette version du fichier CAO (LM3)."""
+    entree = Path(entree).resolve()
+    etat = entree.stat()
+    cle = f"{entree}|{etat.st_size}|{etat.st_mtime_ns}|{hub_geometrie.FORMAT}|{finesse}"
+    return dossier_cache() / (hashlib.sha1(cle.encode("utf-8")).hexdigest()[:20] + ".npz")
+
+
+def commande(entree: str | Path, sortie: str | Path, finesse: int = FINESSE_PAR_DEFAUT) -> list[str]:
+    """Commande de l'ouvrier (LM2)."""
+    code = (f"import sys; sys.path.insert(0, {str(RACINE)!r}); import runpy; "
+            "runpy.run_module('mailleur.ouvrier_gmsh', run_name='__main__', alter_sys=True)")
+    return [interpreteur_console(), "-c", code, "geometrie", str(entree), str(sortie),
+            "--finesse", str(int(finesse))]
+
+
+def lire_geometrie(entree: str | Path,
+                   sur_avancement: Callable[[str], None] | None = None,
+                   execution: Execution | None = None,
+                   finesse: int = FINESSE_PAR_DEFAUT,
+                   utiliser_cache: bool = True) -> hub_geometrie.Geometrie:
+    """Géométrie du fichier CAO `entree`, depuis le cache ou par l'ouvrier.
+
+    BLOQUANTE (voir l'en-tête). Raises: ErreurMailleur (LM5, LM6).
+    """
+    entree = Path(entree)
+    if not entree.is_file():
+        raise ErreurMailleur(tr("Fichier introuvable : {chemin}").format(chemin=entree))
+    cache = chemin_cache(entree, finesse)
+    if utiliser_cache and cache.is_file():
+        try:
+            return hub_geometrie.lire(cache)
+        except hub_geometrie.ErreurGeometrie:
+            pass                                                   # LM3 : refait
+    execution = execution or Execution()
+    erreurs: list[str] = []
+
+    def sur_ligne(ligne: str) -> None:
+        genre, _, texte = ligne.strip().partition(" ")
+        if genre == "AVANCEMENT" and sur_avancement is not None:
+            sur_avancement(tr(ETAPES.get(texte, texte)))  # LG8-ok : marquer() dans ETAPES
+        elif genre == "ERREUR":
+            erreurs.append(texte)
+
+    try:
+        code = lancer_et_suivre(commande(entree, cache, finesse), dossier_travail=RACINE,
+                                sur_ligne=sur_ligne, execution=execution)
+    except ErreurOutil as erreur:
+        raise ErreurMailleur(str(erreur)) from erreur
+    if execution.arret_demande:                                    # LM6
+        raise ErreurMailleur(tr("Lecture de la géométrie arrêtée à votre demande."))
+    if code == CODE_SANS_GMSH:
+        detail = erreurs[0].partition(" ")[2] if erreurs else ""
+        raise ErreurMailleur(tr(MESSAGE_SANS_GMSH).format(detail=detail))  # LG8-ok
+    if code != 0 or not cache.is_file():
+        motif = erreurs[0].partition(" ")[2] if erreurs else tr("code de sortie {code}").format(code=code)
+        raise ErreurMailleur(tr("Gmsh n'a pas pu lire {fichier} : {motif}").format(
+            fichier=entree.name, motif=motif))
+    try:
+        return hub_geometrie.lire(cache)
+    except hub_geometrie.ErreurGeometrie as erreur:
+        raise ErreurMailleur(str(erreur)) from erreur
