@@ -4453,6 +4453,10 @@ msgid "Clic : choisir des faces"
 msgstr "Click: select faces"
 
 #: bureau/hub_gui_modele.py
+msgid "Clic : choisir une face entière"
+msgstr "Click: select a whole face"
+
+#: bureau/hub_gui_modele.py
 msgid "Cliquez sur le modèle, ou choisissez une pièce dans la liste."
 msgstr "Click on the model, or pick a part in the list."
 
@@ -4479,6 +4483,14 @@ msgstr "A click without dragging on the model gives its part, the element and th
 #: bureau/hub_gui_modele.py
 msgid "Ce que fait la souris dans la vue. En mode cadre : glisser = cadre (Ctrl retire), bouton droit = tourner, milieu = déplacer, molette = zoom."
 msgstr "What the mouse does in the view. In box mode: drag = box (Ctrl removes), right button = rotate, middle = pan, wheel = zoom."
+
+#: bureau/hub_gui_modele.py
+msgid "Angle limite : "
+msgstr "Angle limit: "
+
+#: bureau/hub_gui_modele.py
+msgid "Une face entière s'arrête aux arêtes plus vives que cet angle entre faces voisines. Plus petit : s'arrête plus tôt (un trou grossièrement maillé peut être coupé) ; plus grand : passe des arêtes arrondies. La sélection porte sur les faces du maillage : elle ne suit pas un remaillage."
+msgstr "A whole face stops at edges sharper than this angle between neighbouring faces. Smaller: stops sooner (a coarsely meshed hole may be cut); larger: crosses rounded edges. The selection is made of mesh faces: it does not follow a remesh."
 
 #: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
 msgid "Recadrer"
@@ -4871,6 +4883,10 @@ msgstr "Original taken back. Previous copy: {chemin}"
 #: bureau/hub_gui_modele.py
 msgid "Utilisé par : {liste}"
 msgstr "Used by: {liste}"
+
+#: bureau/hub_gui_modele.py
+msgid "Cliquez sur une face : elle est prise en entier, jusqu'aux arêtes plus vives que l'angle limite. Recliquez pour la retirer."
+msgstr "Click a face: it is selected whole, up to the edges sharper than the angle limit. Click again to remove it."
 
 #: bureau/hub_gui_modele.py
 msgid "Bloquer (/BCS)…"

@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-19 : lot 7, nœuds pris dans un cadre, face sous un
+VERSION : 1.3 (2026-12-19 : lot M0 du chantier mailleur, face entière
+          par angle, MO11) ;
+          1.2 (2026-12-19 : lot 7, nœuds pris dans un cadre, face sous un
           clic, repérage de la sélection, MO7–MO9) ;
           1.1 (2026-12-17 : couleurs des pièces prises dans hub_vue3d, P20) ;
           1.0 (2026-12-17 : lot 5 de la vue 3D, « voir le modèle »)
@@ -66,6 +68,14 @@ MO9 (1.2) ORIENTATION D'UNE FACE : pour un élément volumique, les nœuds sont
 MO10 (1.2) REPÉRAGE : `montrer_choix` dessine les nœuds et faces choisis
     (couleurs COULEUR_CHOIX, par-dessus les pièces) ; c'est un affichage,
     la sélection elle-même est gardée par l'interface.
+MO11 (1.3) FACE ENTIÈRE PAR ANGLE : `faces_par_angle` part d'une face
+    extérieure (celle de MO8) et rend toutes les faces de la PEAU de la même
+    pièce atteintes de proche en proche sans franchir d'arête où l'angle
+    dépasse le seuil (vue3d/hub_faces, FA1–FA7). Les faces rendues ont la
+    même forme que celles de `face_sous` (numéros du fichier, coins, normale
+    sortante MO9) : l'interface les range avec les autres. La peau d'une
+    pièce est calculée au premier appel puis gardée (le maillage d'un onglet
+    ne change pas). La propagation ne passe jamais d'une pièce à l'autre.
 ================================================================================
 """
 
@@ -83,11 +93,12 @@ from vtkmodules.vtkRenderingCore import (
 )
 
 from coeur.hub_langue import tr
+from vue3d import hub_faces
 from vue3d.hub_maillage import GENRES, Maillage, lire_modele
 from vue3d.hub_vue3d import COULEURS_PIECES as COULEURS_PIECES_VUE
 from vue3d.hub_vue3d import ID_ELEMENT, ID_NOEUD, ErreurVue3D, Vue3D
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 # MO2 : couleurs des pièces (cycle de 10, couleurs claires et distinctes,
 # lisibles sur le fond sombre de la vue).
@@ -120,6 +131,7 @@ class _PieceModele:
         self.grille = grille
         self.couleur = couleur
         self.visible = True
+        self.peau: hub_faces.Peau | None = None          # MO11 : calculée au premier usage
         self.surface = vtkDataSetSurfaceFilter()
         self.surface.SetInputData(grille)
         self.surface.Update()
@@ -462,6 +474,53 @@ class VueModele(Vue3D):
                 meilleure, cle_meilleure = coins, cle
         return None if meilleure is None else tuple(self._numeros(meilleure))
 
+    def peau(self, piece: int) -> hub_faces.Peau:
+        """Peau de la pièce `piece` (FA2, FA3), calculée une fois (MO11)."""
+        objet = self.pieces_modele[int(piece)]
+        if objet.peau is None:
+            grille = objet.grille
+            if grille.GetNumberOfCells():
+                cellules = grille.GetCells()
+                types = _types_de_cellules(grille)
+                objet.peau = hub_faces.construire_peau(
+                    numpy_support.vtk_to_numpy(types),
+                    numpy_support.vtk_to_numpy(cellules.GetOffsetsArray()),
+                    numpy_support.vtk_to_numpy(cellules.GetConnectivityArray()),
+                    self.maillage.coordonnees)
+            else:
+                objet.peau = hub_faces.construire_peau(
+                    np.zeros(0), np.zeros(1), np.zeros(0), self.maillage.coordonnees)
+        return objet.peau
+
+    def faces_par_angle(self, piece: int, noeuds_face, angle_deg: float = hub_faces.ANGLE_PAR_DEFAUT
+                        ) -> list[tuple[int, ...]]:
+        """Faces de la peau de `piece` qui continuent la face `noeuds_face`
+        (numéros du fichier, dans n'importe quel ordre) sans franchir d'arête
+        de plus de `angle_deg` degrés (MO11). La face de départ vient en
+        premier. Liste vide si la face n'est pas sur la peau de la pièce."""
+        if self.maillage is None or int(piece) not in self.pieces_modele:
+            return []
+        rangs = self._rangs_noeuds or {}
+        if not all(int(n) in rangs for n in noeuds_face):
+            return []
+        peau = self.peau(piece)
+        depart = peau.trouver(rangs[int(n)] for n in noeuds_face)
+        if depart is None:
+            return []
+        return [tuple(self._numeros(list(peau.coins(int(i)))))
+                for i in hub_faces.propager(peau, depart, angle_deg)]
+
+    def face_entiere_sous(self, x: float, y: float, angle_deg: float = hub_faces.ANGLE_PAR_DEFAUT
+                          ) -> dict | None:
+        """Face sous le pixel (MO8) étendue par l'angle (MO11) : {"piece",
+        "element", "depart", "faces"} ; None si rien n'est touché."""
+        face = self.face_sous(x, y)
+        if face is None:
+            return None
+        faces = self.faces_par_angle(face["piece"], face["noeuds"], angle_deg) or [face["noeuds"]]
+        return {"piece": face["piece"], "element": face["element"], "depart": face["noeuds"],
+                "faces": faces}
+
     def _numeros(self, rangs: list[int]) -> list[int]:
         ids = np.asarray(self.maillage.ids)
         return [int(ids[r]) for r in rangs]
@@ -563,6 +622,16 @@ def _remplir(grille: vtkUnstructuredGrid, types: list, connectivites: list, nume
     ids = numpy_support.numpy_to_vtk(np.concatenate(numeros).astype(np.int64), deep=True)
     ids.SetName(ID_ELEMENT)
     grille.GetCellData().AddArray(ids)
+
+
+def _types_de_cellules(grille: vtkUnstructuredGrid):
+    """Tableau VTK des types de cellules : GetCellTypes() sans argument depuis
+    VTK 9.6 (GetCellTypesArray y est déprécié) ; avant, GetCellTypesArray()."""
+    try:
+        types = grille.GetCellTypes()
+    except TypeError:                       # VTK < 9.6 : GetCellTypes(vtkCellTypes)
+        types = None
+    return types if hasattr(types, "GetNumberOfTuples") else grille.GetCellTypesArray()
 
 
 def _coins(cellule) -> list[int]:
