@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_maillage.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-19 : /BRIC20 lu, MA8) ; 1.0 (2026-12-17 : lot 5 de la vue 3D)
+VERSION : 1.2 (2026-12-19 : /BRIC20 dégénéré en penta15, MA9) ; 1.1 (2026-12-19 : /BRIC20 lu, MA8) ; 1.0 (2026-12-17 : lot 5 de la vue 3D)
 ================================================================================
 Tests de vue3d/hub_maillage (MA1–MA7) : lecture de la géométrie d'un .rad et
 d'un .inp. Petits fichiers écrits dans tmp_path pour les cas limites, et
@@ -181,7 +181,7 @@ def test_inp_minimal(tmp_path):
             [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0), (0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)], start=1)],
         "*Element, Type=C3D8R, Elset=Bloc", "10, 1, 2, 3, 4, 5, 6, 7, 8",
         "*Element, type=S3, ELSET=Peau", "20, 1, 2, 3",
-        "*Element, Type=C3D15, Elset=Bloc", "30, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7",
+        "*Element, Type=C3D27, Elset=Bloc", "30, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7",
         "*Nset, Nset=Bas, generate", "1, 4, 1",
         "*Elset, Elset=SECT", "Bloc",
         "*Material, Name=Acier",
@@ -194,7 +194,7 @@ def test_inp_minimal(tmp_path):
     assert maillage.pieces[1].nom_propriete == "Solid Section (SECT)"
     assert maillage.pieces[2].nom_materiau == ""
     assert maillage.groupes[1].noeuds == [1, 2, 3, 4]
-    assert maillage.ignorees == {"C3D15": 1}
+    assert maillage.ignorees == {"C3D27": 1}
 
 
 def test_inp_element_sur_deux_lignes(tmp_path):
@@ -287,3 +287,18 @@ def test_rad_bric20_milieu_nul_ecarte_avec_avertissement(tmp_path):
     (bloc,) = maillage.blocs
     assert bloc.numeros == [2]
     assert any("manquant" in a for a in maillage.avertissements)
+
+
+
+def test_rad_bric20_degenere_lu_comme_penta15(tmp_path):
+    """MA9 : coins 3 = 4 et 7 = 8 -> VTK_QUADRATIC_WEDGE ; milieux des arêtes
+    écrasées (0) ignorés, sans avertissement."""
+    noeuds = [_noeud(k, k, 0, 0) for k in range(1, 16)]
+    # Ordre /BRIC20 écrit par inp2rad pour un C3D15 de nœuds 1..15 (IR5).
+    radioss = [1, 2, 3, 3, 4, 5, 6, 6, 7, 8, 0, 9, 13, 14, 15, 15, 10, 11, 0, 12]
+    chemin = _ecrire(tmp_path, "p_0000.rad", ["/NODE", *noeuds, "/BRIC20/1", *_bric20(4, radioss)])
+    maillage = m.lire_rad(chemin)
+    (bloc,) = maillage.blocs
+    assert (bloc.genre, bloc.numeros) == ("penta15", [4])
+    assert list(bloc.noeuds[0]) == list(range(1, 16))
+    assert maillage.avertissements == []
