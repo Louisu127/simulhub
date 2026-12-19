@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-19 : inventaire par type, ED13) ;
+VERSION : 1.5 (2026-12-19 : lot 7, conditions ED14–ED16) ;
+          1.4 (2026-12-19 : inventaire par type, ED13) ;
           1.3 (2026-12-19 : empreinte d'une bibliothèque, RS5) ;
           1.2 (2026-12-18, lot 6c : contacts, ED11–ED12, RS 0.2) ;
           1.1 (2026-12-18, lot 6b : matériau de la bibliothèque,
@@ -29,7 +30,7 @@ import pytest
 from radcoeur import rad_edition as ed
 from radcoeur import rad_fichier
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 RACINE = Path(__file__).resolve().parents[1]
 BILLE = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele" / "bille_0000.rad"
@@ -483,3 +484,48 @@ def test_inventaire_famille_inconnue_dans_autres_et_pas_de_doublon(petit):
     autre_mat = next(m for m in modele.materiaux if m != modele.pieces[piece].materiau)
     modele.enregistrer([ed.Changement(piece, "materiau", autre_mat)])
     assert len(modele.cartes) == avant
+
+
+# --- ED14–ED16 (0.5) : blocage et vitesse initiale ---------------------------------
+
+def test_blocage_sur_une_piece_cree_le_groupe(bille):
+    modele = ed.ModeleEditable.ouvrir(bille)
+    ajout = ed.composer_condition(modele, [], ed.BCS, "Mur bloqué", pieces=[1],
+                                  ddl=(True, True, True, False, False, True))
+    assert ajout.ids == (("GRNOD", (1002,)), ("BCS", (1002,)))      # plus grand pris + 1
+    lignes = ajout.texte.split("\n")
+    assert lignes[:2] == ["/GRNOD/PART/1002", "Mur bloqué"] and lignes[3] == f"{1:>10}"
+    assert lignes[-1] == "   111 001         0      1002"
+    attente = modele.ajouter([], ajout)
+    modele.enregistrer(attente)
+    relu = ed.ModeleEditable.ouvrir(bille)
+    assert [c.identifiant for c in ed.classer(relu.cartes)["conditions_limites"]] == [1001, 1002]
+
+
+def test_vitesse_sur_un_groupe_existant_valeurs_gardees_telles_quelles(bille):
+    modele = ed.ModeleEditable.ouvrir(bille)
+    premier = ed.composer_condition(modele, [], ed.INIVEL, pieces=[2], vitesse=("", "1e3", ""))
+    attente = modele.ajouter([], premier)
+    second = ed.composer_condition(modele, attente, ed.INIVEL, groupe=2,
+                                   vitesse=("-30000", "", "0,5"))
+    assert premier.ids_de("INIVEL") == (3,) and second.ids_de("INIVEL") == (4,)   # ED10
+    ligne = second.texte.split("\n")[3]
+    assert ligne == f"{'-30000':>20}{'':>20}{'0.5':>20}{2:>10}{0:>10}"
+    assert second.cible == "groupe 2" and ed.unites_du_begin(modele.document.texte) == ("Mg", "mm", "s")
+
+
+@pytest.mark.parametrize("options, motif", [
+    ({"genre": "BCS", "pieces": [1], "ddl": (False,) * 6}, "au moins un degré"),
+    ({"genre": "INIVEL", "pieces": [1], "vitesse": ("0", "", "0.0")}, "non nulle"),
+    ({"genre": "INIVEL", "pieces": [1], "vitesse": ("vite", "", "")}, "pas un nombre"),
+    ({"genre": "BCS", "pieces": [1], "groupe": 2, "ddl": (True,) * 6}, "OU un groupe"),
+    ({"genre": "BCS", "groupe": 999, "ddl": (True,) * 6}, "Aucun /GRNOD n°999"),
+    ({"genre": "BCS", "pieces": [77], "ddl": (True,) * 6}, "absente"),
+    ({"genre": "INIVEL", "pieces": [1], "vitesse": ("1" * 21, "", "")}, "20 colonnes"),
+])
+def test_condition_refusee_avec_motif(bille, options, motif):
+    """Cas limites : rien à imposer, valeur illisible, cible absente ou ambiguë."""
+    modele = ed.ModeleEditable.ouvrir(bille)
+    genre = options.pop("genre")
+    with pytest.raises(ed.ErreurEdition, match=motif):
+        ed.composer_condition(modele, [], genre, **options)

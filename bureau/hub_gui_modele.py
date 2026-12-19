@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-19 : agencement façon PrePoMax, arbre par type,
+VERSION : 1.6 (2026-12-19 : lot 7, blocage et vitesse initiale, GM15) ;
+          1.5 (2026-12-19 : agencement façon PrePoMax, arbre par type,
           fiche de l'élément choisi, modifications en bas, GM14) ;
           1.4 (2026-12-19 : bibliothèques de matériaux et de contacts
           modifiables depuis la page, GM13) ;
@@ -115,6 +116,13 @@ GM14 (1.5) AGENCEMENT FAÇON PREPOMAX (demande de Louis, 2026-12-19 ; maquette
     EN BAS, toujours visibles (PanneauEdition.zone_attente). Les ajouts de
     bibliothèque montent dans la barre d'outils. Un clic dans la vue choisit
     la pièce dans l'arbre. Un .inp n'a que pièces et groupes.
+GM15 (1.6, lot 7) CONDITIONS. « + Condition » (barre d'outils) et le clic
+    droit sur une pièce, un groupe de nœuds ou les rubriques Conditions
+    ouvrent la boîte de hub_gui_condition (BD1–BD3) : blocage (/BCS) ou
+    vitesse initiale (/INIVEL/TRA), sur des pièces ou un groupe existant.
+    Le résultat est un AJOUT en attente (rad_edition.AjoutCondition, ED14),
+    retiré et enregistré comme les autres. Aucune ressource n'est chargée
+    (pas de catalogue : formats ED15).
 ================================================================================
 """
 
@@ -136,7 +144,7 @@ from bureau.hub_gui_vue3d import VUES, PageVue3D, ZoneRendu, est_modele, zone_re
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 # Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
 TITRE_PAGE = marquer("Modèle")
@@ -223,6 +231,15 @@ class OngletModele(QWidget):
                 bouton = QPushButton(libelle)
                 bouton.clicked.connect(action)
                 barre.addWidget(bouton)
+            self.bouton_condition = QToolButton()
+            self.bouton_condition.setText(tr("+ Condition"))
+            self.bouton_condition.setPopupMode(QToolButton.InstantPopup)
+            menu = QMenu(self.bouton_condition)
+            menu.addAction(tr("Blocage (/BCS)…"), lambda: self.edition.ouvrir_condition("BCS"))
+            menu.addAction(tr("Vitesse initiale (/INIVEL)…"),
+                           lambda: self.edition.ouvrir_condition("INIVEL"))
+            self.bouton_condition.setMenu(menu)
+            barre.addWidget(self.bouton_condition)
             self.bouton_bibliotheques = QToolButton()
             self.bouton_bibliotheques.setText(tr("Bibliothèques"))
             self.bouton_bibliotheques.setPopupMode(QToolButton.InstantPopup)
@@ -636,6 +653,16 @@ class OngletModele(QWidget):
                                 lambda: self._sur_piece(valeur, edition.ouvrir_bibliotheque)))
                 actions.append((tr("Contact de la bibliothèque…"),
                                 lambda: self._sur_piece(valeur, edition.ouvrir_contacts)))
+                actions.append((tr("Bloquer (/BCS)…"),
+                                lambda: self._sur_piece(valeur, lambda: edition.ouvrir_condition("BCS"))))
+                actions.append((tr("Vitesse initiale (/INIVEL)…"),
+                                lambda: self._sur_piece(valeur,
+                                                        lambda: edition.ouvrir_condition("INIVEL"))))
+        if genre == GROUPE and edition is not None:
+            actions.append((tr("Bloquer ce groupe (/BCS)…"),
+                            lambda: edition.ouvrir_condition("BCS", groupe=valeur)))
+            actions.append((tr("Vitesse initiale de ce groupe (/INIVEL)…"),
+                            lambda: edition.ouvrir_condition("INIVEL", groupe=valeur)))
         rubrique = valeur if genre == RUBRIQUE else None
         carte = self.carte(valeur) if genre == CARTE else None
         famille = carte.famille if carte is not None else None
@@ -651,6 +678,11 @@ class OngletModele(QWidget):
             if pieces:
                 actions.append((tr("Montrer seulement les pièces qui l'utilisent"),
                                 lambda: self.isoler_pieces(pieces)))
+        if edition is not None and (rubrique == "conditions_limites" or famille == "BCS"):
+            actions.append((tr("Ajouter un blocage (/BCS)…"), lambda: edition.ouvrir_condition("BCS")))
+        if edition is not None and (rubrique == "conditions_initiales" or famille == "INIVEL"):
+            actions.append((tr("Ajouter une vitesse initiale (/INIVEL)…"),
+                            lambda: edition.ouvrir_condition("INIVEL")))
         if genre == BIBLIOTHEQUE:
             actions.append((tr("Ouvrir l'éditeur…"), lambda: self.ouvrir_bibliotheque(valeur)))
         actions.append((tr("Montrer toutes les pièces"), lambda: self.isoler_piece(None)))
@@ -1159,6 +1191,11 @@ class PanneauEdition(QWidget):
         return "\n".join(lignes)
 
     def _texte_changement(self, changement) -> str:
+        if isinstance(changement, self.ed.AjoutCondition):
+            quoi = tr("Blocage") if changement.genre == self.ed.BCS else tr("Vitesse initiale")
+            return tr("{quoi} « {titre} » sur {cible} (/{famille} {numero})").format(
+                quoi=quoi, titre=changement.titre, cible=changement.cible,
+                famille=changement.genre, numero=changement.ids_de(changement.genre)[0])
         if isinstance(changement, self.ed.AjoutContact):
             pieces = " ; ".join(f"{role} : {', '.join(str(n) for n in numeros)}"
                                 for role, numeros in changement.pieces)
@@ -1285,6 +1322,26 @@ class PanneauEdition(QWidget):
         from radcoeur import rad_ressources
         rad_ressources.relire_bibliotheque(self.ressources)
         self.etiquette_etat.setText("")
+
+    def ouvrir_condition(self, genre: str, groupe: int | None = None) -> bool:
+        """Boîte « Blocage » ou « Vitesse initiale », puis mise en attente (GM15).
+
+        `groupe` : /GRNOD existant choisi d'avance ; sinon la pièce désignée.
+        """
+        if self.modele is None:
+            return False
+        from bureau.hub_gui_condition import BoiteCondition
+        boite = BoiteCondition(self.modele, self.attente, genre, self.piece, self, groupe=groupe)
+        if not self.executer(boite) or boite.ajout is None:
+            return False
+        try:
+            self.attente = self.modele.ajouter(self.attente, boite.ajout)
+        except self.ed.ErreurEdition as erreur:
+            self.etiquette_etat.setText(str(erreur))
+            return False
+        self.etiquette_etat.setText("")
+        self.actualiser()
+        return True
 
     def executer(self, boite) -> bool:
         """Montre une boîte modale ; remplacée dans les tests."""

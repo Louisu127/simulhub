@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — test_hub_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-19 : agencement par type, GM14) ;
+VERSION : 1.6 (2026-12-19 : lot 7, conditions GM15, BD1–BD3) ;
+          1.5 (2026-12-19 : agencement par type, GM14) ;
           1.4 (2026-12-19 : bibliothèques modifiables, GM13, BL1–BL2, BK8–BK9) ;
           1.3 (2026-12-18 : lot 6c, contacts GM12, BC1–BC3) ;
           1.2 (2026-12-18 : lot 6b, matériau de la bibliothèque GM11, BM1–BM3) ;
@@ -31,7 +32,7 @@ from vue3d import hub_modele as hm  # noqa: E402
 from vue3d.hub_maillage import ErreurMaillage  # noqa: E402
 from vue3d.hub_vue3d import ID_ELEMENT, ID_NOEUD, ErreurVue3D  # noqa: E402
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 RACINE = Path(__file__).resolve().parents[1]
 STARTER = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele" / "bille_0000.rad"
@@ -694,3 +695,55 @@ def test_inp_sans_rubriques_de_cartes(page, tmp_path):
     assert onglet.arbre.topLevelItemCount() == 2 and onglet.rubriques == {}
     libelles = [l for l, _ in onglet.actions_menu(None)]
     assert libelles == ["Montrer toutes les pièces", "Cacher tous les groupes"]
+
+
+# =============================================================================
+# 1.6 : lot 7, conditions (GM15, BD1–BD3)
+# =============================================================================
+
+def test_blocage_de_la_piece_designee_puis_enregistre(page, bille, monkeypatch):
+    from bureau.hub_gui_modele import RUBRIQUE
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    _choisir_piece(onglet, 1)
+    vus = {}
+
+    def remplir(boite):
+        vus["cochees"] = boite.pieces()                              # BD3
+        boite.cases[5].setChecked(True)                              # Wz en plus
+        boite.titre.setText("Mur")
+        boite.accept()
+        return boite.ajout is not None
+
+    monkeypatch.setattr(panneau, "executer", remplir)
+    assert panneau.ouvrir_condition("BCS")
+    assert vus["cochees"] == [1]
+    assert "Blocage « Mur » sur pièce 1 (/BCS 1002)" == panneau.liste_attente.item(0).text()
+    monkeypatch.setattr(panneau, "confirmer", lambda *a: True)
+    panneau.enregistrer()
+    assert _ligne(onglet, RUBRIQUE, "conditions_limites").text(1) == "2"
+
+
+def test_boite_vitesse_grisee_tant_que_rien_n_est_saisi(page, bille):
+    """Cas limite (BD1) : vitesse vide = bouton grisé et motif ; un groupe choisi d'avance."""
+    from PySide6.QtWidgets import QDialogButtonBox
+    from bureau.hub_gui_condition import BoiteCondition
+    onglet = page.ouvrir(bille)
+    modele = onglet.edition.modele
+    boite = BoiteCondition(modele, [], "INIVEL", None, groupe=2)
+    assert boite.choix_groupe.isChecked()
+    assert not boite.boutons.button(QDialogButtonBox.Ok).isEnabled()
+    assert "non nulle" in boite.motif.text()
+    boite.vitesses[0].setText("-30000")
+    assert boite.boutons.button(QDialogButtonBox.Ok).isEnabled()
+    assert "/INIVEL/TRA/3" in boite.apercu.toPlainText()
+    assert "mm/s" in boite.etiquette_unites.text() or "Mg mm s" in boite.etiquette_unites.text()
+    boite.reject()
+
+
+def test_menu_d_un_groupe_propose_les_conditions(page, bille):
+    from bureau.hub_gui_modele import GROUPE
+    onglet = page.ouvrir(bille)
+    libelles = [l for l, _ in onglet.actions_menu((GROUPE, 2))]
+    assert "Bloquer ce groupe (/BCS)…" in libelles
+    assert "Vitesse initiale de ce groupe (/INIVEL)…" in libelles
