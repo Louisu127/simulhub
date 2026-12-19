@@ -184,13 +184,14 @@ def test_faces_d_elements():
 
 
 def test_reglages_hexas():
-    """MC12 : sources gardées par le dictionnaire ; ordre 2 et couches hors bornes refusés."""
+    """MC12 : sources gardées par le dictionnaire ; ordre 2 permis (C3D20) ; couches hors bornes refusées."""
     r = mc.ReglagesMaillage(taille=2, taille_min=0.2, hexas=[{"face": 3, "genre": "Plane", "point": [0, 0, 1]}],
                             couches=4)
     r.valider([])
     assert mc.ReglagesMaillage.de_dict(r.en_dict()) == r
+    mc.ReglagesMaillage(taille=2, taille_min=0.2, ordre=2, hexas=[{"face": 3}]).valider([])
     assert mc.ReglagesMaillage.de_dict({"taille": 1, "taille_min": 0.1}).hexas == []      # fichier M3
-    for mauvais in (dict(ordre=2), dict(couches=-1), dict(couches=1001)):
+    for mauvais in (dict(couches=-1), dict(couches=1001)):
         with pytest.raises(mc.ErreurMaillageCAO):
             mc.ReglagesMaillage(taille=2, taille_min=0.2, hexas=[{"face": 3}], **mauvais).valider([])
 
@@ -231,3 +232,27 @@ def test_faces_d_elements_hexa_et_prisme():
     assert cotes == [(1, "S2"), (2, "S3")] and orphelins == 0
     m.peau = quatre([[5, 6, 9, 8]])                                       # face S4 du prisme (quadrangle)
     assert mc.faces_d_elements(m, [30]) == ([(2, "S4")], 0)
+
+
+def test_hexaedre_20_noeuds_ordre_abaqus():
+    """MC4, MC13 : C3D20 écrit dans l'ordre Abaqus (milieux 9-12 en bas,
+    13-16 en haut, 17-20 verticaux), sur 3 lignes ; face S1 reconnue."""
+    coins = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], float)
+    aretes_gmsh = [(0, 1), (0, 3), (0, 4), (1, 2), (1, 5), (2, 3), (2, 6), (3, 7), (4, 5), (4, 7), (5, 6), (6, 7)]
+    noeuds = np.vstack([coins] + [(coins[a] + coins[b]) / 2 for a, b in aretes_gmsh])
+    m = mc.MaillageCAO(
+        ordre=2, noeuds_ids=np.arange(1, 21), noeuds=noeuds,
+        elements_ids=np.array([7]), elements=np.arange(20).reshape(1, 20), elements_pieces=np.array([1]),
+        elements_types=np.array([20]), qualites=np.array([1.0]),
+        faces_tags=np.array([10]), faces_debuts=np.array([0, 4]), faces_noeuds=np.array([0, 1, 2, 3]),
+        peau=quatre([[0, 1, 2, 3]]), peau_faces=np.array([10]))
+    texte, _ = mc.texte_inp(m, {}, [("Bas", [10])], "")
+    lignes = texte.splitlines()
+    i = lignes.index("*Element, Type=C3D20, Elset=Solide_1")
+    numeros = [int(v) for v in "".join(lignes[i + 1:i + 4]).replace(" ", "").split(",")[1:]]
+    assert len(numeros) == 20 and lignes[i + 1].count(",") <= 16
+    x = {int(n): p for n, p in zip(m.noeuds_ids, m.noeuds)}
+    aretes_abaqus = [(0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 7), (7, 4), (0, 4), (1, 5), (2, 6), (3, 7)]
+    for rang, (a, b) in enumerate(aretes_abaqus, start=8):
+        assert np.allclose(x[numeros[rang]], (x[numeros[a]] + x[numeros[b]]) / 2), rang
+    assert "7, S1" in lignes

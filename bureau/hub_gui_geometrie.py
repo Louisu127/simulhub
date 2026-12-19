@@ -90,7 +90,8 @@ GG15 (1.2) Raffinement : « Raffiner la sélection… » pose une taille sur la
     sélection nommée courante (OG9 : posée aux sommets CAO de ses faces).
 GG16 (1.3) HEXAS (façon PrePoMax 2.6, MC12) : « Hexas depuis les faces
     choisies » prend les faces choisies comme SOURCES (avec genre et repère,
-    recalées comme les sélections, MF9) ; « Couches » = nombre de couches
+    recalées comme les sélections, MF9), en linéaire (C3D8) ou quadratique
+    (C3D20) selon « Ordre » ; « Couches » = nombre de couches
     (0 : d'après la taille) ; « Tout en tétras » retire les sources. Les
     pièces dont aucune face n'est source restent en tétraèdres ; une pièce
     qui n'est pas un balayage de sa source aussi (avertissement de l'ouvrier).
@@ -383,8 +384,8 @@ class OngletGeometrie(QWidget):
         self.champ_taille.setToolTip(tr("Taille visée des éléments, dans l'unité de la CAO."))
         self.champ_taille_min.setToolTip(tr("Plus petite taille permise (petits détails, courbures)."))
         self.choix_ordre = QComboBox()
-        self.choix_ordre.addItem(tr("Linéaire (C3D4)"), 1)
-        self.choix_ordre.addItem(tr("Quadratique (C3D10)"), 2)
+        self.choix_ordre.addItem(tr("Linéaire (C3D4, C3D8)"), 1)
+        self.choix_ordre.addItem(tr("Quadratique (C3D10, C3D20)"), 2)
         self.choix_ordre.currentIndexChanged.connect(self._reglage_change)
         self.champ_finesse = QSpinBox()
         self.champ_finesse.setRange(4, 100)
@@ -404,7 +405,7 @@ class OngletGeometrie(QWidget):
         self.bouton_hexas = QPushButton(tr("Hexas depuis les faces choisies"))
         self.bouton_hexas.setToolTip(tr(
             "Les pièces extrudées, de révolution ou balayées depuis ces faces sont maillées en couches "
-            "d'hexaèdres (C3D8) ; les autres restent en tétraèdres. Une face par pièce : la face de départ "
+            "d'hexaèdres (C3D8, C3D20 en quadratique) ; les autres restent en tétraèdres. Une face par pièce : la face de départ "
             "du balayage (le profil)."))
         self.bouton_hexas.clicked.connect(self.hexas_depuis_choix)
         self.bouton_tetras = QPushButton(tr("Tout en tétras"))
@@ -812,8 +813,6 @@ class OngletGeometrie(QWidget):
             return False
         self._hexas = [{"face": f.face, "genre": f.genre, "point": None if f.point is None else list(f.point)}
                        for f in self._faces_retenues()]
-        if self.choix_ordre.currentData() != 1:                 # MC12 : linéaire seulement
-            self.choix_ordre.setCurrentIndex(0)
         self._reglage_change()
         return True
 

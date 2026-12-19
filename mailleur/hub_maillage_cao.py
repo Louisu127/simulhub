@@ -68,13 +68,16 @@ MC12 (1.2) HEXAS PAR BALAYAGE (façon PrePoMax 2.6, description de Louis) :
     chaque volume qui va d'une source à une face cible (extrusion,
     révolution, balayage) est maillé en couches d'hexaèdres (ou de prismes)
     par Gmsh (setExtrudedAutomatic), les autres en tétraèdres. `couches` = 0 :
-    nombre de couches tiré de la taille. Ordre 1 seulement : l'inp2rad
-    livré ne lit pas encore les C3D20 (refus clair, MC1).
+    nombre de couches tiré de la taille. En ordre 2 : hexaèdres à 20 nœuds
+    (C3D20, lus par inp2rad depuis la PR 40 : /BRIC20) ; les prismes à 15
+    nœuds (C3D15) ne sont lus par personne et sont refusés par l'ouvrier
+    (OG12).
 MC13 (1.2) ÉLÉMENTS MÉLANGÉS : `elements` a autant de colonnes que le plus
     grand élément, complétées par -1 ; `elements_types` donne le nombre de
-    nœuds de chacun (4 C3D4, 10 C3D10, 8 C3D8, 6 C3D6 : TYPES_ABAQUS). Les
-    nœuds des hexaèdres et prismes linéaires ont le même ordre chez Gmsh et
-    Abaqus. Dans le .inp, un bloc *Element par (pièce, type), tous dans la
+    nœuds de chacun (4 C3D4, 10 C3D10, 8 C3D8, 6 C3D6, 20 C3D20 :
+    TYPES_ABAQUS). Les nœuds des hexaèdres et prismes linéaires ont le même
+    ordre chez Gmsh et Abaqus ; C3D10 et C3D20 passent par ORDRE_C3D10 et
+    ORDRE_C3D20 (MC4). Dans le .inp, un bloc *Element par (pièce, type), tous dans la
     même Elset de la pièce.
 MC14 (1.2) PEAU : `peau` a 4 colonnes ; un triangle a -1 en 4e. Une face
     de *Surface se reconnaît à ses sommets triés : triangle (S1–S4 d'un
@@ -108,7 +111,13 @@ MATERIAU_PROVISOIRE = "MATERIAU_PROVISOIRE"         # MC8
 # MC4 : rang Gmsh de chaque nœud, dans l'ordre Abaqus.
 ORDRE_C3D10 = [0, 1, 2, 3, 4, 5, 6, 7, 9, 8]
 # MC13 : type Abaqus d'après le nombre de nœuds.
-TYPES_ABAQUS = {4: "C3D4", 10: "C3D10", 8: "C3D8", 6: "C3D6"}
+TYPES_ABAQUS = {4: "C3D4", 10: "C3D10", 8: "C3D8", 6: "C3D6", 20: "C3D20"}
+# MC4 : hexaèdre à 20 nœuds. Milieux Gmsh : 8 (0-1), 9 (0-3), 10 (0-4), 11 (1-2),
+# 12 (1-5), 13 (2-3), 14 (2-6), 15 (3-7), 16 (4-5), 17 (4-7), 18 (5-6), 19 (6-7) ;
+# Abaqus : 9-12 arêtes du bas 1-2, 2-3, 3-4, 4-1 ; 13-16 du haut ; 17-20 verticales.
+ORDRE_C3D20 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 9, 16, 18, 19, 17, 10, 12, 14, 15]
+# Ordre Abaqus des nœuds, par nombre de nœuds (None : même ordre que Gmsh).
+ORDRES_ABAQUS = {10: ORDRE_C3D10, 20: ORDRE_C3D20}
 
 
 class ErreurMaillageCAO(Exception):
@@ -147,9 +156,6 @@ class ReglagesMaillage:
             raise ErreurMaillageCAO(tr("Ordre : {valeur} (1 ou 2).").format(valeur=self.ordre))
         if not 4 <= self.finesse <= 100:
             raise ErreurMaillageCAO(tr("Finesse sur les courbures : {valeur} (de 4 à 100).").format(valeur=self.finesse))
-        if self.hexas and self.ordre != 1:                                     # MC12
-            raise ErreurMaillageCAO(tr("Hexas : ordre linéaire seulement pour l'instant (C3D8) ; "
-                                       "l'inp2rad livré ne lit pas encore les C3D20."))
         if not 0 <= self.couches <= 1000:
             raise ErreurMaillageCAO(tr("Couches : {valeur} (de 0 à 1000).").format(valeur=self.couches))
         connues = {n.lower() for n in (selections or [])}
@@ -340,6 +346,8 @@ FACES_TETRA = {"S1": (0, 1, 2), "S2": (0, 3, 1), "S3": (1, 3, 2), "S4": (2, 3, 0
 # MC14 : faces Abaqus de chaque type, par nombre de nœuds (rangs 0-based des coins).
 FACES_ABAQUS = {
     4: FACES_TETRA, 10: FACES_TETRA,
+    20: {"S1": (0, 1, 2, 3), "S2": (4, 7, 6, 5), "S3": (0, 4, 5, 1),
+         "S4": (1, 5, 6, 2), "S5": (2, 6, 7, 3), "S6": (3, 7, 4, 0)},
     8: {"S1": (0, 1, 2, 3), "S2": (4, 7, 6, 5), "S3": (0, 4, 5, 1),
         "S4": (1, 5, 6, 2), "S5": (2, 6, 7, 3), "S6": (3, 7, 4, 0)},
     6: {"S1": (0, 1, 2), "S2": (3, 5, 4), "S3": (0, 3, 4, 1), "S4": (1, 4, 5, 2), "S5": (2, 5, 3, 0)},
@@ -380,13 +388,11 @@ def ascii_seul(texte: str) -> str:
 def _ligne_element(maillage: MaillageCAO, e: int, k: int) -> str:
     """Ligne *Element de l'élément de rang `e`, à `k` nœuds (ordre Abaqus, MC4)."""
     rangs = maillage.elements[e, :k]
-    if k == 10:
-        rangs = rangs[ORDRE_C3D10]
-    numeros = maillage.noeuds_ids[rangs]
-    texte = ", ".join(str(int(v)) for v in numeros)
-    if len(numeros) > 8:                                      # Abaqus : 16 entrées par ligne au plus
-        texte = ", ".join(str(int(v)) for v in numeros[:8]) + ",\n" + \
-                ", ".join(str(int(v)) for v in numeros[8:])
+    if k in ORDRES_ABAQUS:
+        rangs = rangs[ORDRES_ABAQUS[k]]
+    numeros = [str(int(v)) for v in maillage.noeuds_ids[rangs]]
+    # Abaqus : 16 entrées par ligne au plus (numéro d'élément compris) ; on coupe par 8 nœuds.
+    texte = ",\n".join(", ".join(numeros[i:i + 8]) for i in range(0, len(numeros), 8))
     return f"{int(maillage.elements_ids[e])}, {texte}"
 
 

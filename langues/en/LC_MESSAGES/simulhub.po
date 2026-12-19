@@ -4413,12 +4413,12 @@ msgid "Plus petite taille permise (petits détails, courbures)."
 msgstr "Smallest size allowed (small details, curvatures)."
 
 #: bureau/hub_gui_geometrie.py
-msgid "Linéaire (C3D4)"
-msgstr "Linear (C3D4)"
+msgid "Linéaire (C3D4, C3D8)"
+msgstr "Linear (C3D4, C3D8)"
 
 #: bureau/hub_gui_geometrie.py
-msgid "Quadratique (C3D10)"
-msgstr "Quadratic (C3D10)"
+msgid "Quadratique (C3D10, C3D20)"
+msgstr "Quadratic (C3D10, C3D20)"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Éléments par tour sur une surface courbe."
@@ -4445,8 +4445,8 @@ msgid "Hexas depuis les faces choisies"
 msgstr "Hexes from the chosen faces"
 
 #: bureau/hub_gui_geometrie.py
-msgid "Les pièces extrudées, de révolution ou balayées depuis ces faces sont maillées en couches d'hexaèdres (C3D8) ; les autres restent en tétraèdres. Une face par pièce : la face de départ du balayage (le profil)."
-msgstr "Parts extruded, revolved or swept from these faces are meshed in layers of hexahedra (C3D8); the others stay in tetrahedra. One face per part: the start face of the sweep (the profile)."
+msgid "Les pièces extrudées, de révolution ou balayées depuis ces faces sont maillées en couches d'hexaèdres (C3D8, C3D20 en quadratique) ; les autres restent en tétraèdres. Une face par pièce : la face de départ du balayage (le profil)."
+msgstr "Parts extruded, revolved or swept from these faces are meshed in layers of hexahedra (C3D8, C3D20 when quadratic); the others stay in tetrahedra. One face per part: the start face of the sweep (the profile)."
 
 #: bureau/hub_gui_geometrie.py
 msgid "Tout en tétras"
@@ -7902,10 +7902,6 @@ msgid "Gmsh n'a pas pu mailler {fichier} : {motif}"
 msgstr "Gmsh could not mesh {fichier}: {motif}"
 
 #: mailleur/hub_maillage_cao.py
-msgid "Hexas : ordre linéaire seulement pour l'instant (C3D8) ; l'inp2rad livré ne lit pas encore les C3D20."
-msgstr "Hexes: linear order only for now (C3D8); the bundled inp2rad does not read C3D20 yet."
-
-#: mailleur/hub_maillage_cao.py
 msgid "Maillage abîmé : {fichier}"
 msgstr "Damaged mesh: {fichier}"
 
@@ -7960,6 +7956,12 @@ msgstr "Damaged mesh settings: {erreur}"
 #: mailleur/hub_maillage_cao.py
 msgid "Maillage d'un autre format : {fichier}"
 msgstr "Mesh in another format: {fichier}"
+
+#~ msgid "Linéaire (C3D4)"
+#~ msgstr "Linear (C3D4)"
+
+#~ msgid "Quadratique (C3D10)"
+#~ msgstr "Quadratic (C3D10)"
 
 #~ msgid "« {nom} » : {nombre} triangle(s) sans élément volumique, hors surface"
 #~ msgstr "“{nom}”: {nombre} triangle(s) without a volume element, left out of the surface"

@@ -66,9 +66,10 @@ OG11 (1.2) Hexas (MC12 de hub_maillage_cao) : chaque face source est
     (prismes là où la source garde des triangles) ; les autres restent en
     tétraèdres et un AVERTISSEMENT le dit. La géométrie n'est jamais
     modifiée (OG8 tient).
-OG12 (1.2) Types acceptés : tétraèdre 4/10, hexaèdre 8, prisme 6. Une
-    pyramide (jonction quadrangle-tétraèdre) ou un autre type est refusé
-    en clair (« MAILLAGE ») : l'inp2rad livré ne les lit pas.
+OG12 (1.2) Types acceptés : tétraèdre 4/10, hexaèdre 8/20 (ordre 2 en
+    « serendipity », Mesh.SecondOrderIncomplete), prisme 6. Une pyramide,
+    un prisme à 15 nœuds ou un autre type est refusé en clair
+    (« MAILLAGE ») : l'inp2rad livré ne les lit pas.
 OG6 Numéros (tags) de Gmsh gardés tels quels (GT2) ; aucun renumérotage.
 OG7 Les noms venus du STEP (Geometry.OCCImportLabels) sont gardés : nom de
     pièce = dernier élément du nom du volume (« Shapes/Ensemble/Bride » ->
@@ -244,6 +245,7 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     gmsh.model.mesh.generate(3)
     if ordre == 2:
         _dire("AVANCEMENT", "ordre2")
+        gmsh.option.setNumber("Mesh.SecondOrderIncomplete", 1)      # OG12 : hexa 20, pas 27
         gmsh.model.mesh.setOrder(2)
     _dire("AVANCEMENT", "rassemblement")
     etiquettes, coordonnees, _ = gmsh.model.mesh.getNodes()
@@ -251,7 +253,7 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     rang = np.full(int(etiquettes.max()) + 1 if len(etiquettes) else 1, -1, dtype=np.int64)
     rang[etiquettes] = np.arange(len(etiquettes))
     # OG12 : type Gmsh -> nombre de nœuds accepté (4 tétra, 11 tétra 10, 5 hexa 8, 6 prisme 6).
-    acceptes = {4: 4, 11: 10, 5: 8, 6: 6}
+    acceptes = {4: 4, 11: 10, 5: 8, 6: 6, 17: 20}
     ids, elements, pieces, nombres = [], [], [], []
     for volume in volumes:
         types, numeros, noeuds = gmsh.model.mesh.getElements(3, volume)
