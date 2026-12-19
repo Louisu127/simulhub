@@ -1,7 +1,9 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.4 (2026-12-19 : inventaire des cartes par type pour l'arbre
+VERSION : 0.5 (2026-12-19 : lot 7, blocage /BCS et vitesse initiale
+          /INIVEL sur des pièces ou un groupe, ED14–ED16) ;
+          0.4 (2026-12-19 : inventaire des cartes par type pour l'arbre
           de la page Modèle, ED13) ; 0.3 (2026-12-18, lot 6c : contacts de la bibliothèque, contacts
           existants d'une pièce, ED11–ED12) ; 0.2 (2026-12-18, lot 6b :
           ajouter un matériau de la bibliothèque, ED8–ED10) ; 0.1 (2026-12-18, lot 6a : éditer le modèle depuis la
@@ -109,6 +111,25 @@ INVARIANTS
       maillage (/NODE, éléments) et de structure (/BEGIN, /END) ne sont pas
       rangées : elles se voient comme pièces. Une famille inconnue va dans
       « autres », jamais perdue. Lecture seulement : rien n'est modifié.
+  ED14 (0.5) UNE CONDITION EST UN AJOUT COMME UN AUTRE (ED8) : blocage
+      (/BCS) ou vitesse initiale de translation (/INIVEL/TRA) sur des PIÈCES
+      (un /GRNOD/PART est créé avec elles) ou sur un /GRNOD EXISTANT du
+      fichier principal. Les identifiants (GRNOD, BCS, INIVEL) sont le plus
+      grand déjà pris + 1, dans le texte AVEC les modifications en attente
+      (ED10) : deux ajouts ne se marchent pas dessus.
+  ED15 (0.5) FORMATS ÉCRITS ICI, PAS LUS DANS LES .cfg : /GRNOD/PART (10
+      entiers de 10 par ligne), /BCS (Tra rot sur les colonnes 4–6 et 8–10,
+      skew_ID et grnod_ID sur 10), /INIVEL/TRA (Vx Vy Vz sur 20, grnod_ID et
+      skew_ID sur 10, puis Tstart et sens_ID sur 10). Ce sont les formes du
+      manuel de référence 2022+ et du starter de l'étude exemple (/BEGIN
+      2025). Pas de repère local (skew 0). Un deck d'une version antérieure
+      à 2022 pourrait refuser la seconde ligne de /INIVEL/TRA.
+  ED16 (0.5) LES VALEURS RESTENT DU TEXTE (S2 de rad_insertion) : une vitesse
+      saisie « -30000 » est écrite « -30000 », après contrôle que c'est un
+      nombre qui tient dans 20 colonnes. Elles sont DANS LES UNITÉS DU DECK
+      (pas de conversion) ; `unites_du_begin` ne sert qu'à les afficher. Un
+      blocage sans aucun degré coché, une vitesse vide ou nulle sur les trois
+      axes sont refusés : ils n'imposeraient rien.
 
 ================================================================================
 """
@@ -125,7 +146,7 @@ from pathlib import Path
 from . import rad_contacts, rad_fichier, rad_materiaux, rad_unites
 from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.4"
+__version__ = "0.5"
 
 LARGEUR = 10                         # ED1 : champs entiers de /PART
 COLONNE = {"propriete": 0, "materiau": 1}
@@ -287,7 +308,27 @@ class AjoutContact:
         return dict(self.ids).get(famille, ())
 
 
-AJOUTS = (AjoutMateriau, AjoutContact)
+@dataclass(frozen=True)
+class AjoutCondition:
+    """Blocage ou vitesse initiale composé, en attente d'insertion (ED14).
+
+    `ids` : identifiants pris par famille (« GRNOD » s'il est créé, « BCS »
+    ou « INIVEL »). `cible` : ce qui reçoit la condition, pour la liste
+    d'attente (« pièces 1, 2 », « groupe 12 »).
+    """
+
+    genre: str                       # « BCS » ou « INIVEL »
+    titre: str
+    texte: str
+    ids: tuple[tuple[str, tuple[int, ...]], ...]
+    cible: str
+
+    def ids_de(self, famille: str) -> tuple[int, ...]:
+        """Identifiants de cette famille pris par l'ajout."""
+        return dict(self.ids).get(famille, ())
+
+
+AJOUTS = (AjoutMateriau, AjoutContact, AjoutCondition)
 
 
 @dataclass(frozen=True)
@@ -512,9 +553,11 @@ class ModeleEditable:
 
     def _verifier_ajout(self, attente: list, ajout) -> None:
         """ED10, ED11 : identifiants libres dans le fichier et parmi les ajouts en attente."""
-        if isinstance(ajout, AjoutContact):
-            for famille in rad_contacts.FAMILLES_IDS:
-                pris = {i for e in attente if isinstance(e, AjoutContact) for i in e.ids_de(famille)}
+        if isinstance(ajout, (AjoutContact, AjoutCondition)):
+            familles = set(rad_contacts.FAMILLES_IDS) | {f for f, _ in ajout.ids}
+            for famille in sorted(familles):
+                pris = {i for e in attente if isinstance(e, (AjoutContact, AjoutCondition))
+                        for i in e.ids_de(famille)}
                 doublons = sorted(pris & set(ajout.ids_de(famille)))
                 if doublons:
                     raise ErreurEdition(f"/{famille} déjà en attente : "
@@ -885,3 +928,148 @@ def reprendre_original(copie: str | Path, mode: str = rad_fichier.MODE_DOSSIER_C
     actuel.fin_de_ligne, actuel.saut_final, actuel.melange = (
         source.fin_de_ligne, source.saut_final, source.melange)
     return rad_fichier.ecrire(actuel, source.texte, mode)
+
+
+# =============================================================================
+# Conditions aux limites et initiales (ED14–ED16, 0.5)
+# =============================================================================
+
+BCS, INIVEL = "BCS", "INIVEL"
+LARGEUR_REEL = 20
+DDL = ("Tx", "Ty", "Tz", "Wx", "Wy", "Wz")
+TITRES_PAR_DEFAUT = {BCS: "Blocage", INIVEL: "Vitesse initiale"}
+
+
+def ids_utilises(texte: str, famille: str) -> set[int]:
+    """Identifiants d'une famille (« GRNOD », « BCS »…) dans le fichier
+    principal, jusqu'à /END. Toutes les variantes de la famille comptent
+    (/GRNOD/NODE et /GRNOD/PART partagent les mêmes numéros)."""
+    pris: set[int] = set()
+    for ligne in texte.split("\n"):
+        if not ligne.startswith("/"):
+            continue
+        segments = _segments(ligne)
+        if not segments:
+            continue
+        mot = segments[0].strip().upper()
+        if mot == "END":
+            break
+        if mot == famille:
+            identifiant = _identifiant(segments)
+            if identifiant is not None:
+                pris.add(identifiant)
+    return pris
+
+
+def _suivant(texte: str, famille: str) -> int:
+    pris = ids_utilises(texte, famille)
+    return max(pris) + 1 if pris else 1
+
+
+def unites_du_begin(texte: str) -> tuple[str, str, str] | None:
+    """(masse, longueur, temps) d'entrée lus dans /BEGIN, pour l'AFFICHAGE
+    seulement (ED16). None si /BEGIN est absent ou ne se lit pas ainsi."""
+    lignes = texte.split("\n")
+    for rang, ligne in enumerate(lignes):
+        if _segments(ligne)[:1] == ["BEGIN"] and ligne.startswith("/"):
+            utiles = _lignes_utiles(lignes, rang)
+            if len(utiles) < 3:
+                return None
+            brut = lignes[utiles[2]]
+            unites = tuple(brut[i:i + LARGEUR_REEL].strip() for i in (0, 20, 40))
+            return unites if all(unites) else None
+    return None
+
+
+def _titre_valide(titre: str, genre: str) -> str:
+    titre = (titre or "").strip() or TITRES_PAR_DEFAUT[genre]
+    if "\n" in titre or len(titre) > 100:
+        raise ErreurEdition("Le titre tient sur une ligne de 100 caractères au plus.")
+    try:
+        titre.encode("latin-1")
+    except UnicodeEncodeError as erreur:
+        raise ErreurEdition("Le titre contient un caractère hors latin-1 : "
+                            f"« {titre[erreur.start]} ».") from erreur
+    return titre
+
+
+def _reel(texte: str, nom: str) -> str:
+    """Texte d'un réel, contrôlé mais gardé tel quel (ED16) ; vide = vide."""
+    texte = (texte or "").strip().replace(",", ".")
+    if not texte:
+        return ""
+    try:
+        float(texte)
+    except ValueError as erreur:
+        raise ErreurEdition(f"{nom} : « {texte} » n'est pas un nombre.") from erreur
+    if len(texte) > LARGEUR_REEL:
+        raise ErreurEdition(f"{nom} : « {texte} » ne tient pas dans {LARGEUR_REEL} colonnes.")
+    return texte
+
+
+def _bloc_grnod_part(identifiant: int, titre: str, pieces: list[int]) -> list[str]:
+    lignes = [f"/GRNOD/PART/{identifiant}", titre, "#  part_IDs"]
+    for debut in range(0, len(pieces), 10):
+        lignes.append("".join(f"{n:>{LARGEUR}}" for n in pieces[debut:debut + 10]))
+    return lignes
+
+
+def composer_condition(modele: ModeleEditable, attente: list, genre: str, titre: str = "",
+                       pieces: list[int] | tuple[int, ...] = (), groupe: int | None = None,
+                       ddl: tuple[bool, ...] = (), vitesse: tuple[str, str, str] = ("", "", "")
+                       ) -> AjoutCondition:
+    """Compose un blocage (/BCS) ou une vitesse initiale (/INIVEL/TRA) (ED14–ED16).
+
+    Cible : `pieces` (un /GRNOD/PART est créé) OU `groupe` (/GRNOD existant
+    du fichier principal). `ddl` : six booléens Tx Ty Tz Wx Wy Wz (BCS).
+    `vitesse` : Vx, Vy, Vz en texte, dans les unités du deck (INIVEL).
+
+    Raises:
+        ErreurEdition : cible absente ou ambiguë, rien à imposer, valeur illisible.
+    """
+    if genre not in (BCS, INIVEL):
+        raise ErreurEdition(f"Condition inconnue : {genre}.")
+    titre = _titre_valide(titre, genre)
+    texte = modele.texte_modifie(attente)
+    pieces = sorted(set(pieces))
+    if bool(pieces) == (groupe is not None):
+        raise ErreurEdition("Choisissez des pièces OU un groupe de nœuds existant.")
+    lignes: list[str] = []
+    ids: dict[str, tuple[int, ...]] = {}
+    if pieces:
+        absentes = [n for n in pieces if n not in modele.pieces]
+        if absentes:
+            raise ErreurEdition("Pièce(s) absente(s) du fichier principal : "
+                                + ", ".join(str(n) for n in absentes) + ".")
+        id_groupe = _suivant(texte, "GRNOD")
+        lignes += _bloc_grnod_part(id_groupe, titre, pieces)
+        ids["GRNOD"] = (id_groupe,)
+        cible = (("pièce " if len(pieces) == 1 else "pièces ")
+                 + ", ".join(str(n) for n in pieces))
+    else:
+        if groupe not in ids_utilises(texte, "GRNOD"):
+            raise ErreurEdition(f"Aucun /GRNOD n°{groupe} dans le fichier principal.")
+        id_groupe = groupe
+        cible = f"groupe {groupe}"
+    identifiant = _suivant(texte, genre)
+    ids[genre] = (identifiant,)
+    if genre == BCS:
+        ddl = tuple(bool(d) for d in ddl)
+        if len(ddl) != 6 or not any(ddl):
+            raise ErreurEdition("Blocage : cochez au moins un degré de liberté.")
+        tra = "".join("1" if d else "0" for d in ddl[:3])
+        rot = "".join("1" if d else "0" for d in ddl[3:])
+        lignes += [f"/BCS/{identifiant}", titre, "#  Tra rot   skew_ID  grnod_ID",
+                   f"   {tra} {rot}{0:>{LARGEUR}}{id_groupe:>{LARGEUR}}"]
+    else:
+        valeurs = [_reel(v, axe) for v, axe in zip(vitesse, ("Vx", "Vy", "Vz"))]
+        if len(valeurs) != 3 or all(not v or float(v) == 0 for v in valeurs):
+            raise ErreurEdition("Vitesse initiale : au moins une composante non nulle.")
+        lignes += [f"/INIVEL/TRA/{identifiant}", titre,
+                   "#                 Vx                  Vy                  Vz  Grnod_id   Skew_id",
+                   "".join(f"{v:>{LARGEUR_REEL}}" for v in valeurs)
+                   + f"{id_groupe:>{LARGEUR}}{0:>{LARGEUR}}",
+                   "#   Tstart   sens_ID", f"{'0.0':>{LARGEUR}}{0:>{LARGEUR}}"]
+    return AjoutCondition(genre=genre, titre=titre, texte="\n".join(lignes),
+                          ids=tuple(ids.items()), cible=cible)
+

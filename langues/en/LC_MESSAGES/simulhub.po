@@ -3021,6 +3021,46 @@ msgstr "{libelle} — failed ({explication})"
 msgid "{libelle} — code de retour {code}"
 msgstr "{libelle} — return code {code}"
 
+#: bureau/hub_gui_condition.py
+msgid "Blocage (/BCS)"
+msgstr "Fixation (/BCS)"
+
+#: bureau/hub_gui_condition.py
+msgid "Vitesse initiale (/INIVEL/TRA)"
+msgstr "Initial velocity (/INIVEL/TRA)"
+
+#: bureau/hub_gui_condition.py
+msgid "Pièces (un /GRNOD/PART est créé)"
+msgstr "Parts (a /GRNOD/PART is created)"
+
+#: bureau/hub_gui_condition.py
+msgid "Groupe de nœuds existant"
+msgstr "Existing node group"
+
+#: bureau/hub_gui_condition.py
+msgid "Titre :"
+msgstr "Title:"
+
+#: bureau/hub_gui_condition.py
+msgid "Mettre en attente"
+msgstr "Add to pending"
+
+#: bureau/hub_gui_condition.py
+msgid "Bloqués :"
+msgstr "Fixed:"
+
+#: bureau/hub_gui_condition.py
+msgid "Unités du deck illisibles dans /BEGIN : vérifiez les valeurs saisies, elles sont écrites telles quelles."
+msgstr "Deck units unreadable in /BEGIN: check the values entered, they are written as they are."
+
+#: bureau/hub_gui_condition.py
+msgid "vide = 0"
+msgstr "empty = 0"
+
+#: bureau/hub_gui_condition.py
+msgid "Unités du deck (/BEGIN) : {masse} {longueur} {temps}. Les valeurs sont écrites telles quelles, sans conversion."
+msgstr "Deck units (/BEGIN): {masse} {longueur} {temps}. Values are written as they are, without conversion."
+
 #: bureau/hub_gui_contact.py
 msgid "Contact de la bibliothèque"
 msgstr "Library contact"
@@ -4545,6 +4585,18 @@ msgid "propriété"
 msgstr "property"
 
 #: bureau/hub_gui_modele.py
+msgid "+ Condition"
+msgstr "+ Condition"
+
+#: bureau/hub_gui_modele.py
+msgid "Blocage (/BCS)…"
+msgstr "Fixation (/BCS)…"
+
+#: bureau/hub_gui_modele.py
+msgid "Vitesse initiale (/INIVEL)…"
+msgstr "Initial velocity (/INIVEL)…"
+
+#: bureau/hub_gui_modele.py
 msgid "Bibliothèques"
 msgstr "Libraries"
 
@@ -4609,6 +4661,14 @@ msgid "Aucune interface ne cite ces groupes (lecture simple)."
 msgstr "No interface refers to these groups (simple reading)."
 
 #: bureau/hub_gui_modele.py
+msgid "Blocage"
+msgstr "Fixation"
+
+#: bureau/hub_gui_modele.py
+msgid "Vitesse initiale"
+msgstr "Initial velocity"
+
+#: bureau/hub_gui_modele.py
 msgid "Pièce {piece} : {quoi} {ancien} → {nouveau}"
 msgstr "Part {piece}: {quoi} {ancien} → {nouveau}"
 
@@ -4661,6 +4721,14 @@ msgid "Isoler cette pièce"
 msgstr "Isolate this part"
 
 #: bureau/hub_gui_modele.py
+msgid "Bloquer ce groupe (/BCS)…"
+msgstr "Fix this group (/BCS)…"
+
+#: bureau/hub_gui_modele.py
+msgid "Vitesse initiale de ce groupe (/INIVEL)…"
+msgstr "Initial velocity of this group (/INIVEL)…"
+
+#: bureau/hub_gui_modele.py
 msgid "Ajouter depuis la bibliothèque…"
 msgstr "Add from the library…"
 
@@ -4671,6 +4739,14 @@ msgstr "Manage the material library…"
 #: bureau/hub_gui_modele.py
 msgid "Gérer la bibliothèque de contacts…"
 msgstr "Manage the contact library…"
+
+#: bureau/hub_gui_modele.py
+msgid "Ajouter un blocage (/BCS)…"
+msgstr "Add a fixation (/BCS)…"
+
+#: bureau/hub_gui_modele.py
+msgid "Ajouter une vitesse initiale (/INIVEL)…"
+msgstr "Add an initial velocity (/INIVEL)…"
 
 #: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Capture impossible"
@@ -4697,6 +4773,10 @@ msgid "Choisissez une pièce (clic sur le modèle ou dans la liste)."
 msgstr "Choose a part (click on the model or in the list)."
 
 #: bureau/hub_gui_modele.py
+msgid "{quoi} « {titre} » sur {cible} (/{famille} {numero})"
+msgstr "{quoi} “{titre}” on {cible} (/{famille} {numero})"
+
+#: bureau/hub_gui_modele.py
 msgid "Ajout du contact « {nom} » ({pieces})"
 msgstr "Add contact “{nom}” ({pieces})"
 
@@ -4719,6 +4799,10 @@ msgstr "Original taken back. Previous copy: {chemin}"
 #: bureau/hub_gui_modele.py
 msgid "Utilisé par : {liste}"
 msgstr "Used by: {liste}"
+
+#: bureau/hub_gui_modele.py
+msgid "Bloquer (/BCS)…"
+msgstr "Fix (/BCS)…"
 
 #: bureau/hub_gui_modele.py
 msgid "Montrer seulement les pièces qui l'utilisent"
