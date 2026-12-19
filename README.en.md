@@ -1,4 +1,4 @@
-<!-- File version: 1.25 (2026-12-19). Translated from README.md version 1.31. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.26 (2026-12-19). Translated from README.md version 1.32. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -100,7 +100,7 @@ simulhub/
 │   ├── hub_geometrie.py      format of the geometry read (faces, edges, parts), no Gmsh nor VTK
 │   ├── ouvrier_gmsh.py       separate process that imports gmsh, reads and meshes the CAD file
 │   ├── hub_fichier_modele.py SimulHub model file (.shm): source CAD, named selections, re-matching when the CAD changes
-│   ├── hub_maillage_cao.py   tetrahedral mesh settings and result, .inp writing (selections as *NSET and *SURFACE)
+│   ├── hub_maillage_cao.py   mesh settings and result (tetrahedra, swept hexes), .inp writing (selections as *NSET and *SURFACE)
 │   └── hub_lanceur.py        runs the worker in the background, cache of geometries already read
 │
 ├── radcoeur/                 SHARED .rad CORE (formerly RadEdit's): standard library only, RadEdit and SimulHub

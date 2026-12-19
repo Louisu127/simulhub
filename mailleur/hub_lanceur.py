@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_lanceur.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-19 : maillage volumique, LM7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, LM1–LM6)
+VERSION : 1.2 (2026-12-19 : avertissements de l'ouvrier gardés, LM8, lot M6a) ; 1.1 (2026-12-19 : maillage volumique, LM7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, LM1–LM6)
 ================================================================================
 
 ROLE DU MODULE
@@ -45,6 +45,9 @@ LM5 Les messages de l'ouvrier (OG2) sont traduits en ErreurMailleur lisibles
     `sur_avancement(texte)`.
 LM6 Arrêt demandé (Execution.arreter) : ErreurMailleur « arrêt demandé »,
     le fichier de sortie partiel n'existe pas (écriture par renommage, GT1).
+LM8 (1.2) Les lignes AVERTISSEMENT de l'ouvrier pendant `mailler` (volume
+    resté en tétraèdres, OG11) sont ajoutées aux avertissements du maillage :
+    l'interface les montre (MC5).
 LM7 (1.1) `mailler` : mêmes règles (LM1, LM2, LM4–LM6) pour la commande
     « mailler » de l'ouvrier. Les réglages passent par un .json et le
     résultat par un .npz, tous deux dans un dossier temporaire PROPRE à cet
@@ -66,7 +69,7 @@ from coeur.hub_outils import ErreurOutil, Execution, interpreteur_console, lance
 from mailleur import hub_geometrie
 from mailleur.ouvrier_gmsh import CODE_SANS_GMSH, FINESSE_PAR_DEFAUT
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 RACINE = Path(__file__).resolve().parents[1]
 EXTENSIONS_CAO = (".step", ".stp", ".iges", ".igs", ".brep")
@@ -77,6 +80,7 @@ ETAPES = {
     "triangulation": marquer("Triangulation des faces pour l'affichage…"),
     "rassemblement": marquer("Rassemblement des faces et des arêtes…"),
     "maillage": marquer("Maillage des volumes (tétraèdres)…"),
+    "balayage": marquer("Préparation des hexas par balayage…"),
     "ordre2": marquer("Passage aux éléments quadratiques…"),
     "qualite": marquer("Calcul de la qualité des éléments…"),
 }
@@ -200,7 +204,10 @@ def mailler(entree: str | Path, reglages: dict,
                 sur_avancement(tr(ETAPES.get(texte, texte)))  # LG8-ok : marquer() dans ETAPES
             elif genre == "ERREUR":
                 erreurs.append(texte)
+            elif genre == "AVERTISSEMENT":                       # LM8 : gardé dans le maillage
+                remarques.append(texte)
 
+        remarques: list[str] = []
         try:
             code = lancer_et_suivre(commande_maillage(entree, sortie, fichier_reglages),
                                     dossier_travail=RACINE, sur_ligne=sur_ligne, execution=execution)
@@ -216,9 +223,11 @@ def mailler(entree: str | Path, reglages: dict,
             raise ErreurMailleur(tr("Gmsh n'a pas pu mailler {fichier} : {motif}").format(
                 fichier=entree.name, motif=motif))
         try:
-            return hub_maillage_cao.lire(sortie)
+            maillage = hub_maillage_cao.lire(sortie)
         except hub_maillage_cao.ErreurMaillageCAO as erreur:
             raise ErreurMailleur(str(erreur)) from erreur
+        maillage.avertissements = list(maillage.avertissements) + remarques
+        return maillage
     finally:
         shutil.rmtree(dossier, ignore_errors=True)
 

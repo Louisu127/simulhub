@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — ouvrier_gmsh.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
+VERSION : 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
 ================================================================================
 
 ROLE DU MODULE
@@ -19,7 +19,8 @@ mailleur/hub_geometrie (.npz).
 (1.1) « mailler » fait un maillage VOLUMIQUE tétraédrique et écrit le format
 de mailleur/hub_maillage_cao (.npz). Les réglages (.json écrit par
 hub_lanceur) : taille, taille_min, ordre, finesse, raffinements =
-[{"faces": [numéros CAO], "taille": t}].
+[{"faces": [numéros CAO], "taille": t}], (1.2) hexas = [numéros des faces
+sources], couches = nombre de couches (0 : d'après la taille).
 
 (hub_lanceur ne passe pas par « -m » : il met la racine de SimulHub en tête
 de sys.path dans la commande, seul moyen qui marche dans le Python
@@ -57,6 +58,17 @@ OG9 (1.1) Raffinement local : la taille demandée est posée sur les sommets
     la face entière n'est pas forcée à cette taille si elle est grande.
 OG10 (1.1) Une CAO sans volume (surfaces seules) est refusée en clair : le
     maillage de coques n'est pas encore prévu.
+OG11 (1.2) Hexas (MC12 de hub_maillage_cao) : chaque face source est
+    recombinée en quadrangles (setRecombine, algorithme « Blossom complet »,
+    le seul qui n'a laissé aucun triangle aux essais), puis les volumes qui
+    la touchent sont confiés à setExtrudedAutomatic (Gmsh 5.0) : ceux qui
+    sont des balayages de la source sont maillés en couches d'hexaèdres
+    (prismes là où la source garde des triangles) ; les autres restent en
+    tétraèdres et un AVERTISSEMENT le dit. La géométrie n'est jamais
+    modifiée (OG8 tient).
+OG12 (1.2) Types acceptés : tétraèdre 4/10, hexaèdre 8, prisme 6. Une
+    pyramide (jonction quadrangle-tétraèdre) ou un autre type est refusé
+    en clair (« MAILLAGE ») : l'inp2rad livré ne les lit pas.
 OG6 Numéros (tags) de Gmsh gardés tels quels (GT2) ; aucun renumérotage.
 OG7 Les noms venus du STEP (Geometry.OCCImportLabels) sont gardés : nom de
     pièce = dernier élément du nom du volume (« Shapes/Ensemble/Bride » ->
@@ -71,7 +83,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 FINESSE_PAR_DEFAUT = 16          # OG4 : éléments par tour de courbure
 CODE_OK, CODE_ECHEC, CODE_SANS_GMSH, CODE_ARGUMENTS = 0, 2, 3, 4
@@ -206,6 +218,28 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
         if faces:
             points = gmsh.model.getBoundary(faces, combined=False, oriented=False, recursive=True)
             gmsh.model.mesh.setSize([(0, abs(t)) for d, t in points if d == 0], float(raffinement["taille"]))
+    hexas = [int(f) for f in reglages.get("hexas", [])]                  # OG11
+    balayes: set[int] = set()
+    if hexas:
+        _dire("AVANCEMENT", "balayage")
+        gmsh.option.setNumber("Mesh.RecombinationAlgorithm", 2)
+        visees: dict[int, set[int]] = {}                 # face source -> volumes qu'elle touche
+        for face in hexas:
+            hauts, _bas = gmsh.model.getAdjacencies(2, face)
+            visees[face] = {int(v) for v in hauts}
+        couches = int(reglages.get("couches", 0))
+        tous = set().union(*visees.values())
+        balayes = set(gmsh.model.mesh.setExtrudedAutomatic(
+            [(3, v) for v in sorted(tous)] + [(2, f) for f in hexas],
+            numElements=[couches] if couches > 0 else [], recombine=True,
+            size=float(reglages["taille"]) if couches <= 0 else 0.))
+        # Recombinée APRÈS le tri : une source dont le volume n'est pas un
+        # balayage resterait en quadrangles et donnerait des pyramides (OG12).
+        for face, touches in visees.items():          # (pas « volumes » : déjà la liste de tous)
+            if touches and touches <= balayes:
+                gmsh.model.mesh.setRecombine(2, face)
+        for volume in sorted(tous - balayes):
+            _dire("AVERTISSEMENT", f"volume {volume} : pas un balayage depuis la face choisie, reste en tétraèdres")
     _dire("AVANCEMENT", "maillage")
     gmsh.model.mesh.generate(3)
     if ordre == 2:
@@ -216,20 +250,25 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     etiquettes = np.asarray(etiquettes, dtype=np.int64)
     rang = np.full(int(etiquettes.max()) + 1 if len(etiquettes) else 1, -1, dtype=np.int64)
     rang[etiquettes] = np.arange(len(etiquettes))
-    nombre = 10 if ordre == 2 else 4
-    ids, elements, pieces = [], [], []
+    # OG12 : type Gmsh -> nombre de nœuds accepté (4 tétra, 11 tétra 10, 5 hexa 8, 6 prisme 6).
+    acceptes = {4: 4, 11: 10, 5: 8, 6: 6}
+    ids, elements, pieces, nombres = [], [], [], []
     for volume in volumes:
         types, numeros, noeuds = gmsh.model.mesh.getElements(3, volume)
         for genre, liste_ids, liste in zip(types, numeros, noeuds):
-            n = gmsh.model.mesh.getElementProperties(genre)[3]
-            if n != nombre:
-                raise RuntimeError(f"MAILLAGE éléments inattendus ({n} nœuds) dans le volume {volume}")
+            nom_type, _dim, _o, n = gmsh.model.mesh.getElementProperties(genre)[:4]
+            if acceptes.get(int(genre)) != n:
+                raise RuntimeError(f"MAILLAGE éléments non pris en charge ({nom_type}, {len(liste_ids)}) "
+                                   f"dans le volume {volume}")
             ids.append(np.asarray(liste_ids, dtype=np.int64))
             elements.append(rang[np.asarray(liste, dtype=np.int64)].reshape(-1, n))
             pieces.append(np.full(len(liste_ids), volume, dtype=np.int64))
+            nombres.append(np.full(len(liste_ids), n, dtype=np.int64))
     if not ids:
         raise RuntimeError("MAILLAGE aucun élément produit")
     ids = np.concatenate(ids)
+    largeur = max(b.shape[1] for b in elements)                          # MC13 : complété par -1
+    elements = [np.pad(b, ((0, 0), (0, largeur - b.shape[1])), constant_values=-1) for b in elements]
     _dire("AVANCEMENT", "qualite")
     qualites = np.asarray(gmsh.model.mesh.getElementQualities(ids.tolist(), "minSICN"), dtype=float)
     faces_tags, debuts, faces_noeuds, peau, peau_faces = [], [0], [], [], []
@@ -242,9 +281,12 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
         types, _n, noeuds = gmsh.model.mesh.getElements(2, face)
         for genre, liste in zip(types, noeuds):
             n = gmsh.model.mesh.getElementProperties(genre)[3]
-            tri = rang[np.asarray(liste, dtype=np.int64)].reshape(-1, n)[:, :3]
-            peau.append(tri)
-            peau_faces.append(np.full(len(tri), face, dtype=np.int64))
+            bloc = rang[np.asarray(liste, dtype=np.int64)].reshape(-1, n)
+            sommets = 4 if gmsh.model.mesh.getElementProperties(genre)[0].startswith("Quad") else 3
+            facettes = np.full((len(bloc), 4), -1, dtype=np.int64)          # MC14 : triangle -> -1 en 4e
+            facettes[:, :sommets] = bloc[:, :sommets]
+            peau.append(facettes)
+            peau_faces.append(np.full(len(bloc), face, dtype=np.int64))
 
     def coller(morceaux, forme):
         return np.concatenate(morceaux).astype(np.int64) if morceaux else np.zeros(forme, dtype=np.int64)
@@ -252,9 +294,10 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
         ordre=ordre, noeuds_ids=etiquettes,
         noeuds=np.asarray(coordonnees, dtype=float).reshape(-1, 3),
         elements_ids=ids, elements=np.vstack(elements), elements_pieces=np.concatenate(pieces),
+        elements_types=np.concatenate(nombres),
         qualites=qualites, faces_tags=np.asarray(faces_tags, dtype=np.int64),
         faces_debuts=np.asarray(debuts, dtype=np.int64), faces_noeuds=coller(faces_noeuds, (0,)),
-        peau=coller(peau, (0, 3)), peau_faces=coller(peau_faces, (0,)),
+        peau=coller(peau, (0, 4)), peau_faces=coller(peau_faces, (0,)),
         reglages=dict(reglages), version_gmsh=gmsh.__version__)
 
 

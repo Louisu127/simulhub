@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
+VERSION : 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
 ================================================================================
 
 ROLE DU MODULE
@@ -63,6 +63,10 @@ MF7 RECALAGE (`recaler`) : quand la géométrie relue ne reconnaît plus une
     cherchée par son repère (face la plus proche, même genre, à moins de la
     tolérance). Trouvée : renumérotée ; sinon : PERDUE, retirée et signalée.
     Rien n'est jamais perdu en silence.
+MF9 (1.1) Les faces SOURCES des hexas (clé « hexas » des réglages de
+    maillage, MC12 de hub_maillage_cao : dictionnaires face/genre/point)
+    sont recalées comme les sélections, sous le nom NOM_HEXAS dans le
+    rapport de recalage.
 MF8 VERSION DU FORMAT : un fichier d'un autre `format` ou d'une
     `version_format` plus récente est refusé à la lecture (ErreurModele),
     jamais lu à moitié. Les clés inconnues sont gardées telles quelles
@@ -82,7 +86,9 @@ from pathlib import Path
 
 from coeur.hub_langue import tr
 
-__version__ = "1.0"
+__version__ = "1.1"
+
+NOM_HEXAS = "Hexas"                      # MF9 : nom des sources dans le rapport de recalage
 
 FORMAT = "simulhub-modele"
 VERSION_FORMAT = 1
@@ -357,19 +363,34 @@ def recaler(modele: ModeleSimulHub, geometrie) -> Recalage:
         trouve = geometrie.face_la_plus_proche(f.point, [numero])
         return trouve is not None and trouve[1] <= tolerance
 
-    for selection in modele.selections:
+    def recaler_liste(nom: str, faces: list[FaceRetenue]) -> list[FaceRetenue]:
         gardees: list[FaceRetenue] = []
-        for f in selection.faces:
+        for f in faces:
             if reconnue(f, f.face):
                 gardees.append(f)
                 continue
             candidat = geometrie.face_la_plus_proche(f.point) if f.point is not None else None
             if candidat is not None and candidat[1] <= tolerance and reconnue(f, candidat[0]):
-                rendu.renumerotees.append((selection.nom, f.face, candidat[0]))
+                rendu.renumerotees.append((nom, f.face, candidat[0]))
                 gardees.append(FaceRetenue(candidat[0], f.genre, f.point))
             else:
-                rendu.perdues.append((selection.nom, f.face))
-        selection.faces = _sans_doublon(gardees)
+                rendu.perdues.append((nom, f.face))
+        return _sans_doublon(gardees)
+
+    for selection in modele.selections:
+        selection.faces = recaler_liste(selection.nom, selection.faces)
+    hexas = (modele.maillage or {}).get("hexas") if isinstance(modele.maillage, dict) else None
+    if hexas:                                                                # MF9
+        try:
+            sources = [FaceRetenue(int(h["face"]), str(h.get("genre", "")),
+                                   None if h.get("point") is None else tuple(float(v) for v in h["point"]))
+                       for h in hexas]
+        except (KeyError, TypeError, ValueError):
+            sources = None                       # illisible : ReglagesMaillage.de_dict le refusera
+        if sources is not None:
+            modele.maillage["hexas"] = [{"face": f.face, "genre": f.genre,
+                                         "point": None if f.point is None else list(f.point)}
+                                        for f in recaler_liste(NOM_HEXAS, sources)]
     return rendu
 
 

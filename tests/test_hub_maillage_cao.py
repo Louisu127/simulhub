@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-19 : *Surface des sélections, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3)
+VERSION : 1.2 (2026-12-19 : hexas et prismes, éléments mélangés, lot M6a) ; 1.1 (2026-12-19 : *Surface des sélections, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3)
 ================================================================================
 
 Tests de mailleur/hub_maillage_cao.py (MC1–MC10) sans Gmsh ni Qt : le
@@ -48,9 +48,32 @@ def maillage(ordre: int = 1) -> mc.MaillageCAO:
     return mc.MaillageCAO(
         ordre=ordre, noeuds_ids=np.arange(1, n + 1), noeuds=np.array(noeuds, float),
         elements_ids=np.array([101, 102]), elements=np.array(elements, dtype=np.int64),
-        elements_pieces=np.array([1, 2]), qualites=np.array([0.9, 0.05]),
+        elements_pieces=np.array([1, 2]), elements_types=np.full(2, len(elements[0])),
+        qualites=np.array([0.9, 0.05]),
         faces_tags=np.array([10, 20, 30]), faces_debuts=np.array([0, 3, 5, 5]),
-        faces_noeuds=np.array([0, 1, 2, 3, 4]), peau=np.array([[0, 1, 2]]), peau_faces=np.array([10]))
+        faces_noeuds=np.array([0, 1, 2, 3, 4]), peau=quatre([[0, 1, 2]]), peau_faces=np.array([10]))
+
+
+def quatre(facettes) -> np.ndarray:
+    """Peau à 4 colonnes (MC14) : -1 en 4e pour un triangle."""
+    return np.array([list(f) + [-1] * (4 - len(f)) for f in facettes], dtype=np.int64).reshape(-1, 4)
+
+
+def maillage_mixte() -> mc.MaillageCAO:
+    """Un hexaèdre (cube unité, pièce 1) portant un prisme couché (pièce 1) et
+    un tétraèdre (pièce 2) : MC13, MC14. Ordre des nœuds Gmsh = Abaqus."""
+    noeuds = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1],
+              [0.5, 0, 2], [0.5, 1, 2], [3, 0, 0], [4, 0, 0], [3, 1, 0], [3, 0, 1]]
+    elements = [[0, 1, 2, 3, 4, 5, 6, 7],
+                [4, 5, 8, 7, 6, 9, -1, -1],
+                [10, 11, 12, 13, -1, -1, -1, -1]]
+    return mc.MaillageCAO(
+        ordre=1, noeuds_ids=np.arange(1, 15), noeuds=np.array(noeuds, float),
+        elements_ids=np.array([1, 2, 3]), elements=np.array(elements, dtype=np.int64),
+        elements_pieces=np.array([1, 1, 2]), elements_types=np.array([8, 6, 4]),
+        qualites=np.array([1.0, 0.8, 0.7]),
+        faces_tags=np.array([10]), faces_debuts=np.array([0, 4]), faces_noeuds=np.array([0, 1, 2, 3]),
+        peau=quatre([[0, 3, 2, 1], [4, 5, 8], [10, 12, 11]]), peau_faces=np.array([10, 11, 12]))
 
 
 def test_reglages_valides_et_refuses():
@@ -148,13 +171,63 @@ def test_faces_d_elements():
     un triangle sans tétraèdre est compté."""
     m = maillage()
     assert mc.faces_d_elements(m, [10]) == ([(101, "S1")], 0)
-    m.peau = np.array([[1, 2, 3], [0, 1, 4]])                            # 1-2-3 commune ; 0-1-4 : aucun tétraèdre
+    m.peau = quatre([[1, 2, 3], [0, 1, 4]])                            # 1-2-3 commune ; 0-1-4 : aucun tétraèdre
     m.peau_faces = np.array([20, 20])
     cotes, orphelins = mc.faces_d_elements(m, [20])
     assert orphelins == 1 and cotes == [(101, "S3"), (102, "S1")]
     assert mc.faces_d_elements(m, [99]) == ([], 0)
     # Les 4 faces S1..S4 du tétraèdre 0-1-2-3, dans l'ordre Abaqus.
     for cote, tri in (("S1", [0, 1, 2]), ("S2", [0, 3, 1]), ("S3", [1, 3, 2]), ("S4", [2, 3, 0])):
-        m.peau, m.peau_faces = np.array([tri]), np.array([30])
+        m.peau, m.peau_faces = quatre([tri]), np.array([30])
         assert (101, cote) in mc.faces_d_elements(m, [30])[0]
 
+
+
+def test_reglages_hexas():
+    """MC12 : sources gardées par le dictionnaire ; ordre 2 et couches hors bornes refusés."""
+    r = mc.ReglagesMaillage(taille=2, taille_min=0.2, hexas=[{"face": 3, "genre": "Plane", "point": [0, 0, 1]}],
+                            couches=4)
+    r.valider([])
+    assert mc.ReglagesMaillage.de_dict(r.en_dict()) == r
+    assert mc.ReglagesMaillage.de_dict({"taille": 1, "taille_min": 0.1}).hexas == []      # fichier M3
+    for mauvais in (dict(ordre=2), dict(couches=-1), dict(couches=1001)):
+        with pytest.raises(mc.ErreurMaillageCAO):
+            mc.ReglagesMaillage(taille=2, taille_min=0.2, hexas=[{"face": 3}], **mauvais).valider([])
+
+
+def test_maillage_mixte_aller_retour_et_inp(tmp_path):
+    """MC13 : composition, -1 de complément vérifié, un *Element par (pièce, type)."""
+    m = maillage_mixte()
+    assert sorted(m.composition()) == [("C3D4", 1), ("C3D6", 1), ("C3D8", 1)]
+    relu = mc.lire(mc.ecrire(m, tmp_path / "m.npz"))
+    assert np.array_equal(relu.elements_types, [8, 6, 4]) and np.array_equal(relu.peau, m.peau)
+    texte, _ = mc.texte_inp(m, {1: "Plaque", 2: "Coin"}, [], "")
+    lignes = texte.splitlines()
+    i = lignes.index("*Element, Type=C3D8, Elset=Plaque")
+    assert lignes[i + 1] == "1, 1, 2, 3, 4, 5, 6, 7, 8"
+    j = lignes.index("*Element, Type=C3D6, Elset=Plaque")                 # même Elset, autre bloc
+    assert lignes[j + 1] == "2, 5, 6, 9, 8, 7, 10"
+    assert lignes[lignes.index("*Element, Type=C3D4, Elset=Coin") + 1] == "3, 11, 12, 13, 14"
+    assert texte.count("*Solid section, Elset=Plaque") == 1
+    m.elements[2, 5] = 0                                                  # complément abîmé
+    mc.ecrire(m, tmp_path / "m.npz")
+    with pytest.raises(mc.ErreurMaillageCAO):
+        mc.lire(tmp_path / "m.npz")
+
+
+def test_faces_d_elements_hexa_et_prisme():
+    """MC14 : quadrangle -> face d'hexaèdre, triangle -> face de prisme."""
+    m = maillage_mixte()
+    assert mc.faces_d_elements(m, [10]) == ([(1, "S1")], 0)
+    assert mc.faces_d_elements(m, [11]) == ([(2, "S1")], 0)
+    # Les 6 faces de l'hexaèdre, numérotation Abaqus (1-based : S1 1-2-3-4 … S6 4-8-5-1).
+    attendues = {"S1": [0, 1, 2, 3], "S2": [4, 7, 6, 5], "S3": [0, 4, 5, 1],
+                 "S4": [1, 5, 6, 2], "S5": [2, 6, 7, 3], "S6": [3, 7, 4, 0]}
+    for cote, quad in attendues.items():
+        m.peau, m.peau_faces = quatre([quad[::-1]]), np.array([30])      # sens indifférent
+        assert (1, cote) in mc.faces_d_elements(m, [30])[0], cote
+    m.peau = quatre([[4, 5, 6, 7]])                                       # face commune : le prisme est couché
+    cotes, orphelins = mc.faces_d_elements(m, [30])                       # sur le dessus de l'hexaèdre
+    assert cotes == [(1, "S2"), (2, "S3")] and orphelins == 0
+    m.peau = quatre([[5, 6, 9, 8]])                                       # face S4 du prisme (quadrangle)
+    assert mc.faces_d_elements(m, [30]) == ([(2, "S4")], 0)
