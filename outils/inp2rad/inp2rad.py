@@ -16,6 +16,36 @@
 # AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
 # WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 # IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+#
+# ==================================================================================================
+# MODIFICATIONS SIMULHUB - CONTEXTE POUR REPRISE DU CODE
+# CORRECTIF SIMULHUB : 1.0 (2026-12-19 : hexaedres du second ordre C3D20 / C3D20R -> /BRIC20)
+# ==================================================================================================
+# Ce fichier est celui d'Altair (OpenRadioss, licence MIT ci-dessus), MODIFIE par SimulHub. Jusqu'a
+# la 1.2 de lancer_inp2rad.py il n'etait jamais touche ; le choix a ete revu le 2026-12-19 parce que
+# les hexas a 20 noeuds touchent six fonctions internes, ce qu'une enveloppe ne peut pas faire
+# proprement.
+#
+# Chaque ajout est encadre par " # SIMULHUB C3D20 debut " / " # SIMULHUB C3D20 fin " (ou marque
+# " # SIMULHUB C3D20 " sur une seule ligne). Pour passer a une nouvelle version d'Altair :
+#   1. remplacer ce fichier par le leur ;
+#   2. reporter chaque bloc marque (git diff de ce fichier entre deux versions SimulHub le donne) ;
+#   3. lancer tests/test_hub_inp2rad.py : les tests " hexa20 " echouent si un bloc manque.
+# Si Altair gere un jour C3D20 lui-meme, supprimer les blocs et garder les tests.
+#
+# INVARIANTS (prefixe IR, propre a ce correctif)
+# IR1 Un hexa C3D20 ou C3D20R de l'.inp devient un /BRIC20 a 20 noeuds, jamais un /BRICK : les
+#     noeuds milieux sont gardes. Ordre des noeuds : coins 1-8 inchanges ; milieux Abaqus
+#     9-12 (anneau du bas), 13-16 (anneau du haut), 17-20 (aretes verticales) ; milieux Radioss
+#     9-12 (bas), 13-16 (verticales), 17-20 (haut). D'ou la permutation ORDRE_BRIC20.
+# IR2 /BRIC20 sur trois lignes : numero + noeuds 1-8, puis noeuds 9-16, puis noeuds 17-20.
+# IR3 Une piece en hexas a 20 noeuds a SA propriete /PROP/SOLID avec Isolid = 16 (seule formulation
+#     Radioss pour 20 noeuds) : elle n'est jamais partagee avec une piece lineaire (signature
+#     distincte). Inpts = 222 pour C3D20R (integration reduite, comme Abaqus), 333 pour C3D20.
+# IR4 Les faces (surfaces, pressions, contacts) d'un hexa a 20 noeuds sont decrites par leurs 4
+#     coins, dans le meme ordre que pour C3D8. LIMITE CONNUE : les noeuds milieux ne font pas
+#     partie des segments (un contact ne les voit pas comme noeuds esclaves).
+# ==================================================================================================
 import os
 import tkinter as tk
 from tkinter import filedialog, messagebox
@@ -42,6 +72,56 @@ radversion = 2025 #2023: for compatibility with HM 2025 and Radioss <2024
                   #or 2025: for OpenRadioss, enables s2s tied contact and icontrol for solids
 
 debug_mode = False # enables writing of commments and intermediate files for debugging
+
+# SIMULHUB C3D20 debut ------------------------------------------------------------------------------
+# Types Abaqus d'hexaedres a 20 noeuds pris en charge (IR1) et Inpts de leur propriete (IR3).
+INPTS_HEXA20 = {'C3D20': 333, 'C3D20R': 222}
+
+# IR1 : rang (depuis 0) dans l'ordre Abaqus du noeud a ecrire en position k de /BRIC20.
+# Abaqus : 9-12 bas, 13-16 haut, 17-20 verticales. Radioss : 9-12 bas, 13-16 verticales, 17-20 haut.
+ORDRE_BRIC20 = list(range(0, 12)) + list(range(16, 20)) + list(range(12, 16))
+
+
+def simulhub_noeuds_bric20(noeuds_abaqus):
+    """Noeuds d'un C3D20(R) remis dans l'ordre de /BRIC20 (IR1).
+
+    noeuds_abaqus : liste de 20 numeros (chaines ou entiers) dans l'ordre de l'.inp.
+    Leve ValueError si la liste n'a pas 20 noeuds : un element tronque ne doit pas
+    produire une carte fausse en silence.
+    """
+    if len(noeuds_abaqus) != 20:
+        raise ValueError(f"hexa a 20 noeuds attendu, {len(noeuds_abaqus)} noeuds recus")
+    return [noeuds_abaqus[k] for k in ORDRE_BRIC20]
+
+
+def simulhub_lignes_bric20(element_id, noeuds_abaqus):
+    """Texte d'un element /BRIC20 : trois lignes en colonnes de 10 caracteres (IR2)."""
+    n = [str(v).strip().rjust(10) for v in simulhub_noeuds_bric20(noeuds_abaqus)]
+    return f"{element_id:>10}{''.join(n[0:8])}\n{''.join(n[8:16])}\n{''.join(n[16:20])}"
+
+
+def simulhub_propriete_hexa20(noms_elsets, elset_element_types):
+    """Inpts a donner a la propriete de ces ELSET s'ils contiennent des hexas a 20 noeuds (IR3).
+
+    Rend None si aucun des ELSET n'en contient (propriete solide ordinaire). Si les ELSET
+    melangent hexas a 20 noeuds et autres solides, la propriete Isolid = 16 serait fausse pour
+    les autres : on le signale, sans bloquer (Radioss le refusera au starter).
+    Si C3D20 et C3D20R sont melanges, 333 (le plus precis) l'emporte.
+    """
+    if not elset_element_types:
+        return None
+    types = set()
+    for nom in noms_elsets:
+        types.update(t.upper() for t in elset_element_types.get(nom, []))
+    hexa20 = types & set(INPTS_HEXA20)
+    if not hexa20:
+        return None
+    autres = types - hexa20
+    if autres:
+        print(f"### WARNING ###: hexas a 20 noeuds melanges avec {sorted(autres)} dans {list(noms_elsets)}")
+        print("                 la propriete Isolid=16 ne convient qu'aux /BRIC20 : separer les pieces")
+    return max(INPTS_HEXA20[t] for t in hexa20)
+# SIMULHUB C3D20 fin --------------------------------------------------------------------------------
 
 #---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
 # Functions to convert aspects of the .inp Model
@@ -2109,6 +2189,17 @@ def convert_props(input_lines, material_names, non_numeric_references=None, else
         # Extract property/part name and create a dictionary entry, rigids are special case
         # Helper function to assign properties (supports scenario where there are grouping ELSETs)
         def assign_property_to_elsets(target_property_name, section_type, current_prop_id, current_part_id_counter):
+            # SIMULHUB C3D20 debut : piece en hexas a 20 noeuds -> propriete a part (IR3)
+            solide = {'nint': '999'}
+            suffixe_signature = ''
+            if section_type == 'solid':
+                inpts_hexa20 = simulhub_propriete_hexa20(
+                    [target_property_name] + list(non_numeric_references.get(target_property_name, [])),
+                    elset_element_types)
+                if inpts_hexa20 is not None:
+                    solide = {'nint': '999', 'hexa20_inpts': inpts_hexa20}
+                    suffixe_signature = f"_bric20_{inpts_hexa20}"
+            # SIMULHUB C3D20 fin
             # Check if this is a 'grouping' ELSET (ELSET serves to assign properties, but is not a 'Part')
             if target_property_name in non_numeric_references and non_numeric_references[target_property_name]:
                 referenced_elsets = non_numeric_references[target_property_name]
@@ -2141,7 +2232,7 @@ def convert_props(input_lines, material_names, non_numeric_references=None, else
                         print(f"### INFO ###: No element type information for '{target_property_name}' - defaulting to consolidation")
 
                 # Create a property signature for sharing
-                property_signature = f"{section_type}_{material_name}_{shthk if section_type in ['shell', 'membrane'] else 'bulk'}"
+                property_signature = f"{section_type}_{material_name}_{shthk if section_type in ['shell', 'membrane'] else 'bulk'}{suffixe_signature}"  # SIMULHUB C3D20 (suffixe)
 
                 if is_property_grouping:
                     # Scenario B1: Property Grouping - individual ELSETs are parts, shared property
@@ -2178,7 +2269,7 @@ def convert_props(input_lines, material_names, non_numeric_references=None, else
                         elif section_type == 'solid':
                             property_names[referenced_elset] = {
                                 'prop_id': shared_prop_id, 'part_id': current_part_id_counter,
-                                'nint': '999', 'property_signature': property_signature,
+                                **solide, 'property_signature': property_signature,  # SIMULHUB C3D20 (**solide)
                                 'collecting_elset_name': target_property_name  # Store the collecting ELSET name
                             }
                         elif section_type == 'cohesive':
@@ -2207,7 +2298,7 @@ def convert_props(input_lines, material_names, non_numeric_references=None, else
                     elif section_type == 'solid':
                         property_names[target_property_name] = {
                             'prop_id': current_prop_id, 'part_id': current_part_id_counter,
-                            'nint': '999', 'property_signature': property_signature
+                            **solide, 'property_signature': property_signature  # SIMULHUB C3D20 (**solide)
                         }
                     elif section_type == 'cohesive':
                         property_names[target_property_name] = {
@@ -2217,7 +2308,7 @@ def convert_props(input_lines, material_names, non_numeric_references=None, else
                     return current_prop_id + 1, current_part_id_counter + 1
             else:
                 # This is a directly assigned ELSET - assign property normally
-                property_signature = f"{section_type}_{material_name}_{shthk if section_type in ['shell', 'membrane'] else 'bulk'}"
+                property_signature = f"{section_type}_{material_name}_{shthk if section_type in ['shell', 'membrane'] else 'bulk'}{suffixe_signature}"  # SIMULHUB C3D20 (suffixe)
 
                 if section_type == 'shell':
                     property_names[target_property_name] = {
@@ -2232,7 +2323,7 @@ def convert_props(input_lines, material_names, non_numeric_references=None, else
                 elif section_type == 'solid':
                     property_names[target_property_name] = {
                         'prop_id': current_prop_id, 'part_id': current_part_id_counter,
-                        'nint': '999', 'property_signature': property_signature
+                        **solide, 'property_signature': property_signature  # SIMULHUB C3D20 (**solide)
                     }
                 elif section_type == 'cohesive':
                     property_names[target_property_name] = {
@@ -2434,6 +2525,23 @@ def write_props(property_names, output_file):
             output_file.write(property_display_name + "\n")
             output_file.write("#   Ismstr                                                                            True_Thickness\n")
             output_file.write("        -1                                                                                          \n")
+        # SIMULHUB C3D20 debut : /PROP/SOLID des pieces en /BRIC20 (IR3). Isolid=16 est la seule
+        # formulation Radioss a 20 noeuds ; Itetra10 / Itetra4 / Icontrol sont laisses a 0
+        # (ils visent les tetras et les solides lineaires).
+        elif prop_type == '999' and property_data.get('hexa20_inpts'):
+            output_file.write("#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|\n")
+            output_file.write(f"/PROP/SOLID/{property_id}\n")
+            output_file.write(property_display_name + "\n")
+            output_file.write("#   Isolid    Ismstr               Icpre  Itetra10     Inpts   Itetra4    Iframe                  dn\n")
+            output_file.write(f"        16        -1                   0         0{property_data['hexa20_inpts']:>10}         0        -1                  .1\n")
+            output_file.write("#                q_a                 q_b                   h            LAMBDA_V                MU_V\n")
+            output_file.write("                 1.1                 .05                   0                   0                   0\n")
+            output_file.write("#             dt_min            Vdef_min            Vdef_max             ASP_max             COL_min\n")
+            output_file.write("                 0.0                0.01               100.0               100.0                0.01\n")
+            if radversion == 2025:
+                output_file.write("#     Ndir sphpartID  Icontrol\n")
+                output_file.write("                             0\n")
+        # SIMULHUB C3D20 fin
         elif prop_type == '999': #999 is code for Solids
             output_file.write("#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|\n")
             output_file.write(f"/PROP/SOLID/{property_id}\n")
@@ -2867,7 +2975,8 @@ def process_element_block(current_element_block, current_element_type, max_elem_
         'MASS': 1, 'DCOUP3D': 1, 'CONN3D2': 2, 'SPRINGA': 2, 'S3': 3, 'S3R': 3, 'M3D3': 3,
         'R3D3': 3, 'S4': 4, 'S4R': 4, 'R3D4': 4, 'M3D4R': 4, 'C3D4': 4,
         'C3D6': 6, 'COH3D6': 6, 'SC6R': 6, 'SC8R': 8, 'C3D8': 8,
-        'C3D8I': 8, 'COH3D8': 8,'C3D8R': 8, 'C3D10': 10, 'C3D10M': 10
+        'C3D8I': 8, 'COH3D8': 8,'C3D8R': 8, 'C3D10': 10, 'C3D10M': 10,
+        'C3D20': 20, 'C3D20R': 20  # SIMULHUB C3D20 (IR1)
     }
 
     num_nodes = element_type_nodes.get(current_element_type.upper(), 0)
@@ -3206,6 +3315,21 @@ def convert_elements(non_numeric_references, elset_dicts, element_dicts, propert
                         elset_dict = elset_dicts[elset]
                         elset_dict.append(element_id)
 
+            # SIMULHUB C3D20 debut : hexas a 20 noeuds -> /BRIC20 (IR1, IR2)
+            elif element_type.upper() in INPTS_HEXA20:
+                element_lines.append("#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|")
+                element_lines.append(f"# 20 Noded Brick Elements for PART: {part_name}, PID: {part_id}")
+                element_lines.append("#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|")
+                element_lines.append(f"/BRIC20/{part_id}")
+                for element in sorted(element_dict["elements"], key=lambda e: int(e.get('element_id', 0))):
+                    element_id = element.get('element_id', '')
+                    # les /BRIC20 sont des solides : meme liste que les /BRICK (groupes d'elements)
+                    brick_list.append(element_id)
+                    element_lines.append(simulhub_lignes_bric20(element_id, element.get('nodes', [])))
+                    if elset in elset_dicts:
+                        elset_dicts[elset].append(element_id)
+            # SIMULHUB C3D20 fin
+
     return elset_dicts, element_lines, sh3n_list, shell_list, brick_list, nsets, nset_counter
 
 
@@ -3469,6 +3593,7 @@ def convert_segments(element_dicts):
                          or element_type.lower() == 'coh3d8'
                          or element_type.lower() == 'c3d8r'
                          or element_type.lower() == 'sc8r'
+                         or element_type.upper() in INPTS_HEXA20  # SIMULHUB C3D20 (IR4)
                          ):
                          s1_nodes = [nodes[0], nodes[3], nodes[2], nodes[1]]  # Order as 0, 3, 2, 1
                          s2_nodes = [nodes[7], nodes[4], nodes[5], nodes[6]]  # Order as 7, 4, 5, 6
@@ -6953,6 +7078,8 @@ def create_part_elsets(input_lines):
                 num_nodes = 10
             elif element_type == 'C3D10M':
                 num_nodes = 10
+            elif element_type.upper() in INPTS_HEXA20:  # SIMULHUB C3D20 (IR1)
+                num_nodes = 20                          # SIMULHUB C3D20
 
             element_data = {}
 
@@ -7207,6 +7334,8 @@ def create_rigid_elsets(input_lines, elset_references):
                 num_nodes = 10
             elif element_type == 'C3D10M':
                 num_nodes = 10
+            elif element_type.upper() in INPTS_HEXA20:  # SIMULHUB C3D20 (IR1)
+                num_nodes = 20                          # SIMULHUB C3D20
 
             element_data = {}
 
