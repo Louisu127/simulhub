@@ -11,7 +11,7 @@ Depuis la v7.5, le setup.exe pose un Python embeddable dans `SimulHub\python\` ;
 
 ### v7.5 en cours — chantier mailleur, lot M2 : sélections nommées et fichier modèle (2026-12-19)
 
-Branche `claude/mailleur-m2`, empilée sur le lot M1 (PR vers sa branche). Fichier modèle `<nom de la CAO>.shm`, JSON, rangé dans `modele/` de l'étude : choix PROPOSÉ à Louis (carte du 2026-12-19, sans réponse à l'écriture de ce bloc), modifiable dans hub_config.ini. **Premier lot qui écrit un fichier neuf dans une étude : fin de la lecture seule actée** (`contexte_projet.md` 6.6).
+Branche `claude/mailleur-m2`, empilée sur le lot M1 (PR vers sa branche). Fichier modèle `<nom de la CAO>.shm`, JSON, rangé dans `modele/` de l'étude : CHOIX DE LOUIS (carte, 2026-12-19 17h35 UTC), modifiable dans hub_config.ini. **Premier lot qui écrit un fichier neuf dans une étude : fin de la lecture seule actée** (`contexte_projet.md` 6.6).
 
 - **`mailleur/hub_fichier_modele.py` 1.0 (MF1–MF8, nouveau, sans Qt ni Gmsh)** : CAO source (chemin relatif, taille, empreinte sha1), sélections nommées (faces CAO + genre + point de repère), écriture atomique relue et contrôlée, refus si le fichier a changé depuis l'ouverture, clés inconnues gardées, recalage des faces par leur repère quand la CAO change (renumérotées ou perdues, toujours dit).
 - **`mailleur/hub_geometrie.py` 1.1 (GT8)** : `point_de_face`, `face_la_plus_proche`, `distances_points_triangles` (distance point-triangle exacte).
