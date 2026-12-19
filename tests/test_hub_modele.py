@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17 : lot 5 de la vue 3D ; page Modèle séparée)
+VERSION : 1.1 (2026-12-18 : lot 6a, panneau d'édition GM7–GM10) ; 1.0 (2026-12-17 : lot 5 de la vue 3D ; page Modèle séparée)
 ================================================================================
 Tests de vue3d/hub_modele (MO1–MO6) et de l'onglet « modèle » du bureau
 (bureau/hub_gui_modele, GM1–GM6 ; U21 de hub_gui_vue3d). Fenêtre VTK hors
@@ -27,7 +27,7 @@ from vue3d import hub_modele as hm  # noqa: E402
 from vue3d.hub_maillage import ErreurMaillage  # noqa: E402
 from vue3d.hub_vue3d import ID_ELEMENT, ID_NOEUD, ErreurVue3D  # noqa: E402
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 RACINE = Path(__file__).resolve().parents[1]
 STARTER = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele" / "bille_0000.rad"
@@ -237,3 +237,91 @@ def test_bille_s_ouvre(page):
     resume = onglet.vue.resume()
     assert resume["noeuds"] == 18334 and resume["elements"] == 13917
     assert [p["nom_materiau"] for p in resume["pieces"]] == ["S235", "PU 60ShA"]
+
+
+# =============================================================================
+# 1.1 : lot 6a, panneau d'édition (GM7–GM10)
+# =============================================================================
+
+@pytest.fixture
+def bille(tmp_path):
+    """Copie du starter exemple : l'exemple livré n'est jamais modifié."""
+    import shutil
+    if not STARTER.is_file():
+        pytest.skip("exemple absent")
+    chemin = tmp_path / "bille_0000.rad"
+    shutil.copy2(STARTER, chemin)
+    return chemin
+
+
+def _choisir_piece(onglet, numero):
+    for rang in range(onglet.racine_pieces.childCount()):
+        ligne = onglet.racine_pieces.child(rang)
+        if ligne.data(0, 256)[1] == numero:            # Qt.UserRole
+            onglet.arbre.setCurrentItem(ligne)
+            return
+    raise AssertionError(numero)
+
+
+def test_inp_sans_panneau_d_edition(page, tmp_path):
+    inp = tmp_path / "m.inp"
+    inp.write_text("*NODE\n1, 0, 0, 0\n2, 1, 0, 0\n3, 0, 1, 0\n4, 0, 0, 1\n"
+                   "*ELEMENT, TYPE=C3D4, ELSET=P\n1, 1, 2, 3, 4\n", encoding="latin-1")
+    onglet = page.ouvrir(inp)
+    assert onglet.edition is None
+
+
+def test_changer_le_materiau_puis_enregistrer(page, bille, monkeypatch):
+    from radcoeur import rad_edition
+    from vue3d.hub_maillage import lire_modele
+    avant = bille.read_bytes()
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    assert "Pas encore d'original" in panneau.etiquette_copie.text()
+    assert not panneau.bouton_enregistrer.isEnabled()
+    _choisir_piece(onglet, 1)
+    assert panneau.piece == 1 and panneau.listes["materiau"].isEnabled()
+    liste = panneau.listes["materiau"]
+    liste.setCurrentIndex(liste.findData(1))                # OGDEN au lieu d'ELAST
+    assert len(panneau.attente) == 1 and panneau.bouton_enregistrer.isEnabled()
+    assert "Ligne 39" in panneau.texte_apercu()
+    # GM8 : refus de la confirmation = rien d'écrit.
+    monkeypatch.setattr(panneau, "confirmer", lambda *a: False)
+    assert panneau.enregistrer() is None and bille.read_bytes() == avant
+    monkeypatch.setattr(panneau, "confirmer", lambda *a: True)
+    sauvegarde = panneau.enregistrer()
+    assert sauvegarde.read_bytes() == avant
+    assert lire_modele(bille).pieces[1].materiau == 1
+    assert panneau.attente == [] and panneau.piece == 1      # pièce gardée au rechargement
+    assert rad_edition.chemin_original(bille).read_bytes() == avant
+    assert "modifiée depuis la conversion" in panneau.etiquette_copie.text()
+    assert not panneau.bouton_original.isHidden()
+
+
+def test_conflit_propose_de_recharger(page, bille, monkeypatch):
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    _choisir_piece(onglet, 2)
+    assert panneau.choisir("propriete", 1)
+    bille.write_bytes(bille.read_bytes() + b"#\n")           # RadEdit a écrit entre-temps
+    monkeypatch.setattr(panneau, "confirmer", lambda *a: True)
+    questions = []
+    monkeypatch.setattr(panneau, "demander", lambda *a: questions.append(a) or True)
+    assert panneau.enregistrer() is None
+    assert questions and panneau.attente == []               # GM9 : relu
+    assert not (bille.parent / "_radedit").exists()
+
+
+def test_reprendre_l_original(page, bille, monkeypatch):
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    _choisir_piece(onglet, 1)
+    panneau.choisir("materiau", 1)
+    monkeypatch.setattr(panneau, "confirmer", lambda *a: True)
+    panneau.enregistrer()
+    monkeypatch.setattr(panneau, "demander", lambda *a: True)
+    panneau.reprendre_original()
+    from radcoeur import rad_edition
+    assert rad_edition.etat_copie(bille) == rad_edition.IDENTIQUE
+    assert panneau.bouton_original.isHidden()
+    assert panneau.modele.pieces[1].materiau == 2

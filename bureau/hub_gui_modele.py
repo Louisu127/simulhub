@@ -2,8 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17 : lot 5 de la vue 3D, « voir le modèle » ; page
-          Modèle séparée de la Vue 3D des résultats)
+VERSION : 1.1 (2026-12-18 : lot 6a, changer le matériau ou la propriété
+          d'une pièce d'un starter .rad, GM7–GM10) ; 1.0 (2026-12-17 : lot 5
+          de la vue 3D, « voir le modèle » ; page Modèle séparée de la Vue 3D)
 ================================================================================
 
 ROLE DU MODULE
@@ -35,8 +36,10 @@ INVARIANTS
 ----------
 GM1 Aucune logique métier ici (G1) : lecture et géométrie sont dans
     vue3d/. Ce module affiche et transmet les réglages.
-GM2 Lecture seule (MO1 de hub_modele) ; la capture PNG passe par
-    hub_actions.ecrire_fichier_neuf, comme dans l'onglet des résultats (U11).
+GM2 La VUE est en lecture seule (MO1 de hub_modele) ; la capture PNG passe
+    par hub_actions.ecrire_fichier_neuf, comme dans l'onglet des résultats
+    (U11). (1.1) Seul le panneau d'édition (GM7) écrit, et seulement le
+    starter .rad ouvert, par radcoeur.rad_edition.
 GM3 Les couleurs des pastilles viennent de la vue (MO2 de hub_modele) :
     ce sont des données du modèle, pas du thème (G25 ne s'y applique pas,
     comme pour les courbes, U19).
@@ -49,8 +52,23 @@ GM5 Ce qui n'a pas été lu est montré (MA3 de hub_maillage) : cartes non
     non lu grisés dans la liste.
 GM6 Pré et post-traitement séparés : PageModele n'ouvre que les .rad et
     .inp (EXTENSIONS_MODELE de hub_gui_vue3d) ; un autre fichier est refusé
-    avec un message qui nomme la page Vue 3D. C'est la page qui recevra
+    avec un message qui nomme la page Vue 3D. C'est la page qui reçoit
     l'édition du modèle (lots 6 et 7).
+GM7 (1.1, lot 6a) ÉDITION D'UN .rad SEULEMENT. Un onglet .rad porte le
+    panneau PanneauEdition : copie de travail, pièce (matériau, propriété
+    choisis parmi les cartes du fichier principal), modifications en
+    attente. Un .inp (écrit par PrePoMax) n'a pas ce panneau. Toute la
+    logique est dans radcoeur.rad_edition (ED1–ED7) : ici, rien que des
+    listes et des boutons (GM1).
+GM8 RIEN N'EST ÉCRIT SANS APERÇU NI CONFIRMATION. Les changements
+    s'accumulent ; « Enregistrer… » montre les lignes avant / après et
+    demande confirmation (bouton par défaut : Annuler).
+GM9 FICHIER CHANGÉ AILLEURS : refus (ED4), puis proposition de recharger ;
+    recharger relit le fichier et abandonne la liste d'attente.
+GM10 COPIE DE TRAVAIL ET ORIGINAL (choix de Louis du 2026-12-18) : l'état
+    (etat_copie de rad_edition) est toujours affiché ; « Reprendre
+    l'original… » n'apparaît que si la copie diffère de l'original, et
+    demande confirmation.
 ================================================================================
 """
 
@@ -62,8 +80,8 @@ from typing import Callable
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QFileDialog, QHBoxLayout, QHeaderView, QLabel, QMenu, QMessageBox, QPushButton, QScrollArea,
-    QSplitter, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QHeaderView, QLabel, QListWidget, QMenu, QMessageBox,
+    QPushButton, QScrollArea, QSplitter, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from bureau import hub_theme
@@ -71,7 +89,7 @@ from bureau.hub_gui_vue3d import VUES, PageVue3D, ZoneRendu, est_modele, zone_re
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 # Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
 TITRE_PAGE = marquer("Modèle")
@@ -189,6 +207,17 @@ class OngletModele(QWidget):
         self.bouton_effacer = QPushButton(tr("Effacer la sélection"))
         self.bouton_effacer.clicked.connect(self.effacer_selection)
         disposition.addWidget(self.bouton_effacer)
+        # GM7 : le panneau d'édition, pour un starter .rad seulement.
+        self.edition: PanneauEdition | None = None
+        if self.chemin.suffix.lower() == ".rad":
+            self.edition = PanneauEdition(self.chemin, self.recharger, panneau)
+            disposition.addWidget(self.edition)
+        else:
+            note = QLabel(tr("Un .inp se modifie dans PrePoMax : la page Modèle "
+                             "modifie seulement le starter .rad."))
+            note.setWordWrap(True)
+            note.setProperty("role", "note")
+            disposition.addWidget(note)
         disposition.addStretch(1)
         defilement = QScrollArea()
         defilement.setWidgetResizable(True)
@@ -380,6 +409,18 @@ class OngletModele(QWidget):
         self.etiquette_modele.setText(texte_modele(resume))
         self.etiquette_selection.setText(texte_selection_detaille(resume["selection"]))
         self.bouton_effacer.setEnabled(resume["selection"] is not None)
+        if self.edition is not None:
+            selection = resume["selection"]
+            self.edition.montrer_piece(selection["piece"] if selection else None)
+
+    def recharger(self) -> None:
+        """Relit le modèle après une écriture (GM8, GM10), en gardant la pièce désignée."""
+        selection = self.vue.resume()["selection"]
+        self.vue.ouvrir(self.chemin)
+        self._remplir()
+        if selection and selection["piece"] in self.vue.pieces_modele:
+            self.vue.selectionner(selection["piece"], None)
+        self.actualiser()
 
     def titre_court(self) -> str:
         return self.chemin.name
@@ -450,6 +491,276 @@ def texte_selection_detaille(selection: dict | None) -> str:
         lignes.append(tr("Nœud {numero} : {x:.6g}, {y:.6g}, {z:.6g}").format(
             numero=selection["noeud"], x=x, y=y, z=z))
     return "\n".join(lignes)
+
+
+# =============================================================================
+# Édition du modèle (lot 6a, GM7 à GM10)
+# =============================================================================
+
+TEXTES_ETAT_COPIE = {
+    "sans_original": marquer("Pas encore d'original : l'état actuel sera gardé dans "
+                             "_inp2rad au premier enregistrement."),
+    "identique": marquer("Copie de travail identique à l'original (_inp2rad)."),
+    "modifiee": marquer("Copie de travail modifiée depuis la conversion "
+                        "(original dans _inp2rad)."),
+    "conversion_plus_recente": marquer("Une conversion plus récente attend dans _inp2rad : "
+                                       "vos modifications n'y sont pas. « Reprendre "
+                                       "l'original » la met en place (copie actuelle "
+                                       "sauvegardée)."),
+}
+CHAMPS = (("materiau", marquer("Matériau")), ("propriete", marquer("Propriété")))
+
+
+class PanneauEdition(QWidget):
+    """Panneau « Pièce » et « Modifications en attente » d'un starter .rad.
+
+    Toute la logique est dans radcoeur.rad_edition (GM1) ; ce panneau tient la
+    liste d'attente, montre l'aperçu et demande confirmation (GM8). Après une
+    écriture, il demande à l'onglet de relire le modèle (`recharger_vue`).
+    """
+
+    def __init__(self, chemin: Path, recharger_vue: Callable[[], None],
+                 parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        from radcoeur import rad_edition
+        self.ed = rad_edition
+        self.chemin = Path(chemin)
+        self.recharger_vue = recharger_vue
+        self.modele = None
+        self.attente: list = []
+        self.piece: int | None = None
+        self._remplissage = False
+        self._construire()
+        self.relire()
+
+    # --- construction --------------------------------------------------------
+
+    def _construire(self) -> None:
+        disposition = QVBoxLayout(self)
+        disposition.setContentsMargins(0, 0, 0, 0)
+        titre = QLabel(tr("COPIE DE TRAVAIL"))
+        titre.setProperty("role", "surtitre")
+        disposition.addWidget(titre)
+        self.etiquette_copie = QLabel()
+        self.etiquette_copie.setWordWrap(True)
+        disposition.addWidget(self.etiquette_copie)
+        self.bouton_original = QPushButton(tr("Reprendre l'original…"))
+        self.bouton_original.setToolTip(tr("Remplace la copie de travail par l'original de "
+                                           "_inp2rad. La copie actuelle est sauvegardée dans _radedit."))
+        self.bouton_original.clicked.connect(lambda: self.reprendre_original())
+        disposition.addWidget(self.bouton_original)
+
+        titre = QLabel(tr("PIÈCE"))
+        titre.setProperty("role", "surtitre")
+        disposition.addWidget(titre)
+        self.etiquette_piece = QLabel()
+        self.etiquette_piece.setWordWrap(True)
+        disposition.addWidget(self.etiquette_piece)
+        self.listes: dict[str, QComboBox] = {}
+        for champ, libelle in CHAMPS:
+            disposition.addWidget(QLabel(tr(libelle)))  # LG8-ok : marquer() dans CHAMPS
+            liste = QComboBox()
+            liste.currentIndexChanged.connect(lambda _rang, c=champ: self._choix(c))
+            disposition.addWidget(liste)
+            self.listes[champ] = liste
+
+        titre = QLabel(tr("MODIFICATIONS EN ATTENTE"))
+        titre.setProperty("role", "surtitre")
+        disposition.addWidget(titre)
+        self.liste_attente = QListWidget()
+        self.liste_attente.setMaximumHeight(120)
+        disposition.addWidget(self.liste_attente)
+        boutons = QHBoxLayout()
+        self.bouton_annuler = QPushButton(tr("Annuler"))
+        self.bouton_annuler.setToolTip(tr("Retire la modification choisie dans la liste."))
+        self.bouton_annuler.clicked.connect(self.annuler_choisie)
+        boutons.addWidget(self.bouton_annuler)
+        self.bouton_enregistrer = QPushButton(tr("Enregistrer…"))
+        self.bouton_enregistrer.setProperty("role", "primaire")
+        self.bouton_enregistrer.setToolTip(tr("Montre les lignes changées, puis écrit le .rad "
+                                              "(sauvegarde dans _radedit)."))
+        self.bouton_enregistrer.clicked.connect(lambda: self.enregistrer())
+        boutons.addWidget(self.bouton_enregistrer)
+        disposition.addLayout(boutons)
+        self.etiquette_etat = QLabel()
+        self.etiquette_etat.setWordWrap(True)
+        self.etiquette_etat.setProperty("role", "note")
+        disposition.addWidget(self.etiquette_etat)
+
+    # --- état ------------------------------------------------------------------
+
+    def relire(self) -> None:
+        """Relit le fichier, vide la liste d'attente (GM9)."""
+        try:
+            self.modele = self.ed.ModeleEditable.ouvrir(self.chemin)
+        except self.ed.ErreurRadEdit as erreur:
+            self.modele = None
+            self.etiquette_etat.setText(str(erreur))
+        self.attente = []
+        self.actualiser()
+
+    def montrer_piece(self, numero: int | None) -> None:
+        """Pièce désignée dans la vue ou dans l'arbre (None : aucune)."""
+        self.piece = numero
+        self.actualiser()
+
+    def actualiser(self) -> None:
+        etat = self.ed.etat_copie(self.chemin)
+        self.etiquette_copie.setText(tr(TEXTES_ETAT_COPIE[etat]))  # LG8-ok : marquer() dans TEXTES_ETAT_COPIE
+        self.etiquette_copie.setProperty(
+            "role", "avertissement" if etat == self.ed.CONVERSION_PLUS_RECENTE else "secondaire")
+        self.etiquette_copie.style().polish(self.etiquette_copie)
+        self.bouton_original.setVisible(etat in (self.ed.MODIFIEE, self.ed.CONVERSION_PLUS_RECENTE))
+        self._remplir_listes()
+        self.liste_attente.clear()
+        for changement in self.attente:
+            self.liste_attente.addItem(self._texte_changement(changement))
+        self.bouton_annuler.setEnabled(bool(self.attente))
+        self.bouton_enregistrer.setEnabled(bool(self.attente))
+
+    def _remplir_listes(self) -> None:
+        piece = self.modele.pieces.get(self.piece) if self.modele and self.piece is not None else None
+        if self.modele is None:
+            self.etiquette_piece.setText("")
+        elif self.piece is None:
+            self.etiquette_piece.setText(tr("Choisissez une pièce (clic sur le modèle ou dans la liste)."))
+        elif piece is None:
+            self.etiquette_piece.setText(tr("Pièce {numero} : définie hors du fichier principal "
+                                            "(#include), non modifiable ici.").format(numero=self.piece))
+        elif not piece.modifiable:
+            self.etiquette_piece.setText(tr("Pièce {numero} {titre} : non modifiable ({raison}).")
+                                         .format(numero=piece.numero, titre=piece.titre, raison=piece.raison))
+        else:
+            self.etiquette_piece.setText(f"{piece.numero} · {piece.titre}")
+        self._remplissage = True
+        for champ, liste in self.listes.items():
+            liste.clear()
+            if piece is None or not piece.modifiable:
+                liste.setEnabled(False)
+                continue
+            cartes = self.modele.materiaux if champ == "materiau" else self.modele.proprietes
+            for identifiant, carte in sorted(cartes.items()):
+                liste.addItem(carte.libelle(), identifiant)
+            actuelle = self.modele.valeur_actuelle(piece.numero, champ)
+            if actuelle not in cartes:
+                liste.addItem(tr("{numero} (hors du fichier principal)").format(numero=actuelle), actuelle)
+            voulue = next((c.nouveau for c in self.attente
+                           if (c.piece, c.champ) == (piece.numero, champ)), actuelle)
+            liste.setCurrentIndex(max(0, liste.findData(voulue)))
+            liste.setEnabled(True)
+        self._remplissage = False
+
+    def _texte_changement(self, changement) -> str:
+        cartes = self.modele.materiaux if changement.champ == "materiau" else self.modele.proprietes
+        ancien = self.modele.valeur_actuelle(changement.piece, changement.champ)
+        quoi = tr("matériau") if changement.champ == "materiau" else tr("propriété")
+        return tr("Pièce {piece} : {quoi} {ancien} → {nouveau}").format(
+            piece=changement.piece, quoi=quoi, ancien=ancien, nouveau=cartes[changement.nouveau].libelle())
+
+    # --- gestes ------------------------------------------------------------------
+
+    def _choix(self, champ: str) -> None:
+        if self._remplissage or self.modele is None or self.piece is None:
+            return
+        valeur = self.listes[champ].currentData()
+        if valeur is None:
+            return
+        self.choisir(champ, int(valeur))
+
+    def choisir(self, champ: str, valeur: int) -> bool:
+        """Met en attente le changement du champ de la pièce désignée."""
+        try:
+            self.attente = self.modele.ajouter(self.attente, self.ed.Changement(self.piece, champ, valeur))
+        except self.ed.ErreurEdition as erreur:
+            self.etiquette_etat.setText(str(erreur))
+            self.actualiser()
+            return False
+        self.etiquette_etat.setText("")
+        self.actualiser()
+        return True
+
+    def annuler_choisie(self) -> None:
+        """Retire la modification choisie dans la liste (la première sinon)."""
+        rang = max(0, self.liste_attente.currentRow())
+        if 0 <= rang < len(self.attente):
+            del self.attente[rang]
+        self.actualiser()
+
+    def confirmer(self, titre: str, texte: str, details: str = "") -> bool:
+        """Boîte de confirmation ; remplacée dans les tests (GM8)."""
+        boite = QMessageBox(QMessageBox.Question, titre, texte,
+                            QMessageBox.Save | QMessageBox.Cancel, self)
+        if details:
+            boite.setDetailedText(details)
+        boite.setDefaultButton(QMessageBox.Cancel)
+        return boite.exec() == QMessageBox.Save
+
+    def demander(self, titre: str, texte: str) -> bool:
+        """Question oui / non ; remplacée dans les tests."""
+        return QMessageBox.question(self, titre, texte, QMessageBox.Yes | QMessageBox.No,
+                                    QMessageBox.No) == QMessageBox.Yes
+
+    def texte_apercu(self) -> str:
+        """Lignes changées, avant puis après (GM8)."""
+        lignes = []
+        for numero, avant, apres in self.modele.apercu(self.attente):
+            lignes += [tr("Ligne {numero}").format(numero=numero), f"- {avant}", f"+ {apres}", ""]
+        return "\n".join(lignes)
+
+    def enregistrer(self) -> Path | None:
+        """Aperçu, confirmation, puis écriture protégée (GM8, ED4–ED6).
+
+        Retourne le chemin de la sauvegarde, ou None si rien n'a été écrit.
+        """
+        if self.modele is None or not self.attente:
+            return None
+        try:
+            details = self.texte_apercu()
+        except self.ed.ErreurEdition as erreur:
+            self.etiquette_etat.setText(str(erreur))
+            return None
+        texte = tr("Écrire {nombre} modification(s) dans {fichier} ?\n\nL'état actuel est "
+                   "sauvegardé dans _radedit ; l'original de la conversion reste dans "
+                   "_inp2rad. Une reconversion par inp2rad ne remplacera plus cette copie "
+                   "de travail.").format(nombre=len(self.attente), fichier=self.chemin.name)
+        if not self.confirmer(tr("Enregistrer le modèle"), texte, details):
+            return None
+        try:
+            sauvegarde = self.modele.enregistrer(self.attente)
+        except self.ed.ErreurConflit as erreur:                  # GM9
+            if self.demander(tr("Fichier modifié ailleurs"),
+                             str(erreur) + "\n\n" + tr("Recharger le modèle maintenant ?")):
+                self.relire()
+                self.recharger_vue()
+            return None
+        except self.ed.ErreurRadEdit as erreur:
+            self.etiquette_etat.setText(str(erreur))
+            return None
+        self.attente = []
+        self.recharger_vue()
+        self.actualiser()
+        self.etiquette_etat.setText(tr("Enregistré. État précédent : {chemin}")
+                                    .format(chemin=sauvegarde or "—"))
+        return sauvegarde
+
+    def reprendre_original(self) -> Path | None:
+        """Remplace la copie de travail par l'original de _inp2rad (GM10, ED6)."""
+        texte = tr("Remplacer {fichier} par l'original de _inp2rad ?\n\nLa copie actuelle est "
+                   "sauvegardée dans _radedit.").format(fichier=self.chemin.name)
+        if self.attente:
+            texte += "\n\n" + tr("Les modifications en attente seront abandonnées.")
+        if not self.demander(tr("Reprendre l'original"), texte):
+            return None
+        try:
+            sauvegarde = self.ed.reprendre_original(self.chemin)
+        except self.ed.ErreurRadEdit as erreur:
+            self.etiquette_etat.setText(str(erreur))
+            return None
+        self.relire()
+        self.recharger_vue()
+        self.etiquette_etat.setText(tr("Original repris. Copie précédente : {chemin}")
+                                    .format(chemin=sauvegarde or "—"))
+        return sauvegarde
 
 
 # =============================================================================

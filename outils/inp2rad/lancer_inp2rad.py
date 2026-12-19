@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — lancer_inp2rad.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1
+VERSION : 1.2 (2026-12-18 : original rangé dans _inp2rad, copie de travail protégée)
 ================================================================================
 
 ROLE DU MODULE
@@ -55,6 +55,22 @@ TROIS PROBLEMES QUE CETTE ENVELOPPE RESOUT
    Il faut `--ecraser` pour passer outre. C'est la meme regle que l'invariant
    A2 de hub_actions : aucun ecrasement silencieux.
 
+5. COPIE DE TRAVAIL (VERSION 1.2, choix de Louis du 2026-12-18). La page
+   Modèle de SimulHub modifie le _0000.rad (lot 6). Une reconversion forcée
+   par --ecraser effacerait ces modifications. Désormais :
+   - la sortie d'inp2rad est TOUJOURS rangée aussi dans `_inp2rad/` à côté
+     du .inp : c'est l'ORIGINAL, la référence de la dernière conversion ;
+   - le .rad du dossier est la COPIE DE TRAVAIL, celle que lit le starter ;
+   - avec --ecraser, une copie de travail IDENTIQUE à l'ancien original (donc
+     jamais modifiée) est remplacée comme avant ; une copie MODIFIÉE, ou sans
+     original (on ne peut pas savoir), est GARDÉE : la nouvelle conversion va
+     seulement dans `_inp2rad/`, et le code de retour est 4. La page Modèle
+     signale alors l'écart et propose de reprendre l'original.
+   Pendant la conversion, une copie protégée est mise de côté dans
+   `_inp2rad/` (os.replace, même volume) puis remise en place, MÊME si la
+   conversion échoue (bloc finally). Le nom `_inp2rad` est aussi écrit dans
+   radcoeur/rad_edition.py (ED7) ; un test vérifie qu'ils restent égaux.
+
 4. TKINTER ABSENT (VERSION 1.1, constate par Louis le 2026-12-17). inp2rad.py
    importe tkinter des sa premiere ligne, mais ne s'en sert que lance seul,
    sans argument (choix du fichier dans une fenetre). Le Python embeddable
@@ -71,6 +87,8 @@ CODES DE RETOUR
     1   echec de la conversion (le convertisseur a signale une erreur)
     2   refus : les .rad existent deja et --ecraser n'a pas ete donne
     3   probleme d'appel : fichier introuvable, inp2rad.py absent
+    4   (1.2) conversion reussie, rangee dans _inp2rad seulement : une copie
+        de travail modifiee (ou sans original) a ete gardee
 
 Ces codes permettront a SimulHub de distinguer « ca a rate » de « je n'ai rien
 fait expres », ce qu'un simple booleen ne dirait pas.
@@ -92,12 +110,21 @@ from __future__ import annotations
 
 import argparse
 import builtins
+import hashlib
 import importlib.util
+import os
+import shutil
 import sys
+import tempfile
 import types
 from pathlib import Path
 
-__version__ = "1.1"
+__version__ = "1.2"
+
+# (1.2) Dossier de l'original, a cote du .inp. Meme nom que
+# radcoeur.rad_edition.DOSSIER_ORIGINAL (ED7) : ne pas changer l'un sans l'autre.
+DOSSIER_ORIGINAL = "_inp2rad"
+PREFIXE_MISE_DE_COTE = ".copie_de_travail."
 
 # Nom du fichier d'Altair, attendu dans le meme dossier que cette enveloppe.
 NOM_CONVERTISSEUR = "inp2rad.py"
@@ -116,6 +143,43 @@ def sorties_attendues(chemin_inp: Path) -> list[Path]:
     """
     base = chemin_inp.with_suffix("")
     return [base.with_name(base.name + suffixe) for suffixe in SUFFIXES_SORTIE]
+
+
+def chemin_original(sortie: Path) -> Path:
+    """`<dossier>/_inp2rad/<nom>` pour la sortie (copie de travail) `<dossier>/<nom>`."""
+    return sortie.parent / DOSSIER_ORIGINAL / sortie.name
+
+
+def _empreinte(chemin: Path) -> str:
+    return hashlib.sha256(chemin.read_bytes()).hexdigest()
+
+
+def copie_protegee(sortie: Path) -> bool:
+    """Vrai si la copie de travail existe et n'est PAS l'original intact (1.2).
+
+    Cas limite : une copie sans original est protegee, car on ne peut pas
+    savoir si elle a ete modifiee a la main.
+    """
+    if not sortie.exists():
+        return False
+    original = chemin_original(sortie)
+    if not original.is_file():
+        return True
+    return _empreinte(original) != _empreinte(sortie)
+
+
+def _copier_atomique(source: Path, cible: Path) -> None:
+    """Copie `source` vers `cible` par un temporaire du meme dossier."""
+    cible.parent.mkdir(parents=True, exist_ok=True)
+    descripteur, nom = tempfile.mkstemp(dir=str(cible.parent), prefix=cible.name + ".",
+                                        suffix=".temporaire")
+    os.close(descripteur)
+    try:
+        shutil.copy2(source, nom)
+        os.replace(nom, cible)
+    finally:
+        if Path(nom).exists():
+            Path(nom).unlink()
 
 
 def _neutraliser_les_pauses() -> None:
@@ -238,10 +302,19 @@ def convertir(chemin_inp: Path, version_rad: int, ecraser: bool,
         print("Ces fichiers contiennent peut-etre des modifications faites a la main.")
         print("Deplacez-les, ou relancez avec --ecraser pour les remplacer.")
         return 2
-    if deja_presentes:
-        print("### ATTENTION ### Fichiers remplaces :")
-        for sortie in deja_presentes:
+    # (1.2) Copies de travail modifiees : gardees, la conversion ira dans _inp2rad.
+    protegees = [s for s in sorties_attendues(chemin_inp) if copie_protegee(s)]
+    remplacees = [s for s in deja_presentes if s not in protegees]
+    if remplacees:
+        print("### ATTENTION ### Fichiers remplaces (identiques a la conversion precedente) :")
+        for sortie in remplacees:
             print(f"    {sortie}")
+    if protegees:
+        print(f"### COPIE DE TRAVAIL GARDEE ### Modifiee depuis la conversion, ou sans "
+              f"original dans {DOSSIER_ORIGINAL} :")
+        for sortie in protegees:
+            print(f"    {sortie}")
+        print(f"La nouvelle conversion ira seulement dans {DOSSIER_ORIGINAL}\\.")
 
     # --- preparation du convertisseur ---------------------------------------
     _neutraliser_les_pauses()
@@ -262,6 +335,8 @@ def convertir(chemin_inp: Path, version_rad: int, ecraser: bool,
     convertisseur.or_gui = False
 
     print(f"Conversion de {chemin_inp.name} en format Radioss {version_rad}...")
+    mises_de_cote = _mettre_de_cote(protegees)
+    reussi = False
     try:
         reussi = convertisseur.start(str(chemin_inp))
     except Exception as erreur:  # noqa: BLE001 - on rapporte tout, sans filtrer
@@ -270,11 +345,23 @@ def convertir(chemin_inp: Path, version_rad: int, ecraser: bool,
         print(f"### ERREUR ### La conversion s'est interrompue : {erreur}")
         import traceback
         traceback.print_exc()
-        return 1
+        reussi = False
+    finally:
+        # (1.2) Les copies de travail reviennent TOUJOURS a leur place.
+        _remettre_en_place(mises_de_cote, bool(reussi))
 
     if not reussi:
         print("### ERREUR ### La conversion a echoue.")
         return 1
+
+    # (1.2) L'original des sorties non protegees : copie dans _inp2rad.
+    for sortie in sorties_attendues(chemin_inp):
+        if sortie in protegees or not sortie.exists():
+            continue
+        try:
+            _copier_atomique(sortie, chemin_original(sortie))
+        except OSError as erreur:
+            print(f"### ATTENTION ### Original non range dans {DOSSIER_ORIGINAL} : {erreur}")
 
     produites = [s for s in sorties_attendues(chemin_inp) if s.exists()]
     if not produites:
@@ -285,7 +372,40 @@ def convertir(chemin_inp: Path, version_rad: int, ecraser: bool,
     print("Conversion terminee. Fichiers produits :")
     for sortie in produites:
         print(f"    {sortie}")
+    if protegees:
+        print("Nouvelle conversion rangee seulement dans :")
+        for sortie in protegees:
+            print(f"    {chemin_original(sortie)}")
+        print("Vos copies de travail modifiees sont gardees. La page Modele de SimulHub")
+        print("permet de reprendre la nouvelle conversion (avec sauvegarde de la copie).")
+        return 4
     return 0
+
+
+def _mettre_de_cote(protegees: list[Path]) -> list[tuple[Path, Path]]:
+    """Deplace les copies protegees dans _inp2rad le temps de la conversion (1.2).
+
+    Retourne les couples (copie de travail, emplacement provisoire).
+    """
+    couples = []
+    for sortie in protegees:
+        provisoire = sortie.parent / DOSSIER_ORIGINAL / (PREFIXE_MISE_DE_COTE + sortie.name)
+        provisoire.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(sortie, provisoire)
+        couples.append((sortie, provisoire))
+    return couples
+
+
+def _remettre_en_place(couples: list[tuple[Path, Path]], reussi: bool) -> None:
+    """Range la nouvelle sortie comme original, puis remet la copie de travail (1.2).
+
+    En cas d'echec, une sortie partielle est simplement recouverte par la
+    copie de travail.
+    """
+    for sortie, provisoire in couples:
+        if reussi and sortie.exists():
+            os.replace(sortie, chemin_original(sortie))
+        os.replace(provisoire, sortie)
 
 
 def principal(arguments: list[str] | None = None) -> int:
