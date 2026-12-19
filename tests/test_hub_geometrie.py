@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
+VERSION : 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
 ================================================================================
 Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
 ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
@@ -1041,4 +1041,88 @@ def test_onglet_assemblage_et_axe(fabrique, etude_cao):
     onglet.champ_taille_balayage.setValue(2)
     ligne = onglet.modele.maillage["balayages"][0]
     assert ligne["complet"] and ligne["taille"] == 2 and "360°" in onglet._lignes_maillage[("balayage", 0)].text(1)
+    onglet.fermer()
+
+
+# =============================================================================
+# 1.7 : onglet Modèle (GG21, hub_gui_definitions GD1–GD8)
+# =============================================================================
+
+def test_onglet_modele_definitions_et_starter(fabrique, etude_cao, monkeypatch):
+    """GD1 : lignes rangées dans le .shm ; GD3 : problèmes dits ; GD8 :
+    sélection renommée suivie ; GD5 : « Écrire le starter » = .inp + inp2rad
+    + définitions ; GD6 : copie retouchée remplacée après question seulement."""
+    from test_hub_definitions_cao import ressources_d_essai
+    from test_hub_maillage_cao import maillage
+    from PySide6.QtCore import Qt
+    from bureau import hub_gui_definitions as gd
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    from mailleur import hub_definitions_cao as dc
+    from mailleur import hub_fichier_modele as fm
+    cao, chemin = etude_cao
+    onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin,
+                             ressources_modele=ressources_d_essai())
+    onglet.afficher(geometrie_deux_cubes())
+    branche = onglet.branche_modele
+    assert onglet.onglets_arbres.isTabEnabled(2) and onglet.onglets_arbres.tabText(2) == "Modèle"
+    assert branche._lignes[(gd.PIECE, 1)].text(1) == "—"
+    # Matériau sur les pièces des faces choisies (les deux cubes).
+    onglet.choisir_faces([1, 7])
+    rang = branche.ajouter_materiau()
+    assert branche.definitions.materiaux[rang]["pieces"] == [1, 2] and onglet.modifie
+    assert branche._lignes[(gd.PIECE, 2)].text(1) == "Matériau 1"
+    assert onglet.fiches.currentWidget() is branche.fiche_materiau
+    assert branche.choix_materiau.currentData() == "S355 essai"
+    branche.choix_loi.setCurrentIndex(branche.choix_loi.findData("johnson_cook"))
+    assert branche.definitions.materiaux[0]["loi"] == "johnson_cook"
+    # Blocage sur la sélection courante, puis renommée (DC9).
+    onglet.choisir_faces([1])
+    onglet.nommer_choix("Appui")
+    branche.ajouter_condition(dc.BCS)
+    assert branche.definitions.conditions[0]["selection"] == "Appui"
+    onglet.renommer_selection("Base")
+    assert branche.definitions.conditions[0]["selection"] == "Base"
+    # Vitesse sans valeur : problème dit sur la ligne et refus d'écrire.
+    onglet.selection_courante = None
+    onglet.choisir_faces([7])
+    branche.ajouter_condition(dc.INIVEL)
+    assert branche._lignes[(gd.CONDITION, 1)].text(1) == "⚠"
+    branche.champs_vitesse[0].setText("1000")
+    branche.champs_vitesse[0].editingFinished.emit()
+    assert branche.definitions.conditions[1]["vitesse"] == ["1000", "", ""]
+    assert not branche.peut_ecrire()                                     # pas de maillage
+    # Le blocage sur sélection : le faux maillage n'a pas de nœud sur la face 1 -> sur pièces.
+    branche.courante = (gd.CONDITION, 0)
+    branche.poser_fiche()
+    branche.radio_pieces.setChecked(True)
+    branche.liste_pieces_condition.item(0).setCheckState(Qt.Checked)
+    assert branche.definitions.conditions[0] == dc.condition(dc.BCS, "Blocage 1", pieces=[1], ddl=[True] * 6)
+    assert branche.problemes() == []
+    assert onglet.enregistrer() is not None
+    assert fm.lire(chemin).definitions["conditions"][1]["vitesse"] == ["1000", "", ""]
+    # Écrire le starter : réel (inp2rad).
+    onglet.recevoir_maillage(maillage())
+    assert onglet.bouton_starter.isEnabled()
+    assert branche.ecrire_starter(attendre=True)
+    copie = branche.copie_starter()
+    assert "Starter écrit" in branche.dernier_rapport, branche.dernier_rapport
+    texte = copie.read_text(encoding="latin-1")
+    assert "/BCS/1" in texte and "/INIVEL/TRA/1" in texte and "S355 essai" in texte
+    assert dc.etat_starter(copie) == dc.GENERE
+    # Retouche à la main : question ; « Annuler » ne touche à rien.
+    copie.write_text(texte + "# main\n", encoding="latin-1")
+    questions = []
+    monkeypatch.setattr(branche, "_demander_remplacement", lambda c: questions.append(c) or False)
+    assert not branche.ecrire_starter(attendre=True) and questions == [copie]
+    assert copie.read_text(encoding="latin-1").endswith("# main\n")
+    monkeypatch.setattr(branche, "_demander_remplacement", lambda c: True)
+    assert branche.ecrire_starter(attendre=True)
+    assert "_radedit" in branche.dernier_rapport and "# main" not in copie.read_text(encoding="latin-1")
+    # Clic droit : désactiver, dupliquer (matériau copié désactivé), supprimer.
+    assert branche.basculer_actif((gd.CONDITION, 1)) is False
+    assert branche.dupliquer((gd.MATERIAU, 0)) == (gd.MATERIAU, 1)
+    assert branche.definitions.materiaux[1]["actif"] is False and branche.problemes() == []
+    branche.supprimer((gd.MATERIAU, 1))
+    assert len(branche.definitions.materiaux) == 1
+    onglet.supprimer_selection() if onglet.selection_courante else None
     onglet.fermer()

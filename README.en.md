@@ -1,4 +1,4 @@
-<!-- File version: 1.28 (2026-12-19). Translated from README.md version 1.34. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.29 (2026-12-19). Translated from README.md version 1.35. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -99,6 +99,7 @@ simulhub/
 ├── mailleur/                 BUILT-IN MESHER (Gmsh, work in progress): Gmsh runs in a separate process
 │   ├── hub_geometrie.py      format of the geometry read (faces, edges, parts), no Gmsh nor VTK
 │   ├── ouvrier_gmsh.py       separate process that imports gmsh, reads and meshes the CAD file
+│   ├── hub_definitions_cao.py materials, conditions and contacts set on the CAD, added to the starter after inp2rad
 │   ├── hub_fichier_modele.py SimulHub model file (.shm): source CAD, named selections, re-matching when the CAD changes
 │   ├── hub_maillage_cao.py   mesh settings and result (tetrahedra, swept hexes, full revolution, glued or contacting parts), .inp writing
 │   └── hub_lanceur.py        runs the worker in the background, cache of geometries already read
@@ -115,7 +116,8 @@ simulhub/
 │   ├── hub_gui_vue3d.py      3D view page (VTK inside Qt, one sub-tab per .vtkhdf)
 │   ├── hub_etabli.py         shared workbench of the analysis pages (tree, settings in collapsible sections)
 │   ├── hub_gui_modele.py     Model page: pre-processing, one sub-tab per .rad, .inp or CAD file; model tree by type, sheet of the chosen item; material and property of a part can be changed, mouse selection turned into a node group, surface or condition (.rad)
-│   ├── hub_gui_geometrie.py  CAD sub-tab of the Model page (read in the background, face picking, named selections, mesh construction tree)
+│   ├── hub_gui_geometrie.py  CAD sub-tab of the Model page (read in the background, face picking, named selections, mesh construction tree, Model tab)
+│   ├── hub_gui_definitions.py Model tab of the CAD: tree and cards for materials, conditions, contacts; "Write the starter"
 │   ├── hub_gui_materiau.py   "Library material" dialog of the Model page
 │   ├── hub_gui_contact.py    "Library contact" dialog of the Model page
 │   ├── hub_gui_condition.py  "Fixation" / "Initial velocity" dialog of the Model page
