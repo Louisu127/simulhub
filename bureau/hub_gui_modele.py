@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-19 : lot 7, sélection à la souris : nœuds au cadre,
+VERSION : 1.8 (2026-12-19 : lot M0 du chantier mailleur, mode « face
+          entière » avec angle limite, GM17) ;
+          1.7 (2026-12-19 : lot 7, sélection à la souris : nœuds au cadre,
           faces au clic, groupe, surface et conditions, GM16) ;
           1.6 (2026-12-19 : lot 7, blocage et vitesse initiale, GM15) ;
           1.5 (2026-12-19 : agencement façon PrePoMax, arbre par type,
@@ -143,6 +145,18 @@ GM16 (1.7, lot 7) SÉLECTION À LA SOURIS. La liste « Clic » de la barre
     rien n'est écrit avant « Enregistrer… ». Un .inp montre la sélection
     mais n'a pas ces boutons (GM7). La sélection survit à un enregistrement
     (mêmes numéros de nœuds) ; « Vider » l'efface.
+GM17 (1.8, lot M0 du chantier mailleur) FACE ENTIÈRE. Quatrième mode de la
+    souris, « Clic : choisir une face entière » : un clic prend la face
+    touchée ET toutes celles qui la continuent sans arête plus vive que
+    l'angle limite (MO11 de hub_modele, FA4–FA5 de hub_faces) : une face
+    plane, un trou, un congé tangent. Si la face touchée était déjà prise,
+    le clic RETIRE tout l'ensemble trouvé. L'angle limite se règle dans la
+    barre d'outils (visible dans ce mode seulement), 30° par défaut ; il
+    s'applique aux clics suivants. Les faces trouvées vont dans
+    `choix_faces`, comme celles du mode « faces au clic » : mêmes boutons
+    (/GRNOD, /SURF, conditions), même repérage. Limite dite dans la bulle :
+    la sélection porte sur les faces du MAILLAGE, elle ne survit pas à un
+    remaillage (ce sera le rôle des sélections géométriques, lot M2).
 ================================================================================
 """
 
@@ -154,7 +168,7 @@ from typing import Callable
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFontDatabase, QIcon, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QFileDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QMenu,
+    QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QMenu,
     QMessageBox, QPlainTextEdit, QPushButton, QScrollArea, QSplitter, QToolButton, QTreeWidget,
     QTreeWidgetItem, QVBoxLayout, QWidget,
 )
@@ -164,7 +178,7 @@ from bureau.hub_gui_vue3d import VUES, PageVue3D, ZoneRendu, est_modele, zone_re
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 # Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
 TITRE_PAGE = marquer("Modèle")
@@ -198,11 +212,12 @@ TITRES_RUBRIQUES = {
 TITRES_BIBLIOTHEQUES = {"materiaux": marquer("Matériaux"), "contacts": marquer("Contacts")}
 
 # Modes de la souris dans la vue (GM16) : clé, libellé de la liste.
-DESIGNER, NOEUDS, FACES = "designer", "noeuds", "faces"
+DESIGNER, NOEUDS, FACES, ENTIERES = "designer", "noeuds", "faces", "entieres"
 MODES_SOURIS = (
     (DESIGNER, marquer("Clic : désigner une pièce")),
     (NOEUDS, marquer("Cadre : choisir des nœuds")),
     (FACES, marquer("Clic : choisir des faces")),
+    (ENTIERES, marquer("Clic : choisir une face entière")),        # GM17
 )
 
 
@@ -302,6 +317,21 @@ class OngletModele(QWidget):
         self.liste_modes.currentIndexChanged.connect(
             lambda _rang: self.regler_mode(self.liste_modes.currentData()))
         barre.addWidget(self.liste_modes)
+        from vue3d.hub_faces import ANGLE_PAR_DEFAUT          # GM17 (sans VTK)
+        self.champ_angle = QDoubleSpinBox()
+        self.champ_angle.setRange(1.0, 89.0)
+        self.champ_angle.setDecimals(0)
+        self.champ_angle.setSingleStep(5.0)
+        self.champ_angle.setValue(ANGLE_PAR_DEFAUT)
+        self.champ_angle.setSuffix(" °")
+        self.champ_angle.setPrefix(tr("Angle limite : "))
+        self.champ_angle.setToolTip(tr("Une face entière s'arrête aux arêtes plus vives que cet angle "
+                                       "entre faces voisines. Plus petit : s'arrête plus tôt (un trou "
+                                       "grossièrement maillé peut être coupé) ; plus grand : passe "
+                                       "des arêtes arrondies. La sélection porte sur les faces du "
+                                       "maillage : elle ne suit pas un remaillage."))
+        self.champ_angle.setVisible(False)
+        barre.addWidget(self.champ_angle)
         bouton_recadrer = QPushButton(tr("Recadrer"))
         bouton_recadrer.clicked.connect(self.recadrer)
         barre.addWidget(bouton_recadrer)
@@ -654,6 +684,8 @@ class OngletModele(QWidget):
             return
         if self.mode == FACES:                               # GM16
             self.choisir_face_en(x, y)
+        elif self.mode == ENTIERES:                          # GM17
+            self.choisir_face_entiere_en(x, y)
         elif self.mode == DESIGNER and self.case_sonde.isChecked():
             self.sonder_en(x, y)
 
@@ -662,7 +694,7 @@ class OngletModele(QWidget):
     def regler_mode(self, mode: str) -> None:
         """Change ce que fait la souris (GM16). En mode NOEUDS, le style
         d'interaction devient le cadre de VTK ; il est rendu en sortant."""
-        if mode not in (DESIGNER, NOEUDS, FACES):
+        if mode not in (DESIGNER, NOEUDS, FACES, ENTIERES):
             return
         self.mode = mode
         rang = self.liste_modes.findData(mode)
@@ -671,6 +703,7 @@ class OngletModele(QWidget):
             self.liste_modes.setCurrentIndex(rang)
             self.liste_modes.blockSignals(False)
         self.case_sonde.setEnabled(mode == DESIGNER)
+        self.champ_angle.setVisible(mode == ENTIERES)        # GM17
         interacteur = self.zone.fenetre.GetInteractor()
         if interacteur is not None:
             if self._style_normal is None:
@@ -709,6 +742,27 @@ class OngletModele(QWidget):
             self.basculer_face(face["noeuds"])
         return face
 
+    def choisir_face_entiere_en(self, x: float, y: float) -> dict | None:
+        """Face sous le pixel étendue par l'angle limite (GM17) : ajoutée, ou
+        retirée en entier si la face touchée était déjà prise."""
+        trouve = self.vue.face_entiere_sous(x, y, self.champ_angle.value())
+        if trouve is not None:
+            self.basculer_faces(trouve["depart"], trouve["faces"])
+        return trouve
+
+    def basculer_faces(self, depart: tuple[int, ...], faces: list[tuple[int, ...]]) -> bool:
+        """Prend toutes les `faces` si `depart` n'était pas prise, les retire
+        toutes sinon (GM17). Rend True si elles sont prises après l'appel."""
+        prendre = frozenset(depart) not in self.choix_faces
+        for face in faces:
+            cle = frozenset(face)
+            if prendre:
+                self.choix_faces[cle] = tuple(face)
+            else:
+                self.choix_faces.pop(cle, None)
+        self._maj_choix()
+        return prendre
+
     def basculer_face(self, noeuds: tuple[int, ...]) -> bool:
         """Prend la face si elle ne l'est pas, la retire sinon. Rend True si
         elle est prise après l'appel."""
@@ -740,7 +794,10 @@ class OngletModele(QWidget):
             texte = (tr("Glissez un cadre sur la vue pour prendre des nœuds (Ctrl : retirer).")
                      if self.mode == NOEUDS else
                      tr("Cliquez sur une face pour la prendre, recliquez pour la retirer.")
-                     if self.mode == FACES else "")
+                     if self.mode == FACES else
+                     tr("Cliquez sur une face : elle est prise en entier, jusqu'aux arêtes plus "
+                        "vives que l'angle limite. Recliquez pour la retirer.")
+                     if self.mode == ENTIERES else "")
         else:
             texte = tr("{noeuds} nœud(s) au total : {cadre} pris au cadre, plus ceux de {faces} face(s).").format(
                 noeuds=len(noeuds), faces=len(self.choix_faces), cadre=len(self.choix_noeuds))
