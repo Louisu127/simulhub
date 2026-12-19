@@ -1,0 +1,381 @@
+# -*- coding: utf-8 -*-
+"""
+================================================================================
+SimulHub — hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
+================================================================================
+
+ROLE DU MODULE
+--------------
+Le FICHIER MODÈLE SIMULHUB (extension .shm par défaut), « à la .pmx » (choix
+de Louis du 2026-12-19). C'est la vérité du pré-traitement d'une CAO :
+  - la CAO source (chemin relatif, taille, empreinte) ;
+  - les SÉLECTIONS NOMMÉES : des listes de faces CAO, chacune avec un point
+    de repère pris SUR la face (« recette » rejouée quand la CAO change) ;
+  - plus tard (lots M3, M4) : réglages de maillage, lien avec les blocs du
+    .rad régénérés.
+
+Ce module ne connaît ni Qt, ni Gmsh, ni VTK (bibliothèque standard, plus la
+Geometrie de hub_geometrie pour le recalage). Il est testé sans Gmsh.
+
+PLACE DANS L'ARCHITECTURE
+-------------------------
+    coeur/hub_core.py              chemin du fichier modèle (I25, hub_config.ini)
+    mailleur/hub_geometrie.py      géométrie lue, repère d'une face (GT8)
+    mailleur/hub_fichier_modele.py CE MODULE : contenu, lecture, écriture, recalage
+    bureau/hub_gui_geometrie.py    sous-onglet CAO : sélections nommées, Enregistrer
+
+FORMAT (JSON UTF-8, lisible et comparable ligne à ligne)
+------
+    {"format": "simulhub-modele", "version_format": 1,
+     "ecrit_par": "SimulHub 7.5", "date": "2026-12-19T15:30:00",
+     "cao": {"chemin": "../geometrie/bride.step", "taille": 123456,
+             "empreinte": "sha1:…"},
+     "selections": [{"nom": "Encastrement",
+                     "faces": [{"face": 5, "genre": "Cylinder",
+                                "point": [x, y, z]}]}],
+     "maillage": {}}
+
+INVARIANTS
+----------
+MF1 ÉCRITURE ENCADRÉE (fin de la lecture seule, décision de Louis du
+    2026-12-19, contexte_projet.md v6.6) : `ecrire` n'écrit que le fichier
+    modèle, sur demande, par un fichier temporaire voisin renommé à la fin,
+    puis RELIT le fichier et le compare à ce qui devait être écrit
+    (ErreurModele sinon). Il crée le dossier parent si besoin, rien d'autre.
+MF2 REFUS SI LE FICHIER A CHANGÉ : un modèle lu garde l'empreinte du fichier
+    tel qu'il était ; `ecrire` refuse (ErreurModele) si le fichier sur le
+    disque n'est plus celui-là (modifié par un autre SimulHub, une autre
+    personne, un outil). Un modèle neuf refuse d'écraser un fichier existant.
+MF3 CHEMIN DE LA CAO RELATIF au dossier du fichier modèle (« / ») : on peut
+    copier ou déplacer l'étude entière. Absolu seulement si aucun chemin
+    relatif n'existe (autre lecteur sous Windows).
+MF4 EMPREINTE DE LA CAO = sha1 du contenu (« sha1:<hex> ») et taille. Une
+    date de fichier ne suffit pas : une copie change la date sans changer la
+    CAO.
+MF5 NOMS DE SÉLECTION : non vides après retrait des espaces, uniques sans
+    tenir compte de la casse (ils deviendront des titres de /GRNOD et /SURF,
+    lot M4), 80 caractères au plus. ErreurModele sinon, avec le nom fautif.
+MF6 Une sélection garde l'ordre de ses faces, sans doublon. Chaque face porte
+    son numéro CAO (GT2), son genre et son point de repère (GT8).
+MF7 RECALAGE (`recaler`) : quand la géométrie relue ne reconnaît plus une
+    face (numéro absent, genre différent ou repère trop loin), la face est
+    cherchée par son repère (face la plus proche, même genre, à moins de la
+    tolérance). Trouvée : renumérotée ; sinon : PERDUE, retirée et signalée.
+    Rien n'est jamais perdu en silence.
+MF8 VERSION DU FORMAT : un fichier d'un autre `format` ou d'une
+    `version_format` plus récente est refusé à la lecture (ErreurModele),
+    jamais lu à moitié. Les clés inconnues sont gardées telles quelles
+    (`autres`) et réécrites : un SimulHub plus ancien ne détruit pas ce
+    qu'un plus récent a ajouté.
+================================================================================
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+
+from coeur.hub_langue import tr
+
+__version__ = "1.0"
+
+FORMAT = "simulhub-modele"
+VERSION_FORMAT = 1
+LONGUEUR_NOM_MAX = 80                     # MF5
+# MF7 : tolérance du repère, en fraction de la diagonale de la géométrie.
+TOLERANCE_RELATIVE = 1e-3
+
+
+class ErreurModele(Exception):
+    """Fichier modèle illisible, invalide, ou écriture refusée (MF1, MF2, MF5, MF8)."""
+
+
+@dataclass
+class FaceRetenue:
+    """Une face d'une sélection (MF6)."""
+    face: int
+    genre: str = ""
+    point: tuple[float, float, float] | None = None
+
+
+@dataclass
+class SelectionNommee:
+    """Sélection nommée : des faces CAO (MF5, MF6)."""
+    nom: str
+    faces: list[FaceRetenue] = field(default_factory=list)
+
+    def numeros(self) -> list[int]:
+        """Numéros CAO des faces, dans l'ordre."""
+        return [f.face for f in self.faces]
+
+
+@dataclass
+class ModeleSimulHub:
+    """Contenu d'un fichier modèle (voir FORMAT)."""
+    chemin: Path                           # le fichier .shm lui-même
+    cao: Path                              # chemin absolu de la CAO
+    cao_taille: int = 0
+    cao_empreinte: str = ""
+    selections: list[SelectionNommee] = field(default_factory=list)
+    maillage: dict = field(default_factory=dict)
+    autres: dict = field(default_factory=dict)          # MF8
+    # MF2 : empreinte du fichier .shm tel qu'il a été lu ("" = modèle neuf).
+    empreinte_lue: str = ""
+
+    # --- sélections (MF5, MF6) --------------------------------------------------
+
+    def selection(self, nom: str) -> SelectionNommee | None:
+        """Sélection de ce nom (sans la casse), ou None."""
+        cle = nom.strip().lower()
+        return next((s for s in self.selections if s.nom.lower() == cle), None)
+
+    def nom_libre(self, base: str | None = None) -> str:
+        """Premier nom « Sélection n » (ou « <base> n ») pas encore pris."""
+        base = base or tr("Sélection")
+        n = 1
+        while self.selection(f"{base} {n}") is not None:
+            n += 1
+        return f"{base} {n}"
+
+    def verifier_nom(self, nom: str, sauf: SelectionNommee | None = None) -> str:
+        """Nom nettoyé s'il est acceptable (MF5), sinon ErreurModele."""
+        propre = " ".join(nom.split())
+        if not propre:
+            raise ErreurModele(tr("Le nom d'une sélection ne peut pas être vide."))
+        if len(propre) > LONGUEUR_NOM_MAX:
+            raise ErreurModele(tr("Nom trop long ({n} caractères, {maxi} au plus) : {nom}").format(
+                n=len(propre), maxi=LONGUEUR_NOM_MAX, nom=propre))
+        deja = self.selection(propre)
+        if deja is not None and deja is not sauf:
+            raise ErreurModele(tr("Une sélection s'appelle déjà « {nom} ».").format(nom=deja.nom))
+        return propre
+
+    def ajouter_selection(self, nom: str, faces: list[FaceRetenue]) -> SelectionNommee:
+        """Nouvelle sélection (MF5, MF6) ; rend la sélection créée."""
+        selection = SelectionNommee(self.verifier_nom(nom), _sans_doublon(faces))
+        self.selections.append(selection)
+        return selection
+
+    def renommer(self, selection: SelectionNommee, nom: str) -> None:
+        """Renomme (MF5)."""
+        selection.nom = self.verifier_nom(nom, sauf=selection)
+
+    def remplacer_faces(self, selection: SelectionNommee, faces: list[FaceRetenue]) -> None:
+        """Remplace les faces d'une sélection (MF6)."""
+        selection.faces = _sans_doublon(faces)
+
+    def supprimer(self, selection: SelectionNommee) -> None:
+        """Retire la sélection."""
+        self.selections = [s for s in self.selections if s is not selection]
+
+    # --- CAO (MF4) ---------------------------------------------------------------
+
+    def etat_cao(self) -> str:
+        """« identique », « modifiee » ou « absente » : la CAO sur le disque
+        comparée à l'empreinte enregistrée (MF4)."""
+        if not self.cao.is_file():
+            return "absente"
+        if not self.cao_empreinte:
+            return "identique"
+        if self.cao.stat().st_size != self.cao_taille:
+            return "modifiee"
+        return "identique" if empreinte_fichier(self.cao) == self.cao_empreinte else "modifiee"
+
+    def noter_cao(self) -> None:
+        """Enregistre taille et empreinte de la CAO telle qu'elle est (MF4)."""
+        self.cao_taille = self.cao.stat().st_size
+        self.cao_empreinte = empreinte_fichier(self.cao)
+
+    # --- texte -------------------------------------------------------------------
+
+    def en_dict(self) -> dict:
+        """Contenu JSON (voir FORMAT)."""
+        try:
+            from coeur.hub_version import lire_version
+            auteur = f"SimulHub {lire_version()}"
+        except Exception:  # noqa: BLE001 — la version n'est qu'une information
+            auteur = "SimulHub"
+        donnees = dict(self.autres)
+        donnees.update({
+            "format": FORMAT, "version_format": VERSION_FORMAT,
+            "ecrit_par": auteur, "date": datetime.now().replace(microsecond=0).isoformat(),
+            "cao": {"chemin": chemin_relatif(self.cao, self.chemin.parent),
+                    "taille": self.cao_taille, "empreinte": self.cao_empreinte},
+            "selections": [{"nom": s.nom, "faces": [
+                {"face": f.face, "genre": f.genre,
+                 "point": None if f.point is None else [round(float(v), 9) for v in f.point]}
+                for f in s.faces]} for s in self.selections],
+            "maillage": self.maillage,
+        })
+        return donnees
+
+
+def _sans_doublon(faces: list[FaceRetenue]) -> list[FaceRetenue]:
+    vues: set[int] = set()
+    rendu = []
+    for f in faces:
+        if f.face not in vues:
+            vues.add(f.face)
+            rendu.append(f)
+    return rendu
+
+
+# =============================================================================
+# Fichiers (MF1–MF4, MF8)
+# =============================================================================
+
+def empreinte_fichier(chemin: str | Path) -> str:
+    """« sha1:<hex> » du contenu (MF4), lu par morceaux (grosses CAO)."""
+    h = hashlib.sha1()
+    with open(chemin, "rb") as flux:
+        for morceau in iter(lambda: flux.read(1 << 20), b""):
+            h.update(morceau)
+    return "sha1:" + h.hexdigest()
+
+
+def chemin_relatif(cible: Path, depuis: Path) -> str:
+    """Chemin de `cible` vu de `depuis`, en « / » (MF3) ; absolu si impossible."""
+    try:
+        return Path(os.path.relpath(Path(cible).resolve(), Path(depuis).resolve())).as_posix()
+    except ValueError:                     # autre lecteur sous Windows
+        return Path(cible).resolve().as_posix()
+
+
+def nouveau(chemin: str | Path, cao: str | Path) -> ModeleSimulHub:
+    """Modèle neuf, pas encore écrit, pour la CAO `cao` (empreinte notée)."""
+    modele = ModeleSimulHub(chemin=Path(chemin), cao=Path(cao).resolve())
+    if modele.cao.is_file():
+        modele.noter_cao()
+    return modele
+
+
+def lire(chemin: str | Path) -> ModeleSimulHub:
+    """Lit un fichier modèle (MF8) ; ErreurModele s'il est illisible ou invalide."""
+    chemin = Path(chemin)
+    try:
+        brut = chemin.read_bytes()
+        donnees = json.loads(brut.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as erreur:
+        raise ErreurModele(tr("Fichier modèle illisible : {fichier} ({erreur})").format(
+            fichier=chemin.name, erreur=erreur)) from erreur
+    if not isinstance(donnees, dict) or donnees.get("format") != FORMAT:
+        raise ErreurModele(tr("{fichier} n'est pas un fichier modèle SimulHub.").format(fichier=chemin.name))
+    version = donnees.get("version_format")
+    if not isinstance(version, int) or version > VERSION_FORMAT:
+        raise ErreurModele(tr("{fichier} vient d'un SimulHub plus récent (format {version}) : mettez SimulHub à jour.").format(
+            fichier=chemin.name, version=version))
+    try:
+        cao = donnees["cao"]
+        chemin_cao = Path(cao["chemin"])
+        if not chemin_cao.is_absolute():
+            chemin_cao = chemin.parent / chemin_cao
+        modele = ModeleSimulHub(chemin=chemin, cao=chemin_cao.resolve(),
+                                cao_taille=int(cao.get("taille", 0)),
+                                cao_empreinte=str(cao.get("empreinte", "")),
+                                maillage=dict(donnees.get("maillage") or {}),
+                                empreinte_lue="sha1:" + hashlib.sha1(brut).hexdigest())
+        for s in donnees.get("selections", []):
+            faces = [FaceRetenue(int(f["face"]), str(f.get("genre", "")),
+                                 None if f.get("point") is None else tuple(float(v) for v in f["point"]))
+                     for f in s.get("faces", [])]
+            modele.ajouter_selection(str(s["nom"]), faces)          # MF5 vérifié aussi à la lecture
+    except ErreurModele:
+        raise
+    except (KeyError, TypeError, ValueError) as erreur:
+        raise ErreurModele(tr("Fichier modèle abîmé : {fichier} ({erreur})").format(
+            fichier=chemin.name, erreur=erreur)) from erreur
+    connues = {"format", "version_format", "ecrit_par", "date", "cao", "selections", "maillage"}
+    modele.autres = {k: v for k, v in donnees.items() if k not in connues}
+    return modele
+
+
+def ecrire(modele: ModeleSimulHub) -> Path:
+    """Écrit le fichier modèle (MF1, MF2) ; rend son chemin.
+
+    Refuse si le fichier a changé depuis la lecture, ou si un modèle neuf
+    écraserait un fichier existant. Met à jour `empreinte_lue`."""
+    chemin = modele.chemin
+    if chemin.exists():
+        actuelle = empreinte_fichier(chemin)
+        if actuelle != modele.empreinte_lue:
+            raise ErreurModele(tr("{fichier} a changé sur le disque depuis son ouverture : rien n'est écrit. Rouvrez-le.").format(
+                fichier=chemin.name) if modele.empreinte_lue else
+                tr("{fichier} existe déjà : rien n'est écrit. Ouvrez-le plutôt.").format(fichier=chemin.name))
+    texte = json.dumps(modele.en_dict(), ensure_ascii=False, indent=2) + "\n"
+    octets = texte.encode("utf-8")
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    temporaire = chemin.with_name(chemin.name + ".tmp")
+    try:
+        temporaire.write_bytes(octets)
+        os.replace(temporaire, chemin)
+    finally:
+        if temporaire.exists():
+            temporaire.unlink()
+    if chemin.read_bytes() != octets:                                  # MF1 : contrôle
+        raise ErreurModele(tr("Contrôle après écriture échoué : {fichier}").format(fichier=chemin.name))
+    modele.empreinte_lue = "sha1:" + hashlib.sha1(octets).hexdigest()
+    return chemin
+
+
+# =============================================================================
+# Recalage sur une géométrie relue (MF7)
+# =============================================================================
+
+@dataclass
+class Recalage:
+    """Ce que `recaler` a changé, pour le dire à l'utilisateur."""
+    renumerotees: list[tuple[str, int, int]] = field(default_factory=list)   # (sélection, avant, après)
+    perdues: list[tuple[str, int]] = field(default_factory=list)             # (sélection, face)
+
+    def vide(self) -> bool:
+        """Rien n'a changé."""
+        return not self.renumerotees and not self.perdues
+
+
+def recaler(modele: ModeleSimulHub, geometrie) -> Recalage:
+    """Fait correspondre les faces des sélections à `geometrie` (MF7).
+
+    `geometrie` est une hub_geometrie.Geometrie. Les faces reconnues gardent
+    leur numéro ; les autres sont cherchées par leur repère ; les introuvables
+    sont retirées et listées dans le résultat."""
+    import numpy as np                                   # numpy seulement ici
+    mini, maxi = geometrie.boite()
+    tolerance = max(float(np.linalg.norm(maxi - mini)) * TOLERANCE_RELATIVE, 1e-9)
+    rendu = Recalage()
+
+    def reconnue(f: FaceRetenue, numero: int) -> bool:
+        face = geometrie.faces.get(numero)
+        if face is None or (f.genre and face.genre != f.genre):
+            return False
+        if f.point is None:
+            return True
+        trouve = geometrie.face_la_plus_proche(f.point, [numero])
+        return trouve is not None and trouve[1] <= tolerance
+
+    for selection in modele.selections:
+        gardees: list[FaceRetenue] = []
+        for f in selection.faces:
+            if reconnue(f, f.face):
+                gardees.append(f)
+                continue
+            candidat = geometrie.face_la_plus_proche(f.point) if f.point is not None else None
+            if candidat is not None and candidat[1] <= tolerance and reconnue(f, candidat[0]):
+                rendu.renumerotees.append((selection.nom, f.face, candidat[0]))
+                gardees.append(FaceRetenue(candidat[0], f.genre, f.point))
+            else:
+                rendu.perdues.append((selection.nom, f.face))
+        selection.faces = _sans_doublon(gardees)
+    return rendu
+
+
+def face_retenue(geometrie, numero: int) -> FaceRetenue:
+    """FaceRetenue d'une face de `geometrie` : genre et repère (GT8)."""
+    face = geometrie.faces.get(int(numero))
+    point = geometrie.point_de_face(int(numero))
+    return FaceRetenue(int(numero), face.genre if face else "",
+                       None if point is None else tuple(float(v) for v in point))

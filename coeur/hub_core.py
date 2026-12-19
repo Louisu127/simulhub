@@ -2,8 +2,15 @@
 """
 ================================================================================
 SimulHub — hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.11
+VERSION : 4.12
 ================================================================================
+
+CE QUI CHANGE EN VERSION 4.12 — FICHIER MODÈLE SIMULHUB (2026-12-19)
+--------------------------------------------------------------------
+Section [modele_simulhub] : extension du fichier modèle SimulHub (« à la
+.pmx », chantier mailleur lot M2) et dossiers où le ranger. Le cœur lit,
+vérifie et calcule le chemin (chemin_modele_simulhub, I25) ; il n'écrit
+rien : c'est mailleur/hub_fichier_modele qui écrit.
 
 CE QUI CHANGE EN VERSION 4.11 — PAGE D'UNE ÉTAPE (2026-12-17)
 -------------------------------------------------------------
@@ -336,6 +343,13 @@ INVARIANTS METIER
       pas faire disparaître des fichiers en silence. La clé ne décide RIEN
       d'autre (ni l'outil ouvert, ni le classement) ; le nom de la page vient
       du .ini et non du code, règle du projet.
+  I25 (VERSION 4.12) FICHIER MODÈLE SIMULHUB. [modele_simulhub] extension
+      (défaut .shm : un point suivi de lettres ou chiffres, sinon refus au
+      démarrage), dossier_cao (défaut geometrie) et dossier_modele (défaut
+      modele). Le fichier modèle d'une CAO <dossier>/<dossier_cao>/x.step
+      est <dossier>/<dossier_modele>/x<extension> ; une CAO rangée ailleurs a
+      son fichier modèle à côté d'elle. Comparaison des noms de dossiers sans
+      la casse (Windows). Le cœur ne crée aucun dossier.
   I13 (NOUVEAU) Le cœur ne connaît QUE les faits observés sur le disque. Il
       ignore tout de l'avancement déclaré par l'utilisateur, qui est du ressort
       exclusif de hub_etat.py. C'est ce qui permet à l'interface de montrer les
@@ -1055,6 +1069,10 @@ class Configuration:
     maj_depot: str = ""
     maj_canal: str = "stable"
     maj_proteges: list[str] = field(default_factory=list)
+    # (VERSION 4.12, I25) Section [modele_simulhub].
+    modele_extension: str = ".shm"
+    modele_dossier_cao: str = "geometrie"
+    modele_dossier: str = "modele"
 
     # --- accès aux étapes ----------------------------------------------------
 
@@ -1831,6 +1849,15 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
             tr("[mise_a_jour] canal = « {canal} » : valeurs acceptées : {liste}.").format(canal=maj_canal, liste=", ".join(CANAUX_MAJ)))
     maj_proteges = _en_liste(maj.get("proteges", "").replace("\n", ","))
 
+    # --- section [modele_simulhub] (VERSION 4.12, I25) ------------------------
+    ms = lecteur["modele_simulhub"] if lecteur.has_section("modele_simulhub") else {}
+    modele_extension = ms.get("extension", ".shm").strip().lower() or ".shm"
+    if not re.fullmatch(r"\.[a-z0-9]+", modele_extension):
+        raise ErreurConfiguration(
+            tr("[modele_simulhub] extension = « {extension} » : un point suivi de lettres ou de chiffres est attendu (exemple : .shm).").format(extension=modele_extension))
+    modele_dossier_cao = ms.get("dossier_cao", "geometrie").strip()
+    modele_dossier = ms.get("dossier_modele", "modele").strip()
+
     # --- section [interface] -------------------------------------------------
     # Seul réglage purement visuel de la configuration. Il est ici et non dans
     # hub_gui.py pour que toute la configuration reste dans un seul fichier
@@ -2111,7 +2138,25 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
         maj_depot=maj_depot,
         maj_canal=maj_canal,
         maj_proteges=maj_proteges,
+        modele_extension=modele_extension,
+        modele_dossier_cao=modele_dossier_cao,
+        modele_dossier=modele_dossier,
     )
+
+
+def chemin_modele_simulhub(config: Configuration, chemin_cao: str | Path) -> Path:
+    """Chemin du fichier modèle SimulHub d'une CAO (I25), sans rien créer.
+
+    `geometrie/x.step` d'une étude -> `modele/x.shm` ; une CAO rangée ailleurs
+    -> `x.shm` à côté d'elle. Avec dossier_cao ou dossier_modele vide, le
+    fichier modèle est toujours à côté de la CAO."""
+    chemin_cao = Path(chemin_cao)
+    nom = chemin_cao.stem + config.modele_extension
+    parent = chemin_cao.parent
+    if (config.modele_dossier_cao and config.modele_dossier
+            and parent.name.lower() == config.modele_dossier_cao.lower()):
+        return parent.parent / config.modele_dossier / nom
+    return parent / nom
 
 
 # =============================================================================

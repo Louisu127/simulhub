@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — outils/langues/maj_catalogues.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-16 : domaine « radedit » retiré, l'interface de RadEdit est écrite en anglais) ; 1.0 (2026-12-16)
+VERSION : 1.2 (2026-12-19 : dossier mailleur/ lu, chantier mailleur) ; 1.1 (2026-12-16 : domaine « radedit » retiré, l'interface de RadEdit est écrite en anglais) ; 1.0 (2026-12-16)
 ================================================================================
 
 Outil de DÉVELOPPEMENT (jamais appelé par SimulHub) : met à jour les
@@ -37,12 +37,12 @@ sys.path.insert(0, str(RACINE))
 
 from coeur import hub_langue  # noqa: E402
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 # Ce que chaque domaine traduit : dossiers lus, fichiers écartés, catalogues.
 DOMAINES = {
     "simulhub": {
-        "sources": ["coeur", "bureau", "serveur/appli", "vue3d"],
+        "sources": ["coeur", "bureau", "serveur/appli", "vue3d", "mailleur"],
         "langues": RACINE / "langues",
     },
 }

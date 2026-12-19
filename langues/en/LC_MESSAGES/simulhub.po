@@ -294,6 +294,10 @@ msgid "[mise_a_jour] canal = « {canal} » : valeurs acceptées : {liste}."
 msgstr "[mise_a_jour] canal = \"{canal}\": accepted values: {liste}."
 
 #: coeur/hub_core.py
+msgid "[modele_simulhub] extension = « {extension} » : un point suivi de lettres ou de chiffres est attendu (exemple : .shm)."
+msgstr "[modele_simulhub] extension = “{extension}”: a dot followed by letters or digits is expected (example: .shm)."
+
+#: coeur/hub_core.py
 msgid "Branche déclarée deux fois : « {identifiant} »."
 msgstr "Branch declared twice: \"{identifiant}\"."
 
@@ -765,7 +769,7 @@ msgstr "The sheet \"{nom}\" is empty."
 msgid "{dates} cellule(s) de date ou d'heure non converties (laissées vides)."
 msgstr "{dates} date or time cell(s) not converted (left blank)."
 
-#: coeur/hub_courbes.py coeur/hub_echange.py serveur/appli/hub_service.py vue3d/hub_vue3d.py
+#: coeur/hub_courbes.py coeur/hub_echange.py serveur/appli/hub_service.py vue3d/hub_vue3d.py mailleur/hub_lanceur.py
 msgid "Fichier introuvable : {chemin}"
 msgstr "File not found: {chemin}"
 
@@ -1773,7 +1777,7 @@ msgstr "New"
 msgid "Dupliquer"
 msgstr "Duplicate"
 
-#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui_geometrie.py
 msgid "Supprimer"
 msgstr "Delete"
 
@@ -1833,7 +1837,7 @@ msgstr "Key"
 msgid "Ajouter…"
 msgstr "Add…"
 
-#: bureau/hub_bib_contacts.py
+#: bureau/hub_bib_contacts.py bureau/hub_gui_geometrie.py
 msgid "Renommer…"
 msgstr "Rename…"
 
@@ -2861,7 +2865,7 @@ msgstr "{n} file(s), {taille}, will be compressed then DELETED from disk:\n\n{ap
 msgid "{supprimes} fichier(s) archivés et supprimés, {taille} libérés. Archive : {taille2}."
 msgstr "{supprimes} file(s) archived and deleted, {taille} freed. Archive: {taille2}."
 
-#: bureau/hub_gui.py bureau/hub_gui_vue3d.py
+#: bureau/hub_gui.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Ouverture impossible"
 msgstr "Could not open"
 
@@ -3693,7 +3697,7 @@ msgstr "CSV file (*.csv)"
 msgid "Export autonome (données figées)"
 msgstr "Standalone export (frozen data)"
 
-#: bureau/hub_gui_courbes.py
+#: bureau/hub_gui_courbes.py bureau/hub_gui_geometrie.py
 msgid "Modèle modifié"
 msgstr "Template modified"
 
@@ -4353,8 +4357,44 @@ msgid "Vider le choix"
 msgstr "Clear selection"
 
 #: bureau/hub_gui_geometrie.py
-msgid "Les faces choisies serviront aux sélections nommées et aux conditions (prochain lot) : elles s'appliqueront aux nœuds quel que soit le maillage."
-msgstr "The selected faces will be used for named selections and conditions (next stage): they will apply to the nodes whatever the mesh."
+msgid "SÉLECTIONS NOMMÉES"
+msgstr "NAMED SELECTIONS"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Nommer le choix…"
+msgstr "Name the selection…"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Crée une sélection nommée avec les faces choisies."
+msgstr "Creates a named selection with the selected faces."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Remplacer par le choix"
+msgstr "Replace with picked faces"
+
+#: bureau/hub_gui_geometrie.py
+msgid "La sélection courante prend les faces choisies."
+msgstr "The current named selection takes the picked faces."
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py
+msgid "Enregistrer le modèle"
+msgstr "Save the model"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Écrit le fichier modèle SimulHub (Ctrl+S)."
+msgstr "Writes the SimulHub model file (Ctrl+S)."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Une sélection retient des faces de la CAO : elle s'appliquera aux nœuds quel que soit le maillage (lots suivants)."
+msgstr "A named selection keeps CAD faces: it will apply to the nodes whatever the mesh (next stages)."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Nom de la sélection :"
+msgstr "Selection name:"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Sélections nommées"
+msgstr "Named selections"
 
 #: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Enregistrer la capture"
@@ -4363,6 +4403,10 @@ msgstr "Save the screenshot"
 #: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Images PNG (*.png)"
 msgstr "PNG images (*.png)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "⚠ La CAO a changé depuis l'enregistrement."
+msgstr "⚠ The CAD file has changed since it was saved."
 
 #: bureau/hub_gui_geometrie.py
 msgid "Géométrie"
@@ -4376,9 +4420,21 @@ msgstr "Faces"
 msgid "Aucune face choisie. Cliquez sur une face dans la vue ou dans l'arbre."
 msgstr "No face selected. Click a face in the view or in the tree."
 
+#: bureau/hub_gui_geometrie.py
+msgid "Nommer le choix"
+msgstr "Name the selection"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Renommer la sélection"
+msgstr "Rename the selection"
+
 #: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Fichier existant"
 msgstr "Existing file"
+
+#: bureau/hub_gui_geometrie.py
+msgid "⚠ Fichier modèle illisible, il ne sera pas remplacé :\n{motif}"
+msgstr "⚠ Unreadable model file, it will not be replaced:\n{motif}"
 
 #: bureau/hub_gui_geometrie.py
 msgid "{pieces} pièce(s), {faces} faces, {aretes} arêtes"
@@ -4392,9 +4448,21 @@ msgstr "Bounding box: {dx:.4g} × {dy:.4g} × {dz:.4g} {unite}"
 msgid "Géométrie non lue.\n\n{motif}"
 msgstr "Geometry not read.\n\n{motif}"
 
+#: bureau/hub_gui_geometrie.py mailleur/hub_fichier_modele.py
+msgid "Sélection"
+msgstr "Selection"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Les sélections de {fichier} ont changé. Enregistrer le fichier modèle ?"
+msgstr "The selections of {fichier} have changed. Save the model file?"
+
 #: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Capture impossible"
 msgstr "Screenshot failed"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Fichier modèle {fichier} : pas encore enregistré."
+msgstr "Model file {fichier}: not saved yet."
 
 #: bureau/hub_gui_geometrie.py
 msgid "Lu par Gmsh {version}"
@@ -4407,6 +4475,22 @@ msgstr "⚠ Faces that cannot be displayed (triangulation failed): {liste}"
 #: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "{chemin}\n\nSimulHub n'écrase jamais un fichier : choisissez un autre nom."
 msgstr "{chemin}\n\nSimulHub never overwrites a file: choose another name."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Fichier modèle {fichier} : modifié, pas encore enregistré."
+msgstr "Model file {fichier}: modified, not saved yet."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Fichier modèle {fichier} : enregistré."
+msgstr "Model file {fichier}: saved."
+
+#: bureau/hub_gui_geometrie.py
+msgid "{selection} : face {avant} devenue face {apres}"
+msgstr "{selection}: face {avant} is now face {apres}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "⚠ {selection} : face {face} introuvable, retirée"
+msgstr "⚠ {selection}: face {face} not found, removed"
 
 #: bureau/hub_gui_geometrie.py
 msgid "{nombre} faces : {liste}"
@@ -4473,8 +4557,8 @@ msgid "manque : {quoi}"
 msgstr "missing: {quoi}"
 
 #: bureau/hub_gui_modele.py
-msgid "Ouvrir un modèle .rad (starter) ou .inp, ou une géométrie CAO (STEP, IGES, BREP), dans un nouveau sous-onglet."
-msgstr "Open a .rad (starter) or .inp model, or a CAD geometry (STEP, IGES, BREP), in a new sub-tab."
+msgid "Ouvrir un modèle .rad (starter) ou .inp, une géométrie CAO (STEP, IGES, BREP) ou un fichier modèle SimulHub (.shm), dans un nouveau sous-onglet."
+msgstr "Open a .rad (starter) or .inp model, a CAD geometry (STEP, IGES, BREP) or a SimulHub model file (.shm), in a new sub-tab."
 
 #: bureau/hub_gui_modele.py
 msgid "Aucun modèle ouvert. Depuis une étude : clic droit sur un starter (_0000.rad), un .inp ou une CAO (.step), « Ouvrir avec… > Vue 3D SimulHub », ou « Ouvrir un fichier… »."
@@ -4485,8 +4569,8 @@ msgid "Ouvrir un modèle"
 msgstr "Open a model"
 
 #: bureau/hub_gui_modele.py
-msgid "Modèles et CAO (*.rad *.inp *.step *.stp *.iges *.igs *.brep)"
-msgstr "Models and CAD (*.rad *.inp *.step *.stp *.iges *.igs *.brep)"
+msgid "Modèles et CAO (*.rad *.inp *.step *.stp *.iges *.igs *.brep *.shm)"
+msgstr "Models and CAD (*.rad *.inp *.step *.stp *.iges *.igs *.brep *.shm)"
 
 #: bureau/hub_gui_modele.py
 msgid "{fichier} n'est pas un modèle (.rad, .inp) ni une CAO : un résultat s'ouvre dans la page Vue 3D."
@@ -4827,10 +4911,6 @@ msgstr "Surface"
 #: bureau/hub_gui_modele.py
 msgid "Écrire {nombre} modification(s) dans {fichier} ?\n\nL'état actuel est sauvegardé dans _radedit ; l'original de la conversion reste dans _inp2rad. Une reconversion par inp2rad ne remplacera plus cette copie de travail."
 msgstr "Write {nombre} change(s) to {fichier}?\n\nThe current state is backed up in _radedit; the original of the conversion stays in _inp2rad. A new inp2rad conversion will no longer replace this working copy."
-
-#: bureau/hub_gui_modele.py
-msgid "Enregistrer le modèle"
-msgstr "Save the model"
 
 #: bureau/hub_gui_modele.py
 msgid "Remplacer {fichier} par l'original de _inp2rad ?\n\nLa copie actuelle est sauvegardée dans _radedit."
@@ -7540,6 +7620,123 @@ msgstr "Nodes: "
 #: vue3d/hub_vue_geometrie.py
 msgid "Pièce : {noms}"
 msgstr "Part: {noms}"
+
+#: mailleur/hub_fichier_modele.py
+msgid "Le nom d'une sélection ne peut pas être vide."
+msgstr "A selection name cannot be empty."
+
+#: mailleur/hub_fichier_modele.py
+msgid "{fichier} n'est pas un fichier modèle SimulHub."
+msgstr "{fichier} is not a SimulHub model file."
+
+#: mailleur/hub_fichier_modele.py
+msgid "{fichier} vient d'un SimulHub plus récent (format {version}) : mettez SimulHub à jour."
+msgstr "{fichier} comes from a newer SimulHub (format {version}): update SimulHub."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Contrôle après écriture échoué : {fichier}"
+msgstr "Check after writing failed: {fichier}"
+
+#: mailleur/hub_fichier_modele.py
+msgid "Nom trop long ({n} caractères, {maxi} au plus) : {nom}"
+msgstr "Name too long ({n} characters, {maxi} at most): {nom}"
+
+#: mailleur/hub_fichier_modele.py
+msgid "Une sélection s'appelle déjà « {nom} »."
+msgstr "A selection is already named “{nom}”."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Fichier modèle illisible : {fichier} ({erreur})"
+msgstr "Unreadable model file: {fichier} ({erreur})"
+
+#: mailleur/hub_fichier_modele.py
+msgid "Fichier modèle abîmé : {fichier} ({erreur})"
+msgstr "Damaged model file: {fichier} ({erreur})"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{fichier} a changé sur le disque depuis son ouverture : rien n'est écrit. Rouvrez-le."
+msgstr "{fichier} has changed on disk since it was opened: nothing written. Open it again."
+
+#: mailleur/hub_fichier_modele.py
+msgid "{fichier} existe déjà : rien n'est écrit. Ouvrez-le plutôt."
+msgstr "{fichier} already exists: nothing written. Open it instead."
+
+#: mailleur/hub_geometrie.py
+msgid "plan"
+msgstr "plane"
+
+#: mailleur/hub_geometrie.py
+msgid "cylindre"
+msgstr "cylinder"
+
+#: mailleur/hub_geometrie.py
+msgid "cône"
+msgstr "cone"
+
+#: mailleur/hub_geometrie.py
+msgid "sphère"
+msgstr "sphere"
+
+#: mailleur/hub_geometrie.py
+msgid "tore"
+msgstr "torus"
+
+#: mailleur/hub_geometrie.py
+msgid "surface libre (BSpline)"
+msgstr "free-form surface (BSpline)"
+
+#: mailleur/hub_geometrie.py
+msgid "surface libre (Bézier)"
+msgstr "free-form surface (Bézier)"
+
+#: mailleur/hub_geometrie.py
+msgid "surface de révolution"
+msgstr "surface of revolution"
+
+#: mailleur/hub_geometrie.py
+msgid "surface extrudée"
+msgstr "extruded surface"
+
+#: mailleur/hub_geometrie.py
+msgid "surface décalée"
+msgstr "offset surface"
+
+#: mailleur/hub_lanceur.py
+msgid "Gmsh n'est pas installé dans le Python de SimulHub ({detail}). Relancez Installer_dependances.bat (ou « pip install gmsh ») puis rouvrez le fichier."
+msgstr "Gmsh is not installed in SimulHub's Python ({detail}). Run Installer_dependances.bat again (or “pip install gmsh”), then reopen the file."
+
+#: mailleur/hub_lanceur.py
+msgid "Lecture du fichier CAO…"
+msgstr "Reading the CAD file…"
+
+#: mailleur/hub_lanceur.py
+msgid "Triangulation des faces pour l'affichage…"
+msgstr "Triangulating faces for display…"
+
+#: mailleur/hub_lanceur.py
+msgid "Rassemblement des faces et des arêtes…"
+msgstr "Gathering faces and edges…"
+
+#: mailleur/hub_lanceur.py
+msgid "Lecture de la géométrie arrêtée à votre demande."
+msgstr "Geometry reading stopped at your request."
+
+#: mailleur/hub_lanceur.py
+msgid "code de sortie {code}"
+msgstr "exit code {code}"
+
+#: mailleur/hub_lanceur.py
+msgid "Gmsh n'a pas pu lire {fichier} : {motif}"
+msgstr "Gmsh could not read {fichier}: {motif}"
+
+#~ msgid "Les faces choisies serviront aux sélections nommées et aux conditions (prochain lot) : elles s'appliqueront aux nœuds quel que soit le maillage."
+#~ msgstr "The selected faces will be used for named selections and conditions (next stage): they will apply to the nodes whatever the mesh."
+
+#~ msgid "Ouvrir un modèle .rad (starter) ou .inp, ou une géométrie CAO (STEP, IGES, BREP), dans un nouveau sous-onglet."
+#~ msgstr "Open a .rad (starter) or .inp model, or a CAD geometry (STEP, IGES, BREP), in a new sub-tab."
+
+#~ msgid "Modèles et CAO (*.rad *.inp *.step *.stp *.iges *.igs *.brep)"
+#~ msgstr "Models and CAD (*.rad *.inp *.step *.stp *.iges *.igs *.brep)"
 
 #~ msgid "Ouvrir un modèle .rad (starter) ou .inp dans un nouveau sous-onglet."
 #~ msgstr "Open a .rad (starter) or .inp model in a new sub-tab."

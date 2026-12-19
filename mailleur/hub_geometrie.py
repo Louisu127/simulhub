@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M1, GT1–GT7)
+VERSION : 1.1 (2026-12-19 : point d'une face et face la plus proche d'un point, GT8, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GT1–GT7)
 ================================================================================
 
 ROLE DU MODULE
@@ -50,6 +50,12 @@ GT6 Le format porte un numéro (`FORMAT`) ; un fichier d'un autre numéro est
 GT7 Les tableaux sont validés à la lecture (formes, indices dans les
     bornes) : un fichier abîmé lève ErreurGeometrie, jamais IndexError plus
     loin dans la vue.
+GT8 (1.1) REPÈRE D'UNE FACE. `point_de_face` rend un point SUR la face (centre
+    de son plus grand triangle d'affichage) ; `face_la_plus_proche` rend la
+    face dont la triangulation passe au plus près d'un point (distance
+    point-triangle exacte). Les deux servent à retrouver une face après une
+    modification de la CAO, quand les numéros (GT2) ont pu changer : c'est la
+    « recette » de PrePoMax (point cliqué rejoué), en plus simple.
 ================================================================================
 """
 
@@ -64,7 +70,7 @@ import numpy as np
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 # Types de face rendus par Gmsh/OpenCASCADE, en mots simples (traduits à
 # l'affichage). Un type absent de la table est montré tel quel.
@@ -161,6 +167,27 @@ class Geometrie:
         face = self.faces.get(int(tag))
         return face.pieces[0] if face is not None and face.pieces else 0
 
+    def point_de_face(self, tag: int) -> np.ndarray | None:
+        """Point SUR la face `tag` : centre de son plus grand triangle (GT8).
+        None si la face n'a pas de triangle."""
+        rangs = self.triangles_de_faces([tag])
+        if not len(rangs):
+            return None
+        sommets = self.points[self.triangles[rangs]]                      # (r, 3, 3)
+        aires = np.linalg.norm(np.cross(sommets[:, 1] - sommets[:, 0], sommets[:, 2] - sommets[:, 0]), axis=1)
+        return sommets[int(np.argmax(aires))].mean(axis=0)
+
+    def face_la_plus_proche(self, point, tags=None) -> tuple[int, float] | None:
+        """(face, distance) de la face dont un triangle passe au plus près de
+        `point` (GT8) ; parmi `tags` seulement si donné. None sans triangle."""
+        rangs = np.arange(len(self.triangles)) if tags is None else self.triangles_de_faces(tags)
+        if not len(rangs):
+            return None
+        sommets = self.points[self.triangles[rangs]]
+        distances = distances_points_triangles(np.asarray(point, dtype=float), sommets)
+        meilleur = int(np.argmin(distances))
+        return int(self.faces_triangles[rangs[meilleur]]), float(distances[meilleur])
+
     def resume(self) -> dict:
         """Données simples pour l'interface."""
         mini, maxi = self.boite()
@@ -173,6 +200,35 @@ class Geometrie:
             "faces_sans_triangle": self.faces_sans_triangle(),
             "avertissements": list(self.avertissements),
         }
+
+
+def distances_points_triangles(point: np.ndarray, sommets: np.ndarray) -> np.ndarray:
+    """Distance exacte d'un point à chacun des triangles `sommets` (m, 3, 3).
+
+    Projection sur le plan du triangle si elle tombe dedans, sinon distance
+    au plus proche des trois côtés. Un triangle dégénéré (aire nulle) n'a
+    pas de plan : seuls ses côtés comptent."""
+    a, b, c = sommets[:, 0], sommets[:, 1], sommets[:, 2]
+    normale = np.cross(b - a, c - a)
+    longueur = np.linalg.norm(normale, axis=1)
+    valide = longueur > 0
+    n = np.zeros_like(normale)
+    n[valide] = normale[valide] / longueur[valide, None]
+    hauteur = np.einsum("ij,ij->i", point - a, n)
+    projete = point - hauteur[:, None] * n
+    # Le projeté est dedans s'il est du même côté des trois arêtes.
+    def cote(p, q):
+        return np.einsum("ij,ij->i", np.cross(q - p, projete - p), n)
+    dedans = valide & (cote(a, b) >= 0) & (cote(b, c) >= 0) & (cote(c, a) >= 0)
+
+    def au_segment(p, q):
+        d = q - p
+        l2 = np.einsum("ij,ij->i", d, d)
+        t = np.where(l2 > 0, np.einsum("ij,ij->i", point - p, d) / np.where(l2 > 0, l2, 1), 0.0)
+        t = np.clip(t, 0.0, 1.0)
+        return np.linalg.norm(point - (p + t[:, None] * d), axis=1)
+    bords = np.minimum(np.minimum(au_segment(a, b), au_segment(b, c)), au_segment(c, a))
+    return np.where(dedans, np.abs(hauteur), bords)
 
 
 # =============================================================================
