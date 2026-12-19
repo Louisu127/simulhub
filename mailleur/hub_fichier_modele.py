@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
+VERSION : 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
 ================================================================================
 
 ROLE DU MODULE
@@ -34,7 +34,7 @@ FORMAT (JSON UTF-8, lisible et comparable ligne à ligne)
      "selections": [{"nom": "Encastrement",
                      "faces": [{"face": 5, "genre": "Cylinder",
                                 "point": [x, y, z]}]}],
-     "maillage": {}}
+     "maillage": {}, "definitions": {}}
 
 INVARIANTS
 ----------
@@ -76,6 +76,12 @@ MF11 (1.3) Les faces de départ de chaque LIGNE DE BALAYAGE (clé
     supprimer dans l'arbre. Le format du fichier ne change pas : les
     réglages de maillage sont un dictionnaire libre (MF8), et les anciennes
     clés (hexas…) sont converties à la lecture (MC18).
+MF12 (1.4) DÉFINITIONS DU MODÈLE (clé « definitions », onglet Modèle :
+    matériaux, conditions, contacts, mailleur/hub_definitions_cao). Elles
+    citent les pièces par leur numéro de volume et les sélections par leur
+    nom : `renommer` et `supprimer` d'une sélection les mettent à jour
+    (par l'onglet). Le format ne change pas (VERSION_FORMAT 1) : un
+    SimulHub plus ancien garde la clé telle quelle (MF8).
 MF8 VERSION DU FORMAT : un fichier d'un autre `format` ou d'une
     `version_format` plus récente est refusé à la lecture (ErreurModele),
     jamais lu à moitié. Les clés inconnues sont gardées telles quelles
@@ -95,7 +101,7 @@ from pathlib import Path
 
 from coeur.hub_langue import tr
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 NOM_HEXAS = "Hexas"                      # MF9 : nom des sources dans le rapport de recalage
 NOM_LIAISON = "Liaison {numero}"         # MF10 : nom d'une liaison dans le rapport
@@ -139,6 +145,7 @@ class ModeleSimulHub:
     cao_empreinte: str = ""
     selections: list[SelectionNommee] = field(default_factory=list)
     maillage: dict = field(default_factory=dict)
+    definitions: dict = field(default_factory=dict)     # MF12 : onglet Modèle (hub_definitions_cao)
     autres: dict = field(default_factory=dict)          # MF8
     # MF2 : empreinte du fichier .shm tel qu'il a été lu ("" = modèle neuf).
     empreinte_lue: str = ""
@@ -227,6 +234,7 @@ class ModeleSimulHub:
                  "point": None if f.point is None else [round(float(v), 9) for v in f.point]}
                 for f in s.faces]} for s in self.selections],
             "maillage": self.maillage,
+            "definitions": self.definitions,
         })
         return donnees
 
@@ -294,6 +302,7 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
                                 cao_taille=int(cao.get("taille", 0)),
                                 cao_empreinte=str(cao.get("empreinte", "")),
                                 maillage=dict(donnees.get("maillage") or {}),
+                                definitions=dict(donnees.get("definitions") or {}),
                                 empreinte_lue="sha1:" + hashlib.sha1(brut).hexdigest())
         for s in donnees.get("selections", []):
             faces = [FaceRetenue(int(f["face"]), str(f.get("genre", "")),
@@ -305,7 +314,7 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
     except (KeyError, TypeError, ValueError) as erreur:
         raise ErreurModele(tr("Fichier modèle abîmé : {fichier} ({erreur})").format(
             fichier=chemin.name, erreur=erreur)) from erreur
-    connues = {"format", "version_format", "ecrit_par", "date", "cao", "selections", "maillage"}
+    connues = {"format", "version_format", "ecrit_par", "date", "cao", "selections", "maillage", "definitions"}
     modele.autres = {k: v for k, v in donnees.items() if k not in connues}
     return modele
 

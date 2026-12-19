@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_lanceur.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-19 : étapes assemblage, collage et révolution, lots M5 et M6b) ; 1.2 (2026-12-19 : avertissements de l'ouvrier gardés, LM8, lot M6a) ; 1.1 (2026-12-19 : maillage volumique, LM7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, LM1–LM6)
+VERSION : 1.4 (2026-12-19 : conversion .inp -> .rad par inp2rad, LM9, onglet Modèle) ; 1.3 (2026-12-19 : étapes assemblage, collage et révolution, lots M5 et M6b) ; 1.2 (2026-12-19 : avertissements de l'ouvrier gardés, LM8, lot M6a) ; 1.1 (2026-12-19 : maillage volumique, LM7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, LM1–LM6)
 ================================================================================
 
 ROLE DU MODULE
@@ -53,6 +53,12 @@ LM7 (1.1) `mailler` : mêmes règles (LM1, LM2, LM4–LM6) pour la commande
     résultat par un .npz, tous deux dans un dossier temporaire PROPRE à cet
     appel, effacé ensuite : le maillage dépend des réglages, il n'est pas
     mis en cache (il serait vite périmé et gros).
+LM9 (1.4) `convertir_inp` : le .inp écrit par l'onglet CAO est converti par
+    l'enveloppe outils/inp2rad/lancer_inp2rad.py, TOUJOURS avec --ecraser :
+    l'enveloppe garde d'elle-même une copie de travail retouchée (code 4),
+    et c'est hub_definitions_cao (DC8) qui décide ensuite de la refaire
+    depuis l'original. Codes 0 et 4 = réussite ; les autres sont dits avec
+    les dernières lignes du convertisseur.
 ================================================================================
 """
 
@@ -69,7 +75,7 @@ from coeur.hub_outils import ErreurOutil, Execution, interpreteur_console, lance
 from mailleur import hub_geometrie
 from mailleur.ouvrier_gmsh import CODE_SANS_GMSH, FINESSE_PAR_DEFAUT
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 RACINE = Path(__file__).resolve().parents[1]
 EXTENSIONS_CAO = (".step", ".stp", ".iges", ".igs", ".brep")
@@ -233,6 +239,47 @@ def mailler(entree: str | Path, reglages: dict,
         return maillage
     finally:
         shutil.rmtree(dossier, ignore_errors=True)
+
+
+CODES_INP2RAD_REUSSIS = (0, 4)                    # LM9 : 4 = copie de travail gardée
+
+
+def commande_inp2rad(inp: str | Path) -> list[str]:
+    """Commande de l'enveloppe d'inp2rad, avec --ecraser (LM2, LM9)."""
+    script = RACINE / "outils" / "inp2rad" / "lancer_inp2rad.py"
+    return [interpreteur_console(), str(script), str(inp), "--ecraser"]
+
+
+def convertir_inp(inp: str | Path, sur_ligne: Callable[[str], None] | None = None,
+                  execution: Execution | None = None) -> tuple[Path, int]:
+    """Convertit `inp` en starter par inp2rad (LM9). BLOQUANTE.
+
+    Rend (copie de travail <inp>_0000.rad, code 0 ou 4).
+    Raises: ErreurMailleur (échec, arrêt demandé, starter absent)."""
+    inp = Path(inp)
+    if not inp.is_file():
+        raise ErreurMailleur(tr("Fichier introuvable : {chemin}").format(chemin=inp))
+    execution = execution or Execution()
+    dernieres: list[str] = []
+
+    def suivre(ligne: str) -> None:
+        dernieres.append(ligne.rstrip())
+        del dernieres[:-8]
+        if sur_ligne is not None:
+            sur_ligne(ligne)
+
+    try:
+        code = lancer_et_suivre(commande_inp2rad(inp), dossier_travail=inp.parent,
+                                sur_ligne=suivre, execution=execution)
+    except ErreurOutil as erreur:
+        raise ErreurMailleur(str(erreur)) from erreur
+    if execution.arret_demande:
+        raise ErreurMailleur(tr("Conversion arrêtée à votre demande."))
+    copie = inp.with_name(inp.stem + "_0000.rad")
+    if code not in CODES_INP2RAD_REUSSIS or not copie.is_file():
+        raise ErreurMailleur(tr("inp2rad n'a pas converti {fichier} (code {code}) :\n{fin}").format(
+            fichier=inp.name, code=code, fin="\n".join(l for l in dernieres if l)))
+    return copie, code
 
 
 def _dossier_temporaire() -> Path:

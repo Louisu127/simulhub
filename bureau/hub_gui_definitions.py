@@ -1,0 +1,848 @@
+# -*- coding: utf-8 -*-
+"""
+================================================================================
+SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
+================================================================================
+
+ROLE DU MODULE
+--------------
+L'onglet d'arbre « Modèle » de l'onglet CAO (bureau/hub_gui_geometrie) :
+matériaux, conditions aux limites, conditions initiales et contacts POSÉS
+SUR LA CAO (pièces, sélections nommées), rangés dans le fichier modèle .shm
+(choix de Louis du 2026-12-19), puis « Écrire le starter » : .inp, inp2rad,
+et ces définitions ajoutées au .rad.
+
+    Modèle (arbre)                 fiche à droite
+    Pièces                         MATÉRIAU : nom, actif, matériau de la
+      Plaque     S355 essai          bibliothèque, loi, viscosité, rupture,
+    Matériaux                        pièces cochées
+      Matériau 1                   CONDITION : pièces OU sélection,
+    Conditions aux limites           degrés bloqués / vitesse (unités du
+      Blocage 1                      starter : Mg, mm, s)
+    Conditions initiales           CONTACT : recette, pièces par rôle
+      Vitesse initiale 1           STARTER : état, problèmes, bouton
+    Contacts
+    Starter
+
+PLACE DANS L'ARCHITECTURE
+-------------------------
+    mailleur/hub_definitions_cao.py   données, validation, application (DC1–DC9)
+    mailleur/hub_lanceur.py           convertir_inp (inp2rad, LM9)
+    bureau/hub_gui_definitions.py     CE MODULE : arbre, fiches, tâche de fond
+    bureau/hub_gui_geometrie.py       l'onglet CAO qui crée cette branche (GG21)
+
+INVARIANTS
+----------
+GD1 Aucune logique métier ici (G1) : tout passe par hub_definitions_cao.
+    Ce module affiche, transmet, et range `Definitions.en_dict()` dans
+    `onglet.modele.definitions` à chaque changement (modèle « modifié »,
+    comme une sélection : GG10).
+GD2 Une fiche s'applique tout de suite (GG20) ; clic droit : Désactiver /
+    Activer, Dupliquer (copie désactivée pour un matériau, DC3), Supprimer ;
+    sur une branche : les « Nouveau … ».
+GD3 Les problèmes de validation (DC3) sont dits sur la ligne (⚠ + bulle)
+    et dans la fiche Starter ; « Écrire le starter » est refusé tant qu'il
+    en reste, avec la liste.
+GD4 RESSOURCES (catalogue, bibliothèques de RadEdit) lues une fois à la
+    première fiche qui en a besoin (GM11 de hub_gui_modele) ; un motif
+    d'indisponibilité est montré dans la fiche, jamais une exception.
+GD5 « Écrire le starter » : maillage à jour exigé (GG14) ; le .inp est
+    écrit (noms MC19), puis inp2rad et l'application tournent dans un fil
+    (TacheStarter) : l'interface ne se fige pas.
+GD6 DC8 : une copie de travail RETOUCHÉE depuis la dernière écriture par
+    SimulHub n'est remplacée qu'après une question (Remplacer / Annuler) ;
+    l'ancienne est sauvegardée dans `_radedit/`, le chemin est dit.
+GD7 Choisir une ligne montre ses pièces dans la vue (faces choisies) ;
+    choisir une condition sur sélection montre les faces de la sélection.
+GD8 Renommer / supprimer une sélection nommée est suivi (DC9), appelé par
+    l'onglet.
+================================================================================
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtCore import QThread, Qt, Signal
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (
+    QCheckBox, QComboBox, QFormLayout, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
+    QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QRadioButton, QTreeWidget,
+    QTreeWidgetItem, QVBoxLayout, QWidget,
+)
+
+from coeur.hub_langue import marquer, tr
+from mailleur import hub_definitions_cao as dc
+
+__version__ = "1.0"
+
+ROLE = Qt.UserRole
+# Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
+BRANCHE, PIECE, MATERIAU, CONDITION, CONTACT, STARTER = (
+    "m_branche", "m_piece", "m_materiau", "m_condition", "m_contact", "m_starter")
+LIBELLES_BRANCHES = {
+    "pieces": marquer("Pièces"), "materiaux": marquer("Matériaux"),
+    dc.BCS: marquer("Conditions aux limites"), dc.INIVEL: marquer("Conditions initiales"),
+    "contacts": marquer("Contacts")}
+DDL = ("Tx", "Ty", "Tz", "Wx", "Wy", "Wz")
+
+
+class TacheStarter(QThread):
+    """inp2rad puis application des définitions, dans un fil (GD5)."""
+
+    fini = Signal(object, str)        # (Application ou None, message d'erreur)
+    ligne = Signal(str)
+
+    def __init__(self, inp: Path, definitions, noms: dict, ressources, parent=None) -> None:
+        super().__init__(parent)
+        self.inp, self.definitions, self.noms, self.ressources = inp, definitions, noms, ressources
+
+    def run(self) -> None:  # noqa: D401 — nom imposé par Qt
+        from mailleur import hub_lanceur
+        try:
+            copie, _code = hub_lanceur.convertir_inp(self.inp, self.ligne.emit)
+            rendu = dc.appliquer(copie, self.definitions, self.noms, self.ressources)
+            rendu.copie = copie
+        except (hub_lanceur.ErreurMailleur, dc.ErreurDefinitions) as erreur:
+            self.fini.emit(None, str(erreur))
+            return
+        self.fini.emit(rendu, "")
+
+
+class BrancheModele:
+    """Arbre « Modèle » et ses fiches, posés dans l'onglet CAO `onglet` (GD1–GD8).
+
+    `ressources` : rad_ressources.Ressources (tests) ; None = lues au besoin (GD4).
+    """
+
+    def __init__(self, onglet, ressources=None) -> None:
+        self.onglet = onglet
+        self._ressources = ressources
+        self.definitions = dc.Definitions()
+        self.courante = (BRANCHE, "pieces")
+        self._lignes: dict = {}
+        self._remplissage = False
+        self.tache: TacheStarter | None = None
+        self.dernier_rapport = ""
+        self.arbre = QTreeWidget()
+        self.arbre.setHeaderLabels([tr("Modèle"), ""])
+        entete = self.arbre.header()
+        entete.setStretchLastSection(False)
+        entete.setSectionResizeMode(0, QHeaderView.Stretch)
+        entete.setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        self.arbre.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.arbre.customContextMenuRequested.connect(self._menu)
+        self.arbre.itemSelectionChanged.connect(self._ligne_choisie)
+        self.fiche_materiau = self._construire_fiche_materiau()
+        self.fiche_condition = self._construire_fiche_condition()
+        self.fiche_contact = self._construire_fiche_contact()
+        self.fiche_starter = self._construire_fiche_starter()
+
+    # --- ressources (GD4) ----------------------------------------------------------------
+
+    def ressources(self):
+        """Ressources de composition, lues une fois (GD4)."""
+        if self._ressources is None:
+            from bureau.hub_gui_modele import _ressources_partagees
+            self._ressources = _ressources_partagees()
+        return self._ressources
+
+    def _materiaux_bib(self) -> list:
+        return list(getattr(self.ressources(), "materiaux", None) or [])
+
+    def _recettes(self) -> list:
+        bibliotheque = getattr(self.ressources(), "contacts", None)
+        return list(bibliotheque.contacts) if bibliotheque is not None else []
+
+    # --- construction des fiches ------------------------------------------------------------
+
+    def _fiche(self, titre: str):
+        fiche, disposition, _ = self.onglet._fiche(titre)
+        formulaire = QFormLayout()
+        disposition.addLayout(formulaire)
+        return fiche, disposition, formulaire
+
+    @staticmethod
+    def _liste_pieces() -> QListWidget:
+        liste = QListWidget()
+        liste.setMinimumHeight(110)
+        return liste
+
+    def _construire_fiche_materiau(self) -> QWidget:
+        fiche, disposition, formulaire = self._fiche(tr("MATÉRIAU"))
+        self.champ_nom_materiau = QLineEdit()
+        self.champ_nom_materiau.editingFinished.connect(self._fiche_materiau_changee)
+        formulaire.addRow(tr("Nom"), self.champ_nom_materiau)
+        self.case_actif_materiau = QCheckBox(tr("Active"))
+        self.case_actif_materiau.toggled.connect(self._fiche_materiau_changee)
+        formulaire.addRow("", self.case_actif_materiau)
+        self.choix_materiau = QComboBox()
+        self.choix_materiau.currentIndexChanged.connect(self._materiau_bib_change)
+        formulaire.addRow(tr("Bibliothèque"), self.choix_materiau)
+        self.choix_loi = QComboBox()
+        self.choix_loi.currentIndexChanged.connect(self._loi_changee)
+        formulaire.addRow(tr("Loi"), self.choix_loi)
+        self.choix_viscosite = QComboBox()
+        self.choix_viscosite.currentIndexChanged.connect(self._fiche_materiau_changee)
+        formulaire.addRow(tr("Viscosité"), self.choix_viscosite)
+        self.choix_rupture = QComboBox()
+        self.choix_rupture.currentIndexChanged.connect(self._fiche_materiau_changee)
+        formulaire.addRow(tr("Rupture"), self.choix_rupture)
+        self.onglet._surtitre(disposition, tr("PIÈCES"))
+        self.liste_pieces_materiau = self._liste_pieces()
+        self.liste_pieces_materiau.itemChanged.connect(self._fiche_materiau_changee)
+        disposition.addWidget(self.liste_pieces_materiau)
+        self.etiquette_materiau = self.onglet._texte(disposition, note=True)
+        disposition.addStretch(1)
+        self.onglet.fiches.addWidget(fiche)
+        return fiche
+
+    def _construire_fiche_condition(self) -> QWidget:
+        fiche, disposition, formulaire = self._fiche(tr("CONDITION"))
+        self.titre_condition = disposition.itemAt(0).widget()
+        self.champ_nom_condition = QLineEdit()
+        self.champ_nom_condition.editingFinished.connect(self._fiche_condition_changee)
+        formulaire.addRow(tr("Nom"), self.champ_nom_condition)
+        self.case_actif_condition = QCheckBox(tr("Active"))
+        self.case_actif_condition.toggled.connect(self._fiche_condition_changee)
+        formulaire.addRow("", self.case_actif_condition)
+        self.radio_pieces = QRadioButton(tr("Sur des pièces"))
+        self.radio_selection = QRadioButton(tr("Sur une sélection nommée"))
+        self.radio_pieces.toggled.connect(self._fiche_condition_changee)
+        formulaire.addRow(tr("Cible"), self.radio_pieces)
+        formulaire.addRow("", self.radio_selection)
+        self.choix_selection_condition = QComboBox()
+        self.choix_selection_condition.currentIndexChanged.connect(self._fiche_condition_changee)
+        formulaire.addRow(tr("Sélection"), self.choix_selection_condition)
+        self.liste_pieces_condition = self._liste_pieces()
+        self.liste_pieces_condition.itemChanged.connect(self._fiche_condition_changee)
+        disposition.addWidget(self.liste_pieces_condition)
+        # Blocage : six cases ; vitesse : trois champs (DC5 : unités du starter).
+        self.bloc_ddl = QWidget()
+        grille = QGridLayout(self.bloc_ddl)
+        grille.setContentsMargins(0, 0, 0, 0)
+        self.cases_ddl = []
+        for i, nom in enumerate(DDL):
+            case = QCheckBox(nom)
+            case.toggled.connect(self._fiche_condition_changee)
+            grille.addWidget(case, i // 3, i % 3)
+            self.cases_ddl.append(case)
+        disposition.addWidget(self.bloc_ddl)
+        self.bloc_vitesse = QWidget()
+        rangee = QFormLayout(self.bloc_vitesse)
+        rangee.setContentsMargins(0, 0, 0, 0)
+        self.champs_vitesse = []
+        for nom in ("Vx", "Vy", "Vz"):
+            champ = QLineEdit()
+            champ.setPlaceholderText("0")
+            champ.editingFinished.connect(self._fiche_condition_changee)
+            rangee.addRow(nom + " (mm/s)", champ)
+            self.champs_vitesse.append(champ)
+        disposition.addWidget(self.bloc_vitesse)
+        self.etiquette_condition = self.onglet._texte(disposition, note=True)
+        disposition.addStretch(1)
+        self.onglet.fiches.addWidget(fiche)
+        return fiche
+
+    def _construire_fiche_contact(self) -> QWidget:
+        fiche, disposition, formulaire = self._fiche(tr("CONTACT"))
+        self.champ_nom_contact = QLineEdit()
+        self.champ_nom_contact.editingFinished.connect(self._fiche_contact_changee)
+        formulaire.addRow(tr("Nom"), self.champ_nom_contact)
+        self.case_actif_contact = QCheckBox(tr("Active"))
+        self.case_actif_contact.toggled.connect(self._fiche_contact_changee)
+        formulaire.addRow("", self.case_actif_contact)
+        self.choix_recette = QComboBox()
+        self.choix_recette.currentIndexChanged.connect(self._recette_changee)
+        formulaire.addRow(tr("Recette"), self.choix_recette)
+        self.zone_roles = QVBoxLayout()
+        disposition.addLayout(self.zone_roles)
+        self.listes_roles: dict[str, QListWidget] = {}
+        self.etiquette_contact = self.onglet._texte(disposition, note=True)
+        disposition.addStretch(1)
+        self.onglet.fiches.addWidget(fiche)
+        return fiche
+
+    def _construire_fiche_starter(self) -> QWidget:
+        fiche, disposition, _formulaire = self._fiche(tr("STARTER"))
+        self.etiquette_starter = self.onglet._texte(disposition)
+        self.bouton_starter_fiche = QPushButton(tr("Écrire le starter"))
+        self.bouton_starter_fiche.clicked.connect(self.ecrire_starter)
+        disposition.addWidget(self.bouton_starter_fiche)
+        self.etiquette_rapport = self.onglet._texte(disposition, note=True)
+        disposition.addStretch(1)
+        self.onglet.fiches.addWidget(fiche)
+        return fiche
+
+    # --- données (GD1) ------------------------------------------------------------------------
+
+    def charger(self) -> None:
+        """Définitions lues dans le fichier modèle (après chaque lecture de la géométrie)."""
+        modele = self.onglet.modele
+        try:
+            self.definitions = dc.Definitions.de_dict(modele.definitions if modele is not None else None)
+        except dc.ErreurDefinitions as erreur:
+            self.definitions = dc.Definitions()
+            self.dernier_rapport = str(erreur)
+        self.remplir()
+
+    def _ranger(self) -> None:
+        """GD1 : dans le .shm (en mémoire), modèle modifié, arbre redessiné."""
+        if self.onglet.modele is None:
+            return
+        self.onglet.modele.definitions = self.definitions.en_dict()
+        self.onglet._marquer_modifie()
+        self.onglet._maj_modele()
+        self.remplir()
+
+    def _pieces(self) -> dict:
+        geometrie = self.onglet.geometrie
+        return dict(geometrie.pieces) if geometrie is not None else {}
+
+    def _noms_selections(self) -> list[str]:
+        modele = self.onglet.modele
+        return [s.nom for s in modele.selections] if modele is not None else []
+
+    def problemes(self) -> list[str]:
+        """Motifs DC3 avec la géométrie et les sélections actuelles."""
+        return self.definitions.problemes(set(self._pieces()), self._noms_selections())
+
+    def _liste(self, genre: str) -> list[dict]:
+        return {MATERIAU: self.definitions.materiaux, CONDITION: self.definitions.conditions,
+                CONTACT: self.definitions.contacts}[genre]
+
+    def ligne(self, cle) -> dict | None:
+        """La définition d'une clé (genre, rang), ou None."""
+        genre, rang = cle
+        if genre not in (MATERIAU, CONDITION, CONTACT):
+            return None
+        liste = self._liste(genre)
+        return liste[rang] if 0 <= rang < len(liste) else None
+
+    # --- arbre (GD3) -------------------------------------------------------------------------
+
+    def remplir(self) -> None:
+        """Redessine l'arbre Modèle et garde la ligne choisie."""
+        self._remplissage = True
+        self.arbre.clear()
+        self._lignes = {}
+        problemes = self.problemes()
+
+        def ligne(parent, textes, cle, active=True):
+            item = QTreeWidgetItem(parent, [str(t) for t in textes])
+            item.setData(0, ROLE, cle)
+            item.setToolTip(0, textes[0])
+            if not active:
+                police = item.font(0)
+                police.setStrikeOut(True)
+                item.setFont(0, police)
+                item.setForeground(0, QColor("#8a8a8a"))
+            nom = self.ligne(cle)["nom"] if self.ligne(cle) else None
+            motifs = [p for p in problemes if nom and p.startswith(nom + " :")]
+            if motifs:
+                item.setText(1, "⚠")
+                item.setToolTip(1, "\n".join(motifs))
+            self._lignes[cle] = item
+            return item
+
+        branches = {}
+        for cle, libelle in LIBELLES_BRANCHES.items():
+            branches[cle] = ligne(self.arbre, [tr(libelle), ""], (BRANCHE, cle))  # LG8-ok : marquer()
+            branches[cle].setExpanded(True)
+        for tag, piece in sorted(self._pieces().items()):
+            porteur = self.definitions.materiau_de_piece(tag)
+            ligne(branches["pieces"], [piece.nom, porteur["nom"] if porteur else "—"], (PIECE, tag))
+        for i, m in enumerate(self.definitions.materiaux):
+            ligne(branches["materiaux"], [m["nom"], m["materiau"] or "?"], (MATERIAU, i), m["actif"])
+        for i, c in enumerate(self.definitions.conditions):
+            cible = c["selection"] or tr("{n} pièce(s)").format(n=len(c["pieces"]))
+            ligne(branches.get(c["genre"], branches[dc.BCS]), [c["nom"], cible], (CONDITION, i), c["actif"])
+        for i, c in enumerate(self.definitions.contacts):
+            ligne(branches["contacts"], [c["nom"], c["recette"] or "?"], (CONTACT, i), c["actif"])
+        ligne(self.arbre, [tr("Starter"), "⚠" if problemes else ""], (STARTER, 0))
+        item = self._lignes.get(self.courante)
+        if item is not None:
+            item.setSelected(True)                       # sans toucher aux faces choisies
+        self._remplissage = False
+        self._maj_starter()
+
+    def choisir(self, cle) -> bool:
+        """Choisit la ligne `cle` (onglet Modèle mis devant). Rend False si absente."""
+        item = self._lignes.get(tuple(cle))
+        if item is None:
+            return False
+        self.onglet.onglets_arbres.setCurrentWidget(self.arbre)
+        self.arbre.clearSelection()
+        item.setSelected(True)
+        self.arbre.scrollToItem(item)
+        return True
+
+    def _ligne_choisie(self) -> None:
+        if self._remplissage:
+            return
+        items = self.arbre.selectedItems()
+        if not items:
+            return
+        self.courante = tuple(items[0].data(0, ROLE))
+        self.poser_fiche()
+        self._montrer()
+
+    def poser_fiche(self) -> None:
+        """Montre la fiche de la ligne courante (GD2)."""
+        genre = self.courante[0]
+        self._remplissage = True
+        try:
+            if genre == MATERIAU and self.ligne(self.courante):
+                self._poser_materiau(self.ligne(self.courante))
+                self.onglet.fiches.setCurrentWidget(self.fiche_materiau)
+            elif genre == CONDITION and self.ligne(self.courante):
+                self._poser_condition(self.ligne(self.courante))
+                self.onglet.fiches.setCurrentWidget(self.fiche_condition)
+            elif genre == CONTACT and self.ligne(self.courante):
+                self._poser_contact(self.ligne(self.courante))
+                self.onglet.fiches.setCurrentWidget(self.fiche_contact)
+            else:
+                self.onglet.fiches.setCurrentWidget(self.fiche_starter)
+        finally:
+            self._remplissage = False
+        self._maj_starter()
+
+    def _faces(self) -> list[int]:
+        """Faces à montrer pour la ligne courante (GD7)."""
+        genre, rang = self.courante
+        pieces = self._pieces()
+        tags: list[int] = []
+        if genre == PIECE:
+            tags = [rang]
+        elif genre == MATERIAU and self.ligne(self.courante):
+            tags = self.ligne(self.courante)["pieces"]
+        elif genre == CONDITION and self.ligne(self.courante):
+            c = self.ligne(self.courante)
+            if c["selection"] and self.onglet.modele is not None:
+                selection = self.onglet.modele.selection(c["selection"])
+                return selection.numeros() if selection is not None else []
+            tags = c["pieces"]
+        elif genre == CONTACT and self.ligne(self.courante):
+            tags = [p for v in self.ligne(self.courante)["roles"].values() for p in v]
+        return [f for t in tags if t in pieces for f in pieces[t].faces]
+
+    def _montrer(self) -> None:
+        """GD7, seulement quand l'onglet Modèle est devant."""
+        if self.onglet.geometrie is None or self.onglet.onglets_arbres.currentWidget() is not self.arbre:
+            return
+        self.onglet.choisir_faces(self._faces())
+
+    # --- fiche matériau -------------------------------------------------------------------------
+
+    def _cocher_pieces(self, liste: QListWidget, choisies) -> None:
+        liste.blockSignals(True)
+        liste.clear()
+        for tag, piece in sorted(self._pieces().items()):
+            item = QListWidgetItem(f"{piece.nom}  ({tag})")
+            item.setData(ROLE, tag)
+            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+            item.setCheckState(Qt.Checked if tag in choisies else Qt.Unchecked)
+            liste.addItem(item)
+        liste.blockSignals(False)
+
+    @staticmethod
+    def _cochees(liste: QListWidget) -> list[int]:
+        return [int(liste.item(i).data(ROLE)) for i in range(liste.count())
+                if liste.item(i).checkState() == Qt.Checked]
+
+    @staticmethod
+    def _poser_combo(combo: QComboBox, entrees, valeur: str, vide: str | None = None) -> None:
+        combo.blockSignals(True)
+        combo.clear()
+        if vide is not None:
+            combo.addItem(vide, "")
+        for libelle, donnee, active in entrees:
+            combo.addItem(libelle, donnee)
+            if not active:
+                combo.model().item(combo.count() - 1).setEnabled(False)
+        rang = combo.findData(valeur)
+        if rang < 0 and valeur:
+            combo.addItem(valeur + "  (?)", valeur)
+            rang = combo.count() - 1
+        combo.setCurrentIndex(max(rang, 0))
+        combo.blockSignals(False)
+
+    def _poser_materiau(self, m: dict) -> None:
+        self.champ_nom_materiau.setText(m["nom"])
+        self.case_actif_materiau.setChecked(m["actif"])
+        ressources = self.ressources()
+        motif = getattr(ressources, "motif_materiaux", "")
+        self._poser_combo(self.choix_materiau, [(x.nom, x.nom, True) for x in self._materiaux_bib()],
+                          m["materiau"], vide=tr("(choisir)"))
+        self._poser_lois(m)
+        self._cocher_pieces(self.liste_pieces_materiau, m["pieces"])
+        self.etiquette_materiau.setText(
+            (tr("Bibliothèque indisponible : {motif}").format(motif=motif) + "\n" if motif else "")
+            + tr("Converti dans les unités du starter (/BEGIN : Mg, mm, s). Toutes les options "
+                 "que la bibliothèque permet sont prises."))
+
+    def _poser_lois(self, m: dict) -> None:
+        from radcoeur import rad_materiaux
+        schema = getattr(self.ressources(), "schema", None)
+        bib = next((x for x in self._materiaux_bib() if x.nom == m["materiau"]), None)
+        lois, visc, rupt = [], [], []
+        defaut = ""
+        if schema is not None and bib is not None:
+            for loi in schema.modeles_du_genre("loi", bib.type):
+                absents = rad_materiaux.manquants(schema, bib, loi)
+                lois.append((loi.libelle + (f"   ({', '.join(absents)} ?)" if absents else ""), loi.nom, not absents))
+            loi_choisie = m["loi"] or dc.loi_par_defaut(schema, bib)
+            defaut = next((l.libelle for l in schema.modeles_du_genre("loi", bib.type)
+                           if l.nom == dc.loi_par_defaut(schema, bib)), "")
+            for genre, cible in (("viscosite", visc), ("rupture", rupt)):
+                for modele in schema.modeles_du_genre(genre, bib.type):
+                    ok = loi_choisie in modele.lois_compatibles and not rad_materiaux.manquants(schema, bib, modele)
+                    cible.append((modele.libelle, modele.nom, ok))
+        self._poser_combo(self.choix_loi, lois, m["loi"],
+                          vide=tr("(par défaut : {loi})").format(loi=defaut) if defaut else tr("(par défaut)"))
+        self._poser_combo(self.choix_viscosite, visc, m["viscosite"], vide=tr("Aucune"))
+        self._poser_combo(self.choix_rupture, rupt, m["rupture"], vide=tr("Aucune"))
+
+    def _materiau_bib_change(self, *_args) -> None:
+        if self._remplissage:
+            return
+        m = self.ligne(self.courante)
+        if m is None:
+            return
+        m["materiau"] = self.choix_materiau.currentData() or ""
+        m["loi"] = m["viscosite"] = m["rupture"] = ""
+        self._remplissage = True
+        self._poser_lois(m)
+        self._remplissage = False
+        self._fiche_materiau_changee()
+
+    def _loi_changee(self, *_args) -> None:
+        if self._remplissage:
+            return
+        m = self.ligne(self.courante)
+        if m is None:
+            return
+        m["loi"] = self.choix_loi.currentData() or ""
+        self._remplissage = True
+        self._poser_lois(m)
+        self._remplissage = False
+        self._fiche_materiau_changee()
+
+    def _fiche_materiau_changee(self, *_args) -> None:
+        if self._remplissage or self.courante[0] != MATERIAU:
+            return
+        m = self.ligne(self.courante)
+        m.update(nom=self.champ_nom_materiau.text().strip() or m["nom"],
+                 actif=self.case_actif_materiau.isChecked(),
+                 materiau=self.choix_materiau.currentData() or "", loi=self.choix_loi.currentData() or "",
+                 viscosite=self.choix_viscosite.currentData() or "",
+                 rupture=self.choix_rupture.currentData() or "",
+                 pieces=self._cochees(self.liste_pieces_materiau))
+        self._ranger()
+        self._montrer()
+
+    # --- fiche condition ---------------------------------------------------------------------
+
+    def _poser_condition(self, c: dict) -> None:
+        self.titre_condition.setText(tr("BLOCAGE (/BCS)") if c["genre"] == dc.BCS
+                                     else tr("VITESSE INITIALE (/INIVEL/TRA)"))
+        self.champ_nom_condition.setText(c["nom"])
+        self.case_actif_condition.setChecked(c["actif"])
+        sur_selection = bool(c["selection"]) or (not c["pieces"] and bool(self._noms_selections()))
+        self.radio_selection.setChecked(sur_selection)
+        self.radio_pieces.setChecked(not sur_selection)
+        self._poser_combo(self.choix_selection_condition, [(n, n, True) for n in self._noms_selections()],
+                          c["selection"], vide=tr("(choisir)"))
+        self._cocher_pieces(self.liste_pieces_condition, c["pieces"])
+        for case, valeur in zip(self.cases_ddl, c["ddl"]):
+            case.setChecked(valeur)
+        for champ, valeur in zip(self.champs_vitesse, c["vitesse"]):
+            champ.setText(valeur)
+        self._maj_fiche_condition(c)
+
+    def _maj_fiche_condition(self, c: dict) -> None:
+        sur_selection = self.radio_selection.isChecked()
+        self.choix_selection_condition.setEnabled(sur_selection)
+        self.liste_pieces_condition.setEnabled(not sur_selection)
+        self.bloc_ddl.setVisible(c["genre"] == dc.BCS)
+        self.bloc_vitesse.setVisible(c["genre"] == dc.INIVEL)
+        self.etiquette_condition.setText(
+            tr("Sur une sélection : les nœuds de ses faces (/GRNOD/NODE écrit par inp2rad). Sur des pièces : "
+               "tous leurs nœuds (/GRNOD/PART).") + "\n"
+            + (tr("Vitesse dans les unités du starter (mm/s), écrite telle quelle.")
+               if c["genre"] == dc.INIVEL else ""))
+
+    def _fiche_condition_changee(self, *_args) -> None:
+        if self._remplissage or self.courante[0] != CONDITION:
+            return
+        c = self.ligne(self.courante)
+        sur_selection = self.radio_selection.isChecked()
+        c.update(nom=self.champ_nom_condition.text().strip() or c["nom"],
+                 actif=self.case_actif_condition.isChecked(),
+                 selection=(self.choix_selection_condition.currentData() or "") if sur_selection else "",
+                 pieces=[] if sur_selection else self._cochees(self.liste_pieces_condition),
+                 ddl=[case.isChecked() for case in self.cases_ddl],
+                 vitesse=[champ.text().strip() for champ in self.champs_vitesse])
+        self._maj_fiche_condition(c)
+        self._ranger()
+        self._montrer()
+
+    # --- fiche contact -----------------------------------------------------------------------
+
+    def _poser_contact(self, c: dict) -> None:
+        self.champ_nom_contact.setText(c["nom"])
+        self.case_actif_contact.setChecked(c["actif"])
+        motif = getattr(self.ressources(), "motif_contacts", "")
+        self._poser_combo(self.choix_recette, [(r.nom, r.nom, True) for r in self._recettes()],
+                          c["recette"], vide=tr("(choisir)"))
+        self._poser_roles(c)
+        self.etiquette_contact.setText(
+            (tr("Bibliothèque de contacts indisponible : {motif}").format(motif=motif) + "\n" if motif else "")
+            + tr("Paramètres par défaut de la recette ; à régler ensuite dans la page Modèle du .rad."))
+
+    def _poser_roles(self, c: dict) -> None:
+        while self.zone_roles.count():
+            element = self.zone_roles.takeAt(0)
+            if element.widget() is not None:
+                element.widget().hide()
+                element.widget().deleteLater()
+        self.listes_roles = {}
+        recette = next((r for r in self._recettes() if r.nom == c["recette"]), None)
+        for role in (recette.roles if recette is not None else []):
+            etiquette = QLabel(role.libelle)
+            etiquette.setProperty("role", "surtitre")
+            self.zone_roles.addWidget(etiquette)
+            liste = self._liste_pieces()
+            self._cocher_pieces(liste, c["roles"].get(role.nom, []))
+            liste.itemChanged.connect(self._fiche_contact_changee)
+            self.zone_roles.addWidget(liste)
+            self.listes_roles[role.nom] = liste
+
+    def _recette_changee(self, *_args) -> None:
+        if self._remplissage:
+            return
+        c = self.ligne(self.courante)
+        if c is None:
+            return
+        c["recette"] = self.choix_recette.currentData() or ""
+        recette = next((r for r in self._recettes() if r.nom == c["recette"]), None)
+        c["roles"] = {r.nom: [] for r in (recette.roles if recette else [])}
+        self._remplissage = True
+        self._poser_roles(c)
+        self._remplissage = False
+        self._fiche_contact_changee()
+
+    def _fiche_contact_changee(self, *_args) -> None:
+        if self._remplissage or self.courante[0] != CONTACT:
+            return
+        c = self.ligne(self.courante)
+        c.update(nom=self.champ_nom_contact.text().strip() or c["nom"],
+                 actif=self.case_actif_contact.isChecked(),
+                 recette=self.choix_recette.currentData() or "",
+                 roles={r: self._cochees(l) for r, l in self.listes_roles.items()})
+        self._ranger()
+        self._montrer()
+
+    # --- ajouter, clic droit (GD2) -------------------------------------------------------------
+
+    def actions_ajouter(self, menu: QMenu) -> None:
+        """Les « Nouveau … » de l'onglet Modèle, ajoutés à un menu."""
+        pret = self.onglet.modele is not None and self.onglet.geometrie is not None
+        for libelle, appel in ((tr("Matériau sur des pièces"), self.ajouter_materiau),
+                               (tr("Blocage (condition aux limites)"), lambda: self.ajouter_condition(dc.BCS)),
+                               (tr("Vitesse initiale"), lambda: self.ajouter_condition(dc.INIVEL)),
+                               (tr("Contact entre pièces"), self.ajouter_contact)):
+            menu.addAction(libelle, appel).setEnabled(pret)
+
+    def _pieces_choisies(self) -> list[int]:
+        """Pièces des faces choisies dans la vue."""
+        geometrie = self.onglet.geometrie
+        if geometrie is None:
+            return []
+        faces = set(self.onglet.faces_choisies)
+        return sorted(t for t, p in geometrie.pieces.items() if faces & set(p.faces))
+
+    def _apres_ajout(self, genre: str, rang: int) -> None:
+        self.courante = (genre, rang)
+        self._ranger()
+        self.choisir(self.courante)
+
+    def ajouter_materiau(self, materiau_bib: str = "") -> int:
+        """Nouveau matériau, sur les pièces des faces choisies ; rend son rang."""
+        if not materiau_bib and self._materiaux_bib():
+            materiau_bib = self._materiaux_bib()[0].nom
+        libres = [p for p in self._pieces_choisies() if self.definitions.materiau_de_piece(p) is None]
+        self.definitions.materiaux.append(dc.materiau(self.definitions.nom_libre("materiaux"), materiau_bib,
+                                                      pieces=libres))
+        rang = len(self.definitions.materiaux) - 1
+        self._apres_ajout(MATERIAU, rang)
+        return rang
+
+    def ajouter_condition(self, genre: str) -> int:
+        """Nouveau blocage (tout bloqué) ou vitesse initiale, sur la sélection
+        courante s'il y en a une, sinon sur les pièces des faces choisies."""
+        selection = self.onglet.selection_courante.nom if self.onglet.selection_courante is not None else ""
+        self.definitions.conditions.append(dc.condition(
+            genre, self.definitions.nom_libre(genre), pieces=[] if selection else self._pieces_choisies(),
+            selection=selection, ddl=(True,) * 6 if genre == dc.BCS else (False,) * 6))
+        rang = len(self.definitions.conditions) - 1
+        self._apres_ajout(CONDITION, rang)
+        return rang
+
+    def ajouter_contact(self, recette: str = "") -> int:
+        """Nouveau contact (première recette de la bibliothèque, rôles vides)."""
+        recettes = self._recettes()
+        choisie = next((r for r in recettes if r.nom == recette), recettes[0] if recettes else None)
+        self.definitions.contacts.append(dc.contact(
+            self.definitions.nom_libre("contacts"), choisie.nom if choisie else "",
+            {r.nom: [] for r in (choisie.roles if choisie else [])}))
+        rang = len(self.definitions.contacts) - 1
+        self._apres_ajout(CONTACT, rang)
+        return rang
+
+    def _menu(self, position) -> None:
+        item = self.arbre.itemAt(position)
+        cle = tuple(item.data(0, ROLE)) if item is not None else (BRANCHE, "")
+        menu = QMenu(self.arbre)
+        if self.ligne(cle) is not None:
+            active = self.ligne(cle)["actif"]
+            menu.addAction(tr("Désactiver") if active else tr("Activer"), lambda: self.basculer_actif(cle))
+            menu.addAction(tr("Dupliquer"), lambda: self.dupliquer(cle))
+            menu.addAction(tr("Supprimer"), lambda: self.supprimer(cle))
+        else:
+            self.actions_ajouter(menu)
+        menu.exec(self.arbre.viewport().mapToGlobal(position))
+
+    def basculer_actif(self, cle) -> bool:
+        """Désactive ou réactive une ligne (DC1). Rend le nouvel état."""
+        ligne = self.ligne(cle)
+        ligne["actif"] = not ligne["actif"]
+        self.courante = tuple(cle)
+        self._ranger()
+        self.poser_fiche()
+        return ligne["actif"]
+
+    def dupliquer(self, cle) -> tuple:
+        """Copie d'une ligne, désactivée pour un matériau (DC3). Rend sa clé."""
+        import copy
+        genre, rang = cle
+        liste = self._liste(genre)
+        double = copy.deepcopy(liste[rang])
+        cle_nom = {MATERIAU: "materiaux", CONTACT: "contacts"}.get(genre, double.get("genre"))
+        double["nom"] = self.definitions.nom_libre(cle_nom)
+        if genre == MATERIAU:
+            double["actif"] = False
+        liste.insert(rang + 1, double)
+        self._apres_ajout(genre, rang + 1)
+        return (genre, rang + 1)
+
+    def supprimer(self, cle) -> None:
+        """Retire une ligne."""
+        genre, rang = cle
+        del self._liste(genre)[rang]
+        self.courante = (BRANCHE, "pieces")
+        self._ranger()
+        self.poser_fiche()
+
+    # --- sélections nommées (GD8, DC9) -------------------------------------------------------
+
+    def selection_renommee(self, ancien: str, nouveau: str) -> None:
+        """Appelé par l'onglet après un renommage."""
+        if self.definitions.renommer_selection(ancien, nouveau):
+            self._ranger()
+
+    def selection_supprimee(self, nom: str) -> None:
+        """Appelé par l'onglet après une suppression."""
+        if self.definitions.oublier_selection(nom):
+            self._ranger()
+
+    # --- starter (GD3, GD5, GD6) -------------------------------------------------------------
+
+    def copie_starter(self) -> Path:
+        """La copie de travail que « Écrire le starter » produit : <inp>_0000.rad."""
+        inp = self.onglet.chemin_maillage
+        return inp.with_name(inp.stem + "_0000.rad")
+
+    def _maj_starter(self) -> None:
+        """Fiche Starter et bouton de la barre (GD3)."""
+        copie = self.copie_starter()
+        etat = dc.etat_starter(copie)
+        lignes = [tr("Starter : {fichier}").format(fichier=copie.name),
+                  {dc.ABSENT: tr("pas encore écrit"), dc.GENERE: tr("tel que SimulHub l'a écrit"),
+                   dc.RETOUCHE: tr("retouché depuis (à la main ou dans la page Modèle du .rad) : il sera "
+                                   "sauvegardé dans _radedit/ puis remplacé, après confirmation")}[etat]]
+        problemes = self.problemes()
+        if problemes:
+            lignes.append(tr("À corriger avant d'écrire :"))
+            lignes += ["⚠ " + p for p in problemes]
+        en_cours = self.tache is not None and self.tache.isRunning()
+        if en_cours:
+            lignes.append(tr("Conversion par inp2rad en cours…"))
+        self.etiquette_starter.setText("\n".join(lignes))
+        self.etiquette_rapport.setText(self.dernier_rapport)
+        pret = self.peut_ecrire()
+        self.bouton_starter_fiche.setEnabled(pret)
+        bouton = getattr(self.onglet, "bouton_starter", None)
+        if bouton is not None:
+            bouton.setEnabled(pret)
+
+    def peut_ecrire(self) -> bool:
+        """Maillage à jour, rien en cours (GD5)."""
+        o = self.onglet
+        return (o.modele is not None and o.maillage is not None and not o.maillage_perime()
+                and not o._en_cours() and not (self.tache is not None and self.tache.isRunning()))
+
+    def _demander_remplacement(self, copie: Path) -> bool:
+        """GD6 : boîte Remplacer / Annuler (remplacée dans les tests)."""
+        reponse = QMessageBox.question(
+            self.onglet, tr("Starter retouché"),
+            tr("{fichier} a été modifié depuis la dernière écriture par SimulHub (à la main ou dans la "
+               "page Modèle du .rad). Le .shm fait foi : il sera sauvegardé dans _radedit/ puis refait "
+               "depuis la CAO. Continuer ?").format(fichier=copie.name),
+            QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel)
+        return reponse == QMessageBox.Yes
+
+    def ecrire_starter(self, attendre: bool = False) -> bool:
+        """« Écrire le starter » (GD5, GD6). Rend True si la tâche est lancée.
+        `attendre` (tests) : attend la fin du fil."""
+        if not self.peut_ecrire():
+            return False
+        problemes = self.problemes()
+        if problemes:
+            self.dernier_rapport = "\n".join(["⚠ " + p for p in problemes])
+            self.choisir((STARTER, 0))
+            self._maj_starter()
+            return False
+        copie = self.copie_starter()
+        if dc.etat_starter(copie) == dc.RETOUCHE and not self._demander_remplacement(copie):
+            return False
+        ressources = self.ressources() if (self.definitions.materiaux or self.definitions.contacts) else None
+        noms: dict = {}
+        inp = self.onglet.ecrire_inp(noms=noms)
+        if inp is None:
+            return False
+        self.tache = TacheStarter(inp, dc.Definitions.de_dict(self.definitions.en_dict()), noms, ressources,
+                                  self.onglet)
+        self.tache.fini.connect(self._starter_fini)
+        self.dernier_rapport = ""
+        self.tache.start()
+        self.onglet._dire_etat(tr("Conversion par inp2rad en cours…"))
+        self._maj_starter()
+        if attendre:
+            self.tache.wait()
+            from PySide6.QtWidgets import QApplication
+            QApplication.processEvents()
+        return True
+
+    def _starter_fini(self, rendu, message: str) -> None:
+        if rendu is None:
+            self.dernier_rapport = tr("Starter non écrit : {motif}").format(motif=message)
+        else:
+            lignes = [tr("Starter écrit : {fichier}").format(fichier=rendu.copie.name)] + rendu.lignes
+            if rendu.sauvegarde is not None:
+                lignes.append(tr("Ancienne copie sauvegardée : {chemin}").format(chemin=rendu.sauvegarde))
+            self.dernier_rapport = "\n".join(lignes)
+        self.onglet._maj_maillage()
+        self.choisir((STARTER, 0))
+        self._maj_starter()

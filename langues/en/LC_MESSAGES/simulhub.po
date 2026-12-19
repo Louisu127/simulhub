@@ -1777,11 +1777,11 @@ msgstr "Import"
 msgid "Nouvelle"
 msgstr "New"
 
-#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui_courbes.py bureau/hub_gui_geometrie.py serveur/appli/hub_web_courbes.py
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui_courbes.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py serveur/appli/hub_web_courbes.py
 msgid "Dupliquer"
 msgstr "Duplicate"
 
-#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui_geometrie.py
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
 msgid "Supprimer"
 msgstr "Delete"
 
@@ -1977,7 +1977,7 @@ msgstr "Check all"
 msgid "Tout décocher"
 msgstr "Uncheck all"
 
-#: bureau/hub_bib_contacts.py
+#: bureau/hub_bib_contacts.py bureau/hub_gui_definitions.py
 msgid "Recette"
 msgstr "Recipe"
 
@@ -2613,7 +2613,7 @@ msgstr "3D view"
 msgid "Vue 3D des résultats .vtkhdf : champs, pas de temps, érodés, coupe. Un sous-onglet par fichier (Ctrl+5)."
 msgstr "3D view of .vtkhdf results: fields, time steps, eroded elements, clip. One sub-tab per file (Ctrl+5)."
 
-#: bureau/hub_gui.py bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py
+#: bureau/hub_gui.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py
 msgid "Modèle"
 msgstr "Model"
 
@@ -4061,6 +4061,214 @@ msgstr "Invalid {axe} limit \"{texte}\": ignored."
 msgid "Borne de {identifiant} « {texte} » invalide : ignorée."
 msgstr "Invalid limit of {identifiant} \"{texte}\": ignored."
 
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Pièces"
+msgstr "Parts"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
+msgid "Matériaux"
+msgstr "Materials"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
+msgid "Conditions aux limites"
+msgstr "Boundary conditions"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
+msgid "Conditions initiales"
+msgstr "Initial conditions"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
+msgid "Contacts"
+msgstr "Contacts"
+
+#: bureau/hub_gui_definitions.py
+msgid "MATÉRIAU"
+msgstr "MATERIAL"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "Nom"
+msgstr "Name"
+
+#: bureau/hub_gui_definitions.py
+msgid "Active"
+msgstr "Active"
+
+#: bureau/hub_gui_definitions.py
+msgid "Bibliothèque"
+msgstr "Library"
+
+#: bureau/hub_gui_definitions.py
+msgid "Loi"
+msgstr "Law"
+
+#: bureau/hub_gui_definitions.py
+msgid "Viscosité"
+msgstr "Viscosity"
+
+#: bureau/hub_gui_definitions.py
+msgid "Rupture"
+msgstr "Failure"
+
+#: bureau/hub_gui_definitions.py
+msgid "PIÈCES"
+msgstr "PARTS"
+
+#: bureau/hub_gui_definitions.py
+msgid "CONDITION"
+msgstr "CONDITION"
+
+#: bureau/hub_gui_definitions.py
+msgid "Sur des pièces"
+msgstr "On parts"
+
+#: bureau/hub_gui_definitions.py
+msgid "Sur une sélection nommée"
+msgstr "On a named selection"
+
+#: bureau/hub_gui_definitions.py
+msgid "Cible"
+msgstr "Target"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py mailleur/hub_fichier_modele.py
+msgid "Sélection"
+msgstr "Selection"
+
+#: bureau/hub_gui_definitions.py
+msgid "CONTACT"
+msgstr "CONTACT"
+
+#: bureau/hub_gui_definitions.py
+msgid "STARTER"
+msgstr "STARTER"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "Écrire le starter"
+msgstr "Write the starter"
+
+#: bureau/hub_gui_definitions.py
+msgid "Starter retouché"
+msgstr "Starter edited"
+
+#: bureau/hub_gui_definitions.py
+msgid "Conversion par inp2rad en cours…"
+msgstr "Conversion by inp2rad in progress…"
+
+#: bureau/hub_gui_definitions.py
+msgid "Starter"
+msgstr "Starter"
+
+#: bureau/hub_gui_definitions.py
+msgid "(choisir)"
+msgstr "(choose)"
+
+#: bureau/hub_gui_definitions.py
+msgid "Converti dans les unités du starter (/BEGIN : Mg, mm, s). Toutes les options que la bibliothèque permet sont prises."
+msgstr "Converted to the starter units (/BEGIN: Mg, mm, s). Every option the library allows is used."
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_materiau.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Aucune"
+msgstr "None"
+
+#: bureau/hub_gui_definitions.py
+msgid "BLOCAGE (/BCS)"
+msgstr "FIXED (/BCS)"
+
+#: bureau/hub_gui_definitions.py
+msgid "VITESSE INITIALE (/INIVEL/TRA)"
+msgstr "INITIAL VELOCITY (/INIVEL/TRA)"
+
+#: bureau/hub_gui_definitions.py
+msgid "Paramètres par défaut de la recette ; à régler ensuite dans la page Modèle du .rad."
+msgstr "Default parameters of the recipe; adjust them afterwards in the Model page of the .rad."
+
+#: bureau/hub_gui_definitions.py
+msgid "Matériau sur des pièces"
+msgstr "Material on parts"
+
+#: bureau/hub_gui_definitions.py
+msgid "Blocage (condition aux limites)"
+msgstr "Fixed (boundary condition)"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
+msgid "Vitesse initiale"
+msgstr "Initial velocity"
+
+#: bureau/hub_gui_definitions.py
+msgid "Contact entre pièces"
+msgstr "Contact between parts"
+
+#: bureau/hub_gui_definitions.py
+msgid "À corriger avant d'écrire :"
+msgstr "To fix before writing:"
+
+#: bureau/hub_gui_definitions.py
+msgid "(par défaut)"
+msgstr "(default)"
+
+#: bureau/hub_gui_definitions.py
+msgid "Sur une sélection : les nœuds de ses faces (/GRNOD/NODE écrit par inp2rad). Sur des pièces : tous leurs nœuds (/GRNOD/PART)."
+msgstr "On a selection: the nodes of its faces (/GRNOD/NODE written by inp2rad). On parts: all their nodes (/GRNOD/PART)."
+
+#: bureau/hub_gui_definitions.py
+msgid "Vitesse dans les unités du starter (mm/s), écrite telle quelle."
+msgstr "Velocity in the starter units (mm/s), written as is."
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "Désactiver"
+msgstr "Disable"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "Activer"
+msgstr "Enable"
+
+#: bureau/hub_gui_definitions.py
+msgid "Starter : {fichier}"
+msgstr "Starter: {fichier}"
+
+#: bureau/hub_gui_definitions.py
+msgid "pas encore écrit"
+msgstr "not written yet"
+
+#: bureau/hub_gui_definitions.py
+msgid "tel que SimulHub l'a écrit"
+msgstr "as SimulHub wrote it"
+
+#: bureau/hub_gui_definitions.py
+msgid "retouché depuis (à la main ou dans la page Modèle du .rad) : il sera sauvegardé dans _radedit/ puis remplacé, après confirmation"
+msgstr "edited since (by hand or in the Model page of the .rad): it will be backed up in _radedit/ then replaced, after confirmation"
+
+#: bureau/hub_gui_definitions.py
+msgid "{fichier} a été modifié depuis la dernière écriture par SimulHub (à la main ou dans la page Modèle du .rad). Le .shm fait foi : il sera sauvegardé dans _radedit/ puis refait depuis la CAO. Continuer ?"
+msgstr "{fichier} was modified since SimulHub last wrote it (by hand or in the Model page of the .rad). The .shm is the reference: it will be backed up in _radedit/ then rebuilt from the CAD. Continue?"
+
+#: bureau/hub_gui_definitions.py
+msgid "Starter non écrit : {motif}"
+msgstr "Starter not written: {motif}"
+
+#: bureau/hub_gui_definitions.py
+msgid "{n} pièce(s)"
+msgstr "{n} part(s)"
+
+#: bureau/hub_gui_definitions.py
+msgid "(par défaut : {loi})"
+msgstr "(default: {loi})"
+
+#: bureau/hub_gui_definitions.py
+msgid "Starter écrit : {fichier}"
+msgstr "Starter written: {fichier}"
+
+#: bureau/hub_gui_definitions.py
+msgid "Ancienne copie sauvegardée : {chemin}"
+msgstr "Previous copy backed up: {chemin}"
+
+#: bureau/hub_gui_definitions.py
+msgid "Bibliothèque indisponible : {motif}"
+msgstr "Library unavailable: {motif}"
+
+#: bureau/hub_gui_definitions.py
+msgid "Bibliothèque de contacts indisponible : {motif}"
+msgstr "Contact library unavailable: {motif}"
+
 #: bureau/hub_gui_etude.py
 msgid "Mo"
 msgstr "MB"
@@ -4340,6 +4548,10 @@ msgstr "Write the .inp"
 msgid "Écrit le .inp à côté du fichier modèle ; la conversion inp2rad de l'étude en fait ensuite le starter, comme avec PrePoMax."
 msgstr "Writes the .inp next to the model file; the study's inp2rad conversion then turns it into the starter, as with PrePoMax."
 
+#: bureau/hub_gui_geometrie.py
+msgid "Écrit le .inp, le convertit par inp2rad, puis ajoute au .rad les matériaux et conditions de l'onglet Modèle."
+msgstr "Writes the .inp, converts it with inp2rad, then adds the materials and conditions of the Model tab to the .rad."
+
 #: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py
 msgid "Enregistrer le modèle"
 msgstr "Save the model"
@@ -4393,12 +4605,8 @@ msgid "Géométrie"
 msgstr "Geometry"
 
 #: bureau/hub_gui_geometrie.py
-msgid "Matériaux, conditions initiales et aux limites, posés sur les pièces et les sélections nommées : prochain lot."
-msgstr "Materials, initial and boundary conditions, set on parts and named selections: next batch."
-
-#: bureau/hub_gui_geometrie.py
-msgid "Prochain lot : matériaux et conditions sur la CAO."
-msgstr "Next batch: materials and conditions on the CAD."
+msgid "Matériaux, conditions et contacts posés sur les pièces et les sélections nommées, écrits dans le starter."
+msgstr "Materials, conditions and contacts set on parts and named selections, written into the starter."
 
 #: bureau/hub_gui_geometrie.py
 msgid "GÉOMÉTRIE"
@@ -4484,17 +4692,9 @@ msgstr "Apply to all parts. Parts without an extrusion or revolution row are mes
 msgid "Actif"
 msgstr "Active"
 
-#: bureau/hub_gui_geometrie.py mailleur/hub_fichier_modele.py
-msgid "Sélection"
-msgstr "Selection"
-
 #: bureau/hub_gui_geometrie.py
 msgid "Taille plus fine sur les faces de la sélection nommée (posée à leurs sommets)."
 msgstr "Finer size on the faces of the named selection (set at their vertices)."
-
-#: bureau/hub_gui_geometrie.py
-msgid "Nom"
-msgstr "Name"
 
 #: bureau/hub_gui_geometrie.py
 msgid "FACES DE DÉPART"
@@ -4660,10 +4860,6 @@ msgstr "⚠ The CAD file has changed since it was saved."
 msgid "Faces"
 msgstr "Faces"
 
-#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Pièces"
-msgstr "Parts"
-
 #: bureau/hub_gui_geometrie.py
 msgid "Jeu"
 msgstr "Gap"
@@ -4687,10 +4883,6 @@ msgstr "Contact"
 #: bureau/hub_gui_geometrie.py
 msgid "Deux surfaces CONTACT_n_A / _B dans le .inp, à relier dans la page Modèle."
 msgstr "Two surfaces CONTACT_n_A / _B in the .inp, to be linked in the Model page."
-
-#: bureau/hub_gui_geometrie.py bureau/hub_gui_materiau.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Aucune"
-msgstr "None"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Pas de liaison : pièces indépendantes."
@@ -4815,14 +5007,6 @@ msgstr "written"
 #: bureau/hub_gui_geometrie.py
 msgid "Aucune pièce touchée."
 msgstr "No part affected."
-
-#: bureau/hub_gui_geometrie.py
-msgid "Désactiver"
-msgstr "Disable"
-
-#: bureau/hub_gui_geometrie.py
-msgid "Activer"
-msgstr "Enable"
 
 #: bureau/hub_gui_geometrie.py
 msgid "{nom} (copie)"
@@ -5053,24 +5237,8 @@ msgid "Surfaces"
 msgstr "Surfaces"
 
 #: bureau/hub_gui_modele.py
-msgid "Matériaux"
-msgstr "Materials"
-
-#: bureau/hub_gui_modele.py
 msgid "Propriétés"
 msgstr "Properties"
-
-#: bureau/hub_gui_modele.py
-msgid "Contacts"
-msgstr "Contacts"
-
-#: bureau/hub_gui_modele.py
-msgid "Conditions aux limites"
-msgstr "Boundary conditions"
-
-#: bureau/hub_gui_modele.py
-msgid "Conditions initiales"
-msgstr "Initial conditions"
 
 #: bureau/hub_gui_modele.py
 msgid "Liaisons et corps rigides"
@@ -5359,10 +5527,6 @@ msgstr "No interface refers to these groups (simple reading)."
 #: bureau/hub_gui_modele.py
 msgid "Blocage"
 msgstr "Fixation"
-
-#: bureau/hub_gui_modele.py
-msgid "Vitesse initiale"
-msgstr "Initial velocity"
 
 #: bureau/hub_gui_modele.py
 msgid "Pièce {piece} : {quoi} {ancien} → {nouveau}"
@@ -8085,6 +8249,106 @@ msgstr "Nodes: "
 msgid "Pièce : {noms}"
 msgstr "Part: {noms}"
 
+#: mailleur/hub_definitions_cao.py
+msgid "Matériau {numero}"
+msgstr "Material {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Blocage {numero}"
+msgstr "Fixed {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Vitesse initiale {numero}"
+msgstr "Initial velocity {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Contact {numero}"
+msgstr "Contact {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : /MAT/{loi}/{id} sur {n} pièce(s)"
+msgstr "{ligne}: /MAT/{loi}/{id} on {n} part(s)"
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : recette « {recette} », /INTER {ids}"
+msgstr "{ligne}: recipe \"{recette}\", /INTER {ids}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Pas d'original de la conversion : {chemin}"
+msgstr "No original of the conversion: {chemin}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Composition instable entre l'original et la copie."
+msgstr "Unstable composition between the original and the copy."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : pièce {piece} absente du starter (pas maillée ?)."
+msgstr "{ligne}: part {piece} missing from the starter (not meshed?)."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : « {materiau} » n'est pas dans la bibliothèque."
+msgstr "{ligne}: \"{materiau}\" is not in the library."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : recette « {recette} » absente de la bibliothèque."
+msgstr "{ligne}: recipe \"{recette}\" missing from the library."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Définitions du modèle abîmées : {erreur}"
+msgstr "Damaged model definitions: {erreur}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : aucun matériau de la bibliothèque choisi."
+msgstr "{nom}: no library material chosen."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : aucune pièce."
+msgstr "{nom}: no part."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : condition « {genre} » inconnue."
+msgstr "{nom}: unknown condition \"{genre}\"."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : choisissez des pièces OU une sélection nommée."
+msgstr "{nom}: choose parts OR a named selection."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : cochez au moins un degré de liberté."
+msgstr "{nom}: tick at least one degree of freedom."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : aucune recette choisie."
+msgstr "{nom}: no recipe chosen."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Pièce {piece} : absente de la géométrie."
+msgstr "Part {piece}: not in the geometry."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : groupe de la sélection « {selection} » absent du starter (sélection sans nœud ?)."
+msgstr "{ligne}: group of selection \"{selection}\" missing from the starter (selection without nodes?)."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Pièce {piece} : matériau de « {a} » et de « {b} »."
+msgstr "Part {piece}: material of \"{a}\" and of \"{b}\"."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : pas de sélection « {selection} »."
+msgstr "{nom}: no selection \"{selection}\"."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : chaque rôle doit avoir au moins une pièce."
+msgstr "{nom}: each role needs at least one part."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : vitesse illisible ({valeurs})."
+msgstr "{nom}: unreadable velocity ({valeurs})."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : au moins une composante de vitesse non nulle."
+msgstr "{nom}: at least one non-zero velocity component."
+
 #: mailleur/hub_fichier_modele.py
 msgid "Le nom d'une sélection ne peut pas être vide."
 msgstr "A selection name cannot be empty."
@@ -8214,6 +8478,10 @@ msgid "Lecture de la géométrie arrêtée à votre demande."
 msgstr "Geometry reading stopped at your request."
 
 #: mailleur/hub_lanceur.py
+msgid "Conversion arrêtée à votre demande."
+msgstr "Conversion stopped at your request."
+
+#: mailleur/hub_lanceur.py
 msgid "Maillage arrêté à votre demande."
 msgstr "Meshing stopped at your request."
 
@@ -8224,6 +8492,10 @@ msgstr "exit code {code}"
 #: mailleur/hub_lanceur.py
 msgid "Gmsh n'a pas pu lire {fichier} : {motif}"
 msgstr "Gmsh could not read {fichier}: {motif}"
+
+#: mailleur/hub_lanceur.py
+msgid "inp2rad n'a pas converti {fichier} (code {code}) :\n{fin}"
+msgstr "inp2rad did not convert {fichier} (code {code}):\n{fin}"
 
 #: mailleur/hub_lanceur.py
 msgid "Gmsh n'a pas pu mailler {fichier} : {motif}"
@@ -8328,6 +8600,12 @@ msgstr "Volume {volume}: revolution completed, {copies} copies of {degres:.4g}°
 #: mailleur/hub_maillage_cao.py
 msgid "Face {face} : départ de « {a} » et de « {b} » ; désactivez l'une des deux lignes."
 msgstr "Face {face}: start of \"{a}\" and of \"{b}\"; disable one of the two rows."
+
+#~ msgid "Matériaux, conditions initiales et aux limites, posés sur les pièces et les sélections nommées : prochain lot."
+#~ msgstr "Materials, initial and boundary conditions, set on parts and named selections: next batch."
+
+#~ msgid "Prochain lot : matériaux et conditions sur la CAO."
+#~ msgstr "Next batch: materials and conditions on the CAD."
 
 #~ msgid "Clic : choisir une face · Ctrl+clic : ajouter ou retirer · glisser : tourner"
 #~ msgstr "Click: pick a face · Ctrl+click: add or remove · drag: rotate"

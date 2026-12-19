@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
+VERSION : 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
 ================================================================================
 
 ROLE DU MODULE
@@ -122,6 +122,11 @@ MC18 (1.4) LIGNES DE RÉGLAGE (arbre de construction façon PrePoMax,
     seule ligne (`balayages_lus`). `MaillageCAO.rapport` dit, par nom de
     ligne, les volumes balayés, ceux restés en tétraèdres et ceux complétés
     sur 360°.
+MC19 (1.5) NOMS DU .inp : `texte_inp(..., noms=...)` rend les noms Elset
+    des pièces et Nset des sélections tels qu'écrits (MC7). inp2rad garde
+    ces noms comme titres des /PART et /GRNOD/NODE (essai : « Solide_1 »,
+    « Dessus_socle ») : mailleur/hub_definitions_cao s'en sert pour
+    retrouver les cartes.
 MC9 Une sélection nommée = l'union des nœuds de ses faces, bords compris
     (getNodes(2, face, includeBoundary=True)). Une face sans nœud (pas
     maillée) est signalée, jamais ignorée en silence.
@@ -141,7 +146,7 @@ import numpy as np
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 FORMAT = 2                                           # 2 : éléments mélangés, peau à 4 colonnes (MC13, MC14)
 SEUIL_QUALITE = 0.1                                  # MC5
@@ -552,8 +557,14 @@ def _ligne_element(maillage: MaillageCAO, e: int, k: int) -> str:
 
 def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
               selections: list[tuple[str, list[int]]], source: str = "",
-              liaisons=(), pieces_de_face: dict[int, tuple] | None = None) -> tuple[str, list[str]]:
+              liaisons=(), pieces_de_face: dict[int, tuple] | None = None,
+              noms: dict | None = None) -> tuple[str, list[str]]:
     """Texte du .inp et remarques (faces sans nœud, MC9).
+
+    (1.5, MC19) `noms`, s'il est donné, est rempli avec les noms écrits :
+    {"pieces": {volume: Elset}, "selections": {sélection: Nset}}. inp2rad
+    en fait les TITRES des /PART et des /GRNOD/NODE : c'est par eux que les
+    définitions du modèle retrouvent leurs cartes dans le .rad.
 
     `selections` : (nom, faces CAO) de chaque sélection nommée.
     `liaisons` : (genre, face A, face B) (MC16). `pieces_de_face` : pièces
@@ -566,9 +577,14 @@ def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
         lignes.append(f"{int(i)}, {x:.8E}, {y:.8E}, {z:.8E}")
     pris: set[str] = {MATERIAU_PROVISOIRE.lower()}
     elsets: list[str] = []
+    if noms is not None:
+        noms.clear()
+        noms.update({"pieces": {}, "selections": {}})
     for piece in sorted(set(maillage.elements_pieces.tolist())):
         nom = nom_abaqus(noms_pieces.get(piece, f"Solide {piece}"), pris)
         elsets.append(nom)
+        if noms is not None:
+            noms["pieces"][int(piece)] = nom
         lignes.append(ascii_seul(f"** Piece : {noms_pieces.get(piece, f'Solide {piece}')} (volume CAO {piece})"))
         dans_piece = maillage.elements_pieces == piece
         for k in sorted(set(maillage.elements_types[dans_piece].tolist()), reverse=True):   # MC13
@@ -584,6 +600,8 @@ def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
             continue
         lignes.append(ascii_seul(f"** Selection nommee : {nom}"))
         nom_inp = nom_abaqus(nom, pris)
+        if noms is not None:
+            noms["selections"][nom] = nom_inp
         lignes.append(f"*Nset, Nset={nom_inp}")
         numeros = ids[rangs]
         for debut in range(0, len(numeros), 16):

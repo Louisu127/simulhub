@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Écrire le starter », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -137,6 +137,12 @@ GG20 (1.5) LIGNES : une fiche s'applique tout de suite (pas de bouton
     partir que d'une ligne active, MC18), Supprimer ; sur une branche :
     Nouveau raffinement / extrusion / révolution. L'ÉTAT d'une ligne de
     balayage vient du rapport du dernier maillage (MaillageCAO.rapport).
+GG21 (1.6) ONGLET MODÈLE (choix de Louis : définitions sur la CAO, dans
+    le .shm) : arbre et fiches dans bureau/hub_gui_definitions
+    (BrancheModele, GD1–GD8). L'onglet lui transmet : chargement du .shm
+    après chaque lecture de la géométrie, renommage et suppression des
+    sélections (DC9), et l'écriture du .inp avec ses noms (MC19).
+    « Écrire le starter » (barre du haut) = .inp + inp2rad + définitions.
 ================================================================================
 """
 
@@ -158,7 +164,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
@@ -244,8 +250,10 @@ class OngletGeometrie(QWidget):
 
     def __init__(self, chemin: Path, fabrique_zone: Callable[[], ZoneRendu] = zone_rendu_vtk,
                  parent: QWidget | None = None, lancer: bool = True,
-                 chemin_modele: Path | None = None, chemin_maillage: Path | None = None) -> None:
+                 chemin_modele: Path | None = None, chemin_maillage: Path | None = None,
+                 ressources_modele=None) -> None:
         super().__init__(parent)
+        self._ressources_modele = ressources_modele     # GG21 : tests ; None = lues au besoin
         from vue3d import hub_vue_geometrie     # U2 : VTK seulement à l'ouverture
         self.chemin = Path(chemin)
         self.zone = fabrique_zone()
@@ -308,6 +316,11 @@ class OngletGeometrie(QWidget):
                                       "l'étude en fait ensuite le starter, comme avec PrePoMax."))
         self.bouton_inp.clicked.connect(self.ecrire_inp)
         barre.addWidget(self.bouton_inp)
+        self.bouton_starter = QPushButton(tr("Écrire le starter"))
+        self.bouton_starter.setToolTip(tr("Écrit le .inp, le convertit par inp2rad, puis ajoute au .rad les "
+                                          "matériaux et conditions de l'onglet Modèle."))
+        self.bouton_starter.clicked.connect(self._ecrire_starter)
+        barre.addWidget(self.bouton_starter)
         self.bouton_enregistrer = QPushButton(tr("Enregistrer le modèle"))
         self.bouton_enregistrer.setToolTip(tr("Écrit le fichier modèle SimulHub (Ctrl+S)."))
         self.bouton_enregistrer.clicked.connect(self.enregistrer)
@@ -390,15 +403,6 @@ class OngletGeometrie(QWidget):
         self.arbre_maillage.customContextMenuRequested.connect(self._menu_maillage)
         self.arbre_maillage.itemSelectionChanged.connect(self._ligne_maillage_choisie)
         self.onglets_arbres.addTab(self.arbre_maillage, tr("Maillage"))
-        modele_a_venir = QLabel(tr("Matériaux, conditions initiales et aux limites, posés sur les pièces "
-                                   "et les sélections nommées : prochain lot."))
-        modele_a_venir.setWordWrap(True)
-        modele_a_venir.setAlignment(Qt.AlignTop)
-        modele_a_venir.setProperty("role", "note")
-        self.onglets_arbres.addTab(modele_a_venir, tr("Modèle"))
-        self.onglets_arbres.setTabEnabled(2, False)
-        self.onglets_arbres.setTabToolTip(2, tr("Prochain lot : matériaux et conditions sur la CAO."))
-        self.onglets_arbres.currentChanged.connect(self._onglet_arbre_change)
         separateur.addWidget(self.onglets_arbres)
         separateur.addWidget(self.zone.widget)
         # GG19 : une fiche à droite, celle de la ligne choisie.
@@ -410,6 +414,13 @@ class OngletGeometrie(QWidget):
         self._construire_fiche_liaison()
         self._construire_fiche_paires()
         self._construire_fiche_resultat()
+        # GG21 : onglet Modèle (arbre + fiches matériau, condition, contact, starter).
+        from bureau.hub_gui_definitions import BrancheModele
+        self.branche_modele = BrancheModele(self, self._ressources_modele)
+        self.onglets_arbres.addTab(self.branche_modele.arbre, tr("Modèle"))
+        self.onglets_arbres.setTabToolTip(2, tr("Matériaux, conditions et contacts posés sur les pièces et "
+                                                "les sélections nommées, écrits dans le starter."))
+        self.onglets_arbres.currentChanged.connect(self._onglet_arbre_change)
         defilement = QScrollArea()
         defilement.setWidgetResizable(True)
         defilement.setWidget(self.fiches)
@@ -717,6 +728,7 @@ class OngletGeometrie(QWidget):
         self._remplir_paires()                                        # GG18
         self._remplir_arbre()
         self._remplir_arbre_maillage()                                # GG19
+        self.branche_modele.charger()                                 # GG21
         self._maj_geometrie()
         self._maj_modele()
         self.pile.setCurrentIndex(1)
@@ -921,6 +933,7 @@ class OngletGeometrie(QWidget):
                 r["selection"] = selection.nom
         if self.modele.maillage:
             self.modele.maillage = self.reglages().en_dict()
+        self.branche_modele.selection_renommee(ancien, selection.nom)        # GG21, DC9
         self._apres_changement()
         return True
 
@@ -936,6 +949,7 @@ class OngletGeometrie(QWidget):
             self.modele.maillage = self.reglages().en_dict()
             if self._courante[0] == RAFFINEMENT:
                 self._courante = (GENERAL, 0)
+        self.branche_modele.selection_supprimee(nom)                         # GG21, DC9
         self._apres_changement()
 
     def _apres_changement(self) -> None:
@@ -943,6 +957,7 @@ class OngletGeometrie(QWidget):
         self._marquer_modifie()
         self._remplir_selections()
         self._remplir_arbre_maillage()                       # raffinements renommés ou retirés
+        self.branche_modele.remplir()                        # GG21 : sélections citées
         self._maj_modele()
 
     def _marquer_modifie(self) -> None:
@@ -1030,6 +1045,8 @@ class OngletGeometrie(QWidget):
             self.fiches.setCurrentIndex(FICHE_GEOMETRIE)
         elif index == 1:
             self._poser_fiche(self._courante)
+        elif index == 2:
+            self.branche_modele.poser_fiche()                         # GG21
 
     def _libelle_liaison(self, i: int) -> str:
         """« Collée 2 · Plaque / Bride » : rang parmi les liaisons du même genre."""
@@ -1309,6 +1326,9 @@ class OngletGeometrie(QWidget):
         action.setEnabled(pret)
         action = menu.addAction(tr("Révolution depuis les faces choisies"), lambda: self.ajouter_balayage("revolution"))
         action.setEnabled(pret)
+        if menu is self.menu_ajouter:                        # GG21 : « + Ajouter » sert aux deux arbres
+            menu.addSeparator()
+            self.branche_modele.actions_ajouter(menu)
 
     def _menu_maillage(self, position) -> None:
         item = self.arbre_maillage.itemAt(position)
@@ -1655,18 +1675,19 @@ class OngletGeometrie(QWidget):
         """Vrai si le maillage en mémoire ne correspond plus à l'affichage (GG14)."""
         return self.maillage is not None and self._signature_maillage != self._signature()
 
-    def ecrire_inp(self) -> Path | None:
-        """« Écrire le .inp » (GG14, MC6). Rend le chemin, ou None."""
+    def ecrire_inp(self, *_args, noms: dict | None = None) -> Path | None:
+        """« Écrire le .inp » (GG14, MC6). Rend le chemin, ou None.
+        `noms` (GG21) : rempli avec les noms Elset / Nset écrits (MC19)."""
         from mailleur import hub_maillage_cao as mc
         if self.maillage is None or self.maillage_perime():
             return None
-        noms = {t: p.nom for t, p in self.geometrie.pieces.items()}
+        noms_pieces = {t: p.nom for t, p in self.geometrie.pieces.items()}
         selections = [(s.nom, s.numeros()) for s in (self.modele.selections if self.modele else [])]
         liaisons = [(l["genre"], int(l["a"]["face"]), int(l["b"]["face"]))
                     for l in self._liaisons if l["actif"]]                                        # MC16, MC18
         pieces_de_face = {t: f.pieces for t, f in self.geometrie.faces.items()}                      # MC17
-        texte, remarques = mc.texte_inp(self.maillage, noms, selections, self.chemin.name,
-                                        liaisons=liaisons, pieces_de_face=pieces_de_face)
+        texte, remarques = mc.texte_inp(self.maillage, noms_pieces, selections, self.chemin.name,
+                                        liaisons=liaisons, pieces_de_face=pieces_de_face, noms=noms)
         try:
             chemin = mc.ecrire_inp(self.chemin_maillage, texte)
         except (mc.ErreurMaillageCAO, OSError) as erreur:
@@ -1717,6 +1738,11 @@ class OngletGeometrie(QWidget):
             message = self._message_ecriture
             self.etiquette_maillage.setText(texte + ("\n" + message if message else ""))
         self.etiquette_etat.setText("   ".join([etat] + ["⚠ " + a for a in alertes]))
+        self.branche_modele._maj_starter()                   # GG21 : bouton « Écrire le starter »
+
+    def _ecrire_starter(self) -> None:
+        """Bouton de la barre (GG21)."""
+        self.branche_modele.ecrire_starter()
 
     def peut_fermer(self) -> bool:
         """GG11 : vrai si l'onglet peut se fermer (enregistré, ou choix de l'utilisateur)."""
@@ -1842,6 +1868,9 @@ class OngletGeometrie(QWidget):
             if tache is not None and tache.isRunning():
                 tache.execution.arreter()
                 tache.wait(5000)
+        tache = self.branche_modele.tache                   # GG21 : inp2rad, court
+        if tache is not None and tache.isRunning():
+            tache.wait(30000)
         self.zone.fermer()
 
 
