@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
+VERSION : 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
 ================================================================================
 Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
 ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
@@ -601,6 +601,7 @@ def test_maillage_reel_par_gmsh(plaque_step, tmp_path):
     assert any("tétraèdres" in e for e in etapes)
     texte, remarques = mc.texte_inp(m, {t: p.nom for t, p in geometrie.pieces.items()}, [("Trou", [trou])])
     assert not remarques and "*Nset, Nset=Trou" in texte
+    assert "*Surface, Name=Trou, Type=Element" in texte                     # MC11 (lot M4)
 
 
 def test_maillage_refuse_une_cao_sans_volume(tmp_path):

@@ -7894,6 +7894,10 @@ msgid "« {nom} » : face(s) sans nœud {faces}"
 msgstr "“{nom}”: face(s) without nodes {faces}"
 
 #: mailleur/hub_maillage_cao.py
+msgid "« {nom} » : {nombre} triangle(s) sans élément volumique, hors surface"
+msgstr "“{nom}”: {nombre} triangle(s) without a volume element, left out of the surface"
+
+#: mailleur/hub_maillage_cao.py
 msgid "{fichier} existe et n'a pas été écrit par le mailleur de SimulHub (PrePoMax, à la main…) : il n'est pas remplacé. Renommez-le ou déplacez-le, puis recommencez."
 msgstr "{fichier} exists and was not written by the SimulHub mesher (PrePoMax, by hand…): it is not replaced. Rename or move it, then try again."
 

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
+VERSION : 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
 ================================================================================
 
 ROLE DU MODULE
@@ -16,7 +16,8 @@ Le MAILLAGE VOLUMIQUE d'une CAO, sans Gmsh ni Qt ni VTK (numpy seulement) :
   - l'écriture du maillage en .inp (format Abaqus/CalculiX), l'entrée
     qu'inp2rad sait déjà convertir en starter OpenRADIOSS, comme le .inp de
     PrePoMax aujourd'hui. Les sélections nommées y deviennent des *NSET,
-    qu'inp2rad convertit en /GRNOD/NODE.
+    qu'inp2rad convertit en /GRNOD/NODE, et (1.1) des *SURFACE de faces
+    d'éléments, qu'il convertit en /SURF/SEG (contacts, pressions).
 
 PLACE DANS L'ARCHITECTURE
 -------------------------
@@ -57,6 +58,11 @@ MC8 MATÉRIAU PROVISOIRE : chaque pièce reçoit une *Solid section sur le
 MC10 Le .inp est en ASCII seul (commentaires compris, accents retirés) :
     inp2rad ou un autre outil peut le lire avec l'encodage du poste
     (cp1252 sous Windows), où certains octets UTF-8 n'existent pas.
+MC11 (1.1) SURFACE d'une sélection : chaque triangle de peau de ses faces
+    est rattaché au tétraèdre qui a ces trois sommets, avec le numéro de face
+    Abaqus (S1 = 1-2-3, S2 = 1-4-2, S3 = 2-4-3, S4 = 3-4-1, sommets). Une
+    face commune à deux pièces donne les deux côtés. Un triangle sans
+    tétraèdre (surface hors volume) est compté et signalé.
 MC9 Une sélection nommée = l'union des nœuds de ses faces, bords compris
     (getNodes(2, face, includeBoundary=True)). Une face sans nœud (pas
     maillée) est signalée, jamais ignorée en silence.
@@ -76,7 +82,7 @@ import numpy as np
 
 from coeur.hub_langue import tr
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 FORMAT = 1
 SEUIL_QUALITE = 0.1                                  # MC5
@@ -281,6 +287,37 @@ def nom_abaqus(nom: str, pris: set[str]) -> str:
     return candidat
 
 
+# MC11 : sommets (rangs 0-3) de chaque face Abaqus d'un tétraèdre.
+FACES_TETRA = {"S1": (0, 1, 2), "S2": (0, 3, 1), "S3": (1, 3, 2), "S4": (2, 3, 0)}
+
+
+def faces_d_elements(maillage: MaillageCAO, faces) -> tuple[list[tuple[int, str]], int]:
+    """(élément, « S1 »…« S4 ») des triangles de peau des faces CAO `faces`,
+    et le nombre de triangles sans tétraèdre (MC11)."""
+    garder = np.isin(maillage.peau_faces, np.asarray(list(faces), dtype=np.int64))
+    triangles = maillage.peau[garder]
+    if not len(triangles):
+        return [], 0
+    coins = maillage.elements[:, :4]
+    # Index de toutes les faces de tétraèdre, par triplet trié de sommets.
+    cles, quoi = [], []
+    for nom, (a, b, c) in FACES_TETRA.items():
+        cles.append(np.sort(coins[:, [a, b, c]], axis=1))
+        quoi.append(np.stack([np.arange(len(coins)), np.full(len(coins), int(nom[1]))], axis=1))
+    cles, quoi = np.vstack(cles), np.vstack(quoi)
+    index: dict[tuple, list] = {}
+    for cle, (e, s) in zip(map(tuple, cles.tolist()), quoi.tolist()):
+        index.setdefault(cle, []).append((e, s))
+    rendu, orphelins = [], 0
+    for tri in np.sort(triangles, axis=1).tolist():
+        trouves = index.get(tuple(tri))
+        if not trouves:
+            orphelins += 1
+            continue
+        rendu += [(int(maillage.elements_ids[e]), f"S{s}") for e, s in trouves]
+    return sorted(set(rendu)), orphelins
+
+
 def ascii_seul(texte: str) -> str:
     """Texte sans accent ni caractère hors ASCII (MC10)."""
     return unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode("ascii")
@@ -320,10 +357,18 @@ def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
         if not len(rangs):
             continue
         lignes.append(ascii_seul(f"** Selection nommee : {nom}"))
-        lignes.append(f"*Nset, Nset={nom_abaqus(nom, pris)}")
+        nom_inp = nom_abaqus(nom, pris)
+        lignes.append(f"*Nset, Nset={nom_inp}")
         numeros = ids[rangs]
         for debut in range(0, len(numeros), 16):
             lignes.append(", ".join(str(int(v)) for v in numeros[debut:debut + 16]))
+        cotes, orphelins = faces_d_elements(maillage, faces)            # MC11
+        if orphelins:
+            remarques.append(tr("« {nom} » : {nombre} triangle(s) sans élément volumique, hors surface").format(
+                nom=nom, nombre=orphelins))
+        if cotes:
+            lignes.append(f"*Surface, Name={nom_inp}, Type=Element")
+            lignes += [f"{e}, {cote}" for e, cote in cotes]
     lignes += ["**", f"** {MATERIAU_PROVISOIRE} : a remplacer dans la page Modele (bibliotheque).",
                f"*Material, Name={MATERIAU_PROVISOIRE}", "*Density", "7.85E-09", "*Elastic", "210000, 0.3"]
     for nom in elsets:
