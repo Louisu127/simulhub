@@ -1,4 +1,4 @@
-<!-- File version: 1.17 (2026-12-19). Translated from README.md version 1.23. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.18 (2026-12-19). Translated from README.md version 1.24. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -105,7 +105,7 @@ simulhub/
 │   ├── hub_gui_courbes.py    curve assistant (Curves page, in the shared workbench)
 │   ├── hub_gui_vue3d.py      3D view page (VTK inside Qt, one sub-tab per .vtkhdf)
 │   ├── hub_etabli.py         shared workbench of the analysis pages (tree, settings in collapsible sections)
-│   ├── hub_gui_modele.py     Model page: pre-processing, one sub-tab per .rad or .inp; material and property of a part can be changed (.rad)
+│   ├── hub_gui_modele.py     Model page: pre-processing, one sub-tab per .rad or .inp; model tree by type, sheet of the chosen item; material and property of a part can be changed (.rad)
 │   ├── hub_gui_materiau.py   "Library material" dialog of the Model page
 │   ├── hub_gui_contact.py    "Library contact" dialog of the Model page
 │   ├── hub_bib_materiaux.py  material library editor (Model page and RadEdit Legacy)

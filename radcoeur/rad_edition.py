@@ -1,7 +1,8 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.3 (2026-12-18, lot 6c : contacts de la bibliothèque, contacts
+VERSION : 0.4 (2026-12-19 : inventaire des cartes par type pour l'arbre
+          de la page Modèle, ED13) ; 0.3 (2026-12-18, lot 6c : contacts de la bibliothèque, contacts
           existants d'une pièce, ED11–ED12) ; 0.2 (2026-12-18, lot 6b :
           ajouter un matériau de la bibliothèque, ED8–ED10) ; 0.1 (2026-12-18, lot 6a : éditer le modèle depuis la
           page Modèle)
@@ -101,6 +102,13 @@ INVARIANTS
       ligne de données (forme des TYPE2, 7, 19, 24, 25). D'autres formes
       (/SURF/SEG, /GRNOD/NODE, /SUBSET, boîtes, interfaces dont les
       groupes sont ailleurs) ne sont pas suivies ; l'interface le dit.
+  ED13 (0.4) INVENTAIRE PAR TYPE. `ModeleEditable.cartes` relève toutes les
+      cartes du fichier principal jusqu'à /END (mot-clé complet, famille,
+      identifiant, titre, rangs de ses lignes) ; `classer` les range dans les
+      rubriques de l'arbre (RUBRIQUES, ordre de l'arbre). Les cartes de
+      maillage (/NODE, éléments) et de structure (/BEGIN, /END) ne sont pas
+      rangées : elles se voient comme pièces. Une famille inconnue va dans
+      « autres », jamais perdue. Lecture seulement : rien n'est modifié.
 
 ================================================================================
 """
@@ -117,7 +125,7 @@ from pathlib import Path
 from . import rad_contacts, rad_fichier, rad_materiaux, rad_unites
 from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.3"
+__version__ = "0.4"
 
 LARGEUR = 10                         # ED1 : champs entiers de /PART
 COLONNE = {"propriete": 0, "materiau": 1}
@@ -171,6 +179,65 @@ class PieceRad:
     @property
     def modifiable(self) -> bool:
         return self.ligne_donnees is not None and not self.raison
+
+
+@dataclass(frozen=True)
+class CarteRad:
+    """Une carte du fichier principal, pour l'inventaire (ED13)."""
+
+    mot_cle: str                     # tel qu'écrit, sans fin de ligne : /SURF/PART/EXT/101
+    famille: str                     # premier segment en majuscules : SURF
+    identifiant: int | None
+    titre: str
+    debut: int                       # rang (0) de la ligne du mot-clé
+    fin: int                         # rang (0) exclu : mot-clé suivant
+
+    def libelle(self) -> str:
+        """« 101 · Projectile (SURF/PART/EXT) », pour l'arbre."""
+        genre = "/".join(s.strip() for s in _segments(self.mot_cle)
+                         if not s.strip().isdigit())
+        tete = " · ".join(p for p in (str(self.identifiant) if self.identifiant is not None
+                                      else "", self.titre) if p)
+        return f"{tete} ({genre})" if tete else genre
+
+
+# Rubriques de l'arbre de la page Modèle, dans l'ordre (ED13) : clé, familles.
+# Les pièces et les groupes de nœuds viennent du maillage (hub_maillage) ;
+# ils sont rangés ici aussi pour le compte, la page choisit sa source.
+RUBRIQUES = (
+    ("surfaces", ("SURF", "LINE")),
+    ("materiaux", ("MAT", "FAIL", "VISC", "LEAK", "EOS")),
+    ("proprietes", ("PROP",)),
+    ("contacts", ("INTER", "FRICTION")),
+    ("conditions_limites", ("BCS", "IMPVEL", "IMPDISP", "IMPACC", "CLOAD", "PLOAD",
+                            "GRAV", "RWALL", "FIXVEL")),
+    ("conditions_initiales", ("INIVEL", "INITEMP", "INIGRAV", "INIBRI", "INISHE")),
+    ("liaisons", ("RBODY", "RBE2", "RBE3", "SPRING", "MERGE", "TIE", "KJOINT")),
+    ("fonctions", ("FUNCT", "TABLE", "MOVE_FUNCT")),
+    ("sorties", ("TH", "ANIM", "OUTP", "PRINT", "DT", "RUN", "STOP", "VERS", "TFILE",
+                 "H3D", "IOFLAG")),
+)
+# Ni rangées ni « autres » : maillage, pièces, groupes, structure.
+FAMILLES_HORS_ARBRE = frozenset({
+    "BEGIN", "END", "NODE", "PART", "GRNOD", "SUBSET", "BRICK", "TETRA4", "TETRA10",
+    "PENTA6", "SHELL", "SH3N", "BEAM", "TRUSS", "SPRING_ELEM", "QUAD", "TRIA", "SPHCEL",
+    "GRBRIC", "GRSHEL", "GRSH3N", "GRBEAM", "GRTRUS", "GRSPRI", "GRPART", "SKEW", "FRAME",
+    "TITLE", "UNIT",
+})
+AUTRES = "autres"
+
+
+def classer(cartes: list[CarteRad]) -> dict[str, list[CarteRad]]:
+    """Cartes rangées par rubrique (ED13). Toutes les clés de RUBRIQUES sont
+    présentes, plus AUTRES ; l'ordre du fichier est gardé dans chaque rubrique."""
+    rubriques: dict[str, list[CarteRad]] = {cle: [] for cle, _ in RUBRIQUES}
+    rubriques[AUTRES] = []
+    par_famille = {famille: cle for cle, familles in RUBRIQUES for famille in familles}
+    for carte in cartes:
+        if carte.famille in FAMILLES_HORS_ARBRE:
+            continue
+        rubriques[par_famille.get(carte.famille, AUTRES)].append(carte)
+    return rubriques
 
 
 @dataclass(frozen=True)
@@ -314,6 +381,7 @@ class ModeleEditable:
     pieces: dict[int, PieceRad] = field(default_factory=dict)
     materiaux: dict[int, CarteNommee] = field(default_factory=dict)
     proprietes: dict[int, CarteNommee] = field(default_factory=dict)
+    cartes: list[CarteRad] = field(default_factory=list)          # ED13
 
     # --- ouverture ----------------------------------------------------------
 
@@ -341,6 +409,7 @@ class ModeleEditable:
             mot = segments[0].strip().upper()
             if mot == "END":
                 break                                    # comme le starter
+            self._inventorier(lignes, rang, segments)    # ED13
             if mot not in ("PART", "MAT", "PROP"):
                 continue
             identifiant = _identifiant(segments)
@@ -354,6 +423,25 @@ class ModeleEditable:
                 self.proprietes[identifiant] = CarteNommee(identifiant, _genre(segments), titre, rang)
             else:
                 self._relever_piece(identifiant, titre, rang, utiles, lignes)
+
+    def _inventorier(self, lignes: list[str], rang: int, segments: list[str]) -> None:
+        """Ajoute la carte qui commence au rang `rang` à l'inventaire (ED13)."""
+        fin = rang + 1
+        while fin < len(lignes) and not lignes[fin].startswith("/"):
+            fin += 1
+        utiles = _lignes_utiles(lignes, rang)
+        titre = lignes[utiles[0]].strip() if utiles else ""
+        self.cartes.append(CarteRad(lignes[rang].rstrip(), segments[0].strip().upper(),
+                                    _identifiant(segments), titre, rang, fin))
+
+    def texte_carte(self, carte: CarteRad) -> str:
+        """Lignes de la carte, telles qu'écrites dans le fichier (ED13)."""
+        return "\n".join(self.document.texte.split("\n")[carte.debut:carte.fin]).rstrip("\n")
+
+    def pieces_avec(self, champ: str, identifiant: int) -> list[int]:
+        """Pièces dont le matériau (ou la propriété) est `identifiant`, dans le fichier."""
+        return [n for n, p in self.pieces.items()
+                if (p.materiau if champ == "materiau" else p.propriete) == identifiant]
 
     def _relever_piece(self, numero, titre, rang, utiles, lignes) -> None:
         if len(utiles) < 2:
@@ -539,6 +627,7 @@ class ModeleEditable:
         self.pieces.clear()
         self.materiaux.clear()
         self.proprietes.clear()
+        self.cartes.clear()                                   # ED13
         self._relever()
         return sauvegarde
 

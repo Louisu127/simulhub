@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — test_hub_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-19 : bibliothèques modifiables, GM13, BL1–BL2, BK8–BK9) ;
+VERSION : 1.5 (2026-12-19 : agencement par type, GM14) ;
+          1.4 (2026-12-19 : bibliothèques modifiables, GM13, BL1–BL2, BK8–BK9) ;
           1.3 (2026-12-18 : lot 6c, contacts GM12, BC1–BC3) ;
           1.2 (2026-12-18 : lot 6b, matériau de la bibliothèque GM11, BM1–BM3) ;
           1.1 (2026-12-18 : lot 6a, panneau d'édition GM7–GM10) ; 1.0 (2026-12-17 : lot 5 de la vue 3D ; page Modèle séparée)
@@ -30,7 +31,7 @@ from vue3d import hub_modele as hm  # noqa: E402
 from vue3d.hub_maillage import ErreurMaillage  # noqa: E402
 from vue3d.hub_vue3d import ID_ELEMENT, ID_NOEUD, ErreurVue3D  # noqa: E402
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 RACINE = Path(__file__).resolve().parents[1]
 STARTER = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele" / "bille_0000.rad"
@@ -622,3 +623,74 @@ def test_gerer_sans_schema_motif_affiche(page, bille):
     assert "Schéma" in panneau.etiquette_etat.text()
     assert not panneau.gerer_contacts()
     assert "[contacts]" in panneau.etiquette_etat.text()
+
+
+# =============================================================================
+# 1.5 : agencement façon PrePoMax (GM14)
+# =============================================================================
+
+def _ligne(onglet, genre, valeur):
+    from bureau.hub_gui_modele import ROLE
+    for rang in range(onglet.arbre.topLevelItemCount()):
+        racine = onglet.arbre.topLevelItem(rang)
+        if racine.data(0, ROLE) == (genre, valeur):
+            return racine
+        for enfant in range(racine.childCount()):
+            if racine.child(enfant).data(0, ROLE) == (genre, valeur):
+                return racine.child(enfant)
+    raise AssertionError((genre, valeur))
+
+
+def test_arbre_par_type_et_fiche_d_une_carte(page, bille):
+    from PySide6.QtCore import Qt
+    from bureau.hub_gui_modele import CARTE, RUBRIQUE
+    onglet = page.ouvrir(bille)
+    assert _ligne(onglet, RUBRIQUE, "conditions_limites").text(1) == "1"
+    assert _ligne(onglet, RUBRIQUE, "surfaces").childCount() == 2
+    materiaux = _ligne(onglet, RUBRIQUE, "materiaux")
+    onglet.arbre.setCurrentItem(materiaux.child(0))                 # /MAT/OGDEN/1
+    assert not onglet.fiche_carte.isHidden() and onglet.edition.isHidden()
+    assert onglet.texte_carte.toPlainText().startswith("/MAT/OGDEN/1")
+    assert "pièce 2" in onglet.etiquette_utilise.text()
+    onglet.bouton_fiche.click()                                      # montrer ces pièces
+    assert onglet.racine_pieces.child(0).checkState(0) == Qt.Unchecked
+    assert onglet.racine_pieces.child(1).checkState(0) == Qt.Checked
+    debut = materiaux.child(0).data(0, 256)[1]
+    libelles = [l for l, _ in onglet.actions_menu((CARTE, debut))]
+    assert "Ajouter depuis la bibliothèque…" in libelles
+    assert "Montrer seulement les pièces qui l'utilisent" in libelles
+
+
+def test_piece_choisie_montre_l_edition_et_attente_toujours_visible(page, bille):
+    onglet = page.ouvrir(bille)
+    zone = onglet.edition.zone_attente
+    assert zone.parent() is onglet and not zone.isHidden()
+    _choisir_piece(onglet, 1)
+    assert not onglet.edition.isHidden() and onglet.fiche_carte.isHidden()
+    assert not zone.isHidden()
+
+
+def test_filtre_et_bibliotheque_au_double_clic(page, bille, monkeypatch):
+    from bureau.hub_gui_modele import BIBLIOTHEQUE, RUBRIQUE
+    onglet = page.ouvrir(bille)
+    onglet.filtre.setText("ogden")
+    materiaux = _ligne(onglet, RUBRIQUE, "materiaux")
+    assert not materiaux.isHidden() and materiaux.child(1).isHidden()
+    assert _ligne(onglet, RUBRIQUE, "surfaces").isHidden()
+    onglet.filtre.setText("")
+    assert not _ligne(onglet, RUBRIQUE, "surfaces").isHidden()
+    appels = []
+    monkeypatch.setattr(onglet.edition, "gerer_contacts", lambda: appels.append("contacts"))
+    onglet._double_clic(_ligne(onglet, BIBLIOTHEQUE, "contacts"), 0)
+    assert appels == ["contacts"]
+
+
+def test_inp_sans_rubriques_de_cartes(page, tmp_path):
+    """Cas limite : un .inp n'a ni panneau d'édition ni rubriques de cartes."""
+    inp = tmp_path / "m.inp"
+    inp.write_text("*NODE\n1, 0, 0, 0\n2, 1, 0, 0\n3, 0, 1, 0\n4, 0, 0, 1\n"
+                   "*ELEMENT, TYPE=C3D4, ELSET=P\n1, 1, 2, 3, 4\n", encoding="utf-8")
+    onglet = page.ouvrir(inp)
+    assert onglet.arbre.topLevelItemCount() == 2 and onglet.rubriques == {}
+    libelles = [l for l, _ in onglet.actions_menu(None)]
+    assert libelles == ["Montrer toutes les pièces", "Cacher tous les groupes"]

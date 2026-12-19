@@ -3037,7 +3037,7 @@ msgstr "File units:"
 msgid "Paramètres (pour cette insertion seulement)"
 msgstr "Parameters (for this insertion only)"
 
-#: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py bureau/hub_gui_modele.py bureau/hub_gui_reglages.py bureau/hub_gui_vue3d.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+#: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py bureau/hub_gui_reglages.py bureau/hub_gui_vue3d.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
 msgid "Annuler"
 msgstr "Cancel"
 
@@ -4341,6 +4341,46 @@ msgid "{fichier} n'est pas un modèle (.rad, .inp) : un résultat s'ouvre dans l
 msgstr "{fichier} is not a model (.rad, .inp): results open in the 3D view page."
 
 #: bureau/hub_gui_modele.py
+msgid "Surfaces"
+msgstr "Surfaces"
+
+#: bureau/hub_gui_modele.py
+msgid "Matériaux"
+msgstr "Materials"
+
+#: bureau/hub_gui_modele.py
+msgid "Propriétés"
+msgstr "Properties"
+
+#: bureau/hub_gui_modele.py
+msgid "Contacts"
+msgstr "Contacts"
+
+#: bureau/hub_gui_modele.py
+msgid "Conditions aux limites"
+msgstr "Boundary conditions"
+
+#: bureau/hub_gui_modele.py
+msgid "Conditions initiales"
+msgstr "Initial conditions"
+
+#: bureau/hub_gui_modele.py
+msgid "Liaisons et corps rigides"
+msgstr "Connections and rigid bodies"
+
+#: bureau/hub_gui_modele.py
+msgid "Fonctions"
+msgstr "Functions"
+
+#: bureau/hub_gui_modele.py
+msgid "Sorties (TH, ANIM)"
+msgstr "Outputs (TH, ANIM)"
+
+#: bureau/hub_gui_modele.py
+msgid "Autres cartes"
+msgstr "Other cards"
+
+#: bureau/hub_gui_modele.py
 msgid "Pas encore d'original : l'état actuel sera gardé dans _inp2rad au premier enregistrement."
 msgstr "No original yet: the current state will be kept in _inp2rad at the first save."
 
@@ -4393,6 +4433,10 @@ msgid "Capture PNG…"
 msgstr "PNG screenshot…"
 
 #: bureau/hub_gui_modele.py
+msgid "Filtrer l'arbre…"
+msgstr "Filter the tree…"
+
+#: bureau/hub_gui_modele.py
 msgid "MODÈLE"
 msgstr "MODEL"
 
@@ -4405,12 +4449,16 @@ msgid "Effacer la sélection"
 msgstr "Clear selection"
 
 #: bureau/hub_gui_modele.py
-msgid "Montrer toutes les pièces"
-msgstr "Show all parts"
+msgid "Isoler"
+msgstr "Isolate"
+
+#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Tout montrer"
+msgstr "Show all"
 
 #: bureau/hub_gui_modele.py
-msgid "Cacher tous les groupes"
-msgstr "Hide all groups"
+msgid "Lignes de la carte, telles qu'écrites dans le fichier (lecture seule)."
+msgstr "Lines of the card, as written in the file (read-only)."
 
 #: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Enregistrer la capture"
@@ -4429,18 +4477,6 @@ msgid "Avertissements :"
 msgstr "Warnings:"
 
 #: bureau/hub_gui_modele.py
-msgid "COPIE DE TRAVAIL"
-msgstr "WORKING COPY"
-
-#: bureau/hub_gui_modele.py
-msgid "Reprendre l'original…"
-msgstr "Take the original…"
-
-#: bureau/hub_gui_modele.py
-msgid "Remplace la copie de travail par l'original de _inp2rad. La copie actuelle est sauvegardée dans _radedit."
-msgstr "Replaces the working copy with the original from _inp2rad. The current copy is backed up in _radedit."
-
-#: bureau/hub_gui_modele.py
 msgid "PIÈCE"
 msgstr "PART"
 
@@ -4453,8 +4489,8 @@ msgid "Ajoute un matériau de votre bibliothèque (celle de RadEdit), converti d
 msgstr "Adds a material from your library (RadEdit's), converted to the file units, and assigns it to the part."
 
 #: bureau/hub_gui_modele.py
-msgid "CONTACTS"
-msgstr "CONTACTS"
+msgid "CONTACTS DE LA PIÈCE"
+msgstr "CONTACTS OF THE PART"
 
 #: bureau/hub_gui_modele.py
 msgid "Lecture simple : /SURF/PART et /GRNOD/PART qui citent la pièce, puis /INTER dont les deux premiers champs de la première ligne citent ces groupes. /SURF/SEG, /GRNOD/NODE, /SUBSET ne sont pas suivis."
@@ -4469,32 +4505,24 @@ msgid "Ajoute une recette de contact de votre bibliothèque (celle de RadEdit) :
 msgstr "Adds a contact recipe from your library (RadEdit's): surfaces and interfaces for the chosen parts, in the file units."
 
 #: bureau/hub_gui_modele.py
-msgid "BIBLIOTHÈQUES"
-msgstr "LIBRARIES"
-
-#: bureau/hub_gui_modele.py
-msgid "Matériaux…"
-msgstr "Materials…"
-
-#: bureau/hub_gui_modele.py
-msgid "Créer, modifier, importer ou exporter les matériaux de votre bibliothèque (la même que RadEdit). N'écrit pas dans le .rad."
-msgstr "Create, edit, import or export the materials of your library (the same as RadEdit's). Does not write to the .rad."
-
-#: bureau/hub_gui_modele.py
-msgid "Contacts…"
-msgstr "Contacts…"
-
-#: bureau/hub_gui_modele.py
-msgid "Créer, modifier, importer ou exporter les recettes de contact de votre bibliothèque (la même que RadEdit). N'écrit pas dans le .rad."
-msgstr "Create, edit, import or export the contact recipes of your library (the same as RadEdit's). Does not write to the .rad."
-
-#: bureau/hub_gui_modele.py
 msgid "MODIFICATIONS EN ATTENTE"
 msgstr "PENDING CHANGES"
 
 #: bureau/hub_gui_modele.py
+msgid "Annuler la ligne"
+msgstr "Undo the line"
+
+#: bureau/hub_gui_modele.py
 msgid "Retire la modification choisie dans la liste."
 msgstr "Removes the change selected in the list."
+
+#: bureau/hub_gui_modele.py
+msgid "Reprendre l'original…"
+msgstr "Take the original…"
+
+#: bureau/hub_gui_modele.py
+msgid "Remplace la copie de travail par l'original de _inp2rad. La copie actuelle est sauvegardée dans _radedit."
+msgstr "Replaces the working copy with the original from _inp2rad. The current copy is backed up in _radedit."
 
 #: bureau/hub_gui_modele.py
 msgid "Enregistrer…"
@@ -4517,8 +4545,16 @@ msgid "propriété"
 msgstr "property"
 
 #: bureau/hub_gui_modele.py
-msgid "Pièces et groupes"
-msgstr "Parts and groups"
+msgid "Bibliothèques"
+msgstr "Libraries"
+
+#: bureau/hub_gui_modele.py
+msgid "Matériaux…"
+msgstr "Materials…"
+
+#: bureau/hub_gui_modele.py
+msgid "Contacts…"
+msgstr "Contacts…"
 
 #: bureau/hub_gui_modele.py
 msgid "Nombre"
@@ -4537,8 +4573,20 @@ msgid "Groupes de nœuds"
 msgstr "Node groups"
 
 #: bureau/hub_gui_modele.py
-msgid "Isoler cette pièce"
-msgstr "Isolate this part"
+msgid "Utilisé par aucune pièce du fichier principal."
+msgstr "Used by no part of the main file."
+
+#: bureau/hub_gui_modele.py
+msgid "Modifier les valeurs d'un matériau : plus tard (lot 6d). Pour en changer, « Matériau de la bibliothèque… »."
+msgstr "Editing the values of a material: later (lot 6d). To change it, “Library material…”."
+
+#: bureau/hub_gui_modele.py
+msgid "Montrer toutes les pièces"
+msgstr "Show all parts"
+
+#: bureau/hub_gui_modele.py
+msgid "Cacher tous les groupes"
+msgstr "Hide all groups"
 
 #: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Fichier existant"
@@ -4584,6 +4632,46 @@ msgstr "Pending changes will be discarded."
 msgid "Reprendre l'original"
 msgstr "Take the original"
 
+#: bureau/hub_gui_modele.py
+msgid "+ Matériau de la bibliothèque…"
+msgstr "+ Library material…"
+
+#: bureau/hub_gui_modele.py
+msgid "+ Contact de la bibliothèque…"
+msgstr "+ Library contact…"
+
+#: bureau/hub_gui_modele.py
+msgid "Double-clic : ouvrir l'éditeur de la bibliothèque (le même que RadEdit)."
+msgstr "Double-click: open the library editor (the same as RadEdit's)."
+
+#: bureau/hub_gui_modele.py
+msgid "La même que celle de RadEdit : ce que vous y créez sert dans les deux outils. Rien n'est écrit dans le .rad."
+msgstr "The same as RadEdit's: what you create there serves in both tools. Nothing is written to the .rad."
+
+#: bureau/hub_gui_modele.py
+msgid "Ouvrir l'éditeur…"
+msgstr "Open the editor…"
+
+#: bureau/hub_gui_modele.py
+msgid "Montrer seulement ces pièces"
+msgstr "Show only these parts"
+
+#: bureau/hub_gui_modele.py
+msgid "Isoler cette pièce"
+msgstr "Isolate this part"
+
+#: bureau/hub_gui_modele.py
+msgid "Ajouter depuis la bibliothèque…"
+msgstr "Add from the library…"
+
+#: bureau/hub_gui_modele.py
+msgid "Gérer la bibliothèque de matériaux…"
+msgstr "Manage the material library…"
+
+#: bureau/hub_gui_modele.py
+msgid "Gérer la bibliothèque de contacts…"
+msgstr "Manage the contact library…"
+
 #: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Capture impossible"
 msgstr "Screenshot failed"
@@ -4628,6 +4716,14 @@ msgstr "Saved. Previous state: {chemin}"
 msgid "Original repris. Copie précédente : {chemin}"
 msgstr "Original taken back. Previous copy: {chemin}"
 
+#: bureau/hub_gui_modele.py
+msgid "Utilisé par : {liste}"
+msgstr "Used by: {liste}"
+
+#: bureau/hub_gui_modele.py
+msgid "Montrer seulement les pièces qui l'utilisent"
+msgstr "Show only the parts that use it"
+
 #: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "{chemin}\n\nSimulHub n'écrase jamais un fichier : choisissez un autre nom."
 msgstr "{chemin}\n\nSimulHub never overwrites a file: choose another name."
@@ -4653,6 +4749,10 @@ msgid "Groupe de type {genre} : non lu, ne peut pas être montré."
 msgstr "Group of type {genre}: not read, cannot be shown."
 
 #: bureau/hub_gui_modele.py
+msgid "BIBLIOTHÈQUE DE {quoi}"
+msgstr "{quoi} LIBRARY"
+
+#: bureau/hub_gui_modele.py
 msgid "Propriété {numero} {nom}"
 msgstr "Property {numero} {nom}"
 
@@ -4675,6 +4775,10 @@ msgstr "Part {numero}: defined outside the main file (#include), cannot be edite
 #: bureau/hub_gui_modele.py
 msgid "Pièce {numero} {titre} : non modifiable ({raison})."
 msgstr "Part {numero} {titre}: cannot be edited ({raison})."
+
+#: bureau/hub_gui_modele.py vue3d/hub_vue3d.py
+msgid "pièce {numero}"
+msgstr "part {numero}"
 
 #: bureau/hub_gui_reglages.py
 msgid "Réglages de SimulHub"
@@ -5583,10 +5687,6 @@ msgstr "Top value of the fixed scale."
 #: bureau/hub_gui_vue3d.py
 msgid "à"
 msgstr "to"
-
-#: bureau/hub_gui_vue3d.py
-msgid "Tout montrer"
-msgstr "Show all"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Supprimer la coupe"
@@ -7134,10 +7234,6 @@ msgid "modèle"
 msgstr "model"
 
 #: vue3d/hub_vue3d.py
-msgid "pièce {numero}"
-msgstr "part {numero}"
-
-#: vue3d/hub_vue3d.py
 msgid "Composante inconnue : {code}"
 msgstr "Unknown component: {code}"
 
@@ -7192,6 +7288,24 @@ msgstr "Component {numero}"
 #: vue3d/hub_vue3d.py
 msgid "Nœuds : "
 msgstr "Nodes: "
+
+#~ msgid "COPIE DE TRAVAIL"
+#~ msgstr "WORKING COPY"
+
+#~ msgid "CONTACTS"
+#~ msgstr "CONTACTS"
+
+#~ msgid "BIBLIOTHÈQUES"
+#~ msgstr "LIBRARIES"
+
+#~ msgid "Créer, modifier, importer ou exporter les matériaux de votre bibliothèque (la même que RadEdit). N'écrit pas dans le .rad."
+#~ msgstr "Create, edit, import or export the materials of your library (the same as RadEdit's). Does not write to the .rad."
+
+#~ msgid "Créer, modifier, importer ou exporter les recettes de contact de votre bibliothèque (la même que RadEdit). N'écrit pas dans le .rad."
+#~ msgstr "Create, edit, import or export the contact recipes of your library (the same as RadEdit's). Does not write to the .rad."
+
+#~ msgid "Pièces et groupes"
+#~ msgstr "Parts and groups"
 
 #~ msgid "Ajout du matériau {carte} ({nombre} fonction(s))"
 #~ msgstr "Add material {carte} ({nombre} function(s))"
