@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-19 : lot 7, groupes et surfaces d'une sélection,
+VERSION : 1.7 (2026-12-19 : /BRIC20 hors arbre) ;
+          1.6 (2026-12-19 : lot 7, groupes et surfaces d'une sélection,
           ED17–ED19) ;
           1.5 (2026-12-19 : lot 7, conditions ED14–ED16) ;
           1.4 (2026-12-19 : inventaire par type, ED13) ;
@@ -575,3 +576,12 @@ def test_selection_refusee_avec_motif(bille, appel, motif):
     modele = ed.ModeleEditable.ouvrir(bille)
     with pytest.raises(ed.ErreurEdition, match=motif):
         appel(modele)
+
+
+def test_bric20_range_avec_le_maillage(petit):
+    """0.6.1 : les hexas à 20 nœuds écrits par inp2rad ne tombent pas dans « autres »."""
+    texte = petit.read_text(encoding="latin-1").replace(
+        "/END", "/BRIC20/1\n" + "".join(f"{n:>10}" for n in range(1, 10)) + "\n/END")
+    petit.write_text(texte, encoding="latin-1")
+    rubriques = ed.classer(ed.ModeleEditable.ouvrir(petit).cartes)
+    assert not any(c.famille == "BRIC20" for liste in rubriques.values() for c in liste)

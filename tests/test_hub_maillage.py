@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_maillage.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17 : lot 5 de la vue 3D)
+VERSION : 1.1 (2026-12-19 : /BRIC20 lu, MA8) ; 1.0 (2026-12-17 : lot 5 de la vue 3D)
 ================================================================================
 Tests de vue3d/hub_maillage (MA1–MA7) : lecture de la géométrie d'un .rad et
 d'un .inp. Petits fichiers écrits dans tmp_path pour les cas limites, et
@@ -105,14 +105,14 @@ def test_rad_ligne_illisible_et_carte_non_lue(tmp_path):
     """MA3 : ligne illisible = avertissement ; carte d'éléments inconnue = comptée."""
     chemin = _ecrire(tmp_path, "x_0000.rad", [
         "/NODE", *NOEUDS_CUBE, "     abc        def",
-        "/BRIC20/1", _i(1, 1, 2, 3, 4, 5, 6, 7, 8), _i(1, 2), _i(3),
+        "/SHEL16/1", _i(1, 1, 2, 3, 4, 5, 6, 7, 8), _i(1, 2), _i(3),
         "/GRNOD/PART/4", "par pièce", _i(1),
         "/GRNOD/NODE/5", "coin", _i(1, 2, 3), _i(8),
     ])
     maillage = m.lire_rad(chemin)
     assert maillage.nombre_noeuds == 8
     assert any("abc" in a for a in maillage.avertissements)
-    assert maillage.ignorees == {"/BRIC20": 3}
+    assert maillage.ignorees == {"/SHEL16": 3}
     assert maillage.groupes[4].lu is False and maillage.groupes[4].genre == "PART"
     assert maillage.groupes[5].noeuds == [1, 2, 3, 8]
 
@@ -247,3 +247,43 @@ def test_module_sans_vtk_ni_qt():
     sortie = subprocess.run([sys.executable, "-c", code], cwd=RACINE, capture_output=True,
                             text=True, check=True)
     assert sortie.stdout.strip() == "False"
+
+
+# --- MA8 (1.1) : /BRIC20 ------------------------------------------------------
+
+def _bric20(numero, noeuds_radioss):
+    """Trois lignes d'un /BRIC20 : numéro + 8 nœuds, 8 nœuds, 4 nœuds."""
+    n = noeuds_radioss
+    return [_i(numero, *n[0:8]), _i(*n[8:16]), _i(*n[16:20])]
+
+
+def test_rad_bric20_sur_trois_lignes_dans_l_ordre_vtk(tmp_path):
+    """MA8 : milieux Radioss (bas, verticales, haut) remis dans l'ordre VTK
+    (bas, haut, verticales)."""
+    noeuds = [_noeud(k, k, 0, 0) for k in range(1, 21)]
+    chemin = _ecrire(tmp_path, "h_0000.rad", [
+        "/NODE", *noeuds,
+        "/BRIC20/3", *_bric20(7, list(range(1, 21))),
+    ])
+    maillage = m.lire_rad(chemin)
+    (bloc,) = maillage.blocs
+    assert (bloc.genre, bloc.carte, bloc.numeros) == ("hexa20", "/BRIC20", [7])
+    assert list(bloc.noeuds[0]) == list(range(1, 13)) + [17, 18, 19, 20] + [13, 14, 15, 16]
+    assert maillage.ignorees == {}
+    assert maillage.pieces[3].elements == 1
+
+
+def test_rad_bric20_milieu_nul_ecarte_avec_avertissement(tmp_path):
+    """MA8, cas limite : un milieu nul (arête linéaire pour Radioss) ne tient
+    pas dans une cellule VTK à 20 nœuds : élément écarté, avertissement."""
+    noeuds = [_noeud(k, k, 0, 0) for k in range(1, 21)]
+    liste = list(range(1, 21))
+    liste[12] = 0
+    chemin = _ecrire(tmp_path, "z_0000.rad", [
+        "/NODE", *noeuds,
+        "/BRIC20/1", *_bric20(1, liste), *_bric20(2, list(range(1, 21))),
+    ])
+    maillage = m.lire_rad(chemin)
+    (bloc,) = maillage.blocs
+    assert bloc.numeros == [2]
+    assert any("manquant" in a for a in maillage.avertissements)

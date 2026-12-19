@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_maillage.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17 : lot 5 de la vue 3D, « voir le modèle »)
+VERSION : 1.1 (2026-12-19 : /BRIC20 lu, hexas à 20 nœuds écrits par inp2rad, MA8) ;
+          1.0 (2026-12-17 : lot 5 de la vue 3D, « voir le modèle »)
 ================================================================================
 
 ROLE DU MODULE
@@ -59,6 +60,12 @@ MA6 Pièces du .inp : une pièce par ensemble « Elset » des lignes *Element
 MA7 Ce module n'importe ni VTK, ni Qt, ni rien qui lance un processus. Les
     types de cellules VTK sont des entiers recopiés (GENRES) : ce sont des
     constantes stables du format VTK.
+MA8 (1.1) /BRIC20 : trois lignes par élément (numéro + nœuds 1-8, nœuds 9-16,
+    nœuds 17-20). Milieux Radioss : 9-12 arêtes du bas, 13-16 verticales,
+    17-20 arêtes du haut ; VTK (et Abaqus) met les verticales en dernier :
+    ORDRE_VTK_BRIC20 les remet en place. Radioss permet un nœud milieu nul
+    (arête linéaire) ; VTK_QUADRATIC_HEXAHEDRON ne le permet pas : un tel
+    élément est écarté avec l'avertissement « nœud manquant » (MA3).
 ================================================================================
 """
 
@@ -73,7 +80,7 @@ import numpy as np
 
 from coeur.hub_langue import tr
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 ENCODAGE = "latin-1"              # MA1
 LARGEUR_ENTIER = 10               # MA4
@@ -103,6 +110,7 @@ CARTES_RAD = {
     "BRICK": ("hexa8", 8, 1),
     "TETRA4": ("tetra4", 4, 1),
     "TETRA10": ("tetra10", 10, 2),
+    "BRIC20": ("hexa20", 20, 3),      # MA8
     "PENTA6": ("penta6", 6, 1),
     "SHELL": ("quad4", 4, 1),
     "SH3N": ("tri3", 3, 1),
@@ -113,7 +121,10 @@ CARTES_RAD = {
     "SPRING": ("barre2", 2, 1),
 }
 # Cartes d'éléments connues mais pas lues : comptées dans `ignorees` (MA3).
-CARTES_RAD_NON_LUES = {"BRIC20", "SHEL16", "SPHCEL", "TETRA10_", "XELEM", "RIVET", "SH3N6"}
+CARTES_RAD_NON_LUES = {"SHEL16", "SPHCEL", "TETRA10_", "XELEM", "RIVET", "SH3N6"}
+
+# MA8 : rang dans /BRIC20 du nœud à mettre en position k de VTK_QUADRATIC_HEXAHEDRON.
+ORDRE_VTK_BRIC20 = list(range(0, 12)) + list(range(16, 20)) + list(range(12, 16))
 
 # Types d'éléments du .inp lus (MA5) : type Abaqus -> genre.
 TYPES_INP = {
@@ -466,6 +477,11 @@ def _elements_rad(tete: str, piece: int, donnees: list[str], maillage, blocs, ou
             if lignes_par_element == 1:
                 valeurs = _entiers(donnees[i], nombre + 1)
                 numero, noeuds = valeurs[0], valeurs[1:]
+            elif tete == "BRIC20":
+                # MA8 : 1 + 8, puis 8, puis 4 champs ; remis dans l'ordre de VTK.
+                valeurs = _entiers(donnees[i], 9)
+                lus = valeurs[1:] + _entiers(donnees[i + 1], 8) + _entiers(donnees[i + 2], 4)
+                numero, noeuds = valeurs[0], [lus[k] for k in ORDRE_VTK_BRIC20]
             else:
                 numero = _entiers(donnees[i], 1)[0]
                 noeuds = _entiers(donnees[i + 1], nombre)
