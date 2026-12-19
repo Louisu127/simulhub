@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
+VERSION : 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
 ================================================================================
 Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
 ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
@@ -636,9 +636,10 @@ def test_onglet_section_maillage(fabrique, etude_cao, monkeypatch):
     onglet.choisir_faces([1])
     onglet.nommer_choix("Appui")
     assert onglet.raffiner_selection(0.5) and onglet.modele.maillage["raffinements"] == [
-        {"selection": "Appui", "taille": 0.5}]
+        {"selection": "Appui", "taille": 0.5, "actif": True}]
     onglet.renommer_selection("Base")
-    assert onglet.reglages().raffinements == [("Base", 0.5)]
+    assert onglet.reglages().raffinements == [{"selection": "Base", "taille": 0.5, "actif": True}]
+    assert "Raffinement 1 · Base" in onglet._lignes_maillage[("raffinement", 0)].text(0)   # GG19 : l'arbre suit
     assert not onglet.bouton_inp.isEnabled()
     onglet.recevoir_maillage(maillage())
     assert onglet.bouton_inp.isEnabled() and "2 éléments C3D4" in onglet.etiquette_maillage.text()
@@ -715,28 +716,120 @@ def test_maillage_reel_hexas_par_balayage(plaque_step, tmp_path):
 
 
 def test_onglet_hexas_depuis_les_faces_choisies(fabrique, etude_cao):
-    """GG16 : faces choisies -> sources (rangées dans le modèle, l'ordre
-    choisi est gardé : C3D20 en quadratique) ; « Tout en tétras » les retire ;
-    les couches comptent dans la signature du maillage."""
+    """GG16, GG20 : une ligne d'extrusion prend les faces choisies (rangées
+    dans le modèle ; l'ordre choisi est gardé : C3D20 en quadratique) ; ses
+    couches comptent dans la signature du maillage ; supprimée = tout en
+    tétraèdres."""
     from test_hub_maillage_cao import maillage
-    from bureau.hub_gui_geometrie import OngletGeometrie
+    from bureau.hub_gui_geometrie import BALAYAGE, FICHE_BALAYAGE, OngletGeometrie
     cao, chemin = etude_cao
     onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin)
     onglet.afficher(geometrie_deux_cubes())
-    assert not onglet.bouton_hexas.isEnabled() and not onglet.hexas_depuis_choix()   # rien de choisi
+    assert onglet.ajouter_balayage("extrusion") == 0                      # sans face : ligne vide
+    assert "sans face" in onglet._lignes_maillage[(BALAYAGE, 0)].text(1)
+    assert not onglet.bouton_prendre_faces.isEnabled() and not onglet.prendre_faces_choisies()
     onglet.choix_ordre.setCurrentIndex(1)
     onglet.choisir_faces([2])
-    assert onglet.bouton_hexas.isEnabled() and onglet.hexas_depuis_choix()
+    assert onglet.bouton_prendre_faces.isEnabled() and onglet.prendre_faces_choisies()
     assert onglet.choix_ordre.currentData() == 2 and onglet.modifie
-    assert [h["face"] for h in onglet.modele.maillage["hexas"]] == [2]
-    assert onglet.modele.maillage["hexas"][0]["genre"] == "Plane"
-    assert "2" in onglet.etiquette_hexas.text() and onglet.bouton_tetras.isEnabled()
+    ligne = onglet.modele.maillage["balayages"][0]
+    assert [f["face"] for f in ligne["faces"]] == [2] and ligne["faces"][0]["genre"] == "Plane"
+    assert ligne["nom"] == "Extrusion 1" and onglet.fiches.currentIndex() == FICHE_BALAYAGE
+    assert "Face 2" in onglet.etiquette_faces_balayage.text()
+    assert not onglet.groupe_revolution.isVisibleTo(onglet)             # extrusion : pas d'axe
     onglet.recevoir_maillage(maillage())
     onglet.champ_couches.setValue(4)
-    assert onglet.modele.maillage["couches"] == 4 and onglet.maillage_perime()
-    onglet.retirer_hexas()
-    assert onglet.modele.maillage["hexas"] == [] and not onglet.bouton_tetras.isEnabled()
+    assert onglet.modele.maillage["balayages"][0]["couches"] == 4 and onglet.maillage_perime()
+    assert "4 couches" in onglet._lignes_maillage[(BALAYAGE, 0)].text(1)
+    onglet.supprimer_ligne((BALAYAGE, 0))
+    assert onglet.modele.maillage["balayages"] == [] and (BALAYAGE, 0) not in onglet._lignes_maillage
     onglet.fermer()
+
+
+def test_onglet_arbre_de_construction(fabrique, etude_cao):
+    """GG19, GG20 : lignes désactivées, dupliquées (désactivées), supprimées ;
+    une face dans deux lignes actives refusée en clair ; le choix d'une ligne
+    montre ses faces ; l'état de la ligne vient du rapport du maillage."""
+    from test_hub_maillage_cao import maillage
+    from bureau.hub_gui_geometrie import (BALAYAGE, FICHE_GEOMETRIE, FICHE_RAFFINEMENT, GENERAL,
+                                          OngletGeometrie, RAFFINEMENT)
+    cao, chemin = etude_cao
+    onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin)
+    onglet.afficher(geometrie_deux_cubes())
+    assert not onglet.ajouter_raffinement()                               # pas de sélection nommée
+    onglet.choisir_faces([1, 3])
+    onglet.nommer_choix("Bord")
+    assert onglet.ajouter_raffinement(taille=0.2)
+    assert onglet.onglets_arbres.currentIndex() == 1 and onglet.fiches.currentIndex() == FICHE_RAFFINEMENT
+    assert onglet.choix_selection_raffinement.currentText() == "Bord"
+    onglet.champ_taille_raffinement.setValue(0.3)
+    assert onglet.modele.maillage["raffinements"][0]["taille"] == 0.3
+    assert not onglet.basculer_actif((RAFFINEMENT, 0))
+    assert onglet.modele.maillage["raffinements"][0]["actif"] is False
+    assert onglet._lignes_maillage[(RAFFINEMENT, 0)].font(0).strikeOut()  # grisée et barrée
+    onglet.choisir_faces([2])
+    assert onglet.ajouter_balayage("revolution") == 0
+    assert onglet.groupe_revolution.isVisibleTo(onglet) and "automatique" in onglet.etiquette_axe.text()
+    copie = onglet.dupliquer_ligne((BALAYAGE, 0))
+    assert copie == (BALAYAGE, 1) and onglet.modele.maillage["balayages"][1]["actif"] is False
+    assert onglet.modele.maillage["balayages"][1]["nom"] == "Révolution 1 (copie)"
+    onglet.basculer_actif((BALAYAGE, 1))                                  # face 2 dans deux lignes actives
+    assert not onglet.lancer_maillage() and "désactivez" in onglet.etiquette_etat.text()
+    onglet.supprimer_ligne((BALAYAGE, 1))
+    assert onglet._courante == (GENERAL, 0)
+    onglet.choisir_faces([])
+    assert onglet.choisir_ligne((BALAYAGE, 0)) and onglet.faces_choisies == [2]   # la ligne est montrée
+    m = maillage()
+    m.rapport = {"Révolution 1": {"balayes": [1], "tetras": [2], "completes": [1]}}
+    onglet.recevoir_maillage(m)
+    etat = onglet.etiquette_etat_balayage.text()
+    assert "En hexas" in etat and "Restées en tétraèdres" in etat and "360°" in etat
+    assert onglet._lignes_maillage[("piece", 1)].text(1) == "hexas"
+    assert onglet._lignes_maillage[("piece", 2)].text(1) == "tétras"
+    assert "à jour" in onglet.etiquette_etat.text()
+    onglet.onglets_arbres.setCurrentIndex(0)
+    assert onglet.fiches.currentIndex() == FICHE_GEOMETRIE
+    onglet.fermer()
+
+
+def test_maillage_reel_lignes_de_balayage(tmp_path):
+    """OG16, MC18 : deux lignes d'extrusion, chacune ses couches, dans le même
+    maillage ; ligne désactivée ignorée ; rapport par ligne ; un volume
+    touché par deux lignes est refusé en clair."""
+    gmsh = pytest.importorskip("gmsh")
+    from mailleur import hub_maillage_cao as mc
+    chemin = tmp_path / "deux_blocs.step"
+    gmsh.initialize(readConfigFiles=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.occ.addBox(0, 0, 0, 10, 10, 10)
+        gmsh.model.occ.addBox(20, 0, 0, 10, 10, 10)
+        gmsh.model.occ.synchronize()
+        gmsh.write(str(chemin))
+    finally:
+        gmsh.finalize()
+    g = hl.lire_geometrie(chemin, utiliser_cache=False)
+    bas = {p: _face(g, p, "Plane", lambda c: abs(c[2]) < 1e-6) for p in g.pieces}
+    haut = {p: _face(g, p, "Plane", lambda c: abs(c[2] - 10) < 1e-6) for p in g.pieces}
+    un, deux = sorted(g.pieces)
+    reglages = mc.ReglagesMaillage(taille=5, taille_min=0.5, balayages=[
+        mc.balayage("extrusion", [{"face": bas[un]}], "A", couches=2),
+        mc.balayage("extrusion", [{"face": bas[deux]}], "B", couches=5),
+        mc.balayage("extrusion", [{"face": haut[deux]}], "C", couches=9, actif=False)])
+    reglages.valider([])
+    m = hl.mailler(chemin, reglages.pour_ouvrier({}))
+    for piece, couches in ((un, 2), (deux, 5)):
+        dedans = m.elements_pieces == piece
+        assert set(m.elements_types[dedans].tolist()) == {8}
+        z = np.unique(np.round(m.noeuds[m.elements[dedans][:, :8].ravel(), 2], 6))
+        assert len(z) == couches + 1                                     # ses propres couches
+    assert m.rapport == {"A": {"balayes": [un], "tetras": [], "completes": []},
+                         "B": {"balayes": [deux], "tetras": [], "completes": []}}
+    reglages.balayages[2]["actif"] = True
+    reglages.balayages[1]["actif"] = False
+    reglages.balayages[0]["faces"].append({"face": haut[deux]})          # B ôté : A et C touchent le bloc 2
+    with pytest.raises(hl.ErreurMailleur, match="une seule ligne par pièce"):
+        hl.mailler(chemin, reglages.pour_ouvrier({}))
 
 
 def test_maillage_reel_hexas_quadratiques(plaque_step):
@@ -930,17 +1023,22 @@ def test_onglet_assemblage_et_axe(fabrique, etude_cao):
     assert onglet.liste_paires.topLevelItemCount() == 1                    # liaison posée : toujours là
     onglet.poser_liaison("", [(5, 12)])
     assert onglet.modele.maillage["liaisons"] == [] and onglet.liste_paires.topLevelItemCount() == 0
-    assert onglet.choisir_axe(1) and onglet.modele.maillage["axe"] is not None
+    assert not onglet.choisir_axe(1)                                      # pas de ligne de révolution choisie
+    onglet.choisir_faces([2])
+    onglet.ajouter_balayage("revolution")
+    assert onglet.choisir_axe(1) and onglet.modele.maillage["balayages"][0]["axe"] is not None
     assert "arête 1" in onglet.etiquette_axe.text()
     onglet.geometrie.segments = np.array([(0, 1), (1, 2), (8, 9)], dtype=np.int64)
     onglet.geometrie.aretes_segments = np.array([1, 1, 13], dtype=np.int64)  # arête 1 devient un L
     assert not onglet.choisir_axe(1) and "pas droite" in onglet.etiquette_axe.text()
     onglet.axe_automatique()
-    assert onglet.modele.maillage["axe"] is None and "automatique" in onglet.etiquette_axe.text()
+    assert onglet.modele.maillage["balayages"][0]["axe"] is None and "automatique" in onglet.etiquette_axe.text()
     onglet.armer_choix_axe()
     onglet.vue.arete_sous = lambda x, y: 13
-    assert onglet.cliquer(10, 10) is None and onglet._axe is not None and not onglet._mode_axe
+    assert onglet.cliquer(10, 10) is None and not onglet._mode_axe
+    assert onglet.modele.maillage["balayages"][0]["axe"] is not None and "arête 13" in onglet.etiquette_axe.text()
     onglet.case_revolution.setChecked(True)
     onglet.champ_taille_balayage.setValue(2)
-    assert onglet.modele.maillage["revolution_complete"] and onglet.modele.maillage["taille_balayage"] == 2
+    ligne = onglet.modele.maillage["balayages"][0]
+    assert ligne["complet"] and ligne["taille"] == 2 and "360°" in onglet._lignes_maillage[("balayage", 0)].text(1)
     onglet.fermer()

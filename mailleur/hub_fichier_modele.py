@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
+VERSION : 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
 ================================================================================
 
 ROLE DU MODULE
@@ -70,6 +70,12 @@ MF9 (1.1) Les faces SOURCES des hexas (clé « hexas » des réglages de
 MF10 (1.2) Les deux faces de chaque LIAISON (clé « liaisons » des réglages,
     MC16) sont recalées de même. Une liaison dont une face est perdue est
     retirée (et signalée, comme toute face perdue).
+MF11 (1.3) Les faces de départ de chaque LIGNE DE BALAYAGE (clé
+    « balayages », MC18) sont recalées de même, sous le nom de la ligne ;
+    une ligne qui perd toutes ses faces reste (vide), à refaire ou
+    supprimer dans l'arbre. Le format du fichier ne change pas : les
+    réglages de maillage sont un dictionnaire libre (MF8), et les anciennes
+    clés (hexas…) sont converties à la lecture (MC18).
 MF8 VERSION DU FORMAT : un fichier d'un autre `format` ou d'une
     `version_format` plus récente est refusé à la lecture (ErreurModele),
     jamais lu à moitié. Les clés inconnues sont gardées telles quelles
@@ -89,7 +95,7 @@ from pathlib import Path
 
 from coeur.hub_langue import tr
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 NOM_HEXAS = "Hexas"                      # MF9 : nom des sources dans le rapport de recalage
 NOM_LIAISON = "Liaison {numero}"         # MF10 : nom d'une liaison dans le rapport
@@ -393,6 +399,14 @@ def recaler(modele: ModeleSimulHub, geometrie) -> Recalage:
             sources = None                       # illisible : ReglagesMaillage.de_dict le refusera
         if sources is not None:
             modele.maillage["hexas"] = [_en_dict(f) for f in recaler_liste(NOM_HEXAS, sources)]
+    balayages = modele.maillage.get("balayages") if isinstance(modele.maillage, dict) else None
+    if balayages:                                                            # MF11
+        for numero, ligne in enumerate(balayages, start=1):
+            try:
+                faces = [_de_dict(f) for f in ligne["faces"]]
+            except (KeyError, TypeError, ValueError):
+                continue                             # illisible : ReglagesMaillage.de_dict le refusera
+            ligne["faces"] = [_en_dict(f) for f in recaler_liste(ligne.get("nom") or str(numero), faces)]
     liaisons = modele.maillage.get("liaisons") if isinstance(modele.maillage, dict) else None
     if liaisons:                                                             # MF10
         gardees = []

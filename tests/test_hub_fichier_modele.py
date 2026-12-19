@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-19 : recalage des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2)
+VERSION : 1.3 (2026-12-19 : recalage des lignes de balayage, MF11) ; 1.2 (2026-12-19 : recalage des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2)
 ================================================================================
 
 Tests du fichier modèle SimulHub (mailleur/hub_fichier_modele.py, MF1–MF8) et
@@ -205,6 +205,26 @@ def test_recalage_des_sources_des_hexas(etude):
     assert [h["face"] for h in modele.maillage["hexas"]] == [11]
     modele.maillage = {"hexas": [{"pas_de_face": 1}]}                     # illisible : laissé tel quel
     assert fm.recaler(modele, g).vide() and modele.maillage == {"hexas": [{"pas_de_face": 1}]}
+
+
+def test_recalage_des_lignes_de_balayage(etude):
+    """MF11 : les faces de chaque ligne suivent la renumérotation, sous le nom
+    de la ligne ; une ligne qui perd toutes ses faces reste, vide ; une ligne
+    illisible est laissée telle quelle."""
+    cao, chemin = etude
+    g = geometrie()
+    modele = fm.nouveau(chemin, cao)
+    f1, f2 = fm.face_retenue(g, 1), fm.face_retenue(g, 2)
+    modele.maillage = {"taille": 1, "taille_min": 0.1, "balayages": [
+        {"nom": "Extrusion 1", "genre": "extrusion", "faces": [fm._en_dict(f1)]},
+        {"nom": "Révolution 1", "genre": "revolution", "faces": [fm._en_dict(f2)]},
+        {"nom": "Abîmée", "genre": "extrusion", "faces": [{"pas_de_face": 1}]}]}
+    assert fm.recaler(modele, g).vide()
+    rendu = fm.recaler(modele, geometrie(decalage_tags=10, sans_face_2=True))
+    assert rendu.renumerotees == [("Extrusion 1", 1, 11)] and rendu.perdues == [("Révolution 1", 2)]
+    lignes = modele.maillage["balayages"]
+    assert [f["face"] for f in lignes[0]["faces"]] == [11] and lignes[1]["faces"] == []
+    assert lignes[2]["faces"] == [{"pas_de_face": 1}]
 
 
 def test_recalage_des_liaisons(etude):

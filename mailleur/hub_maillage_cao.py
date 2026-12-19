@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
+VERSION : 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
 ================================================================================
 
 ROLE DU MODULE
@@ -111,6 +111,17 @@ MC17 (1.3) CÔTÉ D'UNE SURFACE : `faces_d_elements` peut se limiter aux
     éléments de certaines pièces : sur une face commune à deux pièces
     collées, la *Surface d'une sélection ne prend que le côté de la pièce
     qui porte la face choisie.
+MC18 (1.4) LIGNES DE RÉGLAGE (arbre de construction façon PrePoMax,
+    demande de Louis) : raffinements, balayages et liaisons sont des
+    LIGNES, chacune avec « actif ». Un balayage porte ses propres faces de
+    départ, couches, taille le long du balayage, et pour une révolution le
+    tour complet et l'axe (MC12 et MC15 valent par ligne). Une face ne
+    peut être le départ que d'une seule ligne active. Seules les lignes
+    actives vont à l'ouvrier (`pour_ouvrier`). Un ancien fichier (clés
+    hexas, couches, taille_balayage, revolution_complete, axe) devient une
+    seule ligne (`balayages_lus`). `MaillageCAO.rapport` dit, par nom de
+    ligne, les volumes balayés, ceux restés en tétraèdres et ceux complétés
+    sur 360°.
 MC9 Une sélection nommée = l'union des nœuds de ses faces, bords compris
     (getNodes(2, face, includeBoundary=True)). Une face sans nœud (pas
     maillée) est signalée, jamais ignorée en silence.
@@ -128,9 +139,9 @@ from pathlib import Path
 
 import numpy as np
 
-from coeur.hub_langue import tr
+from coeur.hub_langue import marquer, tr
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 FORMAT = 2                                           # 2 : éléments mélangés, peau à 4 colonnes (MC13, MC14)
 SEUIL_QUALITE = 0.1                                  # MC5
@@ -157,6 +168,8 @@ class ErreurMaillageCAO(Exception):
 # =============================================================================
 
 GENRES_LIAISON = ("collee", "contact")              # MC16
+GENRES_BALAYAGE = ("extrusion", "revolution")       # MC18
+NOMS_BALAYAGE = {"extrusion": marquer("Extrusion {numero}"), "revolution": marquer("Révolution {numero}")}   # MC18, nom par défaut
 
 
 def _face_reperee(donnees: dict) -> dict:
@@ -165,20 +178,70 @@ def _face_reperee(donnees: dict) -> dict:
             "point": None if donnees.get("point") is None else [float(v) for v in donnees["point"]]}
 
 
+def _axe_lu(axe) -> list | None:
+    return None if axe is None else [[float(v) for v in p] for p in axe]
+
+
+def balayage(genre: str, faces: list[dict], nom: str = "", couches: int = 0, taille: float = 0.0,
+             complet: bool = False, axe: list | None = None, actif: bool = True) -> dict:
+    """Une ligne « balayage » des réglages (MC18) : extrusion ou révolution
+    depuis `faces` (faces repérées), avec son nombre de couches (0 = d'après
+    `taille`, 0 = la taille générale), et pour une révolution le tour complet
+    et l'axe (deux points, ou None = automatique). Une face donnée par son
+    seul numéro (réglages envoyés à l'ouvrier) est acceptée."""
+    return {"nom": str(nom), "genre": str(genre), "actif": bool(actif),
+            "faces": [_face_reperee(f if isinstance(f, dict) else {"face": f}) for f in faces], "couches": int(couches), "taille": float(taille),
+            "complet": bool(complet), "axe": _axe_lu(axe)}
+
+
+def balayages_lus(donnees: dict) -> list[dict]:
+    """Lignes de balayage d'un dictionnaire de réglages (MC18). Un fichier
+    écrit avant les lignes (clés « hexas », « couches », « taille_balayage »,
+    « revolution_complete », « axe ») donne UNE ligne qui reprend ces
+    réglages : extrusion, ou révolution si le tour complet était demandé."""
+    if "balayages" in donnees:
+        return [balayage(b["genre"], b.get("faces", []), b.get("nom", ""), b.get("couches", 0),
+                         b.get("taille", 0.0), b.get("complet", False), b.get("axe"), b.get("actif", True))
+                for b in donnees["balayages"]]
+    hexas = donnees.get("hexas") or []
+    if not hexas:
+        return []
+    complet = bool(donnees.get("revolution_complete", False))
+    genre = "revolution" if complet else "extrusion"
+    # Dans le .json de l'ouvrier, les anciennes sources étaient des numéros seuls.
+    faces = [h if isinstance(h, dict) else {"face": int(h)} for h in hexas]
+    return [balayage(genre, faces, NOMS_BALAYAGE[genre].format(numero=1), donnees.get("couches", 0),
+                     donnees.get("taille_balayage", 0.0), complet, donnees.get("axe"))]
+
+
+def _raffinement_lu(r) -> dict:
+    """{"selection", "taille", "actif"} depuis un dictionnaire ou un couple (MC18)."""
+    if isinstance(r, dict):
+        return {"selection": str(r["selection"]), "taille": float(r["taille"]), "actif": bool(r.get("actif", True))}
+    nom, taille = r
+    return {"selection": str(nom), "taille": float(taille), "actif": True}
+
+
 @dataclass
 class ReglagesMaillage:
-    """Réglages d'un maillage tétraédrique (MC1). Tailles dans l'unité de la CAO."""
+    """Réglages d'un maillage (MC1, MC18). Tailles dans l'unité de la CAO.
+
+    (1.4) Chaque réglage local est une LIGNE qu'on peut désactiver :
+    `raffinements` = [{"selection", "taille", "actif"}] (un couple
+    (sélection, taille) est accepté et converti), `balayages` = lignes de
+    `balayage()`, `liaisons` = [{"genre", "a", "b", "actif"}]."""
     taille: float
     taille_min: float
     ordre: int = 1
     finesse: int = 12
-    raffinements: list[tuple[str, float]] = field(default_factory=list)   # (sélection, taille)
-    hexas: list[dict] = field(default_factory=list)      # MC12 : {"face", "genre", "point"}
-    couches: int = 0                                     # MC12 : 0 = d'après la taille
-    taille_balayage: float = 0.0                         # MC12 : taille maxi le long du balayage, 0 = taille
-    revolution_complete: bool = False                    # MC15
-    axe: list | None = None                              # MC15 : [[x, y, z], [x, y, z]] ou None (auto)
-    liaisons: list[dict] = field(default_factory=list)   # MC16 : {"genre", "a", "b"}
+    raffinements: list[dict] = field(default_factory=list)   # MC18
+    balayages: list[dict] = field(default_factory=list)      # MC18 (MC12, MC15 par ligne)
+    liaisons: list[dict] = field(default_factory=list)       # MC16 : {"genre", "a", "b", "actif"}
+
+    def __post_init__(self) -> None:
+        self.raffinements = [_raffinement_lu(r) for r in self.raffinements]
+        self.liaisons = [{"genre": str(l["genre"]), "a": _face_reperee(l["a"]), "b": _face_reperee(l["b"]),
+                          "actif": bool(l.get("actif", True))} for l in self.liaisons]
 
     @classmethod
     def par_defaut(cls, diagonale: float) -> "ReglagesMaillage":
@@ -187,7 +250,8 @@ class ReglagesMaillage:
         return cls(taille=taille, taille_min=float(f"{taille / 20:.2g}"))
 
     def valider(self, selections: list[str] | None = None) -> None:
-        """MC1 ; `selections` = noms des sélections nommées existantes."""
+        """MC1, MC18 ; `selections` = noms des sélections nommées existantes.
+        Les lignes désactivées sont validées aussi : on peut les réactiver."""
         if not self.taille > 0:
             raise ErreurMaillageCAO(tr("Taille des éléments : {valeur} (positive attendue).").format(valeur=self.taille))
         if not 0 < self.taille_min <= self.taille:
@@ -197,20 +261,36 @@ class ReglagesMaillage:
             raise ErreurMaillageCAO(tr("Ordre : {valeur} (1 ou 2).").format(valeur=self.ordre))
         if not 4 <= self.finesse <= 100:
             raise ErreurMaillageCAO(tr("Finesse sur les courbures : {valeur} (de 4 à 100).").format(valeur=self.finesse))
-        if not self.taille_balayage >= 0:
-            raise ErreurMaillageCAO(tr("Taille le long du balayage : {valeur} (positive, ou 0).").format(
-                valeur=self.taille_balayage))
-        if not 0 <= self.couches <= 1000:
-            raise ErreurMaillageCAO(tr("Couches : {valeur} (de 0 à 1000).").format(valeur=self.couches))
-        if self.axe is not None and (len(self.axe) != 2 or any(len(p) != 3 for p in self.axe)
-                                     or np.allclose(self.axe[0], self.axe[1])):
-            raise ErreurMaillageCAO(tr("Axe de révolution : deux points distincts attendus."))
+        prises: dict[int, str] = {}
+        for numero, b in enumerate(self.balayages, start=1):
+            nom = b.get("nom") or str(numero)
+            if b.get("genre") not in GENRES_BALAYAGE:
+                raise ErreurMaillageCAO(tr("{nom} : genre « {genre} » inconnu (extrusion ou revolution).").format(
+                    nom=nom, genre=b.get("genre")))
+            if not b.get("taille", 0) >= 0:
+                raise ErreurMaillageCAO(tr("{nom} : taille le long du balayage {valeur} (positive, ou 0).").format(
+                    nom=nom, valeur=b.get("taille")))
+            if not 0 <= b.get("couches", 0) <= 1000:
+                raise ErreurMaillageCAO(tr("{nom} : couches {valeur} (de 0 à 1000).").format(
+                    nom=nom, valeur=b.get("couches")))
+            axe = b.get("axe")
+            if axe is not None and (len(axe) != 2 or any(len(p) != 3 for p in axe) or np.allclose(axe[0], axe[1])):
+                raise ErreurMaillageCAO(tr("{nom} : axe de révolution, deux points distincts attendus.").format(nom=nom))
+            if not b.get("actif", True):
+                continue
+            for f in b.get("faces", []):                       # MC18 : une face, une seule ligne active
+                face = int(f["face"])
+                if face in prises:
+                    raise ErreurMaillageCAO(tr("Face {face} : départ de « {a} » et de « {b} » ; "
+                                               "désactivez l'une des deux lignes.").format(face=face, a=prises[face], b=nom))
+                prises[face] = nom
         for liaison in self.liaisons:
             if liaison.get("genre") not in GENRES_LIAISON:
                 raise ErreurMaillageCAO(tr("Liaison : genre « {genre} » inconnu (collee ou contact).").format(
                     genre=liaison.get("genre")))
         connues = {n.lower() for n in (selections or [])}
-        for nom, taille in self.raffinements:
+        for r in map(_raffinement_lu, self.raffinements):
+            nom, taille = r["selection"], r["taille"]
             if selections is not None and nom.lower() not in connues:
                 raise ErreurMaillageCAO(tr("Raffinement sur « {nom} » : pas de sélection de ce nom.").format(nom=nom))
             if not taille > 0:
@@ -221,34 +301,43 @@ class ReglagesMaillage:
         """Pour la clé « maillage » du fichier modèle."""
         return {"taille": self.taille, "taille_min": self.taille_min, "ordre": self.ordre,
                 "finesse": self.finesse,
-                "raffinements": [{"selection": n, "taille": t} for n, t in self.raffinements],
-                "hexas": [dict(h) for h in self.hexas], "couches": self.couches,
-                "taille_balayage": self.taille_balayage,
-                "revolution_complete": self.revolution_complete,
-                "axe": None if self.axe is None else [list(map(float, p)) for p in self.axe],
-                "liaisons": [{"genre": l["genre"], "a": dict(l["a"]), "b": dict(l["b"])} for l in self.liaisons]}
+                "raffinements": [_raffinement_lu(r) for r in self.raffinements],
+                "balayages": [balayage(b["genre"], b["faces"], b.get("nom", ""), b.get("couches", 0),
+                                       b.get("taille", 0.0), b.get("complet", False), b.get("axe"),
+                                       b.get("actif", True)) for b in self.balayages],
+                "liaisons": [{"genre": l["genre"], "a": dict(l["a"]), "b": dict(l["b"]), "actif": l["actif"]}
+                             for l in self.liaisons]}
 
     @classmethod
     def de_dict(cls, donnees: dict) -> "ReglagesMaillage | None":
-        """Réglages lus dans le fichier modèle, ou None s'il n'y en a pas."""
+        """Réglages lus dans le fichier modèle, ou None s'il n'y en a pas.
+        Les anciens fichiers (avant les lignes, MC18) sont convertis."""
         if not donnees or "taille" not in donnees:
             return None
         try:
             return cls(taille=float(donnees["taille"]), taille_min=float(donnees["taille_min"]),
                        ordre=int(donnees.get("ordre", 1)), finesse=int(donnees.get("finesse", 12)),
-                       raffinements=[(str(r["selection"]), float(r["taille"]))
-                                     for r in donnees.get("raffinements", [])],
-                       hexas=[{"face": int(h["face"]), "genre": str(h.get("genre", "")),
-                               "point": None if h.get("point") is None else [float(v) for v in h["point"]]}
-                              for h in donnees.get("hexas", [])],
-                       couches=int(donnees.get("couches", 0)),
-                       taille_balayage=float(donnees.get("taille_balayage", 0.0)),
-                       revolution_complete=bool(donnees.get("revolution_complete", False)),
-                       axe=None if donnees.get("axe") is None else [[float(v) for v in p] for p in donnees["axe"]],
-                       liaisons=[{"genre": str(l["genre"]), "a": _face_reperee(l["a"]), "b": _face_reperee(l["b"])}
-                                 for l in donnees.get("liaisons", [])])
+                       raffinements=list(donnees.get("raffinements", [])),
+                       balayages=balayages_lus(donnees),
+                       liaisons=list(donnees.get("liaisons", [])))
         except (KeyError, TypeError, ValueError) as erreur:
             raise ErreurMaillageCAO(tr("Réglages de maillage abîmés : {erreur}").format(erreur=erreur)) from erreur
+
+    def pour_ouvrier(self, faces_de_selection: dict[str, list[int]]) -> dict:
+        """Réglages pour l'ouvrier Gmsh (MC18) : lignes ACTIVES seulement,
+        faces en numéros seuls ; `faces_de_selection` donne les faces de
+        chaque sélection nommée (raffinements, OG9)."""
+        selon = {n.lower(): f for n, f in faces_de_selection.items()}
+        return {"taille": self.taille, "taille_min": self.taille_min, "ordre": self.ordre, "finesse": self.finesse,
+                "raffinements": [{"faces": list(selon.get(r["selection"].lower(), [])), "taille": r["taille"]}
+                                 for r in map(_raffinement_lu, self.raffinements) if r["actif"]],
+                "balayages": [{"nom": b.get("nom", ""), "genre": b["genre"],
+                               "faces": [int(f["face"]) for f in b["faces"]], "couches": int(b.get("couches", 0)),
+                               "taille": float(b.get("taille", 0.0)), "complet": bool(b.get("complet", False)),
+                               "axe": b.get("axe")}
+                              for b in self.balayages if b.get("actif", True) and b["faces"]],
+                "liaisons": [{"genre": l["genre"], "a": int(l["a"]["face"]), "b": int(l["b"]["face"])}
+                             for l in self.liaisons if l["actif"]]}
 
 
 # =============================================================================
@@ -288,6 +377,7 @@ class MaillageCAO:
     peau_faces: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
     reglages: dict = field(default_factory=dict)
     avertissements: list[str] = field(default_factory=list)
+    rapport: dict = field(default_factory=dict)      # MC18 : {nom de ligne: {"balayes", "tetras", "completes"}}
     version_gmsh: str = ""
 
     @property
@@ -335,7 +425,7 @@ def ecrire(maillage: MaillageCAO, chemin: str | Path) -> Path:
     chemin = Path(chemin)
     chemin.parent.mkdir(parents=True, exist_ok=True)
     meta = {"format": FORMAT, "ordre": maillage.ordre, "reglages": maillage.reglages,
-            "avertissements": maillage.avertissements, "version_gmsh": maillage.version_gmsh}
+            "avertissements": maillage.avertissements, "rapport": maillage.rapport, "version_gmsh": maillage.version_gmsh}
     temporaire = chemin.with_name(chemin.name + ".tmp.npz")
     np.savez_compressed(temporaire, meta=np.array(json.dumps(meta, ensure_ascii=False)),
                         **{n: getattr(maillage, n) for n in _TABLEAUX})
@@ -352,6 +442,7 @@ def lire(chemin: str | Path) -> MaillageCAO:
                 raise ErreurMaillageCAO(tr("Maillage d'un autre format : {fichier}").format(fichier=Path(chemin).name))
             m = MaillageCAO(ordre=int(meta["ordre"]), reglages=meta.get("reglages", {}),
                             avertissements=list(meta.get("avertissements", [])),
+                            rapport=dict(meta.get("rapport", {})),
                             version_gmsh=meta.get("version_gmsh", ""),
                             **{n: np.asarray(donnees[n]) for n in _TABLEAUX})
     except ErreurMaillageCAO:
@@ -740,7 +831,7 @@ def completer_revolution(maillage: MaillageCAO, volume: int, source: int, cible:
         faces_tags=maillage.faces_tags.copy(), faces_debuts=np.asarray(debuts, dtype=np.int64),
         faces_noeuds=np.concatenate(blocs).astype(np.int64) if blocs else np.zeros(0, dtype=np.int64),
         peau=np.vstack(peau), peau_faces=np.concatenate(peau_faces),
-        reglages=dict(maillage.reglages), version_gmsh=maillage.version_gmsh,
+        reglages=dict(maillage.reglages), version_gmsh=maillage.version_gmsh, rapport=dict(maillage.rapport),
         avertissements=list(maillage.avertissements) + [
             tr("Volume {volume} : révolution complétée, {copies} copies de {degres:.4g}°.").format(
                 volume=volume, copies=copies, degres=np.degrees(abs(angle)))])

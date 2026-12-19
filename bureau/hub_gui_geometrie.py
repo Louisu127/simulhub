@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -18,15 +18,24 @@ mailleur/hub_fichier_modele). (1.2, lot M3) Section MAILLAGE : réglages,
 « Écrire le .inp » (mailleur/hub_maillage_cao), que la conversion inp2rad
 existante transforme en starter.
 
-    +------------------------------------------------------------------+
-    | [x] Arêtes   Recadrer   Vues   Capture PNG…                       |
-    +-------------------+------------------------------+---------------+
-    | Pièces            |                              | GÉOMÉTRIE     |
-    |  [x] ■ Plaque  7  |        vue 3D                | FACES CHOISIES|
-    |     Face 1 · plan |                              | SÉLECTIONS    |
-    |  Sélections nommées                              |  NOMMÉES      |
-    |     Encastrement 2|                              | [Enregistrer] |
-    +-------------------+------------------------------+---------------+
+(1.5, demande de Louis) ARBRE DE CONSTRUCTION façon PrePoMax : trois onglets
+d'arbre à gauche (Géométrie, Maillage, Modèle), la FICHE de la ligne choisie
+à droite. Chaque réglage de maillage est une ligne qu'on modifie, désactive,
+duplique ou supprime (clic droit).
+
+    +--------------------------------------------------------------------+
+    | [Mailler] [Écrire le .inp] [Enregistrer] [+ Ajouter]   Arêtes Vues |
+    +---------------------+-------------------------------+--------------+
+    | Géométrie|Maillage|Modèle                           | fiche de la  |
+    | Pièces              |                               | ligne choisie|
+    | Réglages de maillage|          vue 3D               | (réglages    |
+    |  Réglages généraux  |                               |  généraux,   |
+    |  Raffinement 1      |                               |  extrusion,  |
+    |  Extrusion 1        |                               |  révolution, |
+    | Assemblage          |                               |  liaison…)   |
+    | Résultat            |                               |              |
+    +---------------------+-------------------------------+--------------+
+    | Maillage à jour : 41 230 nœuds…            (ligne d'état)          |
 
 PLACE DANS L'ARCHITECTURE
 -------------------------
@@ -86,19 +95,21 @@ GG14 (1.2) Le maillage tient en mémoire seulement, jusqu'à « Écrire le
     par-dessus un .inp qui n'a pas été écrit par le mailleur). Un maillage
     fait avec d'autres réglages ou d'autres sélections que ceux affichés
     est dit « périmé » et ne s'écrit pas.
-GG15 (1.2) Raffinement : « Raffiner la sélection… » pose une taille sur la
-    sélection nommée courante (OG9 : posée aux sommets CAO de ses faces).
-GG16 (1.3) HEXAS (façon PrePoMax 2.6, MC12) : « Hexas depuis les faces
-    choisies » prend les faces choisies comme SOURCES (avec genre et repère,
-    recalées comme les sélections, MF9), en linéaire (C3D8) ou quadratique
-    (C3D20) selon « Ordre » ; « Couches » = nombre de couches
-    (0 : d'après « Taille le long du balayage », taille maxi des secteurs
-    d'une révolution, 0 = la taille) ; « Tout en tétras » retire les sources. Les
-    pièces dont aucune face n'est source restent en tétraèdres ; une pièce
-    qui n'est pas un balayage de sa source aussi (avertissement de l'ouvrier).
-    Les sources et les couches font partie des réglages (GG12, GG14).
-GG17 (1.4) RÉVOLUTION (lot M6b, MC15) : « Faire le tour complet (360°) »
-    complète les pièces de révolution maillées en hexas ; l'axe est
+GG15 (1.2, révisé 1.5) Raffinement : une ligne « Raffinement » pose une
+    taille sur une sélection nommée (choisie dans sa fiche), et suit son
+    renommage ; `raffiner_selection` remplace celui de la sélection courante (OG9 : posée aux sommets CAO de ses faces).
+GG16 (1.3, révisé 1.5) HEXAS (façon PrePoMax 2.6, MC12) : une ligne
+    « Extrusion » ou « Révolution » prend les faces choisies comme faces de
+    DÉPART (avec genre et repère, recalées comme les sélections, MF11), en
+    linéaire (C3D8) ou quadratique (C3D20) selon « Ordre » ; « Couches » =
+    nombre de couches (0 : d'après « Taille maxi » le long du balayage,
+    taille maxi des secteurs d'une révolution, 0 = la taille générale),
+    PAR LIGNE (MC18). Les pièces sans ligne active restent en tétraèdres ;
+    une pièce qui n'est pas un balayage de sa face aussi (dit dans l'ÉTAT
+    de la ligne).
+GG17 (1.4, révisé 1.5) RÉVOLUTION (lot M6b, MC15), dans la fiche d'une
+    ligne « Révolution » seulement : « Faire le tour complet (360°) »
+    complète les pièces de cette ligne ; l'axe (de la ligne) est
     automatique (plans de coupe) ou donné par une ARÊTE DROITE : « Choisir
     l'axe… » arme le prochain clic, qui prend l'arête de la face cliquée la
     plus proche du point cliqué (VG9). Une arête courbe est refusée en clair.
@@ -108,6 +119,24 @@ GG18 (1.4) ASSEMBLAGE (lot M5, MC16) : la liste montre les paires de faces
     faces ; « Coller », « Contact », « Aucune » posent la liaison des
     paires sélectionnées. Les liaisons font partie des réglages (repérées
     comme les sélections, MF10).
+GG19 (1.5) ARBRE DE CONSTRUCTION (demande de Louis, maquette v2
+    mailleur/maquettes_arbre/) : onglet Géométrie = pièces, faces,
+    sélections nommées (fiche : résumé, faces choisies, sélections) ;
+    onglet Maillage = Pièces (hexas / tétras d'après le dernier maillage),
+    Réglages de maillage (généraux, raffinements, balayages ; « périmé » ou
+    « à jour »), Assemblage (liaisons, paires non liées), Résultat ;
+    onglet Modèle = grisé, prochain lot (matériaux et conditions posés sur
+    la CAO, rangés dans le .shm : choix de Louis). Choisir une ligne montre
+    sa fiche à droite et ses faces dans la vue. Mailler, Écrire le .inp,
+    Enregistrer et « + Ajouter » sont dans la barre du haut, toujours
+    visibles ; la ligne d'état sous la vue dit si le maillage est à jour,
+    périmé ou en cours, et les chevauchements.
+GG20 (1.5) LIGNES : une fiche s'applique tout de suite (pas de bouton
+    OK). Clic droit : Désactiver / Activer (ligne grisée et barrée, pas
+    envoyée à Gmsh), Dupliquer (la copie est DÉSACTIVÉE : une face ne peut
+    partir que d'une ligne active, MC18), Supprimer ; sur une branche :
+    Nouveau raffinement / extrusion / révolution. L'ÉTAT d'une ligne de
+    balayage vient du rapport du dernier maillage (MaillageCAO.rapport).
 ================================================================================
 """
 
@@ -120,8 +149,8 @@ from PySide6.QtCore import QThread, QTimer, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGridLayout, QHBoxLayout,
-    QHeaderView, QInputDialog, QLabel, QMenu, QMessageBox, QPushButton, QScrollArea, QSpinBox,
-    QSplitter, QStackedWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QHeaderView, QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox, QPushButton, QScrollArea, QSpinBox,
+    QSplitter, QStackedWidget, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from bureau.hub_gui_vue3d import VUES, ZoneRendu, zone_rendu_vtk
@@ -129,10 +158,16 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
+# GG19 : lignes de l'arbre Maillage (genre, rang).
+BRANCHE, GENERAL, RAFFINEMENT, BALAYAGE, LIAISON, PAIRES, RESULTAT = (
+    "branche", "general", "raffinement", "balayage", "liaison", "paires", "resultat")
+# GG19 : rangs des fiches dans la pile de droite.
+(FICHE_GEOMETRIE, FICHE_GENERAL, FICHE_RAFFINEMENT, FICHE_BALAYAGE, FICHE_LIAISON, FICHE_PAIRES,
+ FICHE_RESULTAT) = range(7)
 
 
 class TacheMaillage(QThread):
@@ -231,12 +266,12 @@ class OngletGeometrie(QWidget):
         self._signature_maillage = None         # réglages + sélections du maillage en mémoire
         self.tache_maillage: TacheMaillage | None = None
         self._remplissage = False               # pendant qu'on pose les réglages lus
-        self._raffinements: list[tuple[str, float]] = []
-        self._hexas: list[dict] = []            # GG16 : faces sources {"face", "genre", "point"}
-        self._axe: list | None = None            # GG17 : deux points, ou None (automatique)
-        self._arete_axe: int | None = None       # GG17 : arête montrée (pas gardée dans le modèle)
+        self._raffinements: list[dict] = []      # GG20 : {"selection", "taille", "actif"}
+        self._balayages: list[dict] = []         # GG16, GG17, GG20 : lignes de balayage (MC18)
         self._mode_axe = False                   # GG17 : le prochain clic choisit l'arête de l'axe
-        self._liaisons: list[dict] = []          # GG18 : {"genre", "a", "b"} (faces repérées)
+        self._liaisons: list[dict] = []          # GG18 : {"genre", "a", "b", "actif"} (faces repérées)
+        self._courante = (GENERAL, 0)            # GG19 : ligne choisie dans l'arbre Maillage
+        self._lignes_maillage: dict = {}         # clé -> QTreeWidgetItem de l'arbre Maillage
         self._signature_lancee: str | None = None
         self._message_ecriture = ""
         self.tache: TacheGeometrie | None = None
@@ -258,6 +293,35 @@ class OngletGeometrie(QWidget):
         colonne = QVBoxLayout(self)
         colonne.setContentsMargins(0, 6, 0, 0)
         barre = QHBoxLayout()
+        # GG19 : les gestes du maillage en tête, toujours visibles.
+        self.bouton_mailler = QPushButton(tr("Mailler"))
+        self.bouton_mailler.setProperty("role", "principal")
+        self.bouton_mailler.setToolTip(tr("Maille la CAO avec les lignes actives de l'arbre Maillage."))
+        self.bouton_mailler.clicked.connect(self.lancer_maillage)
+        barre.addWidget(self.bouton_mailler)
+        self.bouton_arreter_maillage = QPushButton(tr("Arrêter"))
+        self.bouton_arreter_maillage.clicked.connect(self.arreter_maillage)
+        self.bouton_arreter_maillage.setVisible(False)
+        barre.addWidget(self.bouton_arreter_maillage)
+        self.bouton_inp = QPushButton(tr("Écrire le .inp"))
+        self.bouton_inp.setToolTip(tr("Écrit le .inp à côté du fichier modèle ; la conversion inp2rad de "
+                                      "l'étude en fait ensuite le starter, comme avec PrePoMax."))
+        self.bouton_inp.clicked.connect(self.ecrire_inp)
+        barre.addWidget(self.bouton_inp)
+        self.bouton_enregistrer = QPushButton(tr("Enregistrer le modèle"))
+        self.bouton_enregistrer.setToolTip(tr("Écrit le fichier modèle SimulHub (Ctrl+S)."))
+        self.bouton_enregistrer.clicked.connect(self.enregistrer)
+        barre.addWidget(self.bouton_enregistrer)
+        QShortcut(QKeySequence.Save, self, activated=self.enregistrer,
+                  context=Qt.WidgetWithChildrenShortcut)
+        self.bouton_ajouter = QToolButton()
+        self.bouton_ajouter.setText(tr("+ Ajouter"))
+        self.bouton_ajouter.setPopupMode(QToolButton.InstantPopup)
+        self.menu_ajouter = QMenu(self.bouton_ajouter)
+        self.menu_ajouter.aboutToShow.connect(self._remplir_menu_ajouter)
+        self.bouton_ajouter.setMenu(self.menu_ajouter)
+        barre.addWidget(self.bouton_ajouter)
+        barre.addStretch(1)
         self.case_aretes = QCheckBox(tr("Arêtes"))
         self.case_aretes.setChecked(True)
         self.case_aretes.setToolTip(tr("Dessiner les arêtes de la CAO."))
@@ -268,9 +332,6 @@ class OngletGeometrie(QWidget):
         self.case_maillage.setToolTip(tr("Dessiner le maillage en fil de fer, quand il existe."))
         self.case_maillage.toggled.connect(self._maillage_affiche)
         barre.addWidget(self.case_maillage)
-        aide = QLabel(tr("Clic : choisir une face · Ctrl+clic : ajouter ou retirer · glisser : tourner"))
-        aide.setProperty("role", "note")
-        barre.addWidget(aide, 1)
         bouton_recadrer = QPushButton(tr("Recadrer"))
         bouton_recadrer.clicked.connect(self.recadrer)
         barre.addWidget(bouton_recadrer)
@@ -307,6 +368,8 @@ class OngletGeometrie(QWidget):
         self.pile.addWidget(attente)
 
         separateur = QSplitter(Qt.Horizontal)
+        # GG19 : trois onglets d'arbre, comme PrePoMax.
+        self.onglets_arbres = QTabWidget()
         self.arbre = QTreeWidget()
         self.arbre.setHeaderLabels([tr("Géométrie"), tr("Faces")])
         entete = self.arbre.header()
@@ -316,30 +379,92 @@ class OngletGeometrie(QWidget):
         self.arbre.setSelectionMode(QTreeWidget.ExtendedSelection)
         self.arbre.itemChanged.connect(self._ligne_cochee)
         self.arbre.itemSelectionChanged.connect(self._selection_arbre)
-        separateur.addWidget(self.arbre)
+        self.onglets_arbres.addTab(self.arbre, tr("Géométrie"))
+        self.arbre_maillage = QTreeWidget()
+        self.arbre_maillage.setHeaderLabels([tr("Maillage"), ""])
+        entete = self.arbre_maillage.header()
+        entete.setStretchLastSection(False)
+        entete.setSectionResizeMode(0, QHeaderView.Stretch)
+        entete.setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        self.arbre_maillage.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.arbre_maillage.customContextMenuRequested.connect(self._menu_maillage)
+        self.arbre_maillage.itemSelectionChanged.connect(self._ligne_maillage_choisie)
+        self.onglets_arbres.addTab(self.arbre_maillage, tr("Maillage"))
+        modele_a_venir = QLabel(tr("Matériaux, conditions initiales et aux limites, posés sur les pièces "
+                                   "et les sélections nommées : prochain lot."))
+        modele_a_venir.setWordWrap(True)
+        modele_a_venir.setAlignment(Qt.AlignTop)
+        modele_a_venir.setProperty("role", "note")
+        self.onglets_arbres.addTab(modele_a_venir, tr("Modèle"))
+        self.onglets_arbres.setTabEnabled(2, False)
+        self.onglets_arbres.setTabToolTip(2, tr("Prochain lot : matériaux et conditions sur la CAO."))
+        self.onglets_arbres.currentChanged.connect(self._onglet_arbre_change)
+        separateur.addWidget(self.onglets_arbres)
         separateur.addWidget(self.zone.widget)
-        panneau = QWidget()
-        disposition = QVBoxLayout(panneau)
-        titre = QLabel(tr("GÉOMÉTRIE"))
-        titre.setProperty("role", "surtitre")
-        disposition.addWidget(titre)
-        self.etiquette_geometrie = QLabel()
-        self.etiquette_geometrie.setWordWrap(True)
-        self.etiquette_geometrie.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        disposition.addWidget(self.etiquette_geometrie)
-        titre = QLabel(tr("FACES CHOISIES"))
-        titre.setProperty("role", "surtitre")
-        disposition.addWidget(titre)
-        self.etiquette_faces = QLabel()
-        self.etiquette_faces.setWordWrap(True)
-        self.etiquette_faces.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        disposition.addWidget(self.etiquette_faces)
+        # GG19 : une fiche à droite, celle de la ligne choisie.
+        self.fiches = QStackedWidget()
+        self._construire_fiche_geometrie()
+        self._construire_fiche_general()
+        self._construire_fiche_raffinement()
+        self._construire_fiche_balayage()
+        self._construire_fiche_liaison()
+        self._construire_fiche_paires()
+        self._construire_fiche_resultat()
+        defilement = QScrollArea()
+        defilement.setWidgetResizable(True)
+        defilement.setWidget(self.fiches)
+        defilement.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        defilement.setMinimumWidth(max(self.fiches.widget(i).sizeHint().width()
+                                       for i in range(self.fiches.count())) + 20)   # jamais rogné à droite
+        separateur.addWidget(defilement)
+        separateur.setStretchFactor(1, 1)
+        separateur.setSizes([340, 700, 320])
+        self.pile.addWidget(separateur)
+        colonne.addWidget(self.pile, 1)
+        # GG19 : ligne d'état sous la vue (maillage à jour, périmé, en cours).
+        self.etiquette_etat = QLabel()
+        self.etiquette_etat.setProperty("role", "note")
+        self.etiquette_etat.setContentsMargins(8, 2, 8, 2)
+        colonne.addWidget(self.etiquette_etat)
+        self._maj_faces()
+        self._maj_modele()
+
+    @staticmethod
+    def _fiche(titre: str) -> tuple[QWidget, QVBoxLayout, QLabel]:
+        """Fiche vide : (widget, disposition, étiquette du titre)."""
+        fiche = QWidget()
+        disposition = QVBoxLayout(fiche)
+        etiquette = QLabel(titre)
+        etiquette.setProperty("role", "surtitre")
+        disposition.addWidget(etiquette)
+        return fiche, disposition, etiquette
+
+    @staticmethod
+    def _surtitre(disposition: QVBoxLayout, texte: str) -> None:
+        etiquette = QLabel(texte)
+        etiquette.setProperty("role", "surtitre")
+        disposition.addWidget(etiquette)
+
+    @staticmethod
+    def _texte(disposition: QVBoxLayout, note: bool = False) -> QLabel:
+        etiquette = QLabel()
+        etiquette.setWordWrap(True)
+        etiquette.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        if note:
+            etiquette.setProperty("role", "note")
+        disposition.addWidget(etiquette)
+        return etiquette
+
+    def _construire_fiche_geometrie(self) -> None:
+        """Fiche de l'onglet Géométrie : résumé, faces choisies, sélections (GG6, GG10)."""
+        fiche, disposition, _titre = self._fiche(tr("GÉOMÉTRIE"))
+        self.etiquette_geometrie = self._texte(disposition)
+        self._surtitre(disposition, tr("FACES CHOISIES"))
+        self.etiquette_faces = self._texte(disposition)
         self.bouton_vider = QPushButton(tr("Vider le choix"))
         self.bouton_vider.clicked.connect(lambda: self.choisir_faces([]))
         disposition.addWidget(self.bouton_vider)
-        titre = QLabel(tr("SÉLECTIONS NOMMÉES"))
-        titre.setProperty("role", "surtitre")
-        disposition.addWidget(titre)
+        self._surtitre(disposition, tr("SÉLECTIONS NOMMÉES"))
         grille = QGridLayout()
         self.bouton_nommer = QPushButton(tr("Nommer le choix…"))
         self.bouton_nommer.setToolTip(tr("Crée une sélection nommée avec les faces choisies."))
@@ -355,41 +480,18 @@ class OngletGeometrie(QWidget):
                                        self.bouton_renommer, self.bouton_supprimer)):
             grille.addWidget(bouton, rang // 2, rang % 2)
         disposition.addLayout(grille)
-        self.etiquette_modele = QLabel()
-        self.etiquette_modele.setWordWrap(True)
-        self.etiquette_modele.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        disposition.addWidget(self.etiquette_modele)
-        self.bouton_enregistrer = QPushButton(tr("Enregistrer le modèle"))
-        self.bouton_enregistrer.setToolTip(tr("Écrit le fichier modèle SimulHub (Ctrl+S)."))
-        self.bouton_enregistrer.clicked.connect(self.enregistrer)
-        disposition.addWidget(self.bouton_enregistrer)
-        QShortcut(QKeySequence.Save, self, activated=self.enregistrer,
-                  context=Qt.WidgetWithChildrenShortcut)
+        self.etiquette_modele = self._texte(disposition)
         note = QLabel(tr("Une sélection retient des faces de la CAO : elle s'appliquera aux nœuds "
                          "quel que soit le maillage."))
         note.setWordWrap(True)
         note.setProperty("role", "note")
         disposition.addWidget(note)
-        self._construire_maillage(disposition)
         disposition.addStretch(1)
-        defilement = QScrollArea()
-        defilement.setWidgetResizable(True)
-        defilement.setWidget(panneau)
-        defilement.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        defilement.setMinimumWidth(panneau.sizeHint().width() + 20)   # jamais rogné à droite
-        separateur.addWidget(defilement)
-        separateur.setStretchFactor(1, 1)
-        separateur.setSizes([240, 700, 320])
-        self.pile.addWidget(separateur)
-        colonne.addWidget(self.pile, 1)
-        self._maj_faces()
-        self._maj_modele()
+        self.fiches.addWidget(fiche)                                   # FICHE_GEOMETRIE
 
-    def _construire_maillage(self, disposition: QVBoxLayout) -> None:
-        """Section MAILLAGE (GG12–GG15)."""
-        titre = QLabel(tr("MAILLAGE"))
-        titre.setProperty("role", "surtitre")
-        disposition.addWidget(titre)
+    def _construire_fiche_general(self) -> None:
+        """Fiche « Réglages généraux » (GG12)."""
+        fiche, disposition, _titre = self._fiche(tr("RÉGLAGES GÉNÉRAUX"))
         formulaire = QFormLayout()
         self.champ_taille = QDoubleSpinBox()
         self.champ_taille_min = QDoubleSpinBox()
@@ -413,50 +515,92 @@ class OngletGeometrie(QWidget):
         formulaire.addRow(tr("Ordre"), self.choix_ordre)
         formulaire.addRow(tr("Courbures"), self.champ_finesse)
         disposition.addLayout(formulaire)
-        # GG16 : hexas par balayage.
-        self.etiquette_hexas = QLabel()
-        self.etiquette_hexas.setWordWrap(True)
-        disposition.addWidget(self.etiquette_hexas)
+        note = QLabel(tr("Valent pour toutes les pièces. Les pièces sans ligne d'extrusion ou de "
+                         "révolution sont maillées en tétraèdres."))
+        note.setWordWrap(True)
+        note.setProperty("role", "note")
+        disposition.addWidget(note)
+        disposition.addStretch(1)
+        self.fiches.addWidget(fiche)                                   # FICHE_GENERAL
+
+    def _construire_fiche_raffinement(self) -> None:
+        """Fiche d'une ligne « Raffinement » (GG15, GG20)."""
+        fiche, disposition, self.titre_raffinement = self._fiche("")
+        formulaire = QFormLayout()
+        self.case_actif_raffinement = QCheckBox()
+        self.case_actif_raffinement.toggled.connect(self._fiche_raffinement_changee)
+        self.choix_selection_raffinement = QComboBox()
+        self.choix_selection_raffinement.currentIndexChanged.connect(self._fiche_raffinement_changee)
+        self.champ_taille_raffinement = QDoubleSpinBox()
+        self.champ_taille_raffinement.setDecimals(4)
+        self.champ_taille_raffinement.setRange(0.0001, 1e6)
+        self.champ_taille_raffinement.valueChanged.connect(self._fiche_raffinement_changee)
+        formulaire.addRow(tr("Actif"), self.case_actif_raffinement)
+        formulaire.addRow(tr("Sélection"), self.choix_selection_raffinement)
+        formulaire.addRow(tr("Taille"), self.champ_taille_raffinement)
+        disposition.addLayout(formulaire)
+        note = QLabel(tr("Taille plus fine sur les faces de la sélection nommée (posée à leurs sommets)."))
+        note.setWordWrap(True)
+        note.setProperty("role", "note")
+        disposition.addWidget(note)
+        disposition.addStretch(1)
+        self.fiches.addWidget(fiche)                                   # FICHE_RAFFINEMENT
+
+    def _construire_fiche_balayage(self) -> None:
+        """Fiche d'une ligne « Extrusion » ou « Révolution » (GG16, GG17, GG20)."""
+        fiche, disposition, self.titre_balayage = self._fiche("")
+        formulaire = QFormLayout()
+        self.champ_nom_balayage = QLineEdit()
+        self.champ_nom_balayage.editingFinished.connect(self._fiche_balayage_changee)
+        self.case_actif_balayage = QCheckBox()
+        self.case_actif_balayage.toggled.connect(self._fiche_balayage_changee)
+        formulaire.addRow(tr("Nom"), self.champ_nom_balayage)
+        formulaire.addRow(tr("Actif"), self.case_actif_balayage)
+        disposition.addLayout(formulaire)
+        self._surtitre(disposition, tr("FACES DE DÉPART"))
+        self.etiquette_faces_balayage = self._texte(disposition)
         ligne = QHBoxLayout()
-        self.bouton_hexas = QPushButton(tr("Hexas depuis les faces choisies"))
-        self.bouton_hexas.setToolTip(tr(
-            "Les pièces extrudées, de révolution ou balayées depuis ces faces sont maillées en couches "
-            "d'hexaèdres (C3D8, C3D20 en quadratique) ; les autres restent en tétraèdres. Une face par pièce : la face de départ "
-            "du balayage (le profil)."))
-        self.bouton_hexas.clicked.connect(self.hexas_depuis_choix)
-        self.bouton_tetras = QPushButton(tr("Tout en tétras"))
-        self.bouton_tetras.clicked.connect(self.retirer_hexas)
-        ligne.addWidget(self.bouton_hexas)
-        ligne.addWidget(self.bouton_tetras)
+        self.bouton_prendre_faces = QPushButton(tr("Prendre les faces choisies"))
+        self.bouton_prendre_faces.setToolTip(tr(
+            "Choisissez dans la vue la face de départ (le profil) de chaque pièce à mailler en hexas, "
+            "puis cliquez ici."))
+        self.bouton_prendre_faces.clicked.connect(self.prendre_faces_choisies)
+        self.bouton_montrer_balayage = QPushButton(tr("Montrer"))
+        self.bouton_montrer_balayage.clicked.connect(self._montrer_ligne_courante)
+        ligne.addWidget(self.bouton_prendre_faces)
+        ligne.addWidget(self.bouton_montrer_balayage)
         disposition.addLayout(ligne)
+        self._surtitre(disposition, tr("BALAYAGE"))
         formulaire = QFormLayout()
         self.champ_couches = QSpinBox()
         self.champ_couches.setRange(0, 1000)
         self.champ_couches.setSpecialValueText(tr("auto (taille)"))
         self.champ_couches.setToolTip(tr("Nombre de couches d'hexaèdres le long du balayage ; "
-                                         "« auto » : d'après la taille des éléments."))
-        self.champ_couches.valueChanged.connect(self._reglage_change)
+                                         "« auto » : d'après la taille maxi ci-dessous."))
+        self.champ_couches.valueChanged.connect(self._fiche_balayage_changee)
         formulaire.addRow(tr("Couches"), self.champ_couches)
         self.champ_taille_balayage = QDoubleSpinBox()
         self.champ_taille_balayage.setDecimals(4)
         self.champ_taille_balayage.setRange(0.0, 1e6)
-        self.champ_taille_balayage.setSpecialValueText(tr("= taille"))
+        self.champ_taille_balayage.setSpecialValueText(tr("= taille générale"))
         self.champ_taille_balayage.setToolTip(tr(
             "Taille maxi des éléments le long du balayage (pour une révolution : taille maxi des secteurs, "
             "mesurée au plus grand rayon). Sert quand « Couches » est sur auto."))
-        self.champ_taille_balayage.valueChanged.connect(self._reglage_change)
-        formulaire.addRow(tr("Taille le long du balayage"), self.champ_taille_balayage)
+        self.champ_taille_balayage.valueChanged.connect(self._fiche_balayage_changee)
+        formulaire.addRow(tr("Taille maxi"), self.champ_taille_balayage)
         disposition.addLayout(formulaire)
-        # GG17 : révolution complète.
-        self.case_revolution = QCheckBox(tr("Révolution : faire le tour complet (360°)"))
+        # GG17 : révolution (cachée pour une extrusion).
+        self.groupe_revolution = QWidget()
+        bloc = QVBoxLayout(self.groupe_revolution)
+        bloc.setContentsMargins(0, 0, 0, 0)
+        self._surtitre(bloc, tr("RÉVOLUTION"))
+        self.case_revolution = QCheckBox(tr("Faire le tour complet (360°)"))
         self.case_revolution.setToolTip(tr(
-            "Une pièce de révolution modélisée en quart (ou 1/n) et maillée en hexas est complétée sur 360° ; "
+            "Une pièce de révolution modélisée en quart (ou 1/n) est complétée sur 360° ; "
             "sans cette case, le maillage s'arrête à la pièce."))
-        self.case_revolution.toggled.connect(self._reglage_change)
-        disposition.addWidget(self.case_revolution)
-        self.etiquette_axe = QLabel()
-        self.etiquette_axe.setWordWrap(True)
-        disposition.addWidget(self.etiquette_axe)
+        self.case_revolution.toggled.connect(self._fiche_balayage_changee)
+        bloc.addWidget(self.case_revolution)
+        self.etiquette_axe = self._texte(bloc)
         ligne = QHBoxLayout()
         self.bouton_axe = QPushButton(tr("Choisir l'axe (arête)…"))
         self.bouton_axe.setToolTip(tr("Puis cliquez dans la vue tout près d'une arête droite : elle devient l'axe."))
@@ -465,38 +609,71 @@ class OngletGeometrie(QWidget):
         self.bouton_axe_auto.clicked.connect(self.axe_automatique)
         ligne.addWidget(self.bouton_axe)
         ligne.addWidget(self.bouton_axe_auto)
-        disposition.addLayout(ligne)
-        self._construire_assemblage(disposition)
-        self.etiquette_raffinements = QLabel()
-        self.etiquette_raffinements.setWordWrap(True)
-        disposition.addWidget(self.etiquette_raffinements)
+        bloc.addLayout(ligne)
+        disposition.addWidget(self.groupe_revolution)
+        self._surtitre(disposition, tr("ÉTAT"))
+        self.etiquette_etat_balayage = self._texte(disposition)
+        disposition.addStretch(1)
+        self.fiches.addWidget(fiche)                                   # FICHE_BALAYAGE
+
+    def _construire_fiche_liaison(self) -> None:
+        """Fiche d'une liaison posée (GG18, GG20)."""
+        fiche, disposition, self.titre_liaison = self._fiche("")
+        formulaire = QFormLayout()
+        self.case_actif_liaison = QCheckBox()
+        self.case_actif_liaison.toggled.connect(self._fiche_liaison_changee)
+        self.choix_genre_liaison = QComboBox()
+        self.choix_genre_liaison.addItem(tr("Collée (nœuds communs)"), "collee")
+        self.choix_genre_liaison.addItem(tr("Contact (deux surfaces)"), "contact")
+        self.choix_genre_liaison.currentIndexChanged.connect(self._fiche_liaison_changee)
+        formulaire.addRow(tr("Actif"), self.case_actif_liaison)
+        formulaire.addRow(tr("Genre"), self.choix_genre_liaison)
+        disposition.addLayout(formulaire)
+        self.etiquette_liaison = self._texte(disposition)
+        disposition.addStretch(1)
+        self.fiches.addWidget(fiche)                                   # FICHE_LIAISON
+
+    def _construire_fiche_paires(self) -> None:
+        """Fiche « Paires détectées » : liste et boutons de l'assemblage (GG18)."""
+        fiche, disposition, _titre = self._fiche(tr("ASSEMBLAGE"))
+        self.etiquette_assemblage = self._texte(disposition)
+        formulaire = QFormLayout()
+        self.champ_jeu = QDoubleSpinBox()
+        self.champ_jeu.setDecimals(4)
+        self.champ_jeu.setRange(0.0, 1e6)
+        self.champ_jeu.setToolTip(tr("Écart maximal entre deux faces pour les dire en vis-à-vis."))
+        self.champ_jeu.valueChanged.connect(lambda _v: self._remplir_paires())
+        formulaire.addRow(tr("Jeu maxi"), self.champ_jeu)
+        disposition.addLayout(formulaire)
+        self.liste_paires = QTreeWidget()
+        self.liste_paires.setHeaderLabels([tr("Faces"), tr("Pièces"), tr("Jeu"), tr("Liaison")])
+        self.liste_paires.setRootIsDecorated(False)
+        self.liste_paires.setSelectionMode(QTreeWidget.ExtendedSelection)
+        self.liste_paires.setMinimumHeight(110)
+        self.liste_paires.itemSelectionChanged.connect(self._paires_choisies)
+        disposition.addWidget(self.liste_paires)
         ligne = QHBoxLayout()
-        self.bouton_raffiner = QPushButton(tr("Raffiner la sélection…"))
-        self.bouton_raffiner.setToolTip(tr("Taille plus fine sur les faces de la sélection nommée courante."))
-        self.bouton_raffiner.clicked.connect(lambda: self.raffiner_selection())
-        self.bouton_sans_raffinement = QPushButton(tr("Aucun raffinement"))
-        self.bouton_sans_raffinement.clicked.connect(self.retirer_raffinements)
-        ligne.addWidget(self.bouton_raffiner)
-        ligne.addWidget(self.bouton_sans_raffinement)
+        self.boutons_liaison = {}
+        for genre, texte, aide in (("collee", tr("Coller"), tr("Nœuds communs : les deux pièces ne font qu'une à l'interface.")),
+                                   ("contact", tr("Contact"), tr("Deux surfaces CONTACT_n_A / _B dans le .inp, à relier dans la page Modèle.")),
+                                   ("", tr("Aucune"), tr("Pas de liaison : pièces indépendantes."))):
+            bouton = QPushButton(texte)
+            bouton.setToolTip(aide)
+            bouton.setProperty("genre_liaison", genre)
+            bouton.clicked.connect(self._bouton_liaison)
+            ligne.addWidget(bouton)
+            self.boutons_liaison[genre] = bouton
         disposition.addLayout(ligne)
-        ligne = QHBoxLayout()
-        self.bouton_mailler = QPushButton(tr("Mailler"))
-        self.bouton_mailler.clicked.connect(self.lancer_maillage)
-        self.bouton_arreter_maillage = QPushButton(tr("Arrêter"))
-        self.bouton_arreter_maillage.clicked.connect(self.arreter_maillage)
-        self.bouton_arreter_maillage.setVisible(False)
-        ligne.addWidget(self.bouton_mailler)
-        ligne.addWidget(self.bouton_arreter_maillage)
-        disposition.addLayout(ligne)
-        self.etiquette_maillage = QLabel()
-        self.etiquette_maillage.setWordWrap(True)
-        self.etiquette_maillage.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        disposition.addWidget(self.etiquette_maillage)
-        self.bouton_inp = QPushButton(tr("Écrire le maillage (.inp)"))
-        self.bouton_inp.setToolTip(tr("Écrit le .inp à côté du fichier modèle ; la conversion inp2rad de "
-                                      "l'étude en fait ensuite le starter, comme avec PrePoMax."))
-        self.bouton_inp.clicked.connect(self.ecrire_inp)
-        disposition.addWidget(self.bouton_inp)
+        disposition.addStretch(1)
+        self.fiches.addWidget(fiche)                                   # FICHE_PAIRES
+
+    def _construire_fiche_resultat(self) -> None:
+        """Fiche « Résultat » : chiffres du maillage, qualité, écriture (GG13, GG14)."""
+        fiche, disposition, _titre = self._fiche(tr("RÉSULTAT"))
+        self.etiquette_maillage = self._texte(disposition)
+        disposition.addStretch(1)
+        self.fiches.addWidget(fiche)                                   # FICHE_RESULTAT
+
 
     # --- lecture (GG2) ------------------------------------------------------------
 
@@ -539,6 +716,7 @@ class OngletGeometrie(QWidget):
         self._poser_reglages()                                        # GG12
         self._remplir_paires()                                        # GG18
         self._remplir_arbre()
+        self._remplir_arbre_maillage()                                # GG19
         self._maj_geometrie()
         self._maj_modele()
         self.pile.setCurrentIndex(1)
@@ -738,8 +916,9 @@ class OngletGeometrie(QWidget):
             self._avertir(str(erreur))
             return False
         # GG15 : le raffinement suit la sélection renommée.
-        self._raffinements = [(selection.nom if n.lower() == ancien.lower() else n, t)
-                              for n, t in self._raffinements]
+        for r in self._raffinements:
+            if r["selection"].lower() == ancien.lower():
+                r["selection"] = selection.nom
         if self.modele.maillage:
             self.modele.maillage = self.reglages().en_dict()
         self._apres_changement()
@@ -752,15 +931,18 @@ class OngletGeometrie(QWidget):
         nom = self.selection_courante.nom.lower()
         self.modele.supprimer(self.selection_courante)
         self.selection_courante = None
-        if any(n.lower() == nom for n, _t in self._raffinements):          # GG15
-            self._raffinements = [(n, t) for n, t in self._raffinements if n.lower() != nom]
+        if any(r["selection"].lower() == nom for r in self._raffinements):     # GG15
+            self._raffinements = [r for r in self._raffinements if r["selection"].lower() != nom]
             self.modele.maillage = self.reglages().en_dict()
+            if self._courante[0] == RAFFINEMENT:
+                self._courante = (GENERAL, 0)
         self._apres_changement()
 
     def _apres_changement(self) -> None:
         self._recalage = None
         self._marquer_modifie()
         self._remplir_selections()
+        self._remplir_arbre_maillage()                       # raffinements renommés ou retirés
         self._maj_modele()
 
     def _marquer_modifie(self) -> None:
@@ -797,7 +979,7 @@ class OngletGeometrie(QWidget):
         self.etiquette_modele.setText(texte_modele(self))
         self._maj_maillage()
 
-    # --- maillage (GG12–GG15) -----------------------------------------------------------
+    # --- maillage : réglages (GG12, GG19, GG20) -----------------------------------------
 
     def _poser_reglages(self) -> None:
         """Réglages lus dans le fichier modèle, sinon proposés (GG12)."""
@@ -816,14 +998,9 @@ class OngletGeometrie(QWidget):
         self.champ_taille_min.setValue(reglages.taille_min)
         self.choix_ordre.setCurrentIndex(0 if reglages.ordre == 1 else 1)
         self.champ_finesse.setValue(reglages.finesse)
-        self._raffinements = list(reglages.raffinements)
-        self._hexas = [dict(h) for h in reglages.hexas]                      # GG16
-        self.champ_couches.setValue(reglages.couches)
-        self.champ_taille_balayage.setValue(reglages.taille_balayage)
-        self.case_revolution.setChecked(reglages.revolution_complete)        # GG17
-        self._axe = None if reglages.axe is None else [list(p) for p in reglages.axe]
-        self._arete_axe = None
-        self._liaisons = [{"genre": l["genre"], "a": dict(l["a"]), "b": dict(l["b"])} for l in reglages.liaisons]
+        self._raffinements = [dict(r) for r in reglages.raffinements]
+        self._balayages = [dict(b) for b in reglages.en_dict()["balayages"]]      # GG16, GG17
+        self._liaisons = [dict(l) for l in reglages.liaisons]
         mini, maxi = self.geometrie.boite()
         self.champ_jeu.setValue(round(float(((maxi - mini) ** 2).sum() ** 0.5) * 1e-3, 4))
         self._remplissage = False
@@ -833,51 +1010,420 @@ class OngletGeometrie(QWidget):
         from mailleur.hub_maillage_cao import ReglagesMaillage
         return ReglagesMaillage(taille=self.champ_taille.value(), taille_min=self.champ_taille_min.value(),
                                 ordre=int(self.choix_ordre.currentData()), finesse=self.champ_finesse.value(),
-                                raffinements=list(getattr(self, "_raffinements", [])),
-                                hexas=[dict(h) for h in getattr(self, "_hexas", [])],
-                                couches=self.champ_couches.value() if hasattr(self, "champ_couches") else 0,
-                                taille_balayage=(self.champ_taille_balayage.value()
-                                                 if hasattr(self, "champ_taille_balayage") else 0.0),
-                                revolution_complete=(self.case_revolution.isChecked()
-                                                     if hasattr(self, "case_revolution") else False),
-                                axe=None if getattr(self, "_axe", None) is None else [list(p) for p in self._axe],
-                                liaisons=[dict(l) for l in getattr(self, "_liaisons", [])])
+                                raffinements=[dict(r) for r in self._raffinements],
+                                balayages=[{k: v for k, v in b.items() if not k.startswith("_")}
+                                           for b in self._balayages],
+                                liaisons=[dict(l) for l in self._liaisons])
 
-    def _construire_assemblage(self, disposition: QVBoxLayout) -> None:
-        """Section ASSEMBLAGE (GG18)."""
-        titre = QLabel(tr("ASSEMBLAGE"))
-        titre.setProperty("role", "surtitre")
-        disposition.addWidget(titre)
-        self.etiquette_assemblage = QLabel()
-        self.etiquette_assemblage.setWordWrap(True)
-        disposition.addWidget(self.etiquette_assemblage)
-        formulaire = QFormLayout()
-        self.champ_jeu = QDoubleSpinBox()
-        self.champ_jeu.setDecimals(4)
-        self.champ_jeu.setRange(0.0, 1e6)
-        self.champ_jeu.setToolTip(tr("Écart maximal entre deux faces pour les dire en vis-à-vis."))
-        self.champ_jeu.valueChanged.connect(lambda _v: self._remplir_paires())
-        formulaire.addRow(tr("Jeu maxi"), self.champ_jeu)
-        disposition.addLayout(formulaire)
-        self.liste_paires = QTreeWidget()
-        self.liste_paires.setHeaderLabels([tr("Faces"), tr("Pièces"), tr("Jeu"), tr("Liaison")])
-        self.liste_paires.setRootIsDecorated(False)
-        self.liste_paires.setSelectionMode(QTreeWidget.ExtendedSelection)
-        self.liste_paires.setMinimumHeight(110)
-        self.liste_paires.itemSelectionChanged.connect(self._paires_choisies)
-        disposition.addWidget(self.liste_paires)
-        ligne = QHBoxLayout()
-        self.boutons_liaison = {}
-        for genre, texte, aide in (("collee", tr("Coller"), tr("Nœuds communs : les deux pièces ne font qu'une à l'interface.")),
-                                   ("contact", tr("Contact"), tr("Deux surfaces CONTACT_n_A / _B dans le .inp, à relier dans la page Modèle.")),
-                                   ("", tr("Aucune"), tr("Pas de liaison : pièces indépendantes."))):
-            bouton = QPushButton(texte)
-            bouton.setToolTip(aide)
-            bouton.setProperty("genre_liaison", genre)
-            bouton.clicked.connect(self._bouton_liaison)
-            ligne.addWidget(bouton)
-            self.boutons_liaison[genre] = bouton
-        disposition.addLayout(ligne)
+    def _reglage_change(self, *_args) -> None:
+        if self._remplissage or self.modele is None:
+            return
+        self.modele.maillage = self.reglages().en_dict()
+        self._marquer_modifie()
+        self._remplir_arbre_maillage()
+        self._maj_modele()
+
+    # --- arbre Maillage (GG19, GG20) ---------------------------------------------------
+
+    def _onglet_arbre_change(self, index: int) -> None:
+        if index == 0:
+            self.fiches.setCurrentIndex(FICHE_GEOMETRIE)
+        elif index == 1:
+            self._poser_fiche(self._courante)
+
+    def _libelle_liaison(self, i: int) -> str:
+        """« Collée 2 · Plaque / Bride » : rang parmi les liaisons du même genre."""
+        liaison = self._liaisons[i]
+        rang = sum(1 for l in self._liaisons[:i + 1] if l["genre"] == liaison["genre"])
+        pieces = []
+        for cote in ("a", "b"):
+            face = self.geometrie.faces.get(int(liaison[cote]["face"])) if self.geometrie else None
+            tags = face.pieces if face is not None else []
+            pieces.append(self.geometrie.pieces[tags[0]].nom if tags and tags[0] in self.geometrie.pieces
+                          else tr("face {face}").format(face=liaison[cote]["face"]))
+        genre = tr("Collée {rang}") if liaison["genre"] == "collee" else tr("Contact {rang}")
+        return genre.format(rang=rang) + " · " + " / ".join(pieces)
+
+    def _remplir_arbre_maillage(self) -> None:
+        """Arbre de l'onglet Maillage : une ligne par réglage (GG19)."""
+        if self.geometrie is None:
+            return
+        a = self.arbre_maillage
+        a.blockSignals(True)
+        a.clear()
+        self._lignes_maillage = {}
+
+        def ligne(parent, textes, cle, active=True):
+            item = QTreeWidgetItem(list(textes))
+            item.setData(0, ROLE, cle)
+            item.setToolTip(0, textes[0])                      # texte entier, même si la colonne le coupe
+            if not active:                                     # GG20 : ligne désactivée, grisée et barrée
+                police = item.font(0)
+                police.setStrikeOut(True)
+                for colonne in (0, 1):
+                    item.setFont(colonne, police)
+                    item.setForeground(colonne, QColor("#9ca3af"))
+            (parent.addChild if parent is not None else a.addTopLevelItem)(item)
+            self._lignes_maillage[cle] = item
+            return item
+
+        balayees = {v for r in (self.maillage.rapport.values() if self.maillage else []) for v in r["balayes"]}
+        branche = ligne(None, [tr("Pièces"), str(len(self.geometrie.pieces))], (BRANCHE, "pieces"))
+        for tag in sorted(self.geometrie.pieces):
+            genre = "" if self.maillage is None else (tr("hexas") if tag in balayees else tr("tétras"))
+            item = ligne(branche, [self.geometrie.pieces[tag].nom, genre], (PIECE, tag))
+            if tag in self.vue.pieces_cao:
+                item.setIcon(0, _pastille(self.vue.couleur_piece(tag)))
+        etat = "" if self.maillage is None else (tr("périmé") if self.maillage_perime() else tr("à jour"))
+        branche = ligne(None, [tr("Réglages de maillage"), etat], (BRANCHE, "reglages"))
+        if etat:
+            branche.setForeground(1, QColor("#b45309" if self.maillage_perime() else "#15803d"))
+        ordre = tr("lin.") if self.choix_ordre.currentData() == 1 else tr("quad.")
+        ligne(branche, ["⚙ " + tr("Réglages généraux"), f"{self.champ_taille.value():g} · {ordre}"], (GENERAL, 0))
+        for i, r in enumerate(self._raffinements):
+            ligne(branche, ["◎ " + tr("Raffinement {rang} · {selection}").format(rang=i + 1, selection=r["selection"]),
+                            f"{r['taille']:g}" if r["actif"] else tr("désactivé")], (RAFFINEMENT, i), r["actif"])
+        for i, b in enumerate(self._balayages):
+            if not b.get("actif", True):
+                detail = tr("désactivée")
+            else:
+                detail = (tr("{n} couches").format(n=b["couches"]) if b.get("couches") else tr("auto"))
+                if b["genre"] == "revolution" and b.get("complet"):
+                    detail += " · 360°"
+                if not b["faces"]:
+                    detail = tr("sans face")
+            icone = "⟳ " if b["genre"] == "revolution" else "▦ "
+            ligne(branche, [icone + (b.get("nom") or str(i + 1)), detail], (BALAYAGE, i), b.get("actif", True))
+        branche.setText(1, (branche.text(1) + " · " if branche.text(1) else "")
+                        + str(1 + len(self._raffinements) + len(self._balayages)))
+        if len([p for p in self.geometrie.pieces if p]) >= 2:
+            branche = ligne(None, [tr("Assemblage"), tr("{n} liaison(s)").format(n=len(self._liaisons))],
+                            (BRANCHE, "assemblage"))
+            for i, l in enumerate(self._liaisons):
+                icone = "⊞ " if l["genre"] == "collee" else "⇄ "
+                ligne(branche, [icone + self._libelle_liaison(i), "" if l["actif"] else tr("désactivée")],
+                      (LIAISON, i), l["actif"])
+            liees = {tuple(sorted((int(l["a"]["face"]), int(l["b"]["face"])))) for l in self._liaisons}
+            libres = [p for p in self._paires_affichees() if tuple(sorted(p[:2])) not in liees]
+            ligne(branche, [tr("Paires détectées non liées"), str(len(libres))], (PAIRES, 0))
+        branche = ligne(None, [tr("Résultat"), ""], (BRANCHE, "resultat"))
+        if self.maillage is None:
+            ligne(branche, [tr("Pas encore maillé"), ""], (RESULTAT, 0))
+        else:
+            resume = self.maillage.resume()
+            alertes = len(resume["avertissements"]) + (1 if resume["mauvais"] else 0)
+            ligne(branche, [tr("Maillage · {noeuds} nœuds").format(noeuds=resume["noeuds"]),
+                            f"⚠ {alertes}" if alertes else ""], (RESULTAT, 0))
+        if self._message_ecriture:
+            ligne(branche, [self.chemin_maillage.name, tr("écrit")], (RESULTAT, 1))
+        a.expandAll()
+        courante = self._lignes_maillage.get(self._courante)
+        if courante is not None:
+            courante.setSelected(True)
+        a.blockSignals(False)
+
+    def _ligne_maillage_choisie(self) -> None:
+        items = self.arbre_maillage.selectedItems()
+        if not items:
+            return
+        cle = items[0].data(0, ROLE)
+        self._mode_axe = False
+        if cle[0] == BRANCHE:                                   # une branche : sa fiche naturelle
+            cle = {"reglages": (GENERAL, 0), "assemblage": (PAIRES, 0),
+                   "resultat": (RESULTAT, 0)}.get(cle[1], self._courante)
+        if cle[0] != PIECE:
+            self._courante = cle
+        self._poser_fiche(cle)
+        self._montrer_ligne(cle)
+
+    def _poser_fiche(self, cle) -> None:
+        """Montre et remplit la fiche de la ligne `cle` (GG19)."""
+        genre, i = cle
+        self._remplissage = True
+        try:
+            if genre == RAFFINEMENT and i < len(self._raffinements):
+                r = self._raffinements[i]
+                self.titre_raffinement.setText(tr("RAFFINEMENT {rang}").format(rang=i + 1))
+                self.case_actif_raffinement.setChecked(r["actif"])
+                self.choix_selection_raffinement.clear()
+                noms = [s.nom for s in (self.modele.selections if self.modele else [])]
+                if r["selection"] not in noms:
+                    noms.append(r["selection"])                 # sélection disparue : montrée quand même
+                self.choix_selection_raffinement.addItems(noms)
+                self.choix_selection_raffinement.setCurrentText(r["selection"])
+                self.champ_taille_raffinement.setValue(r["taille"])
+                self.fiches.setCurrentIndex(FICHE_RAFFINEMENT)
+            elif genre == BALAYAGE and i < len(self._balayages):
+                b = self._balayages[i]
+                revolution = b["genre"] == "revolution"
+                self.titre_balayage.setText((tr("RÉVOLUTION") if revolution else tr("EXTRUSION")) + " · "
+                                            + (b.get("nom") or str(i + 1)))
+                self.champ_nom_balayage.setText(b.get("nom", ""))
+                self.case_actif_balayage.setChecked(b.get("actif", True))
+                self.champ_couches.setValue(int(b.get("couches", 0)))
+                self.champ_taille_balayage.setValue(float(b.get("taille", 0.0)))
+                self.case_revolution.setChecked(bool(b.get("complet")))
+                self.groupe_revolution.setVisible(revolution)
+                self.fiches.setCurrentIndex(FICHE_BALAYAGE)
+                self._maj_fiche_balayage()
+            elif genre == LIAISON and i < len(self._liaisons):
+                l = self._liaisons[i]
+                self.titre_liaison.setText(self._libelle_liaison(i).upper())
+                self.case_actif_liaison.setChecked(l["actif"])
+                self.choix_genre_liaison.setCurrentIndex(0 if l["genre"] == "collee" else 1)
+                self.etiquette_liaison.setText(tr("Faces {a} et {b}.").format(a=l["a"]["face"], b=l["b"]["face"]))
+                self.fiches.setCurrentIndex(FICHE_LIAISON)
+            elif genre == PAIRES:
+                self.fiches.setCurrentIndex(FICHE_PAIRES)
+            elif genre in (RESULTAT, PIECE):
+                self.fiches.setCurrentIndex(FICHE_RESULTAT)
+            else:
+                self.fiches.setCurrentIndex(FICHE_GENERAL)
+        finally:
+            self._remplissage = False
+
+    def _faces_de_ligne(self, cle) -> list[int]:
+        genre, i = cle
+        if genre == BALAYAGE and i < len(self._balayages):
+            return [int(f["face"]) for f in self._balayages[i]["faces"]]
+        if genre == RAFFINEMENT and i < len(self._raffinements) and self.modele is not None:
+            selection = self.modele.selection(self._raffinements[i]["selection"])
+            return selection.numeros() if selection is not None else []
+        if genre == LIAISON and i < len(self._liaisons):
+            return [int(self._liaisons[i]["a"]["face"]), int(self._liaisons[i]["b"]["face"])]
+        if genre == PIECE and self.geometrie is not None and i in self.geometrie.pieces:
+            return list(self.geometrie.pieces[i].faces)
+        return []
+
+    def _montrer_ligne(self, cle) -> None:
+        """La ligne choisie est montrée dans la vue : ses faces choisies (GG19)."""
+        faces = self._faces_de_ligne(cle)
+        if faces or cle[0] in (BALAYAGE, RAFFINEMENT, LIAISON, PIECE):
+            self.choisir_faces(faces)
+        arete = self._balayages[cle[1]].get("_arete") if cle[0] == BALAYAGE and cle[1] < len(self._balayages) else None
+        self.vue.montrer_arete(arete)
+        self.zone.rendre()
+
+    def _montrer_ligne_courante(self) -> None:
+        self._montrer_ligne(self._courante)
+
+    def choisir_ligne(self, cle) -> bool:
+        """Choisit la ligne `cle` de l'arbre Maillage (onglet Maillage mis devant)."""
+        item = self._lignes_maillage.get(tuple(cle))
+        if item is None:
+            return False
+        self.onglets_arbres.setCurrentIndex(1)
+        self.arbre_maillage.clearSelection()
+        item.setSelected(True)
+        self.arbre_maillage.scrollToItem(item)
+        return True
+
+    # --- fiches (GG20) ------------------------------------------------------------------
+
+    def _fiche_raffinement_changee(self, *_args) -> None:
+        genre, i = self._courante
+        if self._remplissage or genre != RAFFINEMENT or i >= len(self._raffinements):
+            return
+        self._raffinements[i] = {"selection": self.choix_selection_raffinement.currentText(),
+                                 "taille": self.champ_taille_raffinement.value(),
+                                 "actif": self.case_actif_raffinement.isChecked()}
+        self._reglage_change()
+
+    def _fiche_balayage_changee(self, *_args) -> None:
+        genre, i = self._courante
+        if self._remplissage or genre != BALAYAGE or i >= len(self._balayages):
+            return
+        b = self._balayages[i]
+        nom = self.champ_nom_balayage.text().strip()
+        if nom:
+            b["nom"] = nom
+        b["actif"] = self.case_actif_balayage.isChecked()
+        b["couches"] = self.champ_couches.value()
+        b["taille"] = self.champ_taille_balayage.value()
+        b["complet"] = self.case_revolution.isChecked() if b["genre"] == "revolution" else False
+        self._reglage_change()
+        self._maj_fiche_balayage()
+
+    def _fiche_liaison_changee(self, *_args) -> None:
+        genre, i = self._courante
+        if self._remplissage or genre != LIAISON or i >= len(self._liaisons):
+            return
+        self._liaisons[i]["actif"] = self.case_actif_liaison.isChecked()
+        self._liaisons[i]["genre"] = self.choix_genre_liaison.currentData()
+        self._reglage_change()
+        self._remplir_paires()
+
+    def _maj_fiche_balayage(self) -> None:
+        """Faces, axe et état de la ligne de balayage courante (GG20)."""
+        genre, i = self._courante
+        if genre != BALAYAGE or i >= len(self._balayages):
+            return
+        b = self._balayages[i]
+        if b["faces"]:
+            lignes = []
+            for f in b["faces"]:
+                face = self.geometrie.faces.get(int(f["face"])) if self.geometrie else None
+                pieces = ", ".join(self.geometrie.pieces[p].nom for p in (face.pieces if face else [])
+                                   if p in self.geometrie.pieces)
+                lignes.append(tr("Face {face} · {piece}").format(face=f["face"], piece=pieces or "?"))
+            self.etiquette_faces_balayage.setText("\n".join(lignes))
+        else:
+            self.etiquette_faces_balayage.setText(tr("Aucune face : choisissez les faces de départ dans la vue, "
+                                                     "puis « Prendre les faces choisies »."))
+        self.bouton_prendre_faces.setEnabled(bool(self.faces_choisies) and not self._en_cours())
+        if not self._mode_axe:
+            self._maj_axe()
+        nom = b.get("nom") or str(i + 1)
+        if self.maillage is None:
+            etat = tr("Pas encore maillé.")
+        elif nom not in self.maillage.rapport:
+            etat = tr("Pas dans le dernier maillage.")
+        else:
+            rapport = self.maillage.rapport[nom]
+            noms = lambda tags: ", ".join(self.geometrie.pieces[t].nom if t in self.geometrie.pieces else str(t)
+                                          for t in tags)
+            lignes = []
+            if rapport["balayes"]:
+                lignes.append("✓ " + tr("En hexas : {pieces}").format(pieces=noms(rapport["balayes"])))
+            if rapport["tetras"]:
+                lignes.append("⚠ " + tr("Restées en tétraèdres (pas un balayage depuis ces faces) : {pieces}").format(
+                    pieces=noms(rapport["tetras"])))
+            if rapport["completes"]:
+                lignes.append("✓ " + tr("Complétées sur 360° : {pieces}").format(pieces=noms(rapport["completes"])))
+            etat = "\n".join(lignes) or tr("Aucune pièce touchée.")
+        if self.maillage_perime():
+            etat += "\n" + tr("Modifié depuis : le maillage est périmé.")
+        self.etiquette_etat_balayage.setText(etat)
+
+    # --- lignes : ajouter, dupliquer, désactiver, supprimer (GG20) ---------------------
+
+    def _remplir_menu_ajouter(self) -> None:
+        self.menu_ajouter.clear()
+        self._actions_ajouter(self.menu_ajouter)
+
+    def _actions_ajouter(self, menu: QMenu) -> None:
+        pret = self.geometrie is not None and not self._en_cours()
+        action = menu.addAction(tr("Raffinement sur une sélection nommée"), lambda: self.ajouter_raffinement())
+        action.setEnabled(pret and bool(self.modele and self.modele.selections))
+        action = menu.addAction(tr("Extrusion depuis les faces choisies"), lambda: self.ajouter_balayage("extrusion"))
+        action.setEnabled(pret)
+        action = menu.addAction(tr("Révolution depuis les faces choisies"), lambda: self.ajouter_balayage("revolution"))
+        action.setEnabled(pret)
+
+    def _menu_maillage(self, position) -> None:
+        item = self.arbre_maillage.itemAt(position)
+        cle = item.data(0, ROLE) if item is not None else (BRANCHE, "reglages")
+        menu = QMenu(self.arbre_maillage)
+        if cle[0] in (RAFFINEMENT, BALAYAGE, LIAISON):
+            active = self._ligne(cle).get("actif", True)
+            menu.addAction(tr("Désactiver") if active else tr("Activer"), lambda: self.basculer_actif(cle))
+            if cle[0] != LIAISON:
+                menu.addAction(tr("Dupliquer"), lambda: self.dupliquer_ligne(cle))
+            menu.addAction(tr("Supprimer"), lambda: self.supprimer_ligne(cle))
+        else:
+            self._actions_ajouter(menu)
+        menu.exec(self.arbre_maillage.viewport().mapToGlobal(position))
+
+    def _ligne(self, cle) -> dict:
+        return {RAFFINEMENT: self._raffinements, BALAYAGE: self._balayages, LIAISON: self._liaisons}[cle[0]][cle[1]]
+
+    def _apres_ligne(self, cle) -> None:
+        """Après un ajout ou un changement de ligne : enregistré, arbre, ligne choisie."""
+        self._courante = tuple(cle)
+        self._reglage_change()
+        self._remplir_paires()
+        self.choisir_ligne(cle)
+
+    def ajouter_raffinement(self, selection: str | None = None, taille: float | None = None) -> bool:
+        """Nouvelle ligne de raffinement sur `selection` (par défaut la
+        sélection courante, sinon la première) ; taille = taille / 4 par défaut."""
+        if self.modele is None or not self.modele.selections:
+            return False
+        if selection is None:
+            selection = (self.selection_courante or self.modele.selections[0]).nom
+        if self.modele.selection(selection) is None:
+            return False
+        self._raffinements.append({"selection": selection, "actif": True,
+                                   "taille": float(taille if taille is not None else self.champ_taille.value() / 4)})
+        self._apres_ligne((RAFFINEMENT, len(self._raffinements) - 1))
+        return True
+
+    def raffiner_selection(self, taille: float | None = None) -> bool:
+        """Raffinement sur la sélection nommée courante, qui remplace celui
+        qu'elle avait (GG15)."""
+        selection = self.selection_courante
+        if selection is None:
+            return False
+        if taille is None:
+            taille, ok = QInputDialog.getDouble(
+                self, tr("Raffiner la sélection"), tr("Taille sur « {nom} » :").format(nom=selection.nom),
+                self.champ_taille.value() / 4, 0.0001, 1e6, 4)
+            if not ok:
+                return False
+        self._raffinements = [r for r in self._raffinements if r["selection"].lower() != selection.nom.lower()]
+        return self.ajouter_raffinement(selection.nom, float(taille))
+
+    def ajouter_balayage(self, genre: str) -> int | None:
+        """Nouvelle ligne « extrusion » ou « révolution » depuis les faces
+        choisies (peut être vide, à compléter). Rend son rang (GG20)."""
+        from mailleur.hub_maillage_cao import NOMS_BALAYAGE, balayage
+        if self.geometrie is None or genre not in NOMS_BALAYAGE:
+            return None
+        pris = {b.get("nom") for b in self._balayages}
+        numero = 1
+        while tr(NOMS_BALAYAGE[genre]).format(numero=numero) in pris:  # LG8-ok : marquer() dans le module
+            numero += 1
+        faces = [{"face": f.face, "genre": f.genre, "point": None if f.point is None else list(f.point)}
+                 for f in self._faces_retenues()]
+        self._balayages.append(balayage(genre, faces, tr(NOMS_BALAYAGE[genre]).format(numero=numero)))  # LG8-ok
+        self._apres_ligne((BALAYAGE, len(self._balayages) - 1))
+        return len(self._balayages) - 1
+
+    def prendre_faces_choisies(self) -> bool:
+        """La ligne de balayage courante prend les faces choisies (GG20)."""
+        genre, i = self._courante
+        if genre != BALAYAGE or i >= len(self._balayages) or not self.faces_choisies:
+            return False
+        self._balayages[i]["faces"] = [{"face": f.face, "genre": f.genre,
+                                        "point": None if f.point is None else list(f.point)}
+                                       for f in self._faces_retenues()]
+        self._reglage_change()
+        self._maj_fiche_balayage()
+        return True
+
+    def basculer_actif(self, cle) -> bool:
+        """Active ou désactive une ligne ; rend son nouvel état."""
+        ligne = self._ligne(cle)
+        ligne["actif"] = not ligne.get("actif", True)
+        self._apres_ligne(cle)
+        self._poser_fiche(tuple(cle))
+        return ligne["actif"]
+
+    def dupliquer_ligne(self, cle) -> tuple | None:
+        """Copie d'une ligne de raffinement ou de balayage, DÉSACTIVÉE (une
+        face ne peut être le départ que d'une ligne active, MC18)."""
+        import copy
+        if cle[0] == RAFFINEMENT:
+            liste = self._raffinements
+        elif cle[0] == BALAYAGE:
+            liste = self._balayages
+        else:
+            return None
+        copie = copy.deepcopy(liste[cle[1]])
+        copie["actif"] = False
+        if cle[0] == BALAYAGE:
+            copie["nom"] = tr("{nom} (copie)").format(nom=copie.get("nom") or cle[1] + 1)
+        liste.insert(cle[1] + 1, copie)
+        nouvelle = (cle[0], cle[1] + 1)
+        self._apres_ligne(nouvelle)
+        return nouvelle
+
+    def supprimer_ligne(self, cle) -> None:
+        """Retire une ligne ; la fiche passe aux réglages généraux."""
+        {RAFFINEMENT: self._raffinements, BALAYAGE: self._balayages, LIAISON: self._liaisons}[cle[0]].pop(cle[1])
+        self._apres_ligne((GENERAL, 0))
+
+    # --- assemblage (GG18) --------------------------------------------------------------
 
     LIBELLES_LIAISON = {"collee": marquer("collée"), "contact": marquer("contact"), "": marquer("aucune")}
 
@@ -944,7 +1490,7 @@ class OngletGeometrie(QWidget):
                               if tuple(sorted((int(l["a"]["face"]), int(l["b"]["face"])))) != cle]
             if genre:
                 deux = [fm._en_dict(fm.face_retenue(self.geometrie, f)) for f in cle]
-                self._liaisons.append({"genre": genre, "a": deux[0], "b": deux[1]})
+                self._liaisons.append({"genre": genre, "a": deux[0], "b": deux[1], "actif": True})
         selection = {tuple(ligne.data(0, Qt.UserRole)) for ligne in self.liste_paires.selectedItems()}
         self._reglage_change()
         self._remplir_paires()
@@ -956,7 +1502,7 @@ class OngletGeometrie(QWidget):
     def _maj_assemblage(self) -> None:
         if not hasattr(self, "liste_paires"):
             return
-        pret = self.geometrie is not None and not (self.tache_maillage is not None and self.tache_maillage.isRunning())
+        pret = self.geometrie is not None and not self._en_cours()
         choisies = bool(self.liste_paires.selectedItems())
         for bouton in self.boutons_liaison.values():
             bouton.setEnabled(pret and choisies)
@@ -971,93 +1517,78 @@ class OngletGeometrie(QWidget):
         contacts = sum(1 for l in self._liaisons if l["genre"] == "contact")
         lignes = [tr("{paires} paire(s) de faces en vis-à-vis ; {collees} collée(s), {contacts} contact(s).").format(
             paires=self.liste_paires.topLevelItemCount(), collees=collees, contacts=contacts)]
-        for a, b, volume in self.geometrie.chevauchements:
-            lignes.append("⚠ " + tr("{a} et {b} se chevauchent ({volume:.4g} en commun) : corrigez la CAO.").format(
-                a=self.geometrie.pieces[a].nom if a in self.geometrie.pieces else a,
-                b=self.geometrie.pieces[b].nom if b in self.geometrie.pieces else b, volume=volume))
+        lignes += ["⚠ " + t for t in self._chevauchements()]
         self.etiquette_assemblage.setText("\n".join(lignes))
 
+    def _chevauchements(self) -> list[str]:
+        if self.geometrie is None:
+            return []
+        return [tr("{a} et {b} se chevauchent ({volume:.4g} en commun) : corrigez la CAO.").format(
+            a=self.geometrie.pieces[a].nom if a in self.geometrie.pieces else a,
+            b=self.geometrie.pieces[b].nom if b in self.geometrie.pieces else b, volume=volume)
+            for a, b, volume in self.geometrie.chevauchements]
+
+    # --- axe de révolution (GG17) -------------------------------------------------------
+
+    def _balayage_courant(self) -> dict | None:
+        genre, i = self._courante
+        return self._balayages[i] if genre == BALAYAGE and i < len(self._balayages) else None
+
     def armer_choix_axe(self) -> None:
-        """Le prochain clic dans la vue choisit l'arête de l'axe (GG17)."""
+        """Le prochain clic dans la vue choisit l'arête de l'axe de la ligne courante (GG17)."""
+        if self._balayage_courant() is None:
+            return
         self._mode_axe = True
         self.etiquette_axe.setText(tr("Cliquez tout près d'une arête droite (l'axe de révolution)…"))
 
     def choisir_axe(self, arete: int) -> bool:
-        """L'arête `arete` devient l'axe, si elle est droite (GG17)."""
+        """L'arête `arete` devient l'axe de la ligne courante, si elle est droite (GG17)."""
         self._mode_axe = False
-        axe = self.geometrie.axe_d_arete(arete) if self.geometrie is not None else None
+        ligne = self._balayage_courant()
+        axe = self.geometrie.axe_d_arete(arete) if self.geometrie is not None and ligne is not None else None
         if axe is None:
             self._maj_axe(tr("⚠ L'arête {arete} n'est pas droite : elle ne peut pas servir d'axe.").format(arete=arete))
             return False
-        self._axe = [axe[0].tolist(), axe[1].tolist()]
-        self._arete_axe = int(arete)
-        self.vue.montrer_arete(self._arete_axe)
+        ligne["axe"] = [axe[0].tolist(), axe[1].tolist()]
+        ligne["_arete"] = int(arete)                     # montrée, pas gardée dans le modèle
+        self.vue.montrer_arete(int(arete))
         self.zone.rendre()
         self._reglage_change()
+        self._maj_axe()
         return True
 
     def axe_automatique(self) -> None:
         """Axe déduit des plans de coupe (GG17)."""
         self._mode_axe = False
-        self._axe, self._arete_axe = None, None
+        ligne = self._balayage_courant()
+        if ligne is None:
+            return
+        ligne["axe"] = None
+        ligne.pop("_arete", None)
         self.vue.montrer_arete(None)
         self.zone.rendre()
         self._reglage_change()
+        self._maj_axe()
 
     def _maj_axe(self, message: str | None = None) -> None:
-        if not hasattr(self, "etiquette_axe"):
-            return
+        ligne = self._balayage_courant()
         if message:
             self.etiquette_axe.setText(message)
-        elif self._axe is None:
+        elif ligne is None:
+            self.etiquette_axe.setText("")
+        elif ligne.get("axe") is None:
             self.etiquette_axe.setText(tr("Axe : automatique (intersection des plans de coupe)."))
-        elif self._arete_axe is not None:
-            self.etiquette_axe.setText(tr("Axe : arête {arete}.").format(arete=self._arete_axe))
+        elif ligne.get("_arete") is not None:
+            self.etiquette_axe.setText(tr("Axe : arête {arete}.").format(arete=ligne["_arete"]))
         else:
+            a, b = ligne["axe"]
             self.etiquette_axe.setText(tr("Axe : arête choisie ({a} → {b}).").format(
-                a=", ".join(f"{v:.4g}" for v in self._axe[0]), b=", ".join(f"{v:.4g}" for v in self._axe[1])))
+                a=", ".join(f"{v:.4g}" for v in a), b=", ".join(f"{v:.4g}" for v in b)))
 
-    def _reglage_change(self, *_args) -> None:
-        if self._remplissage or self.modele is None:
-            return
-        self.modele.maillage = self.reglages().en_dict()
-        self._marquer_modifie()
-        self._maj_modele()
+    # --- maillage : lancer, recevoir, écrire (GG13, GG14) -------------------------------
 
-    def raffiner_selection(self, taille: float | None = None) -> bool:
-        """Raffinement sur la sélection nommée courante (GG15)."""
-        selection = self.selection_courante
-        if selection is None:
-            return False
-        if taille is None:
-            taille, ok = QInputDialog.getDouble(
-                self, tr("Raffiner la sélection"), tr("Taille sur « {nom} » :").format(nom=selection.nom),
-                self.champ_taille.value() / 4, 0.0001, 1e6, 4)
-            if not ok:
-                return False
-        self._raffinements = [(n, t) for n, t in self._raffinements if n.lower() != selection.nom.lower()]
-        self._raffinements.append((selection.nom, float(taille)))
-        self._reglage_change()
-        return True
-
-    def hexas_depuis_choix(self) -> bool:
-        """Les faces choisies deviennent les sources des hexas (GG16)."""
-        if self.geometrie is None or not self.faces_choisies:
-            return False
-        self._hexas = [{"face": f.face, "genre": f.genre, "point": None if f.point is None else list(f.point)}
-                       for f in self._faces_retenues()]
-        self._reglage_change()
-        return True
-
-    def retirer_hexas(self) -> None:
-        """Plus de sources : tout en tétraèdres (GG16)."""
-        self._hexas = []
-        self._reglage_change()
-
-    def retirer_raffinements(self) -> None:
-        """Plus aucun raffinement."""
-        self._raffinements = []
-        self._reglage_change()
+    def _en_cours(self) -> bool:
+        return self.tache_maillage is not None and self.tache_maillage.isRunning()
 
     def _signature(self) -> str:
         """Réglages et faces des sélections : ce dont dépend le maillage (GG14)."""
@@ -1068,29 +1599,29 @@ class OngletGeometrie(QWidget):
     def lancer_maillage(self) -> bool:
         """« Mailler » (GG13) : rend False si les réglages sont refusés."""
         from mailleur.hub_maillage_cao import ErreurMaillageCAO
-        if self.geometrie is None or (self.tache_maillage is not None and self.tache_maillage.isRunning()):
+        if self.geometrie is None or self._en_cours():
             return False
         reglages = self.reglages()
         noms = [s.nom for s in self.modele.selections] if self.modele else []
         try:
             reglages.valider(noms)
         except ErreurMaillageCAO as erreur:
-            self.etiquette_maillage.setText("⚠ " + str(erreur))
+            self._dire_etat("⚠ " + str(erreur))
             return False
-        donnees = reglages.en_dict()
-        donnees["raffinements"] = [{"faces": self.modele.selection(n).numeros(), "taille": t}
-                                   for n, t in reglages.raffinements]
-        donnees["hexas"] = [int(h["face"]) for h in reglages.hexas]          # OG11 : numéros seuls
-        donnees["liaisons"] = [{"genre": l["genre"], "a": int(l["a"]["face"]), "b": int(l["b"]["face"])}
-                               for l in reglages.liaisons]                     # OG15
+        donnees = reglages.pour_ouvrier({s.nom: s.numeros() for s in (self.modele.selections if self.modele else [])})
         self._signature_lancee = self._signature()
         self.tache_maillage = TacheMaillage(self.chemin, donnees, self)
-        self.tache_maillage.avancement.connect(self.etiquette_maillage.setText)
+        self.tache_maillage.avancement.connect(self._dire_etat)
         self.tache_maillage.termine.connect(self._maillage_fini)
-        self.etiquette_maillage.setText(tr("Maillage en cours…"))
         self.tache_maillage.start()
+        self._dire_etat(tr("Maillage en cours…"))
         self._maj_maillage()
         return True
+
+    def _dire_etat(self, texte: str) -> None:
+        """Avancement ou refus : dans la ligne d'état et la fiche Résultat."""
+        self.etiquette_etat.setText(texte)
+        self.etiquette_maillage.setText(texte)
 
     def arreter_maillage(self) -> None:
         """« Arrêter » (GG13)."""
@@ -1100,7 +1631,7 @@ class OngletGeometrie(QWidget):
     def _maillage_fini(self, maillage, message: str) -> None:
         if maillage is None:
             self._maj_maillage()
-            self.etiquette_maillage.setText("⚠ " + message)
+            self._dire_etat("⚠ " + message)
             return
         self.recevoir_maillage(maillage, self._signature_lancee)
 
@@ -1111,7 +1642,10 @@ class OngletGeometrie(QWidget):
         self._message_ecriture = ""
         self.vue.montrer_maillage(maillage if self.case_maillage.isChecked() else None)
         self.zone.rendre()
+        self._remplir_arbre_maillage()
         self._maj_maillage()
+        if self._courante[0] == BALAYAGE:
+            self._maj_fiche_balayage()
 
     def _maillage_affiche(self, coche: bool) -> None:
         self.vue.montrer_maillage(self.maillage if coche else None)
@@ -1122,13 +1656,14 @@ class OngletGeometrie(QWidget):
         return self.maillage is not None and self._signature_maillage != self._signature()
 
     def ecrire_inp(self) -> Path | None:
-        """« Écrire le maillage (.inp) » (GG14, MC6). Rend le chemin, ou None."""
+        """« Écrire le .inp » (GG14, MC6). Rend le chemin, ou None."""
         from mailleur import hub_maillage_cao as mc
         if self.maillage is None or self.maillage_perime():
             return None
         noms = {t: p.nom for t, p in self.geometrie.pieces.items()}
         selections = [(s.nom, s.numeros()) for s in (self.modele.selections if self.modele else [])]
-        liaisons = [(l["genre"], int(l["a"]["face"]), int(l["b"]["face"])) for l in self._liaisons]   # MC16
+        liaisons = [(l["genre"], int(l["a"]["face"]), int(l["b"]["face"]))
+                    for l in self._liaisons if l["actif"]]                                        # MC16, MC18
         pieces_de_face = {t: f.pieces for t, f in self.geometrie.faces.items()}                      # MC17
         texte, remarques = mc.texte_inp(self.maillage, noms, selections, self.chemin.name,
                                         liaisons=liaisons, pieces_de_face=pieces_de_face)
@@ -1139,44 +1674,49 @@ class OngletGeometrie(QWidget):
             return None
         lignes = [tr("Maillage écrit : {fichier}").format(fichier=chemin.name)] + ["⚠ " + r for r in remarques]
         self._message_ecriture = "\n".join(lignes)
+        self._remplir_arbre_maillage()
         self._maj_maillage()
         return chemin
 
     def _maj_maillage(self) -> None:
-        """Section MAILLAGE : boutons et texte (GG13, GG14)."""
-        if not hasattr(self, "bouton_mailler"):
+        """Boutons, fiche Résultat et ligne d'état (GG13, GG14, GG19)."""
+        if not hasattr(self, "etiquette_etat"):
             return
-        en_cours = self.tache_maillage is not None and self.tache_maillage.isRunning()
+        en_cours = self._en_cours()
         pret = self.geometrie is not None and not en_cours
         for champ in (self.champ_taille, self.champ_taille_min, self.choix_ordre, self.champ_finesse,
-                      self.bouton_sans_raffinement, self.champ_couches, self.champ_taille_balayage,
-                      self.case_revolution,
-                      self.bouton_axe, self.bouton_axe_auto):
+                      self.champ_couches, self.champ_taille_balayage, self.case_revolution,
+                      self.bouton_axe, self.bouton_axe_auto, self.champ_nom_balayage, self.case_actif_balayage,
+                      self.case_actif_raffinement, self.choix_selection_raffinement,
+                      self.champ_taille_raffinement, self.case_actif_liaison, self.choix_genre_liaison,
+                      self.bouton_ajouter, self.arbre_maillage):
             champ.setEnabled(pret)
-        if not self._mode_axe:
-            self._maj_axe()
         self._maj_assemblage()
-        self.bouton_hexas.setEnabled(pret and bool(self.faces_choisies))
-        hexas = getattr(self, "_hexas", [])
-        self.bouton_tetras.setEnabled(pret and bool(hexas))
-        self.etiquette_hexas.setText(
-            tr("Hexas depuis les faces : {liste}").format(liste=", ".join(str(h["face"]) for h in hexas))
-            if hexas else tr("Tout en tétraèdres."))
-        self.bouton_raffiner.setEnabled(pret and self.selection_courante is not None)
+        if self._courante[0] == BALAYAGE:
+            self._maj_fiche_balayage()
         self.bouton_mailler.setEnabled(pret)
         self.bouton_mailler.setVisible(not en_cours)
         self.bouton_arreter_maillage.setVisible(en_cours)
         self.bouton_inp.setEnabled(pret and self.maillage is not None and not self.maillage_perime())
-        raffinements = getattr(self, "_raffinements", [])
-        self.etiquette_raffinements.setText(
-            tr("Raffinements : {liste}").format(liste=", ".join(f"{n} ({t:g})" for n, t in raffinements))
-            if raffinements else tr("Pas de raffinement local."))
-        if not en_cours and self.maillage is not None:
+        if en_cours:
+            return
+        alertes = self._chevauchements()
+        if self.geometrie is None:
+            etat = ""
+        elif self.maillage is None:
+            etat = tr("Pas encore maillé : réglez les lignes de l'onglet Maillage, puis « Mailler ».")
+            self.etiquette_maillage.setText(etat)
+        else:
             texte = texte_maillage(self.maillage.resume())
             if self.maillage_perime():
                 texte += "\n" + tr("⚠ Réglages ou sélections changés depuis : maillage périmé, remaillez.")
-            message = getattr(self, "_message_ecriture", "")
+                etat = tr("⚠ Maillage périmé : réglages changés depuis, remaillez.")
+            else:
+                resume = self.maillage.resume()
+                etat = tr("Maillage à jour : {noeuds} nœuds, {elements} éléments {type}").format(**resume)
+            message = self._message_ecriture
             self.etiquette_maillage.setText(texte + ("\n" + message if message else ""))
+        self.etiquette_etat.setText("   ".join([etat] + ["⚠ " + a for a in alertes]))
 
     def peut_fermer(self) -> bool:
         """GG11 : vrai si l'onglet peut se fermer (enregistré, ou choix de l'utilisateur)."""

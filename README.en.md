@@ -1,4 +1,4 @@
-<!-- File version: 1.27 (2026-12-19). Translated from README.md version 1.33. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.28 (2026-12-19). Translated from README.md version 1.34. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -115,7 +115,7 @@ simulhub/
 │   ├── hub_gui_vue3d.py      3D view page (VTK inside Qt, one sub-tab per .vtkhdf)
 │   ├── hub_etabli.py         shared workbench of the analysis pages (tree, settings in collapsible sections)
 │   ├── hub_gui_modele.py     Model page: pre-processing, one sub-tab per .rad, .inp or CAD file; model tree by type, sheet of the chosen item; material and property of a part can be changed, mouse selection turned into a node group, surface or condition (.rad)
-│   ├── hub_gui_geometrie.py  CAD sub-tab of the Model page (read in the background, face picking, named selections, meshing)
+│   ├── hub_gui_geometrie.py  CAD sub-tab of the Model page (read in the background, face picking, named selections, mesh construction tree)
 │   ├── hub_gui_materiau.py   "Library material" dialog of the Model page
 │   ├── hub_gui_contact.py    "Library contact" dialog of the Model page
 │   ├── hub_gui_condition.py  "Fixation" / "Initial velocity" dialog of the Model page
