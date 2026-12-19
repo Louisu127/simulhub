@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
+VERSION : 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
 ================================================================================
 Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
 ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
@@ -572,4 +572,103 @@ def test_page_fermeture_consulte_l_onglet(fabrique, etude_cao, monkeypatch):
     assert not page.peut_tout_fermer()
     page.fermer_tout()                                                   # sans redemander
     assert page.nombre() == 0
+
+
+# =============================================================================
+# Lot M3 : maillage (OG8–OG10, LM7, GG12–GG15)
+# =============================================================================
+
+def test_ouvrier_mailler_arguments(tmp_path):
+    """OG2 : « mailler » sans réglages ou avec des réglages illisibles = code 4."""
+    assert og.principal(["mailler", "a.step", "b.npz"]) == og.CODE_ARGUMENTS
+    (tmp_path / "r.json").write_text("{}", encoding="utf-8")
+    assert og.principal(["mailler", "a.step", "b.npz", str(tmp_path / "r.json")]) == og.CODE_ARGUMENTS
+
+
+def test_maillage_reel_par_gmsh(plaque_step, tmp_path):
+    """OG8, LM7 : tétraèdres quadratiques ; faces de la géométrie retrouvées
+    (mêmes numéros) ; le .inp écrit est relu par inp2rad sans erreur de format."""
+    from mailleur import hub_maillage_cao as mc
+    geometrie = hl.lire_geometrie(plaque_step, utiliser_cache=False)
+    trou = next(t for t, f in geometrie.faces.items() if f.genre == "Cylinder")
+    etapes = []
+    m = hl.mailler(plaque_step, {"taille": 10, "taille_min": 1, "ordre": 2, "finesse": 12,
+                                 "raffinements": [{"faces": [trou], "taille": 2}]}, etapes.append)
+    assert m.type_abaqus == "C3D10" and len(m.elements) > 100 and m.resume()["qualite_min"] > 0
+    assert set(m.faces_tags.tolist()) == set(geometrie.faces)                # MC2
+    rangs, vides = m.noeuds_de_faces([trou])
+    assert not vides and np.allclose(np.hypot(m.noeuds[rangs, 0] - 50, m.noeuds[rangs, 1] - 25), 8, atol=0.05)
+    assert any("tétraèdres" in e for e in etapes)
+    texte, remarques = mc.texte_inp(m, {t: p.nom for t, p in geometrie.pieces.items()}, [("Trou", [trou])])
+    assert not remarques and "*Nset, Nset=Trou" in texte
+    assert "*Surface, Name=Trou, Type=Element" in texte                     # MC11 (lot M4)
+
+
+def test_maillage_refuse_une_cao_sans_volume(tmp_path):
+    """OG10 : surfaces seules = message clair."""
+    gmsh = pytest.importorskip("gmsh")
+    chemin = tmp_path / "coque.step"
+    gmsh.initialize(readConfigFiles=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.occ.addRectangle(0, 0, 0, 10, 10)
+        gmsh.model.occ.synchronize()
+        gmsh.write(str(chemin))
+    finally:
+        gmsh.finalize()
+    with pytest.raises(hl.ErreurMailleur, match="aucun volume"):
+        hl.mailler(chemin, {"taille": 2, "taille_min": 0.5})
+
+
+def test_onglet_section_maillage(fabrique, etude_cao, monkeypatch):
+    """GG12 : réglages proposés puis rangés dans le modèle ; GG15 : raffinement
+    qui suit la sélection ; GG14 : périmé si les réglages changent, .inp écrit
+    à côté du fichier modèle et jamais par-dessus un .inp étranger."""
+    from test_hub_maillage_cao import maillage
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    cao, chemin = etude_cao
+    onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin)
+    messages = []
+    monkeypatch.setattr(onglet, "_avertir", messages.append)
+    onglet.afficher(geometrie_deux_cubes())
+    assert onglet.champ_taille.value() > 0 and not onglet.modifie         # proposé, pas « modifié »
+    assert onglet.chemin_maillage == chemin.with_suffix(".inp")
+    onglet.choisir_faces([1])
+    onglet.nommer_choix("Appui")
+    assert onglet.raffiner_selection(0.5) and onglet.modele.maillage["raffinements"] == [
+        {"selection": "Appui", "taille": 0.5}]
+    onglet.renommer_selection("Base")
+    assert onglet.reglages().raffinements == [("Base", 0.5)]
+    assert not onglet.bouton_inp.isEnabled()
+    onglet.recevoir_maillage(maillage())
+    assert onglet.bouton_inp.isEnabled() and "2 éléments C3D4" in onglet.etiquette_maillage.text()
+    assert onglet.ecrire_inp() == chemin.with_suffix(".inp") and "Maillage écrit" in onglet.etiquette_maillage.text()
+    onglet.champ_taille.setValue(onglet.champ_taille.value() * 2)
+    assert onglet.maillage_perime() and not onglet.bouton_inp.isEnabled() and onglet.ecrire_inp() is None
+    onglet.recevoir_maillage(maillage())
+    chemin.with_suffix(".inp").write_text("*Heading\nPrePoMax\n", encoding="utf-8")
+    assert onglet.ecrire_inp() is None and "pas été écrit" in messages[-1]
+    onglet.supprimer_selection()
+    assert onglet.reglages().raffinements == []
+    onglet.champ_taille_min.setValue(onglet.champ_taille.value() * 10)    # MC1 : refusé avant de lancer
+    assert not onglet.lancer_maillage() and "Taille mini" in onglet.etiquette_maillage.text()
+    onglet.fermer()
+
+
+def test_onglet_maillage_reel_en_tache_de_fond(fabrique, plaque_step, tmp_path, monkeypatch):
+    """GG13 : « Mailler » tourne dans un fil ; le résultat est montré."""
+    from PySide6.QtCore import QCoreApplication
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    monkeypatch.setattr(hl, "dossier_cache", lambda: tmp_path / "cache")
+    onglet = OngletGeometrie(plaque_step, fabrique_zone=fabrique, lancer=False,
+                             chemin_modele=tmp_path / "plaque.shm")
+    onglet.afficher(hl.lire_geometrie(plaque_step))
+    onglet.champ_taille.setValue(12)
+    onglet.champ_taille_min.setValue(1)
+    assert onglet.lancer_maillage() and onglet.bouton_arreter_maillage.isVisibleTo(onglet)
+    assert onglet.tache_maillage.wait(120000)
+    QCoreApplication.processEvents()
+    assert onglet.maillage is not None and onglet.vue._acteurs_maillage
+    assert onglet.ecrire_inp() == tmp_path / "plaque.inp"
+    onglet.fermer()
 

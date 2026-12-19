@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_vue_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
+VERSION : 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
 ================================================================================
 
 ROLE DU MODULE
@@ -42,6 +42,10 @@ VG5 Repérage : `montrer_faces` dessine des faces par-dessus leur pièce
     l'interface.
 VG6 Réglages d'affichage (pièce montrée, arêtes) : aucun recalcul, un rendu
     suffit.
+VG7 (1.1) MAILLAGE : `montrer_maillage` dessine les arêtes des triangles de
+    peau du maillage (hub_maillage_cao) en fil de fer PAR-DESSUS la
+    géométrie, qui reste cliquable : le choix des faces marche pareil, avec
+    ou sans maillage montré. Les arêtes d'une pièce cachée sont cachées.
 ================================================================================
 """
 
@@ -58,13 +62,14 @@ from coeur.hub_langue import tr
 from mailleur.hub_geometrie import Geometrie, libelle_genre
 from vue3d.hub_vue3d import COULEURS_PIECES, Vue3D
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 FACE_ID = "Face_ID"                       # VG3
 COULEUR_ARETES_CAO = (0.08, 0.08, 0.08)
 EPAISSEUR_ARETES = 1.6
 COULEUR_CHOIX = (0.95, 0.1, 0.85)          # même magenta que les faces choisies du modèle (MO10)
 COULEUR_SURVOL = (1.0, 0.85, 0.3)
+COULEUR_MAILLAGE = (0.92, 0.92, 0.95)       # VG7 : fil de fer clair sur les couleurs de pièces
 
 
 def _poly(points: vtkPoints, cellules: np.ndarray, taille: int) -> vtkPolyData:
@@ -133,6 +138,7 @@ class VueGeometrie(Vue3D):
         self.selection: dict | None = None
         self._points: vtkPoints | None = None
         self._acteurs_choix: dict[str, vtkActor] = {}
+        self._acteurs_maillage: dict[int, vtkActor] = {}         # VG7 : par pièce
 
     # --- ouverture --------------------------------------------------------------
 
@@ -170,6 +176,7 @@ class VueGeometrie(Vue3D):
         for acteur in self._acteurs_choix.values():
             self.renderer.RemoveActor(acteur)
         self._acteurs_choix = {}
+        self.montrer_maillage(None)
         self.selection = None
 
     # --- réglages (VG6) -----------------------------------------------------------
@@ -191,6 +198,9 @@ class VueGeometrie(Vue3D):
         for piece in self.pieces_cao.values():
             piece.acteur.SetVisibility(piece.visible)
             piece.acteur_aretes.SetVisibility(piece.visible and self.aretes)
+        for tag, acteur in self._acteurs_maillage.items():        # VG7
+            piece = self.pieces_cao.get(tag)
+            acteur.SetVisibility(piece is None or piece.visible)
         self.placer_reperes()
         self._incruster()
 
@@ -276,6 +286,39 @@ class VueGeometrie(Vue3D):
         acteur.GetProperty().SetOpacity(opacite)
         self.renderer.AddActor(acteur)
         self._acteurs_choix[cle] = acteur
+
+    # --- maillage (VG7) ----------------------------------------------------------------
+
+    def montrer_maillage(self, maillage) -> None:
+        """Arêtes du maillage (hub_maillage_cao.MaillageCAO) en fil de fer,
+        une couche par pièce ; None efface."""
+        for acteur in self._acteurs_maillage.values():
+            self.renderer.RemoveActor(acteur)
+        self._acteurs_maillage = {}
+        if maillage is None or not len(maillage.peau):
+            return
+        points = vtkPoints()
+        points.SetData(numpy_support.numpy_to_vtk(np.ascontiguousarray(maillage.noeuds, dtype=float), deep=True))
+        piece_de_face = ({t: self.geometrie.piece_de_face(t) for t in self.geometrie.faces}
+                         if self.geometrie is not None else {})
+        pieces = np.array([piece_de_face.get(int(f), 0) for f in maillage.peau_faces], dtype=np.int64)
+        for tag in np.unique(pieces):
+            mapper = vtkPolyDataMapper()
+            mapper.SetInputData(_poly(points, maillage.peau[pieces == tag], 3))
+            mapper.ScalarVisibilityOff()
+            mapper.SetResolveCoincidentTopologyToPolygonOffset()
+            mapper.SetRelativeCoincidentTopologyLineOffsetParameters(-3, -3)
+            acteur = vtkActor()
+            acteur.SetMapper(mapper)
+            acteur.PickableOff()
+            proprietes = acteur.GetProperty()
+            proprietes.SetRepresentationToWireframe()
+            proprietes.SetColor(*COULEUR_MAILLAGE)
+            proprietes.SetLineWidth(0.8)
+            proprietes.LightingOff()
+            self.renderer.AddActor(acteur)
+            self._acteurs_maillage[int(tag)] = acteur
+        self.mettre_a_jour()
 
     # --- état -----------------------------------------------------------------------
 

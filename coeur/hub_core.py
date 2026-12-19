@@ -2,8 +2,13 @@
 """
 ================================================================================
 SimulHub — hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.12
+VERSION : 4.13
 ================================================================================
+
+CE QUI CHANGE EN VERSION 4.13 — MAILLAGE DU MAILLEUR (2026-12-19)
+-----------------------------------------------------------------
+[modele_simulhub] nom_maillage : nom du .inp écrit par le mailleur intégré,
+à côté du fichier modèle (chemin_maillage_simulhub, I25).
 
 CE QUI CHANGE EN VERSION 4.12 — FICHIER MODÈLE SIMULHUB (2026-12-19)
 --------------------------------------------------------------------
@@ -350,6 +355,9 @@ INVARIANTS METIER
       est <dossier>/<dossier_modele>/x<extension> ; une CAO rangée ailleurs a
       son fichier modèle à côté d'elle. Comparaison des noms de dossiers sans
       la casse (Windows). Le cœur ne crée aucun dossier.
+      (4.13) nom_maillage (défaut {base}.inp) : le .inp du mailleur, dans le
+      dossier du fichier modèle ; {base} = nom de la CAO sans extension.
+      Doit contenir {base} et finir par .inp, sinon refus au démarrage.
   I13 (NOUVEAU) Le cœur ne connaît QUE les faits observés sur le disque. Il
       ignore tout de l'avancement déclaré par l'utilisateur, qui est du ressort
       exclusif de hub_etat.py. C'est ce qui permet à l'interface de montrer les
@@ -1073,6 +1081,7 @@ class Configuration:
     modele_extension: str = ".shm"
     modele_dossier_cao: str = "geometrie"
     modele_dossier: str = "modele"
+    modele_nom_maillage: str = "{base}.inp"
 
     # --- accès aux étapes ----------------------------------------------------
 
@@ -1857,6 +1866,11 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
             tr("[modele_simulhub] extension = « {extension} » : un point suivi de lettres ou de chiffres est attendu (exemple : .shm).").format(extension=modele_extension))
     modele_dossier_cao = ms.get("dossier_cao", "geometrie").strip()
     modele_dossier = ms.get("dossier_modele", "modele").strip()
+    modele_nom_maillage = ms.get("nom_maillage", "{base}.inp").strip() or "{base}.inp"
+    if "{base}" not in modele_nom_maillage or not modele_nom_maillage.lower().endswith(".inp") \
+            or any(c in modele_nom_maillage for c in "/\\"):
+        raise ErreurConfiguration(
+            tr("[modele_simulhub] nom_maillage = « {nom} » : un nom de fichier avec {{base}} et finissant par .inp est attendu.").format(nom=modele_nom_maillage))
 
     # --- section [interface] -------------------------------------------------
     # Seul réglage purement visuel de la configuration. Il est ici et non dans
@@ -2141,7 +2155,14 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
         modele_extension=modele_extension,
         modele_dossier_cao=modele_dossier_cao,
         modele_dossier=modele_dossier,
+        modele_nom_maillage=modele_nom_maillage,
     )
+
+
+def chemin_maillage_simulhub(config: Configuration, chemin_modele: str | Path) -> Path:
+    """Chemin du .inp du mailleur, à côté du fichier modèle (I25, 4.13)."""
+    chemin_modele = Path(chemin_modele)
+    return chemin_modele.parent / config.modele_nom_maillage.replace("{base}", chemin_modele.stem)
 
 
 def chemin_modele_simulhub(config: Configuration, chemin_cao: str | Path) -> Path:

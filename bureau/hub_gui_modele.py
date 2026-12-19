@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.0 (2026-12-19 : fichier modèle SimulHub .shm ouvert dans la page, GM19, lot M2 du chantier mailleur) ; 1.9 (2026-12-19 : chantier mailleur, lot M1 — un fichier CAO
+VERSION : 2.1 (2026-12-19 : règle du .inp du mailleur passée à l'onglet CAO, GM19, lot M3) ; 2.0 (2026-12-19 : fichier modèle SimulHub .shm ouvert dans la page, GM19, lot M2 du chantier mailleur) ; 1.9 (2026-12-19 : chantier mailleur, lot M1 — un fichier CAO
           s'ouvre dans un onglet de géométrie, GM18) ;
           1.8 (2026-12-19 : lot M0 du chantier mailleur, mode « face
           entière » avec angle limite, GM17) ;
@@ -170,7 +170,8 @@ GM19 (2.0, lot M2) FICHIER MODÈLE SIMULHUB. Chaque onglet CAO reçoit le
     chemin_modele_simulhub de hub_core, I25 ; à côté de la CAO par défaut).
     Ouvrir un fichier modèle (.shm) ouvre l'onglet de SA CAO avec ce fichier
     modèle ; un onglet déjà ouvert sur la CAO est montré tel quel. Un fichier
-    modèle illisible est refusé avec son motif.
+    modèle illisible est refusé avec son motif. (2.1) De même `regle_maillage`
+    donne le .inp du mailleur (chemin_maillage_simulhub, I25).
 ================================================================================
 """
 
@@ -192,7 +193,7 @@ from bureau.hub_gui_vue3d import VUES, PageVue3D, ZoneRendu, est_modele, zone_re
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_langue import marquer, tr
 
-__version__ = "2.0"
+__version__ = "2.1"
 
 # Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
 TITRE_PAGE = marquer("Modèle")
@@ -1769,6 +1770,8 @@ class PageModele(PageVue3D):
         super().__init__(*args, **kwargs)
         # GM19 : fichier modèle d'une CAO ; hub_gui pose la règle du .ini.
         self.regle_modele: Callable[[Path], Path] = lambda cao: Path(cao).with_suffix(".shm")
+        # (2.1) .inp du mailleur, à côté du fichier modèle (I25, 4.13).
+        self.regle_maillage: Callable[[Path], Path] = lambda modele: Path(modele).with_suffix(".inp")
         self._modeles_imposes: dict[Path, Path] = {}
 
     def ouvrir(self, chemin: Path):
@@ -1794,4 +1797,5 @@ class PageModele(PageVue3D):
             return OngletModele(chemin, fabrique_zone=self.fabrique_zone)
         from bureau.hub_gui_geometrie import OngletGeometrie             # GM18
         modele = self._modeles_imposes.get(Path(chemin).resolve()) or self.regle_modele(Path(chemin))
-        return OngletGeometrie(chemin, fabrique_zone=self.fabrique_zone, chemin_modele=modele)
+        return OngletGeometrie(chemin, fabrique_zone=self.fabrique_zone, chemin_modele=modele,
+                               chemin_maillage=self.regle_maillage(Path(modele)))

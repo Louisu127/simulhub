@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -13,7 +13,10 @@ en tâche de fond, puis affichée face par face (vue3d/hub_vue_geometrie). On
 choisit des FACES CAO entières à la souris ou dans l'arbre, comme dans
 PrePoMax. (1.1, lot M2) Les faces choisies deviennent des SÉLECTIONS
 NOMMÉES, enregistrées dans le fichier modèle SimulHub (.shm,
-mailleur/hub_fichier_modele). Au lot suivant : maillage (M3).
+mailleur/hub_fichier_modele). (1.2, lot M3) Section MAILLAGE : réglages,
+« Mailler » en tâche de fond, qualité, maillage montré en fil de fer, et
+« Écrire le .inp » (mailleur/hub_maillage_cao), que la conversion inp2rad
+existante transforme en starter.
 
     +------------------------------------------------------------------+
     | [x] Arêtes   Recadrer   Vues   Capture PNG…                       |
@@ -71,6 +74,20 @@ GG10 (1.1) SÉLECTIONS : « Nommer le choix… » crée une sélection avec les
     (titre de l'onglet suivi de « * »).
 GG11 (1.1) Fermer un onglet modifié demande Enregistrer / Ne pas
     enregistrer / Annuler (`peut_fermer`, appelé par la page, U25).
+GG12 (1.2) RÉGLAGES DE MAILLAGE : lus dans le fichier modèle (clé
+    « maillage »), sinon proposés d'après la taille de la pièce
+    (ReglagesMaillage.par_defaut). Validés (MC1) avant de lancer ; un
+    changement de réglage marque le modèle « modifié » (GG10).
+GG13 (1.2) « Mailler » tourne dans un fil (TacheMaillage, ouvrier Gmsh en
+    processus séparé) ; « Arrêter » l'interrompt ; l'interface ne se fige
+    pas. Pendant ce temps, les réglages et « Mailler » sont grisés.
+GG14 (1.2) Le maillage tient en mémoire seulement, jusqu'à « Écrire le
+    .inp » : rien n'est écrit dans l'étude sans ce geste (MC6 : jamais
+    par-dessus un .inp qui n'a pas été écrit par le mailleur). Un maillage
+    fait avec d'autres réglages ou d'autres sélections que ceux affichés
+    est dit « périmé » et ne s'écrit pas.
+GG15 (1.2) Raffinement : « Raffiner la sélection… » pose une taille sur la
+    sélection nommée courante (OG9 : posée aux sommets CAO de ses faces).
 ================================================================================
 """
 
@@ -82,9 +99,9 @@ from typing import Callable
 from PySide6.QtCore import QThread, QTimer, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
-    QCheckBox, QFileDialog, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QMenu,
-    QMessageBox, QPushButton, QSplitter, QStackedWidget, QToolButton, QTreeWidget, QTreeWidgetItem,
-    QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGridLayout, QHBoxLayout,
+    QHeaderView, QInputDialog, QLabel, QMenu, QMessageBox, QPushButton, QScrollArea, QSpinBox,
+    QSplitter, QStackedWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from bureau.hub_gui_vue3d import VUES, ZoneRendu, zone_rendu_vtk
@@ -92,10 +109,36 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import tr
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
+
+
+class TacheMaillage(QThread):
+    """Maillage en fil séparé (GG13) : appelle hub_lanceur.mailler."""
+
+    avancement = Signal(str)
+    termine = Signal(object, str)          # maillage, message d'erreur ou ""
+
+    def __init__(self, chemin: Path, reglages: dict, parent=None) -> None:
+        super().__init__(parent)
+        from coeur.hub_outils import Execution
+        self.chemin, self.reglages = chemin, reglages
+        self.execution = Execution()
+
+    def run(self) -> None:  # noqa: D401 — nom imposé par Qt
+        from mailleur import hub_lanceur
+        try:
+            maillage = hub_lanceur.mailler(self.chemin, self.reglages, sur_avancement=self.avancement.emit,
+                                           execution=self.execution)
+        except ErreurSimulHub as erreur:
+            self.termine.emit(None, str(erreur))
+            return
+        except Exception as erreur:  # noqa: BLE001 — jamais d'exception perdue dans un fil
+            self.termine.emit(None, f"{type(erreur).__name__} : {erreur}")
+            return
+        self.termine.emit(maillage, "")
 
 
 class TacheGeometrie(QThread):
@@ -146,7 +189,7 @@ class OngletGeometrie(QWidget):
 
     def __init__(self, chemin: Path, fabrique_zone: Callable[[], ZoneRendu] = zone_rendu_vtk,
                  parent: QWidget | None = None, lancer: bool = True,
-                 chemin_modele: Path | None = None) -> None:
+                 chemin_modele: Path | None = None, chemin_maillage: Path | None = None) -> None:
         super().__init__(parent)
         from vue3d import hub_vue_geometrie     # U2 : VTK seulement à l'ouverture
         self.chemin = Path(chemin)
@@ -162,6 +205,15 @@ class OngletGeometrie(QWidget):
         self.selection_courante = None          # SelectionNommee choisie dans l'arbre
         self._ligne_selections: QTreeWidgetItem | None = None
         self._recalage = None                   # GG9 : dernier recalage à montrer
+        # GG12–GG14 : maillage
+        self.chemin_maillage = Path(chemin_maillage) if chemin_maillage else self.chemin_modele.with_suffix(".inp")
+        self.maillage = None                    # MaillageCAO en mémoire
+        self._signature_maillage = None         # réglages + sélections du maillage en mémoire
+        self.tache_maillage: TacheMaillage | None = None
+        self._remplissage = False               # pendant qu'on pose les réglages lus
+        self._raffinements: list[tuple[str, float]] = []
+        self._signature_lancee: str | None = None
+        self._message_ecriture = ""
         self.tache: TacheGeometrie | None = None
         self._appui: tuple[int, int] | None = None
         self._lignes_faces: dict[int, QTreeWidgetItem] = {}
@@ -186,6 +238,11 @@ class OngletGeometrie(QWidget):
         self.case_aretes.setToolTip(tr("Dessiner les arêtes de la CAO."))
         self.case_aretes.toggled.connect(self._aretes_choisies)
         barre.addWidget(self.case_aretes)
+        self.case_maillage = QCheckBox(tr("Maillage"))
+        self.case_maillage.setChecked(True)
+        self.case_maillage.setToolTip(tr("Dessiner le maillage en fil de fer, quand il existe."))
+        self.case_maillage.toggled.connect(self._maillage_affiche)
+        barre.addWidget(self.case_maillage)
         aide = QLabel(tr("Clic : choisir une face · Ctrl+clic : ajouter ou retirer · glisser : tourner"))
         aide.setProperty("role", "note")
         barre.addWidget(aide, 1)
@@ -284,18 +341,83 @@ class OngletGeometrie(QWidget):
         QShortcut(QKeySequence.Save, self, activated=self.enregistrer,
                   context=Qt.WidgetWithChildrenShortcut)
         note = QLabel(tr("Une sélection retient des faces de la CAO : elle s'appliquera aux nœuds "
-                         "quel que soit le maillage (lots suivants)."))
+                         "quel que soit le maillage."))
         note.setWordWrap(True)
         note.setProperty("role", "note")
         disposition.addWidget(note)
+        self._construire_maillage(disposition)
         disposition.addStretch(1)
-        separateur.addWidget(panneau)
+        defilement = QScrollArea()
+        defilement.setWidgetResizable(True)
+        defilement.setWidget(panneau)
+        defilement.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        defilement.setMinimumWidth(panneau.sizeHint().width() + 20)   # jamais rogné à droite
+        separateur.addWidget(defilement)
         separateur.setStretchFactor(1, 1)
-        separateur.setSizes([240, 700, 260])
+        separateur.setSizes([240, 700, 320])
         self.pile.addWidget(separateur)
         colonne.addWidget(self.pile, 1)
         self._maj_faces()
         self._maj_modele()
+
+    def _construire_maillage(self, disposition: QVBoxLayout) -> None:
+        """Section MAILLAGE (GG12–GG15)."""
+        titre = QLabel(tr("MAILLAGE"))
+        titre.setProperty("role", "surtitre")
+        disposition.addWidget(titre)
+        formulaire = QFormLayout()
+        self.champ_taille = QDoubleSpinBox()
+        self.champ_taille_min = QDoubleSpinBox()
+        for champ in (self.champ_taille, self.champ_taille_min):
+            champ.setDecimals(4)
+            champ.setRange(0.0001, 1e6)
+            champ.valueChanged.connect(self._reglage_change)
+        self.champ_taille.setToolTip(tr("Taille visée des éléments, dans l'unité de la CAO."))
+        self.champ_taille_min.setToolTip(tr("Plus petite taille permise (petits détails, courbures)."))
+        self.choix_ordre = QComboBox()
+        self.choix_ordre.addItem(tr("Linéaire (C3D4)"), 1)
+        self.choix_ordre.addItem(tr("Quadratique (C3D10)"), 2)
+        self.choix_ordre.currentIndexChanged.connect(self._reglage_change)
+        self.champ_finesse = QSpinBox()
+        self.champ_finesse.setRange(4, 100)
+        self.champ_finesse.setValue(12)
+        self.champ_finesse.setToolTip(tr("Éléments par tour sur une surface courbe."))
+        self.champ_finesse.valueChanged.connect(self._reglage_change)
+        formulaire.addRow(tr("Taille"), self.champ_taille)
+        formulaire.addRow(tr("Taille mini"), self.champ_taille_min)
+        formulaire.addRow(tr("Ordre"), self.choix_ordre)
+        formulaire.addRow(tr("Courbures"), self.champ_finesse)
+        disposition.addLayout(formulaire)
+        self.etiquette_raffinements = QLabel()
+        self.etiquette_raffinements.setWordWrap(True)
+        disposition.addWidget(self.etiquette_raffinements)
+        ligne = QHBoxLayout()
+        self.bouton_raffiner = QPushButton(tr("Raffiner la sélection…"))
+        self.bouton_raffiner.setToolTip(tr("Taille plus fine sur les faces de la sélection nommée courante."))
+        self.bouton_raffiner.clicked.connect(lambda: self.raffiner_selection())
+        self.bouton_sans_raffinement = QPushButton(tr("Aucun raffinement"))
+        self.bouton_sans_raffinement.clicked.connect(self.retirer_raffinements)
+        ligne.addWidget(self.bouton_raffiner)
+        ligne.addWidget(self.bouton_sans_raffinement)
+        disposition.addLayout(ligne)
+        ligne = QHBoxLayout()
+        self.bouton_mailler = QPushButton(tr("Mailler"))
+        self.bouton_mailler.clicked.connect(self.lancer_maillage)
+        self.bouton_arreter_maillage = QPushButton(tr("Arrêter"))
+        self.bouton_arreter_maillage.clicked.connect(self.arreter_maillage)
+        self.bouton_arreter_maillage.setVisible(False)
+        ligne.addWidget(self.bouton_mailler)
+        ligne.addWidget(self.bouton_arreter_maillage)
+        disposition.addLayout(ligne)
+        self.etiquette_maillage = QLabel()
+        self.etiquette_maillage.setWordWrap(True)
+        self.etiquette_maillage.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        disposition.addWidget(self.etiquette_maillage)
+        self.bouton_inp = QPushButton(tr("Écrire le maillage (.inp)"))
+        self.bouton_inp.setToolTip(tr("Écrit le .inp à côté du fichier modèle ; la conversion inp2rad de "
+                                      "l'étude en fait ensuite le starter, comme avec PrePoMax."))
+        self.bouton_inp.clicked.connect(self.ecrire_inp)
+        disposition.addWidget(self.bouton_inp)
 
     # --- lecture (GG2) ------------------------------------------------------------
 
@@ -335,6 +457,7 @@ class OngletGeometrie(QWidget):
         self.geometrie = geometrie
         self.vue.ouvrir_geometrie(geometrie, self.chemin.name)
         self._charger_modele()                                        # GG8, GG9
+        self._poser_reglages()                                        # GG12
         self._remplir_arbre()
         self._maj_geometrie()
         self._maj_modele()
@@ -528,11 +651,17 @@ class OngletGeometrie(QWidget):
             nom = self._demander_nom(tr("Renommer la sélection"), selection.nom)
             if nom is None:
                 return False
+        ancien = selection.nom
         try:
             self.modele.renommer(selection, nom)
         except ErreurModele as erreur:
             self._avertir(str(erreur))
             return False
+        # GG15 : le raffinement suit la sélection renommée.
+        self._raffinements = [(selection.nom if n.lower() == ancien.lower() else n, t)
+                              for n, t in self._raffinements]
+        if self.modele.maillage:
+            self.modele.maillage = self.reglages().en_dict()
         self._apres_changement()
         return True
 
@@ -540,8 +669,12 @@ class OngletGeometrie(QWidget):
         """Retire la sélection courante (GG10)."""
         if self.modele is None or self.selection_courante is None:
             return
+        nom = self.selection_courante.nom.lower()
         self.modele.supprimer(self.selection_courante)
         self.selection_courante = None
+        if any(n.lower() == nom for n, _t in self._raffinements):          # GG15
+            self._raffinements = [(n, t) for n, t in self._raffinements if n.lower() != nom]
+            self.modele.maillage = self.reglages().en_dict()
         self._apres_changement()
 
     def _apres_changement(self) -> None:
@@ -582,6 +715,166 @@ class OngletGeometrie(QWidget):
         self.bouton_supprimer.setEnabled(pret and courante)
         self.bouton_enregistrer.setEnabled(pret and (self.modifie or not self.chemin_modele.exists()))
         self.etiquette_modele.setText(texte_modele(self))
+        self._maj_maillage()
+
+    # --- maillage (GG12–GG15) -----------------------------------------------------------
+
+    def _poser_reglages(self) -> None:
+        """Réglages lus dans le fichier modèle, sinon proposés (GG12)."""
+        from mailleur.hub_maillage_cao import ErreurMaillageCAO, ReglagesMaillage
+        reglages = None
+        if self.modele is not None:
+            try:
+                reglages = ReglagesMaillage.de_dict(self.modele.maillage)
+            except ErreurMaillageCAO:
+                reglages = None
+        if reglages is None:
+            mini, maxi = self.geometrie.boite()
+            reglages = ReglagesMaillage.par_defaut(float(((maxi - mini) ** 2).sum() ** 0.5))
+        self._remplissage = True
+        self.champ_taille.setValue(reglages.taille)
+        self.champ_taille_min.setValue(reglages.taille_min)
+        self.choix_ordre.setCurrentIndex(0 if reglages.ordre == 1 else 1)
+        self.champ_finesse.setValue(reglages.finesse)
+        self._raffinements = list(reglages.raffinements)
+        self._remplissage = False
+
+    def reglages(self):
+        """Réglages affichés (ReglagesMaillage)."""
+        from mailleur.hub_maillage_cao import ReglagesMaillage
+        return ReglagesMaillage(taille=self.champ_taille.value(), taille_min=self.champ_taille_min.value(),
+                                ordre=int(self.choix_ordre.currentData()), finesse=self.champ_finesse.value(),
+                                raffinements=list(getattr(self, "_raffinements", [])))
+
+    def _reglage_change(self, *_args) -> None:
+        if self._remplissage or self.modele is None:
+            return
+        self.modele.maillage = self.reglages().en_dict()
+        self._marquer_modifie()
+        self._maj_modele()
+
+    def raffiner_selection(self, taille: float | None = None) -> bool:
+        """Raffinement sur la sélection nommée courante (GG15)."""
+        selection = self.selection_courante
+        if selection is None:
+            return False
+        if taille is None:
+            taille, ok = QInputDialog.getDouble(
+                self, tr("Raffiner la sélection"), tr("Taille sur « {nom} » :").format(nom=selection.nom),
+                self.champ_taille.value() / 4, 0.0001, 1e6, 4)
+            if not ok:
+                return False
+        self._raffinements = [(n, t) for n, t in self._raffinements if n.lower() != selection.nom.lower()]
+        self._raffinements.append((selection.nom, float(taille)))
+        self._reglage_change()
+        return True
+
+    def retirer_raffinements(self) -> None:
+        """Plus aucun raffinement."""
+        self._raffinements = []
+        self._reglage_change()
+
+    def _signature(self) -> str:
+        """Réglages et faces des sélections : ce dont dépend le maillage (GG14)."""
+        import json
+        selections = [(s.nom, s.numeros()) for s in (self.modele.selections if self.modele else [])]
+        return json.dumps([self.reglages().en_dict(), selections])
+
+    def lancer_maillage(self) -> bool:
+        """« Mailler » (GG13) : rend False si les réglages sont refusés."""
+        from mailleur.hub_maillage_cao import ErreurMaillageCAO
+        if self.geometrie is None or (self.tache_maillage is not None and self.tache_maillage.isRunning()):
+            return False
+        reglages = self.reglages()
+        noms = [s.nom for s in self.modele.selections] if self.modele else []
+        try:
+            reglages.valider(noms)
+        except ErreurMaillageCAO as erreur:
+            self.etiquette_maillage.setText("⚠ " + str(erreur))
+            return False
+        donnees = reglages.en_dict()
+        donnees["raffinements"] = [{"faces": self.modele.selection(n).numeros(), "taille": t}
+                                   for n, t in reglages.raffinements]
+        self._signature_lancee = self._signature()
+        self.tache_maillage = TacheMaillage(self.chemin, donnees, self)
+        self.tache_maillage.avancement.connect(self.etiquette_maillage.setText)
+        self.tache_maillage.termine.connect(self._maillage_fini)
+        self.etiquette_maillage.setText(tr("Maillage en cours…"))
+        self.tache_maillage.start()
+        self._maj_maillage()
+        return True
+
+    def arreter_maillage(self) -> None:
+        """« Arrêter » (GG13)."""
+        if self.tache_maillage is not None:
+            self.tache_maillage.execution.arreter()
+
+    def _maillage_fini(self, maillage, message: str) -> None:
+        if maillage is None:
+            self._maj_maillage()
+            self.etiquette_maillage.setText("⚠ " + message)
+            return
+        self.recevoir_maillage(maillage, self._signature_lancee)
+
+    def recevoir_maillage(self, maillage, signature: str | None = None) -> None:
+        """Garde et montre un maillage (aussi appelé directement par les tests)."""
+        self.maillage = maillage
+        self._signature_maillage = signature or self._signature()
+        self._message_ecriture = ""
+        self.vue.montrer_maillage(maillage if self.case_maillage.isChecked() else None)
+        self.zone.rendre()
+        self._maj_maillage()
+
+    def _maillage_affiche(self, coche: bool) -> None:
+        self.vue.montrer_maillage(self.maillage if coche else None)
+        self.zone.rendre()
+
+    def maillage_perime(self) -> bool:
+        """Vrai si le maillage en mémoire ne correspond plus à l'affichage (GG14)."""
+        return self.maillage is not None and self._signature_maillage != self._signature()
+
+    def ecrire_inp(self) -> Path | None:
+        """« Écrire le maillage (.inp) » (GG14, MC6). Rend le chemin, ou None."""
+        from mailleur import hub_maillage_cao as mc
+        if self.maillage is None or self.maillage_perime():
+            return None
+        noms = {t: p.nom for t, p in self.geometrie.pieces.items()}
+        selections = [(s.nom, s.numeros()) for s in (self.modele.selections if self.modele else [])]
+        texte, remarques = mc.texte_inp(self.maillage, noms, selections, self.chemin.name)
+        try:
+            chemin = mc.ecrire_inp(self.chemin_maillage, texte)
+        except (mc.ErreurMaillageCAO, OSError) as erreur:
+            self._avertir(str(erreur))
+            return None
+        lignes = [tr("Maillage écrit : {fichier}").format(fichier=chemin.name)] + ["⚠ " + r for r in remarques]
+        self._message_ecriture = "\n".join(lignes)
+        self._maj_maillage()
+        return chemin
+
+    def _maj_maillage(self) -> None:
+        """Section MAILLAGE : boutons et texte (GG13, GG14)."""
+        if not hasattr(self, "bouton_mailler"):
+            return
+        en_cours = self.tache_maillage is not None and self.tache_maillage.isRunning()
+        pret = self.geometrie is not None and not en_cours
+        for champ in (self.champ_taille, self.champ_taille_min, self.choix_ordre, self.champ_finesse,
+                      self.bouton_sans_raffinement):
+            champ.setEnabled(pret)
+        self.bouton_raffiner.setEnabled(pret and self.selection_courante is not None)
+        self.bouton_mailler.setEnabled(pret)
+        self.bouton_mailler.setVisible(not en_cours)
+        self.bouton_arreter_maillage.setVisible(en_cours)
+        self.bouton_inp.setEnabled(pret and self.maillage is not None and not self.maillage_perime())
+        raffinements = getattr(self, "_raffinements", [])
+        self.etiquette_raffinements.setText(
+            tr("Raffinements : {liste}").format(liste=", ".join(f"{n} ({t:g})" for n, t in raffinements))
+            if raffinements else tr("Pas de raffinement local."))
+        if not en_cours and self.maillage is not None:
+            texte = texte_maillage(self.maillage.resume())
+            if self.maillage_perime():
+                texte += "\n" + tr("⚠ Réglages ou sélections changés depuis : maillage périmé, remaillez.")
+            message = getattr(self, "_message_ecriture", "")
+            self.etiquette_maillage.setText(texte + ("\n" + message if message else ""))
 
     def peut_fermer(self) -> bool:
         """GG11 : vrai si l'onglet peut se fermer (enregistré, ou choix de l'utilisateur)."""
@@ -696,11 +989,12 @@ class OngletGeometrie(QWidget):
         """Rien à animer."""
 
     def fermer(self) -> None:
-        """Arrête la lecture en cours, puis libère la fenêtre OpenGL (U6)."""
+        """Arrête la lecture ou le maillage en cours, puis libère la fenêtre OpenGL (U6)."""
         self._minuterie_survol.stop()
-        if self.tache is not None and self.tache.isRunning():
-            self.tache.execution.arreter()
-            self.tache.wait(5000)
+        for tache in (self.tache, self.tache_maillage):
+            if tache is not None and tache.isRunning():
+                tache.execution.arreter()
+                tache.wait(5000)
         self.zone.fermer()
 
 
@@ -728,6 +1022,18 @@ def texte_modele(onglet: OngletGeometrie) -> str:
         for selection, face in recalage.perdues:
             lignes.append(tr("⚠ {selection} : face {face} introuvable, retirée").format(
                 selection=selection, face=face))
+    return "\n".join(lignes)
+
+
+def texte_maillage(resume: dict) -> str:
+    """Résumé d'un maillage pour la section MAILLAGE (MC5)."""
+    lignes = [tr("{noeuds} nœuds, {elements} éléments {type}").format(**resume),
+              tr("Qualité (minSICN) : mini {mini:.2f}, moyenne {moyenne:.2f}").format(
+                  mini=resume["qualite_min"], moyenne=resume["qualite_moyenne"])]
+    if resume["mauvais"]:
+        lignes.append(tr("⚠ {nombre} élément(s) de mauvaise qualité (< 0,1)").format(nombre=resume["mauvais"]))
+    for remarque in resume["avertissements"][:3]:
+        lignes.append("⚠ " + remarque)
     return "\n".join(lignes)
 
 
