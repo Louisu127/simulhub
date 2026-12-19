@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_maillage.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-19 : /BRIC20 lu, hexas à 20 nœuds écrits par inp2rad, MA8) ;
+VERSION : 1.2 (2026-12-19 : /BRIC20 dégénéré lu comme penta à 15 nœuds, C3D15 lu, MA9) ;
+          1.1 (2026-12-19 : /BRIC20 lu, hexas à 20 nœuds écrits par inp2rad, MA8) ;
           1.0 (2026-12-17 : lot 5 de la vue 3D, « voir le modèle »)
 ================================================================================
 
@@ -66,6 +67,11 @@ MA8 (1.1) /BRIC20 : trois lignes par élément (numéro + nœuds 1-8, nœuds 9-1
     ORDRE_VTK_BRIC20 les remet en place. Radioss permet un nœud milieu nul
     (arête linéaire) ; VTK_QUADRATIC_HEXAHEDRON ne le permet pas : un tel
     élément est écarté avec l'avertissement « nœud manquant » (MA3).
+MA9 (1.2) /BRIC20 DÉGÉNÉRÉ en penta (coins 3 = 4 et 7 = 8, c'est ainsi
+    qu'inp2rad écrit un C3D15) : lu comme VTK_QUADRATIC_WEDGE (genre
+    penta15) par ORDRE_VTK_PENTA15 ; les milieux des deux arêtes écrasées
+    sont ignorés (0 ou un nœud, peu importe). Le .inp lit C3D15 en penta15 :
+    l'ordre d'Abaqus est celui de VTK.
 ================================================================================
 """
 
@@ -80,7 +86,7 @@ import numpy as np
 
 from coeur.hub_langue import tr
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 ENCODAGE = "latin-1"              # MA1
 LARGEUR_ENTIER = 10               # MA4
@@ -100,6 +106,7 @@ GENRES = {
     "quad8": (23, 8),        # VTK_QUADRATIC_QUAD
     "tetra10": (24, 10),     # VTK_QUADRATIC_TETRA
     "hexa20": (25, 20),      # VTK_QUADRATIC_HEXAHEDRON
+    "penta15": (26, 15),     # VTK_QUADRATIC_WEDGE (MA9)
 }
 
 # Cartes d'éléments du .rad lues (MA4, MA5) : mot-clé -> (genre, nombre de
@@ -125,6 +132,9 @@ CARTES_RAD_NON_LUES = {"SHEL16", "SPHCEL", "TETRA10_", "XELEM", "RIVET", "SH3N6"
 
 # MA8 : rang dans /BRIC20 du nœud à mettre en position k de VTK_QUADRATIC_HEXAHEDRON.
 ORDRE_VTK_BRIC20 = list(range(0, 12)) + list(range(16, 20)) + list(range(12, 16))
+# MA9 : rang dans /BRIC20 dégénéré (coins 1 2 3 3 5 6 7 7) du nœud en position k
+# de VTK_QUADRATIC_WEDGE : coins, milieux du bas, du haut, verticaux.
+ORDRE_VTK_PENTA15 = [0, 1, 2, 4, 5, 6, 8, 9, 11, 16, 17, 19, 12, 13, 14]
 
 # Types d'éléments du .inp lus (MA5) : type Abaqus -> genre.
 TYPES_INP = {
@@ -132,6 +142,7 @@ TYPES_INP = {
     "C3D8": "hexa8", "C3D8R": "hexa8", "C3D8I": "hexa8", "C3D8H": "hexa8",
     "C3D10": "tetra10", "C3D10M": "tetra10", "C3D10T": "tetra10",
     "C3D20": "hexa20", "C3D20R": "hexa20",
+    "C3D15": "penta15",                                        # MA9
     "S3": "tri3", "S3R": "tri3", "M3D3": "tri3", "CPS3": "tri3", "CPE3": "tri3", "CAX3": "tri3",
     "S4": "quad4", "S4R": "quad4", "M3D4": "quad4", "M3D4R": "quad4",
     "CPS4": "quad4", "CPS4R": "quad4", "CPE4": "quad4", "CPE4R": "quad4",
@@ -481,7 +492,12 @@ def _elements_rad(tete: str, piece: int, donnees: list[str], maillage, blocs, ou
                 # MA8 : 1 + 8, puis 8, puis 4 champs ; remis dans l'ordre de VTK.
                 valeurs = _entiers(donnees[i], 9)
                 lus = valeurs[1:] + _entiers(donnees[i + 1], 8) + _entiers(donnees[i + 2], 4)
-                numero, noeuds = valeurs[0], [lus[k] for k in ORDRE_VTK_BRIC20]
+                numero = valeurs[0]
+                if lus[2] == lus[3] and lus[6] == lus[7] and lus[2]:
+                    # MA9 : penta à 15 nœuds écrit en /BRIC20 dégénéré.
+                    genre_bric20, noeuds = "penta15", [lus[k] for k in ORDRE_VTK_PENTA15]
+                else:
+                    genre_bric20, noeuds = "hexa20", [lus[k] for k in ORDRE_VTK_BRIC20]
             else:
                 numero = _entiers(donnees[i], 1)[0]
                 noeuds = _entiers(donnees[i + 1], nombre)
@@ -490,7 +506,7 @@ def _elements_rad(tete: str, piece: int, donnees: list[str], maillage, blocs, ou
             i += lignes_par_element
             continue
         i += lignes_par_element
-        genre_element = genre
+        genre_element = genre if tete != "BRIC20" else genre_bric20
         if tete == "SHELL" and (noeuds[3] == 0 or noeuds[3] == noeuds[2]):
             genre_element, noeuds = "tri3", noeuds[:3]
         if 0 in noeuds:
