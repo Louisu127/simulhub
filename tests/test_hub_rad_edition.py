@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-19 : empreinte d'une bibliothèque, RS5) ;
+VERSION : 1.4 (2026-12-19 : inventaire par type, ED13) ;
+          1.3 (2026-12-19 : empreinte d'une bibliothèque, RS5) ;
           1.2 (2026-12-18, lot 6c : contacts, ED11–ED12, RS 0.2) ;
           1.1 (2026-12-18, lot 6b : matériau de la bibliothèque,
           ED8–ED10, et radcoeur/rad_ressources RS1–RS3) ; 1.0 (lot 6a)
@@ -28,7 +29,7 @@ import pytest
 from radcoeur import rad_edition as ed
 from radcoeur import rad_fichier
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 RACINE = Path(__file__).resolve().parents[1]
 BILLE = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele" / "bille_0000.rad"
@@ -451,3 +452,34 @@ def test_empreinte_fichier_absent_ou_none(tmp_path):
     from radcoeur.rad_ressources import empreinte_bibliotheque
     assert empreinte_bibliotheque(tmp_path / "absent.json") == ""
     assert empreinte_bibliotheque(None) == ""
+
+
+# --- ED13 (0.4) : inventaire par type --------------------------------------------
+
+def test_inventaire_de_la_bille_par_rubrique(bille):
+    modele = ed.ModeleEditable.ouvrir(bille)
+    rubriques = ed.classer(modele.cartes)
+    assert [c.identifiant for c in rubriques["surfaces"]] == [101, 102]
+    assert [c.famille for c in rubriques["conditions_limites"]] == ["BCS"]
+    assert [c.mot_cle for c in rubriques["conditions_initiales"]] == ["/INIVEL/TRA/2"]
+    assert rubriques["autres"] == []
+    assert not any(c.famille in ("NODE", "PART", "BRICK") for liste in rubriques.values()
+                   for c in liste)                                  # maillage hors arbre
+    carte = rubriques["materiaux"][0]
+    assert modele.texte_carte(carte).startswith("/MAT/OGDEN/1\n")
+    assert modele.pieces_avec("materiau", 1) == [2]
+
+
+def test_inventaire_famille_inconnue_dans_autres_et_pas_de_doublon(petit):
+    """Cas limite : une famille inconnue n'est jamais perdue ; l'inventaire est
+    refait, pas doublé, après un enregistrement."""
+    texte = petit.read_text(encoding="latin-1").replace("/END", "/ZORGLUB/7\nessai\n/END")
+    petit.write_text(texte, encoding="latin-1")
+    modele = ed.ModeleEditable.ouvrir(petit)
+    autres = ed.classer(modele.cartes)["autres"]
+    assert [c.libelle() for c in autres] == ["7 · essai (ZORGLUB)"]
+    avant = len(modele.cartes)
+    piece = next(n for n, p in modele.pieces.items() if p.modifiable)
+    autre_mat = next(m for m in modele.materiaux if m != modele.pieces[piece].materiau)
+    modele.enregistrer([ed.Changement(piece, "materiau", autre_mat)])
+    assert len(modele.cartes) == avant

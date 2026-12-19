@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-19 : bibliothèques de matériaux et de contacts
+VERSION : 1.5 (2026-12-19 : agencement façon PrePoMax, arbre par type,
+          fiche de l'élément choisi, modifications en bas, GM14) ;
+          1.4 (2026-12-19 : bibliothèques de matériaux et de contacts
           modifiables depuis la page, GM13) ;
           1.3 (2026-12-18 : lot 6c, contacts de la pièce et contact de la
           bibliothèque, GM12) ; 1.2 (2026-12-18 : lot 6b, matériau de la
@@ -99,6 +101,20 @@ GM13 (1.4) BIBLIOTHÈQUES MODIFIABLES (demande de Louis, 2026-12-19 ; choix
     schéma ou un catalogue manquants les désactivent, motif affiché. Après
     fermeture, les ressources sont relues (RS4) : un matériau créé est
     aussitôt proposé par « Matériau de la bibliothèque… ».
+GM14 (1.5) AGENCEMENT FAÇON PREPOMAX (demande de Louis, 2026-12-19 ; maquette
+    page_modele/maquettes/page_modele_v2_*.png validée ; arbre à GAUCHE,
+    choix sur carte). À gauche, un arbre PAR TYPE avec filtre : Pièces et
+    Groupes de nœuds (du maillage), puis les rubriques de rad_edition.classer
+    (ED13 : surfaces, matériaux, propriétés, contacts, conditions aux
+    limites et initiales, liaisons, fonctions, sorties, autres) et les
+    Bibliothèques (double-clic = éditeur, GM13). À droite, UNE fiche : celle
+    de l'élément choisi (pièce : sélection et panneau d'édition ; carte : ses
+    lignes en lecture seule et les pièces qui l'utilisent ; rien : résumé du
+    modèle). Le clic droit propose les actions du type (`actions_menu`). Les
+    modifications en attente, la copie de travail et « Enregistrer… » sont
+    EN BAS, toujours visibles (PanneauEdition.zone_attente). Les ajouts de
+    bibliothèque montent dans la barre d'outils. Un clic dans la vue choisit
+    la pièce dans l'arbre. Un .inp n'a que pièces et groupes.
 ================================================================================
 """
 
@@ -108,10 +124,11 @@ from pathlib import Path
 from typing import Callable
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QIcon, QPixmap
+from PySide6.QtGui import QColor, QFontDatabase, QIcon, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QFileDialog, QHBoxLayout, QHeaderView, QLabel, QListWidget, QMenu, QMessageBox,
-    QPushButton, QScrollArea, QSplitter, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QDialog, QFileDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QMenu,
+    QMessageBox, QPlainTextEdit, QPushButton, QScrollArea, QSplitter, QToolButton, QTreeWidget,
+    QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from bureau import hub_theme
@@ -119,7 +136,7 @@ from bureau.hub_gui_vue3d import VUES, PageVue3D, ZoneRendu, est_modele, zone_re
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 # Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
 TITRE_PAGE = marquer("Modèle")
@@ -135,6 +152,22 @@ MESSAGE_MAUVAISE_PAGE = marquer("{fichier} n'est pas un modèle (.rad, .inp) : "
 # Rôle des lignes de l'arbre (données attachées à la colonne 0).
 ROLE = Qt.UserRole
 PIECE, GROUPE = "piece", "groupe"
+CARTE, RUBRIQUE, BIBLIOTHEQUE = "carte", "rubrique", "bibliotheque"     # GM14
+
+# Titres des rubriques de l'arbre (GM14), clés de rad_edition.RUBRIQUES.
+TITRES_RUBRIQUES = {
+    "surfaces": marquer("Surfaces"),
+    "materiaux": marquer("Matériaux"),
+    "proprietes": marquer("Propriétés"),
+    "contacts": marquer("Contacts"),
+    "conditions_limites": marquer("Conditions aux limites"),
+    "conditions_initiales": marquer("Conditions initiales"),
+    "liaisons": marquer("Liaisons et corps rigides"),
+    "fonctions": marquer("Fonctions"),
+    "sorties": marquer("Sorties (TH, ANIM)"),
+    "autres": marquer("Autres cartes"),
+}
+TITRES_BIBLIOTHEQUES = {"materiaux": marquer("Matériaux"), "contacts": marquer("Contacts")}
 
 
 def _pastille(couleur: str) -> QIcon:
@@ -172,10 +205,33 @@ class OngletModele(QWidget):
     # --- construction --------------------------------------------------------
 
     def _construire(self) -> None:
+        """Agencement GM14 (maquette validée par Louis le 2026-12-19) :
+        barre d'outils ; arbre par type | vue | fiche ; modifications en bas."""
         colonne = QVBoxLayout(self)
         colonne.setContentsMargins(0, 6, 0, 0)
+        # GM7 : le panneau d'édition, pour un starter .rad seulement.
+        self.edition: PanneauEdition | None = None
+        if self.chemin.suffix.lower() == ".rad":
+            self.edition = PanneauEdition(self.chemin, self.recharger)
 
         barre = QHBoxLayout()
+        if self.edition is not None:
+            for libelle, action in ((tr("+ Matériau de la bibliothèque…"),
+                                     lambda: self.edition.ouvrir_bibliotheque()),
+                                    (tr("+ Contact de la bibliothèque…"),
+                                     lambda: self.edition.ouvrir_contacts())):
+                bouton = QPushButton(libelle)
+                bouton.clicked.connect(action)
+                barre.addWidget(bouton)
+            self.bouton_bibliotheques = QToolButton()
+            self.bouton_bibliotheques.setText(tr("Bibliothèques"))
+            self.bouton_bibliotheques.setPopupMode(QToolButton.InstantPopup)
+            menu = QMenu(self.bouton_bibliotheques)
+            menu.addAction(tr("Matériaux…"), lambda: self.edition.gerer_materiaux())
+            menu.addAction(tr("Contacts…"), lambda: self.edition.gerer_contacts())
+            self.bouton_bibliotheques.setMenu(menu)
+            barre.addWidget(self.bouton_bibliotheques)
+        barre.addStretch(1)
         self.case_aretes = QCheckBox(tr("Arêtes"))
         self.case_aretes.setChecked(self.vue.aretes)
         self.case_aretes.setToolTip(tr("Dessiner les arêtes des éléments."))
@@ -187,7 +243,6 @@ class OngletModele(QWidget):
         self.case_sonde.setToolTip(tr("Un clic sans glisser sur le modèle donne sa pièce, "
                                       "l'élément et le nœud le plus proche."))
         barre.addWidget(self.case_sonde)
-        barre.addStretch(1)
         bouton_recadrer = QPushButton(tr("Recadrer"))
         bouton_recadrer.clicked.connect(self.recadrer)
         barre.addWidget(bouton_recadrer)
@@ -205,8 +260,16 @@ class OngletModele(QWidget):
         colonne.addLayout(barre)
 
         separateur = QSplitter(Qt.Horizontal)
+        gauche = QWidget()
+        disposition_gauche = QVBoxLayout(gauche)
+        disposition_gauche.setContentsMargins(0, 0, 0, 0)
+        self.filtre = QLineEdit()
+        self.filtre.setPlaceholderText(tr("Filtrer l'arbre…"))
+        self.filtre.setClearButtonEnabled(True)
+        self.filtre.textChanged.connect(self.filtrer)
+        disposition_gauche.addWidget(self.filtre)
         self.arbre = QTreeWidget()
-        self.arbre.setHeaderLabels([tr("Pièces et groupes"), tr("Nombre")])
+        self.arbre.setHeaderLabels([tr("Modèle"), tr("Nombre")])
         entete = self.arbre.header()
         entete.setStretchLastSection(False)
         entete.setSectionResizeMode(0, QHeaderView.Stretch)
@@ -215,40 +278,81 @@ class OngletModele(QWidget):
         self.arbre.customContextMenuRequested.connect(self._menu_arbre)
         self.arbre.itemChanged.connect(self._ligne_cochee)
         self.arbre.currentItemChanged.connect(self._ligne_choisie)
-        separateur.addWidget(self.arbre)
+        self.arbre.itemDoubleClicked.connect(self._double_clic)
+        disposition_gauche.addWidget(self.arbre)
+        separateur.addWidget(gauche)
         separateur.addWidget(self.zone.widget)
 
+        # --- fiche (droite) : une section visible à la fois (GM14) -------------
         panneau = QWidget()
         disposition = QVBoxLayout(panneau)
+        self.section_modele = QWidget()
+        bloc = QVBoxLayout(self.section_modele)
+        bloc.setContentsMargins(0, 0, 0, 0)
         titre_modele = QLabel(tr("MODÈLE"))
         titre_modele.setProperty("role", "surtitre")
-        disposition.addWidget(titre_modele)
+        bloc.addWidget(titre_modele)
         self.etiquette_modele = QLabel()
         self.etiquette_modele.setWordWrap(True)
         self.etiquette_modele.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        disposition.addWidget(self.etiquette_modele)
+        bloc.addWidget(self.etiquette_modele)
+        disposition.addWidget(self.section_modele)
+
+        self.section_selection = QWidget()
+        bloc = QVBoxLayout(self.section_selection)
+        bloc.setContentsMargins(0, 0, 0, 0)
         titre_selection = QLabel(tr("SÉLECTION"))
         titre_selection.setProperty("role", "surtitre")
-        disposition.addWidget(titre_selection)
+        bloc.addWidget(titre_selection)
         self.etiquette_selection = QLabel()
         self.etiquette_selection.setWordWrap(True)
         self.etiquette_selection.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        disposition.addWidget(self.etiquette_selection)
+        bloc.addWidget(self.etiquette_selection)
+        rangee = QHBoxLayout()
         self.bouton_effacer = QPushButton(tr("Effacer la sélection"))
         self.bouton_effacer.clicked.connect(self.effacer_selection)
-        disposition.addWidget(self.bouton_effacer)
-        # GM7 : le panneau d'édition, pour un starter .rad seulement.
-        self.edition: PanneauEdition | None = None
-        if self.chemin.suffix.lower() == ".rad":
-            self.edition = PanneauEdition(self.chemin, self.recharger, panneau)
+        rangee.addWidget(self.bouton_effacer)
+        self.bouton_isoler = QPushButton(tr("Isoler"))
+        self.bouton_isoler.clicked.connect(lambda: self.isoler_piece(self._piece_choisie()))
+        rangee.addWidget(self.bouton_isoler)
+        bouton_tout = QPushButton(tr("Tout montrer"))
+        bouton_tout.clicked.connect(lambda: self.isoler_piece(None))
+        rangee.addWidget(bouton_tout)
+        bloc.addLayout(rangee)
+        disposition.addWidget(self.section_selection)
+
+        if self.edition is not None:
             disposition.addWidget(self.edition)
         else:
-            note = QLabel(tr("Un .inp se modifie dans PrePoMax : la page Modèle "
-                             "modifie seulement le starter .rad."))
-            note.setWordWrap(True)
-            note.setProperty("role", "note")
-            disposition.addWidget(note)
-        disposition.addStretch(1)
+            self.note_inp = QLabel(tr("Un .inp se modifie dans PrePoMax : la page Modèle "
+                                      "modifie seulement le starter .rad."))
+            self.note_inp.setWordWrap(True)
+            self.note_inp.setProperty("role", "note")
+            disposition.addWidget(self.note_inp)
+
+        self.fiche_carte = QWidget()
+        bloc = QVBoxLayout(self.fiche_carte)
+        bloc.setContentsMargins(0, 0, 0, 0)
+        self.titre_carte = QLabel()
+        self.titre_carte.setProperty("role", "surtitre")
+        bloc.addWidget(self.titre_carte)
+        self.texte_carte = QPlainTextEdit()
+        self.texte_carte.setReadOnly(True)
+        self.texte_carte.setLineWrapMode(QPlainTextEdit.NoWrap)
+        self.texte_carte.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
+        self.texte_carte.setToolTip(tr("Lignes de la carte, telles qu'écrites dans le fichier "
+                                       "(lecture seule)."))
+        bloc.addWidget(self.texte_carte, 1)
+        self.etiquette_utilise = QLabel()
+        self.etiquette_utilise.setWordWrap(True)
+        bloc.addWidget(self.etiquette_utilise)
+        self.bouton_fiche = QPushButton()
+        self.bouton_fiche.clicked.connect(self._action_fiche)
+        bloc.addWidget(self.bouton_fiche)
+        disposition.addWidget(self.fiche_carte, 1)
+        self._action_fiche_courante: Callable[[], object] | None = None
+
+        disposition.addStretch(0)
         defilement = QScrollArea()
         defilement.setWidgetResizable(True)
         defilement.setWidget(panneau)
@@ -256,16 +360,23 @@ class OngletModele(QWidget):
         separateur.setStretchFactor(0, 0)
         separateur.setStretchFactor(1, 1)
         separateur.setStretchFactor(2, 0)
-        separateur.setSizes([340, 860, 300])
+        separateur.setSizes([300, 880, 320])
         colonne.addWidget(separateur, 1)
+        if self.edition is not None:
+            colonne.addWidget(self.edition.zone_attente)            # GM14 : en bas
+        self.montrer_fiche(None, None)
 
     def _remplir(self) -> None:
-        """Arbre des pièces (cochées) et des groupes (décochés, MO5)."""
+        """Arbre par type (GM14) : pièces (cochées) et groupes (décochés, MO5)
+        du maillage, puis, pour un .rad, les cartes rangées par rad_edition
+        (ED13) et les bibliothèques."""
         resume = self.vue.resume()
         self.arbre.blockSignals(True)
         self.arbre.clear()
         self.racine_pieces = QTreeWidgetItem([tr("Pièces"), str(len(resume["pieces"]))])
+        self.racine_pieces.setData(0, ROLE, (RUBRIQUE, "pieces"))
         self.racine_groupes = QTreeWidgetItem([tr("Groupes de nœuds"), str(len(resume["groupes"]))])
+        self.racine_groupes.setData(0, ROLE, (RUBRIQUE, "groupes"))
         self.arbre.addTopLevelItems([self.racine_pieces, self.racine_groupes])
         for piece in resume["pieces"]:
             ligne = QTreeWidgetItem([f"{piece['numero']} · {piece['nom']}".strip(" ·"),
@@ -292,8 +403,145 @@ class OngletModele(QWidget):
                                  .format(genre=groupe["genre"]))
             self.racine_groupes.addChild(ligne)
         self.racine_pieces.setExpanded(True)
-        self.racine_groupes.setExpanded(True)
+        self.rubriques: dict[str, QTreeWidgetItem] = {}
+        modele = self.edition.modele if self.edition is not None else None
+        if modele is not None:
+            from radcoeur import rad_edition
+            for cle, cartes in rad_edition.classer(modele.cartes).items():
+                if cle == rad_edition.AUTRES and not cartes:
+                    continue
+                racine = QTreeWidgetItem([tr(TITRES_RUBRIQUES[cle]), str(len(cartes))])  # LG8-ok
+                racine.setData(0, ROLE, (RUBRIQUE, cle))
+                if not cartes:
+                    racine.setForeground(0, QColor("#9ca3af"))
+                for carte in cartes:
+                    ligne = QTreeWidgetItem([carte.libelle(), ""])
+                    ligne.setData(0, ROLE, (CARTE, carte.debut))
+                    ligne.setToolTip(0, carte.mot_cle)
+                    racine.addChild(ligne)
+                self.arbre.addTopLevelItem(racine)
+                racine.setExpanded(cle in ("materiaux", "contacts", "conditions_limites",
+                                           "conditions_initiales"))
+                self.rubriques[cle] = racine
+            racine = QTreeWidgetItem([tr("Bibliothèques"), ""])
+            racine.setData(0, ROLE, (RUBRIQUE, "bibliotheques"))
+            for cle, titre in TITRES_BIBLIOTHEQUES.items():
+                ligne = QTreeWidgetItem([tr(titre), ""])  # LG8-ok : marquer()
+                ligne.setData(0, ROLE, (BIBLIOTHEQUE, cle))
+                ligne.setToolTip(0, tr("Double-clic : ouvrir l'éditeur de la bibliothèque "
+                                       "(le même que RadEdit)."))
+                racine.addChild(ligne)
+            self.arbre.addTopLevelItem(racine)
+            racine.setExpanded(True)
+            self.rubriques["bibliotheques"] = racine
         self.arbre.blockSignals(False)
+        if self.filtre.text():
+            self.filtrer(self.filtre.text())
+
+    # --- arbre et fiche (GM14) ----------------------------------------------------
+
+    def filtrer(self, texte: str) -> None:
+        """Cache les lignes dont le texte ne contient pas `texte` (casse ignorée),
+        et les rubriques sans ligne visible. Vide : tout est montré."""
+        texte = texte.strip().lower()
+        for rang in range(self.arbre.topLevelItemCount()):
+            racine = self.arbre.topLevelItem(rang)
+            visibles = 0
+            for enfant in range(racine.childCount()):
+                ligne = racine.child(enfant)
+                cachee = bool(texte) and texte not in ligne.text(0).lower()
+                ligne.setHidden(cachee)
+                visibles += not cachee
+            racine.setHidden(bool(texte) and visibles == 0
+                             and texte not in racine.text(0).lower())
+
+    def carte(self, debut: int):
+        """Carte de l'inventaire qui commence au rang `debut` (ED13), ou None."""
+        modele = self.edition.modele if self.edition is not None else None
+        if modele is None:
+            return None
+        return next((c for c in modele.cartes if c.debut == debut), None)
+
+    def _piece_choisie(self) -> int | None:
+        selection = self.vue.resume()["selection"]
+        return selection["piece"] if selection else None
+
+    def montrer_fiche(self, genre: str | None, valeur) -> None:
+        """Montre la fiche de l'élément choisi, et elle seule (GM14).
+
+        Pièce : sélection et panneau d'édition ; carte : ses lignes et ce qui
+        l'utilise ; bibliothèque : bouton vers l'éditeur ; sinon le résumé
+        du modèle.
+        """
+        piece = genre == PIECE
+        carte = genre in (CARTE, BIBLIOTHEQUE)
+        self.section_modele.setVisible(not piece and not carte)
+        self.section_selection.setVisible(piece)
+        if self.edition is not None:
+            self.edition.setVisible(piece)
+        self.fiche_carte.setVisible(carte)
+        self._action_fiche_courante = None
+        if genre == CARTE:
+            self._remplir_fiche_carte(valeur)
+        elif genre == BIBLIOTHEQUE:
+            self.titre_carte.setText(tr("BIBLIOTHÈQUE DE {quoi}").format(
+                quoi=tr(TITRES_BIBLIOTHEQUES[valeur]).upper()))  # LG8-ok
+            self.texte_carte.setPlainText("")
+            self.texte_carte.setVisible(False)
+            self.etiquette_utilise.setText(tr("La même que celle de RadEdit : ce que vous y "
+                                              "créez sert dans les deux outils. Rien n'est "
+                                              "écrit dans le .rad."))
+            self._regler_bouton_fiche(tr("Ouvrir l'éditeur…"), lambda: self.ouvrir_bibliotheque(valeur))
+
+    def _remplir_fiche_carte(self, debut: int) -> None:
+        carte = self.carte(debut)
+        self.texte_carte.setVisible(True)
+        if carte is None:
+            self.titre_carte.setText("")
+            self.texte_carte.setPlainText("")
+            self.etiquette_utilise.setText("")
+            self.bouton_fiche.setVisible(False)
+            return
+        self.titre_carte.setText(carte.mot_cle)
+        self.texte_carte.setPlainText(self.edition.modele.texte_carte(carte))
+        utilise = ""
+        champ = {"MAT": "materiau", "PROP": "propriete"}.get(carte.famille)
+        if champ and carte.identifiant is not None:
+            pieces = self.edition.modele.pieces_avec(champ, carte.identifiant)
+            utilise = (tr("Utilisé par : {liste}").format(
+                liste=", ".join(tr("pièce {numero}").format(numero=n) for n in pieces))
+                if pieces else tr("Utilisé par aucune pièce du fichier principal."))
+            if pieces:
+                self._regler_bouton_fiche(tr("Montrer seulement ces pièces"),
+                                          lambda: self.isoler_pieces(set(pieces)))
+        if carte.famille == "MAT":
+            utilise += "\n" + tr("Modifier les valeurs d'un matériau : plus tard (lot 6d). "
+                                  "Pour en changer, « Matériau de la bibliothèque… ».")
+        self.etiquette_utilise.setText(utilise.strip())
+        self.bouton_fiche.setVisible(self._action_fiche_courante is not None)
+
+    def _regler_bouton_fiche(self, texte: str, action: Callable[[], object]) -> None:
+        self.bouton_fiche.setText(texte)
+        self.bouton_fiche.setVisible(True)
+        self._action_fiche_courante = action
+
+    def _action_fiche(self) -> None:
+        if self._action_fiche_courante is not None:
+            self._action_fiche_courante()
+
+    def ouvrir_bibliotheque(self, cle: str) -> bool:
+        """Éditeur partagé d'une bibliothèque (GM13), depuis l'arbre."""
+        if self.edition is None:
+            return False
+        return (self.edition.gerer_materiaux() if cle == "materiaux"
+                else self.edition.gerer_contacts())
+
+    def _double_clic(self, ligne: QTreeWidgetItem, _colonne: int) -> None:
+        donnees = ligne.data(0, ROLE)
+        if donnees and donnees[0] == BIBLIOTHEQUE:
+            self.ouvrir_bibliotheque(donnees[1])
+        elif donnees and donnees[0] == PIECE:
+            self.isoler_piece(donnees[1])
 
     # --- clic (GM4) ------------------------------------------------------------
 
@@ -323,8 +571,22 @@ class OngletModele(QWidget):
         selection = self.vue.sonder(x, y)
         if selection is not None:
             self.zone.rendre()
+            self.choisir_dans_l_arbre(PIECE, selection["piece"])
+            self.montrer_fiche(PIECE, selection["piece"])
             self._etiquettes()
         return selection
+
+    def choisir_dans_l_arbre(self, genre: str, valeur) -> None:
+        """Rend courante la ligne (genre, valeur), sans redéclencher le choix."""
+        for rang in range(self.arbre.topLevelItemCount()):
+            racine = self.arbre.topLevelItem(rang)
+            for enfant in range(racine.childCount()):
+                ligne = racine.child(enfant)
+                if ligne.data(0, ROLE) == (genre, valeur):
+                    self.arbre.blockSignals(True)
+                    self.arbre.setCurrentItem(ligne)
+                    self.arbre.blockSignals(False)
+                    return
 
     def effacer_selection(self) -> None:
         """Retire la sélection et son repère."""
@@ -339,7 +601,7 @@ class OngletModele(QWidget):
 
     def _ligne_cochee(self, ligne: QTreeWidgetItem, colonne: int) -> None:
         donnees = ligne.data(0, ROLE)
-        if colonne != 0 or not donnees:
+        if colonne != 0 or not donnees or donnees[0] not in (PIECE, GROUPE):
             return
         genre, numero = donnees
         visible = ligne.checkState(0) == Qt.Checked
@@ -350,29 +612,76 @@ class OngletModele(QWidget):
         self.actualiser()
 
     def _ligne_choisie(self, ligne: QTreeWidgetItem | None, _precedente=None) -> None:
-        """Une pièce choisie dans la liste : ses informations dans « Sélection »."""
+        """Une ligne choisie : sa fiche à droite (GM14) ; une pièce est aussi
+        désignée dans la vue."""
         donnees = ligne.data(0, ROLE) if ligne is not None else None
-        if donnees and donnees[0] == PIECE:
-            self.vue.selectionner(donnees[1], None)
+        genre, valeur = donnees if donnees else (None, None)
+        if genre == PIECE:
+            self.vue.selectionner(valeur, None)
             self.actualiser()
+        self.montrer_fiche(genre if genre in (PIECE, CARTE, BIBLIOTHEQUE) else None, valeur)
+
+    def actions_menu(self, donnees) -> list[tuple[str, Callable[[], object]]]:
+        """Actions du clic droit sur une ligne (GM14), dans l'ordre du menu.
+
+        Séparée de `_menu_arbre` pour être vérifiée sans ouvrir de menu.
+        """
+        genre, valeur = donnees if donnees else (None, None)
+        actions: list[tuple[str, Callable[[], object]]] = []
+        edition = self.edition
+        if genre == PIECE:
+            actions.append((tr("Isoler cette pièce"), lambda: self.isoler_piece(valeur)))
+            if edition is not None:
+                actions.append((tr("Matériau de la bibliothèque…"),
+                                lambda: self._sur_piece(valeur, edition.ouvrir_bibliotheque)))
+                actions.append((tr("Contact de la bibliothèque…"),
+                                lambda: self._sur_piece(valeur, edition.ouvrir_contacts)))
+        rubrique = valeur if genre == RUBRIQUE else None
+        carte = self.carte(valeur) if genre == CARTE else None
+        famille = carte.famille if carte is not None else None
+        if edition is not None and (rubrique == "materiaux" or famille == "MAT"):
+            actions.append((tr("Ajouter depuis la bibliothèque…"), edition.ouvrir_bibliotheque))
+            actions.append((tr("Gérer la bibliothèque de matériaux…"), edition.gerer_materiaux))
+        if edition is not None and (rubrique == "contacts" or famille == "INTER"):
+            actions.append((tr("Ajouter depuis la bibliothèque…"), edition.ouvrir_contacts))
+            actions.append((tr("Gérer la bibliothèque de contacts…"), edition.gerer_contacts))
+        if famille in ("MAT", "PROP") and carte.identifiant is not None:
+            champ = "materiau" if famille == "MAT" else "propriete"
+            pieces = set(edition.modele.pieces_avec(champ, carte.identifiant))
+            if pieces:
+                actions.append((tr("Montrer seulement les pièces qui l'utilisent"),
+                                lambda: self.isoler_pieces(pieces)))
+        if genre == BIBLIOTHEQUE:
+            actions.append((tr("Ouvrir l'éditeur…"), lambda: self.ouvrir_bibliotheque(valeur)))
+        actions.append((tr("Montrer toutes les pièces"), lambda: self.isoler_piece(None)))
+        actions.append((tr("Cacher tous les groupes"), self.cacher_groupes))
+        return actions
+
+    def _sur_piece(self, numero: int, action: Callable[[], object]) -> object:
+        """Désigne la pièce puis lance l'action (les boîtes partent de la pièce désignée)."""
+        self.vue.selectionner(numero, None)
+        self.actualiser()
+        return action()
 
     def _menu_arbre(self, position) -> None:
         ligne = self.arbre.itemAt(position)
         donnees = ligne.data(0, ROLE) if ligne is not None else None
         menu = QMenu(self)
-        if donnees and donnees[0] == PIECE:
-            menu.addAction(tr("Isoler cette pièce"), lambda: self.isoler_piece(donnees[1]))
-        menu.addAction(tr("Montrer toutes les pièces"), lambda: self.isoler_piece(None))
-        menu.addAction(tr("Cacher tous les groupes"), self.cacher_groupes)
+        for libelle, action in self.actions_menu(donnees):
+            menu.addAction(libelle, action)
         menu.exec(self.arbre.viewport().mapToGlobal(position))
 
     def isoler_piece(self, numero: int | None) -> None:
         """Ne montre que la pièce `numero` ; None les montre toutes."""
+        self.isoler_pieces(None if numero is None else {numero})
+
+    def isoler_pieces(self, numeros: set[int] | None) -> None:
+        """Ne montre que les pièces `numeros` ; None les montre toutes (GM14)."""
         self.arbre.blockSignals(True)
         for rang in range(self.racine_pieces.childCount()):
             ligne = self.racine_pieces.child(rang)
             piece = ligne.data(0, ROLE)[1]
-            visible = numero is None or piece == numero
+            visible = numeros is None or piece in numeros
             ligne.setCheckState(0, Qt.Checked if visible else Qt.Unchecked)
             self.vue.montrer_piece(piece, visible)
         self.arbre.blockSignals(False)
@@ -439,6 +748,7 @@ class OngletModele(QWidget):
         self.etiquette_modele.setText(texte_modele(resume))
         self.etiquette_selection.setText(texte_selection_detaille(resume["selection"]))
         self.bouton_effacer.setEnabled(resume["selection"] is not None)
+        self.bouton_isoler.setEnabled(resume["selection"] is not None)
         if self.edition is not None:
             selection = resume["selection"]
             self.edition.montrer_piece(selection["piece"] if selection else None)
@@ -680,19 +990,11 @@ class PanneauEdition(QWidget):
     # --- construction --------------------------------------------------------
 
     def _construire(self) -> None:
+        """Deux zones (GM14) : la fiche d'une pièce (ce widget, placé à droite
+        par l'onglet) et `zone_attente` (copie de travail, modifications en
+        attente, Enregistrer), que l'onglet place EN BAS, toujours visible."""
         disposition = QVBoxLayout(self)
         disposition.setContentsMargins(0, 0, 0, 0)
-        titre = QLabel(tr("COPIE DE TRAVAIL"))
-        titre.setProperty("role", "surtitre")
-        disposition.addWidget(titre)
-        self.etiquette_copie = QLabel()
-        self.etiquette_copie.setWordWrap(True)
-        disposition.addWidget(self.etiquette_copie)
-        self.bouton_original = QPushButton(tr("Reprendre l'original…"))
-        self.bouton_original.setToolTip(tr("Remplace la copie de travail par l'original de "
-                                           "_inp2rad. La copie actuelle est sauvegardée dans _radedit."))
-        self.bouton_original.clicked.connect(lambda: self.reprendre_original())
-        disposition.addWidget(self.bouton_original)
 
         titre = QLabel(tr("PIÈCE"))
         titre.setProperty("role", "surtitre")
@@ -714,7 +1016,7 @@ class PanneauEdition(QWidget):
         self.bouton_bibliotheque.clicked.connect(lambda: self.ouvrir_bibliotheque())
         disposition.addWidget(self.bouton_bibliotheque)
 
-        titre = QLabel(tr("CONTACTS"))
+        titre = QLabel(tr("CONTACTS DE LA PIÈCE"))
         titre.setProperty("role", "surtitre")
         disposition.addWidget(titre)
         self.etiquette_contacts = QLabel()
@@ -732,47 +1034,46 @@ class PanneauEdition(QWidget):
         self.bouton_contact.clicked.connect(lambda: self.ouvrir_contacts())
         disposition.addWidget(self.bouton_contact)
 
-        # GM13 : éditeurs des bibliothèques, partagés avec RadEdit Legacy.
-        titre = QLabel(tr("BIBLIOTHÈQUES"))
-        titre.setProperty("role", "surtitre")
-        disposition.addWidget(titre)
-        rangee = QHBoxLayout()
-        self.bouton_gerer_materiaux = QPushButton(tr("Matériaux…"))
-        self.bouton_gerer_materiaux.setToolTip(tr("Créer, modifier, importer ou exporter les "
-                                                  "matériaux de votre bibliothèque (la même que "
-                                                  "RadEdit). N'écrit pas dans le .rad."))
-        self.bouton_gerer_materiaux.clicked.connect(lambda: self.gerer_materiaux())
-        rangee.addWidget(self.bouton_gerer_materiaux)
-        self.bouton_gerer_contacts = QPushButton(tr("Contacts…"))
-        self.bouton_gerer_contacts.setToolTip(tr("Créer, modifier, importer ou exporter les "
-                                                 "recettes de contact de votre bibliothèque (la "
-                                                 "même que RadEdit). N'écrit pas dans le .rad."))
-        self.bouton_gerer_contacts.clicked.connect(lambda: self.gerer_contacts())
-        rangee.addWidget(self.bouton_gerer_contacts)
-        disposition.addLayout(rangee)
-
+        # --- zone du bas (GM14) : toujours visible ------------------------------
+        self.zone_attente = QWidget()
+        self.zone_attente.setObjectName("zone_attente")
+        bas = QHBoxLayout(self.zone_attente)
+        bas.setContentsMargins(8, 4, 8, 4)
+        gauche = QVBoxLayout()
+        entete = QHBoxLayout()
         titre = QLabel(tr("MODIFICATIONS EN ATTENTE"))
         titre.setProperty("role", "surtitre")
-        disposition.addWidget(titre)
+        entete.addWidget(titre)
+        self.etiquette_copie = QLabel()
+        self.etiquette_copie.setWordWrap(True)
+        entete.addWidget(self.etiquette_copie, 1)
+        gauche.addLayout(entete)
         self.liste_attente = QListWidget()
-        self.liste_attente.setMaximumHeight(120)
-        disposition.addWidget(self.liste_attente)
-        boutons = QHBoxLayout()
-        self.bouton_annuler = QPushButton(tr("Annuler"))
+        self.liste_attente.setMaximumHeight(72)
+        gauche.addWidget(self.liste_attente)
+        self.etiquette_etat = QLabel()
+        self.etiquette_etat.setWordWrap(True)
+        self.etiquette_etat.setProperty("role", "note")
+        gauche.addWidget(self.etiquette_etat)
+        bas.addLayout(gauche, 1)
+        droite = QVBoxLayout()
+        self.bouton_annuler = QPushButton(tr("Annuler la ligne"))
         self.bouton_annuler.setToolTip(tr("Retire la modification choisie dans la liste."))
         self.bouton_annuler.clicked.connect(self.annuler_choisie)
-        boutons.addWidget(self.bouton_annuler)
+        droite.addWidget(self.bouton_annuler)
+        self.bouton_original = QPushButton(tr("Reprendre l'original…"))
+        self.bouton_original.setToolTip(tr("Remplace la copie de travail par l'original de "
+                                           "_inp2rad. La copie actuelle est sauvegardée dans _radedit."))
+        self.bouton_original.clicked.connect(lambda: self.reprendre_original())
+        droite.addWidget(self.bouton_original)
         self.bouton_enregistrer = QPushButton(tr("Enregistrer…"))
         self.bouton_enregistrer.setProperty("role", "primaire")
         self.bouton_enregistrer.setToolTip(tr("Montre les lignes changées, puis écrit le .rad "
                                               "(sauvegarde dans _radedit)."))
         self.bouton_enregistrer.clicked.connect(lambda: self.enregistrer())
-        boutons.addWidget(self.bouton_enregistrer)
-        disposition.addLayout(boutons)
-        self.etiquette_etat = QLabel()
-        self.etiquette_etat.setWordWrap(True)
-        self.etiquette_etat.setProperty("role", "note")
-        disposition.addWidget(self.etiquette_etat)
+        droite.addWidget(self.bouton_enregistrer)
+        droite.addStretch(1)
+        bas.addLayout(droite)
 
     # --- état ------------------------------------------------------------------
 

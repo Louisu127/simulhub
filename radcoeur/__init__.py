@@ -3,7 +3,8 @@
 CONTEXTE POUR REPRISE DU CODE — paquet radcoeur
 ================================================================================
 
-VERSION : 1.4 (2026-12-19 : rad_ressources 0.3, empreinte RS5) ;
+VERSION : 1.5 (2026-12-19 : rad_edition 0.4, inventaire par type ED13) ;
+          1.4 (2026-12-19 : rad_ressources 0.3, empreinte RS5) ;
           1.3 (2026-12-18 : contacts dans rad_edition et rad_ressources, lot 6c) ;
           1.2 (2026-12-18 : rad_config et rad_ressources, lot 6b) ;
           1.1 (2026-12-18 : rad_edition, lot 6a) ; 1.0 (2026-12-18, chantier R)
@@ -71,7 +72,7 @@ INVARIANTS
 
 from pathlib import Path
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 # Dossier de RadEdit, où vivent les bibliothèques de l'utilisateur (RC3).
 # Calculé depuis l'emplacement réel du paquet : <SimulHub>/radcoeur/ ->
