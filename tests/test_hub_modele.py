@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — test_hub_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-18 : lot 6b, matériau de la bibliothèque GM11, BM1–BM3) ;
+VERSION : 1.3 (2026-12-18 : lot 6c, contacts GM12, BC1–BC3) ;
+          1.2 (2026-12-18 : lot 6b, matériau de la bibliothèque GM11, BM1–BM3) ;
           1.1 (2026-12-18 : lot 6a, panneau d'édition GM7–GM10) ; 1.0 (2026-12-17 : lot 5 de la vue 3D ; page Modèle séparée)
 ================================================================================
 Tests de vue3d/hub_modele (MO1–MO6) et de l'onglet « modèle » du bureau
@@ -28,7 +29,7 @@ from vue3d import hub_modele as hm  # noqa: E402
 from vue3d.hub_maillage import ErreurMaillage  # noqa: E402
 from vue3d.hub_vue3d import ID_ELEMENT, ID_NOEUD, ErreurVue3D  # noqa: E402
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 RACINE = Path(__file__).resolve().parents[1]
 STARTER = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele" / "bille_0000.rad"
@@ -416,3 +417,70 @@ def test_boite_sans_unites_lisibles_refuse(page, tmp_path, ressources_essai):
     assert "BEGIN" in boite.etiquette_unites.text()
     boite.accept()
     assert boite.ajout is None
+
+
+# =============================================================================
+# 1.3 : lot 6c, contacts (GM12, BC1–BC3)
+# =============================================================================
+
+@pytest.fixture(scope="module")
+def ressources_contacts():
+    from radcoeur import rad_contacts, rad_materiaux
+    from radcoeur.rad_ressources import Ressources
+    contacts = _module_d_essai("test_rad_contacts")
+    unites = _module_d_essai("test_rad_unites")
+    catalogue = contacts.catalogue()
+    carte = unites.catalogue_begin().cartes["BEGIN"]
+    catalogue.cartes["BEGIN"] = carte
+    catalogue._par_alias["BEGIN"] = carte
+    catalogue._par_famille[("CARDS", "BEGIN")] = carte
+    bases = type("Bases", (), {"base_id_surf": 100, "base_id_grnod": 1000, "base_id_inter": 200})
+    reglages = type("Reglages", (), {"contacts": bases})
+    return Ressources(reglages=reglages, catalogue=catalogue,
+                      schema=rad_materiaux.charger_schema(),
+                      contacts=rad_contacts.Bibliotheque(contacts=[contacts.balistique()]))
+
+
+def test_contacts_existants_de_la_piece(page, bille):
+    onglet = page.ouvrir(bille)
+    _choisir_piece(onglet, 2)
+    texte = onglet.edition.etiquette_contacts.text()
+    assert "/SURF/PART/EXT/101" in texte and "/INTER/TYPE25/202" in texte
+    _choisir_piece(onglet, 1)
+    assert "/SURF/PART/EXT/102" in onglet.edition.etiquette_contacts.text()
+
+
+def test_contact_de_la_bibliotheque_ajoute_puis_enregistre(page, bille, monkeypatch,
+                                                           ressources_contacts):
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    panneau.fournir_ressources = lambda: ressources_contacts      # premier chargement
+    _choisir_piece(onglet, 2)
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QDialogButtonBox
+
+    def remplir(boite):
+        assert boite.listes_pieces["projectile"].item(1).checkState() == Qt.Checked   # BC3
+        assert not boite.boutons.button(QDialogButtonBox.Ok).isEnabled()                # cible vide
+        boite.cocher("cible", [1])
+        boite.definir_valeur("frottement", "0.3")
+        boite.accept()
+        return boite.ajout is not None
+
+    monkeypatch.setattr(panneau, "executer", remplir)
+    assert panneau.ouvrir_contacts()
+    ajout, = panneau.attente
+    assert ajout.ids_de("SURF") == (103, 104) and ajout.ids_de("INTER") == (201, 203, 204)
+    assert "Balistique" in panneau.liste_attente.item(0).text()
+    monkeypatch.setattr(panneau, "confirmer", lambda *a: True)
+    panneau.enregistrer()
+    assert "/INTER/TYPE19/201" in panneau.etiquette_contacts.text()
+
+
+def test_contacts_indisponibles_motif_affiche(page, bille):
+    from radcoeur.rad_ressources import Ressources
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+    panneau.ressources = Ressources(motif_contacts="La bibliothèque de contacts est vide (essai).")
+    assert not panneau.ouvrir_contacts()
+    assert "contacts est vide" in panneau.etiquette_etat.text()

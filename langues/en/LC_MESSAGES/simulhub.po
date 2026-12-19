@@ -2249,6 +2249,66 @@ msgstr "{libelle} — failed ({explication})"
 msgid "{libelle} — code de retour {code}"
 msgstr "{libelle} — return code {code}"
 
+#: bureau/hub_gui_contact.py
+msgid "Contact de la bibliothèque"
+msgstr "Library contact"
+
+#: bureau/hub_gui_contact.py
+msgid "Recette :"
+msgstr "Recipe:"
+
+#: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py
+msgid "Unités du fichier :"
+msgstr "File units:"
+
+#: bureau/hub_gui_contact.py
+msgid "Paramètres (pour cette insertion seulement)"
+msgstr "Parameters (for this insertion only)"
+
+#: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+msgid "Ajouter"
+msgstr "Add"
+
+#: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py bureau/hub_gui_modele.py bureau/hub_gui_reglages.py bureau/hub_gui_vue3d.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+msgid "Annuler"
+msgstr "Cancel"
+
+#: bureau/hub_gui_contact.py
+msgid "Filtrer (numéro ou titre)"
+msgstr "Filter (number or title)"
+
+#: bureau/hub_gui_contact.py
+msgid "Paramètre"
+msgstr "Parameter"
+
+#: bureau/hub_gui_contact.py
+msgid "Valeur"
+msgstr "Value"
+
+#: bureau/hub_gui_contact.py bureau/hub_gui_vue3d.py
+msgid "Unité"
+msgstr "Unit"
+
+#: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py
+msgid "Aperçu (inséré avant /END) :"
+msgstr "Preview (inserted before /END):"
+
+#: bureau/hub_gui_contact.py
+msgid "Aucune recette utilisable : complétez-les dans RadEdit Legacy (menu Carte)."
+msgstr "No usable recipe: complete them in RadEdit Legacy (Card menu)."
+
+#: bureau/hub_gui_contact.py
+msgid "Pièces de chaque rôle ({nombre} pièce(s) dans le fichier)"
+msgstr "Parts of each role ({nombre} part(s) in the file)"
+
+#: bureau/hub_gui_contact.py
+msgid "(incomplète : {nombre} problème(s))"
+msgstr "(incomplete: {nombre} problem(s))"
+
+#: bureau/hub_gui_contact.py
+msgid "Paramètre « {nom} » : « {texte} » n'est pas un nombre."
+msgstr "Parameter “{nom}”: “{texte}” is not a number."
+
 #: bureau/hub_gui_contexte.py
 msgid "Changer d'étude dans le même projet. Autre projet : page Études (Ctrl+1)."
 msgstr "Switch to another study of the same project. Other project: Studies page (Ctrl+1)."
@@ -3485,20 +3545,8 @@ msgid "Options :"
 msgstr "Options:"
 
 #: bureau/hub_gui_materiau.py
-msgid "Unités du fichier :"
-msgstr "File units:"
-
-#: bureau/hub_gui_materiau.py
 msgid "Écrire les lignes d'en-tête des colonnes"
 msgstr "Write the column header lines"
-
-#: bureau/hub_gui_materiau.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
-msgid "Ajouter"
-msgstr "Add"
-
-#: bureau/hub_gui_materiau.py bureau/hub_gui_modele.py bureau/hub_gui_reglages.py bureau/hub_gui_vue3d.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
-msgid "Annuler"
-msgstr "Cancel"
 
 #: bureau/hub_gui_materiau.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
 msgid "Aucune"
@@ -3507,10 +3555,6 @@ msgstr "None"
 #: bureau/hub_gui_materiau.py
 msgid "Affecter à la pièce désignée"
 msgstr "Assign to the selected part"
-
-#: bureau/hub_gui_materiau.py
-msgid "Aperçu (inséré avant /END) :"
-msgstr "Preview (inserted before /END):"
 
 #: bureau/hub_gui_materiau.py
 msgid "La bibliothèque ne contient aucun matériau."
@@ -3673,6 +3717,22 @@ msgid "Ajoute un matériau de votre bibliothèque (celle de RadEdit), converti d
 msgstr "Adds a material from your library (RadEdit's), converted to the file units, and assigns it to the part."
 
 #: bureau/hub_gui_modele.py
+msgid "CONTACTS"
+msgstr "CONTACTS"
+
+#: bureau/hub_gui_modele.py
+msgid "Lecture simple : /SURF/PART et /GRNOD/PART qui citent la pièce, puis /INTER dont les deux premiers champs de la première ligne citent ces groupes. /SURF/SEG, /GRNOD/NODE, /SUBSET ne sont pas suivis."
+msgstr "Simple reading: /SURF/PART and /GRNOD/PART that list the part, then /INTER whose first two fields of the first line refer to these groups. /SURF/SEG, /GRNOD/NODE, /SUBSET are not followed."
+
+#: bureau/hub_gui_modele.py
+msgid "Contact de la bibliothèque…"
+msgstr "Library contact…"
+
+#: bureau/hub_gui_modele.py
+msgid "Ajoute une recette de contact de votre bibliothèque (celle de RadEdit) : surfaces et interfaces pour les pièces choisies, dans les unités du fichier."
+msgstr "Adds a contact recipe from your library (RadEdit's): surfaces and interfaces for the chosen parts, in the file units."
+
+#: bureau/hub_gui_modele.py
 msgid "MODIFICATIONS EN ATTENTE"
 msgstr "PENDING CHANGES"
 
@@ -3687,6 +3747,10 @@ msgstr "Save…"
 #: bureau/hub_gui_modele.py
 msgid "Montre les lignes changées, puis écrit le .rad (sauvegarde dans _radedit)."
 msgstr "Shows the changed lines, then writes the .rad (backup in _radedit)."
+
+#: bureau/hub_gui_modele.py
+msgid "Aucune /SURF/PART ni /GRNOD/PART ne cite cette pièce."
+msgstr "No /SURF/PART or /GRNOD/PART lists this part."
 
 #: bureau/hub_gui_modele.py
 msgid "matériau"
@@ -3737,6 +3801,10 @@ msgid "{noeuds} nœuds, {elements} éléments"
 msgstr "{noeuds} nodes, {elements} elements"
 
 #: bureau/hub_gui_modele.py
+msgid "Aucune interface ne cite ces groupes (lecture simple)."
+msgstr "No interface refers to these groups (simple reading)."
+
+#: bureau/hub_gui_modele.py
 msgid "Pièce {piece} : {quoi} {ancien} → {nouveau}"
 msgstr "Part {piece}: {quoi} {ancien} → {nouveau}"
 
@@ -3779,6 +3847,10 @@ msgstr "Node {numero}: {x:.6g}, {y:.6g}, {z:.6g}"
 #: bureau/hub_gui_modele.py
 msgid "Choisissez une pièce (clic sur le modèle ou dans la liste)."
 msgstr "Choose a part (click on the model or in the list)."
+
+#: bureau/hub_gui_modele.py
+msgid "Ajout du contact « {nom} » ({pieces})"
+msgstr "Add contact “{nom}” ({pieces})"
 
 #: bureau/hub_gui_modele.py
 msgid "Ajout du matériau {carte}"
@@ -4607,10 +4679,6 @@ msgstr "Origin"
 #: bureau/hub_gui_vue3d.py
 msgid "Échelle"
 msgstr "Scale"
-
-#: bureau/hub_gui_vue3d.py
-msgid "Unité"
-msgstr "Unit"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Sonde"
