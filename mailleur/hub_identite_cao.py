@@ -96,8 +96,6 @@ def reconcilier(anciennes: list[dict] | None, geometrie) -> dict:
         else:
             nouvelles.extend(c["tag"] for c in candidates)
 
-    perdues = [p for p in anciennes if p.get("id") not in utilisees
-               and not any(p in groupe for groupe in par_signature_ancienne.values())]
     # Les anciennes signatures non retrouvées sont des pièces disparues/modifiées.
     signatures_actuelles = set(par_signature_actuelle)
     perdues = [p for p in anciennes if p.get("signature") not in signatures_actuelles]
