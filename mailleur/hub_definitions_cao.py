@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_definitions_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, DC1–DC9)
+VERSION : 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
+          1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, DC1–DC9)
 ================================================================================
 
 ROLE DU MODULE
@@ -38,7 +39,11 @@ FORMAT (clé « definitions » du .shm)
      "conditions": [{"nom", "actif", "genre": "BCS" | "INIVEL",
                      "pieces": [volumes], "selection": "",
                      "ddl": [6 booléens], "vitesse": ["", "", ""]}],
-     "contacts":   [{"nom", "actif", "recette", "roles": {rôle: [volumes]}}]}
+     "contacts":   [{"nom", "actif", "recette", "roles": {rôle: [volumes]}}],
+     "references": [{"nom", "actif", "mode": "coordonnees" | "centre",
+                     "xyz": ["", "", ""], "selection": ""}],             (1.1)
+     "rigides":    [{"nom", "actif", "genre": "RBODY" | "RBE2" | "RBE3",
+                     "reference": "", "selections": [noms], "ddl": [6]}]} (1.1)
 
 INVARIANTS
 ----------
@@ -71,6 +76,25 @@ DC8 LE .shm FAIT FOI (choix de Louis, carte du 2026-12-19) : le starter
     SHA-256 rangée dans `_inp2rad/<nom>.simulhub`) ; l'interface demande
     alors avant de la remplacer. La copie remplacée est sauvegardée dans
     `_radedit/` (F4 de rad_fichier, par reprendre_original).
+DC10 (1.1) POINTS DE RÉFÉRENCE : placés par coordonnées (dans les unités
+    de la CAO) ou au CENTRE DE LA BOÎTE englobant les nœuds d'une sélection,
+    recalculé à chaque écriture (`pour_inp`). Écrits comme nœuds du .inp
+    (MC21 de hub_maillage_cao). Leur nom est unique parmi les points de
+    référence ET les sélections nommées (une condition peut viser l'un ou
+    l'autre par le même champ « selection »).
+DC11 (1.1) LIAISON RIGIDE : un point de référence (maître de /RBODY et
+    /RBE2, nœud dépendant de /RBE3) et une ou plusieurs sélections, dont
+    l'union des nœuds forme UN groupe (MC21). Cartes composées par
+    rad_edition.composer_liaison (ED20) après inp2rad, qui n'écrit pas
+    de /RBE2. « ddl » = Trarot_ref de /RBE2 et /RBE3 (ignoré par /RBODY).
+DC12 (1.1) Validation : une sélection citée par deux liaisons actives est
+    refusée (un nœud esclave de deux corps rigides) ; un recouvrement entre
+    sélections différentes n'est PAS détecté ici (il faudrait le maillage) :
+    le starter le dira. Un point de référence actif sans liaison active ni
+    condition est un AVERTISSEMENT (`avertissements`), pas un refus : seul,
+    il n'a pas de masse.
+DC13 (1.1) Un point de référence désactivé n'est pas écrit ; une liaison
+    ou une condition active qui le cite est alors refusée (DC3).
 DC9 RECALAGE DES NOMS : renommer une sélection renomme ses citations ;
     la supprimer retire la cible des conditions qui la citaient (elles
     deviennent invalides, dites, jamais effacées).
@@ -83,21 +107,26 @@ import hashlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 BCS, INIVEL = "BCS", "INIVEL"
 GENRES_CONDITION = (BCS, INIVEL)
+RBODY, RBE2, RBE3 = "RBODY", "RBE2", "RBE3"     # DC11 (mêmes noms que rad_edition, ED20)
+GENRES_RIGIDE = (RBODY, RBE2, RBE3)
+COORDONNEES, CENTRE = "coordonnees", "centre"    # DC10
 NOMS_PAR_DEFAUT = {"materiaux": marquer("Matériau {numero}"), BCS: marquer("Blocage {numero}"),
-                   INIVEL: marquer("Vitesse initiale {numero}"), "contacts": marquer("Contact {numero}")}
+                   INIVEL: marquer("Vitesse initiale {numero}"), "contacts": marquer("Contact {numero}"),
+                   "references": marquer("RP {numero}"), "rigides": marquer("Liaison rigide {numero}")}
 SUFFIXE_EMPREINTE = ".simulhub"                  # DC8 : _inp2rad/<nom>.simulhub
 
 # États de la copie de travail (DC8).
 ABSENT, GENERE, RETOUCHE = "absent", "genere", "retouche"
 
 
-class ErreurDefinitions(Exception):
+class ErreurDefinitions(ErreurSimulHub):
     """Définition invalide ou application impossible (message présentable)."""
 
 
@@ -126,12 +155,32 @@ def contact(nom: str, recette: str = "", roles: dict | None = None, actif: bool 
             "roles": {str(r): sorted({int(p) for p in v}) for r, v in (roles or {}).items()}}
 
 
+def reference(nom: str, mode: str = COORDONNEES, xyz=("0", "0", "0"), selection: str = "",
+              actif: bool = True) -> dict:
+    """Un point de référence (DC10)."""
+    return {"nom": str(nom), "actif": bool(actif), "mode": str(mode),
+            "xyz": [str(v).strip() for v in xyz], "selection": str(selection)}
+
+
+def rigide(nom: str, genre: str = RBODY, reference_: str = "", selections=(), ddl=(True,) * 6,
+           actif: bool = True) -> dict:
+    """Une liaison rigide (DC11)."""
+    return {"nom": str(nom), "actif": bool(actif), "genre": str(genre), "reference": str(reference_),
+            "selections": [str(n) for n in selections], "ddl": [bool(d) for d in ddl]}
+
+
+def _nombre(texte: str) -> float:
+    return float(str(texte).strip().replace(",", ".") or 0)
+
+
 @dataclass
 class Definitions:
     """Le contenu de la clé « definitions » (voir FORMAT)."""
     materiaux: list[dict] = field(default_factory=list)
     conditions: list[dict] = field(default_factory=list)
     contacts: list[dict] = field(default_factory=list)
+    references: list[dict] = field(default_factory=list)          # DC10
+    rigides: list[dict] = field(default_factory=list)             # DC11
 
     @classmethod
     def de_dict(cls, donnees: dict | None) -> "Definitions":
@@ -147,7 +196,13 @@ class Definitions:
                                       c.get("actif", True))
                             for c in donnees.get("conditions", [])],
                 contacts=[contact(c["nom"], c.get("recette", ""), c.get("roles", {}), c.get("actif", True))
-                          for c in donnees.get("contacts", [])])
+                          for c in donnees.get("contacts", [])],
+                references=[reference(r["nom"], r.get("mode", COORDONNEES), r.get("xyz", ("0", "0", "0")),
+                                      r.get("selection", ""), r.get("actif", True))
+                            for r in donnees.get("references", [])],
+                rigides=[rigide(r["nom"], r.get("genre", RBODY), r.get("reference", ""), r.get("selections", ()),
+                                r.get("ddl", (True,) * 6), r.get("actif", True))
+                         for r in donnees.get("rigides", [])])
         except (KeyError, TypeError, ValueError) as erreur:
             raise ErreurDefinitions(tr("Définitions du modèle abîmées : {erreur}").format(erreur=erreur)) from erreur
 
@@ -157,17 +212,24 @@ class Definitions:
                                        m["rupture"], m["actif"]) for m in self.materiaux],
                 "conditions": [condition(c["genre"], c["nom"], c["pieces"], c["selection"], c["ddl"],
                                          c["vitesse"], c["actif"]) for c in self.conditions],
-                "contacts": [contact(c["nom"], c["recette"], c["roles"], c["actif"]) for c in self.contacts]}
+                "contacts": [contact(c["nom"], c["recette"], c["roles"], c["actif"]) for c in self.contacts],
+                "references": [reference(r["nom"], r["mode"], r["xyz"], r["selection"], r["actif"])
+                               for r in self.references],
+                "rigides": [rigide(r["nom"], r["genre"], r["reference"], r["selections"], r["ddl"], r["actif"])
+                            for r in self.rigides]}
 
     def vide(self) -> bool:
         """Aucune ligne."""
-        return not (self.materiaux or self.conditions or self.contacts)
+        return not (self.materiaux or self.conditions or self.contacts or self.references or self.rigides)
 
-    def nom_libre(self, cle: str) -> str:
-        """Premier « Matériau n », « Blocage n »… pas encore pris (cle : materiaux, BCS, INIVEL, contacts)."""
-        pris = {l["nom"] for l in self.materiaux + self.conditions + self.contacts}
+    def nom_libre(self, cle: str, pris=()) -> str:
+        """Premier « Matériau n », « Blocage n »… pas encore pris (cle : materiaux, BCS, INIVEL,
+        contacts, references, rigides) ; `pris` : autres noms à éviter (sélections, DC10)."""
+        autres = {n.lower() for n in pris}
+        pris = {l["nom"] for l in self.materiaux + self.conditions + self.contacts + self.references + self.rigides}
         numero = 1
-        while tr(NOMS_PAR_DEFAUT[cle]).format(numero=numero) in pris:  # LG8-ok : marquer()
+        while (tr(NOMS_PAR_DEFAUT[cle]).format(numero=numero) in pris  # LG8-ok : marquer()
+               or tr(NOMS_PAR_DEFAUT[cle]).format(numero=numero).lower() in autres):  # LG8-ok
             numero += 1
         return tr(NOMS_PAR_DEFAUT[cle]).format(numero=numero)  # LG8-ok : marquer()
 
@@ -177,23 +239,51 @@ class Definitions:
 
     # --- DC9 : sélections renommées ou supprimées ---------------------------------------
 
+    def reference_nommee(self, nom: str) -> dict | None:
+        """Le point de référence de ce nom (sans la casse), ou None."""
+        return next((r for r in self.references if r["nom"].lower() == (nom or "").lower()), None)
+
     def renommer_selection(self, ancien: str, nouveau: str) -> bool:
-        """Les conditions qui citaient `ancien` citent `nouveau`. Rend True si une a changé."""
+        """Les lignes qui citaient `ancien` (sélection ou point de référence)
+        citent `nouveau`. Rend True si une a changé (DC9)."""
         change = False
-        for c in self.conditions:
-            if c["selection"] and c["selection"].lower() == ancien.lower():
+        a = ancien.lower()
+        for c in self.conditions + self.references:
+            if c["selection"] and c["selection"].lower() == a:
                 c["selection"] = nouveau
+                change = True
+        for r in self.rigides:
+            if r["reference"].lower() == a:
+                r["reference"] = nouveau
+                change = True
+            if any(n.lower() == a for n in r["selections"]):
+                r["selections"] = [nouveau if n.lower() == a else n for n in r["selections"]]
                 change = True
         return change
 
     def oublier_selection(self, nom: str) -> bool:
-        """Les conditions qui citaient la sélection `nom` n'ont plus de cible (dites invalides)."""
+        """Les lignes qui citaient `nom` n'ont plus cette cible (dites invalides, DC9)."""
         change = False
-        for c in self.conditions:
-            if c["selection"] and c["selection"].lower() == nom.lower():
+        a = nom.lower()
+        for c in self.conditions + self.references:
+            if c["selection"] and c["selection"].lower() == a:
                 c["selection"] = ""
                 change = True
+        for r in self.rigides:
+            if r["reference"].lower() == a:
+                r["reference"] = ""
+                change = True
+            if any(n.lower() == a for n in r["selections"]):
+                r["selections"] = [n for n in r["selections"] if n.lower() != a]
+                change = True
         return change
+
+    def avertissements(self) -> list[str]:
+        """DC12 : remarques non bloquantes."""
+        cites = {r["reference"].lower() for r in self.rigides if r["actif"]}
+        cites |= {c["selection"].lower() for c in self.conditions if c["actif"] and c["selection"]}
+        return [tr("{nom} : ni liaison ni condition ; seul, un point de référence n'a pas de masse.").format(
+                    nom=r["nom"]) for r in self.references if r["actif"] and r["nom"].lower() not in cites]
 
     # --- DC3 --------------------------------------------------------------------------
 
@@ -202,6 +292,8 @@ class Definitions:
         `pieces` : volumes de la géométrie ; `selections` : noms existants."""
         motifs: list[str] = []
         connues = {n.lower() for n in (selections or [])}
+        actives_rp = {r["nom"].lower() for r in self.references if r["actif"]}
+        cibles = connues | actives_rp                                    # DC10 : même champ
         porteurs: dict[int, str] = {}
         for m in self.materiaux:
             if not m["materiau"]:
@@ -221,7 +313,7 @@ class Definitions:
                 continue
             if bool(c["pieces"]) == bool(c["selection"]):
                 motifs.append(tr("{nom} : choisissez des pièces OU une sélection nommée.").format(nom=c["nom"]))
-            elif c["selection"] and selections is not None and c["selection"].lower() not in connues:
+            elif c["selection"] and selections is not None and c["selection"].lower() not in cibles:
                 motifs.append(tr("{nom} : pas de sélection « {selection} ».").format(
                     nom=c["nom"], selection=c["selection"]))
             if c["genre"] == BCS and not any(c["ddl"]):
@@ -240,6 +332,45 @@ class Definitions:
                 motifs.append(tr("{nom} : aucune recette choisie.").format(nom=c["nom"]))
             elif not c["roles"] or not all(c["roles"].values()):
                 motifs.append(tr("{nom} : chaque rôle doit avoir au moins une pièce.").format(nom=c["nom"]))
+        noms_rp: set[str] = set()
+        for r in self.references:                                                # DC10
+            if r["nom"].lower() in connues or r["nom"].lower() in noms_rp:
+                motifs.append(tr("{nom} : nom déjà pris par une sélection ou un autre point.").format(nom=r["nom"]))
+            noms_rp.add(r["nom"].lower())
+            if r["mode"] == CENTRE:
+                if not r["selection"]:
+                    motifs.append(tr("{nom} : choisissez la sélection dont il prend le centre.").format(nom=r["nom"]))
+                elif selections is not None and r["selection"].lower() not in connues:
+                    motifs.append(tr("{nom} : pas de sélection « {selection} ».").format(
+                        nom=r["nom"], selection=r["selection"]))
+            else:
+                try:
+                    [_nombre(v) for v in r["xyz"]]
+                except ValueError:
+                    motifs.append(tr("{nom} : coordonnées illisibles ({valeurs}).").format(
+                        nom=r["nom"], valeurs=", ".join(r["xyz"])))
+        deja: dict[str, str] = {}
+        for r in self.rigides:                                                   # DC11, DC12
+            if r["genre"] not in GENRES_RIGIDE:
+                motifs.append(tr("{nom} : liaison « {genre} » inconnue.").format(nom=r["nom"], genre=r["genre"]))
+            if not r["reference"]:
+                motifs.append(tr("{nom} : choisissez le point de référence.").format(nom=r["nom"]))
+            elif r["actif"] and r["reference"].lower() not in actives_rp:
+                motifs.append(tr("{nom} : pas de point de référence actif « {ref} ».").format(
+                    nom=r["nom"], ref=r["reference"]))
+            if not r["selections"]:
+                motifs.append(tr("{nom} : choisissez au moins une sélection à lier.").format(nom=r["nom"]))
+            for n in r["selections"]:
+                if selections is not None and n.lower() not in connues:
+                    motifs.append(tr("{nom} : pas de sélection « {selection} ».").format(nom=r["nom"], selection=n))
+                if r["actif"]:
+                    if n.lower() in deja:
+                        motifs.append(tr("Sélection « {selection} » liée par « {a} » et « {b} » : un nœud ne peut "
+                                         "appartenir qu'à un corps rigide.").format(
+                                             selection=n, a=deja[n.lower()], b=r["nom"]))
+                    deja[n.lower()] = r["nom"]
+            if r["genre"] in (RBE2, RBE3) and not any(r["ddl"]):
+                motifs.append(tr("{nom} : cochez au moins un degré de liberté.").format(nom=r["nom"]))
         if pieces is not None:
             citees = ({p for m in self.materiaux for p in m["pieces"]} | {p for c in self.conditions for p in c["pieces"]}
                       | {p for c in self.contacts for v in c["roles"].values() for p in v})
@@ -338,6 +469,9 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources) -> tu
         if c["selection"]:
             nset = next((v for k, v in noms_inp.get("selections", {}).items()
                          if k.lower() == c["selection"].lower()), None)
+            if nset is None:                                             # DC10 : un point de référence
+                nset = next((v["nset"] for k, v in noms_inp.get("references", {}).items()
+                             if k.lower() == c["selection"].lower()), None)
             if nset is None or nset not in grnod:
                 raise ErreurDefinitions(tr("{ligne} : groupe de la sélection « {selection} » absent du "
                                            "starter (sélection sans nœud ?).").format(
@@ -369,7 +503,49 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources) -> tu
             raise ErreurDefinitions(f"{c['nom']} : {erreur}") from erreur
         recit.append(tr("{ligne} : recette « {recette} », /INTER {ids}").format(
             ligne=c["nom"], recette=c["recette"], ids=", ".join(map(str, ajout.ids_de("INTER")))))
+    for r in (r for r in definitions.rigides if r["actif"]):                       # DC11
+        ref = next((v for k, v in noms_inp.get("references", {}).items()
+                    if k.lower() == r["reference"].lower()), None)
+        nset = next((v for k, v in noms_inp.get("rigides", {}).items() if k.lower() == r["nom"].lower()), None)
+        if ref is None:
+            raise ErreurDefinitions(tr("{ligne} : point de référence « {ref} » absent du .inp.").format(
+                ligne=r["nom"], ref=r["reference"]))
+        if nset is None or nset not in grnod:
+            raise ErreurDefinitions(tr("{ligne} : groupe des nœuds liés absent du starter (sélections "
+                                       "sans nœud ?).").format(ligne=r["nom"]))
+        try:
+            ajout = rad_edition.composer_liaison(modele, attente, r["genre"], r["nom"], ref["noeud"],
+                                                 grnod[nset], ddl=tuple(r["ddl"]))
+            attente = modele.ajouter(attente, ajout)
+        except ErreurRadEdit as erreur:
+            raise ErreurDefinitions(f"{r['nom']} : {erreur}") from erreur
+        recit.append(f"{r['nom']} : /{ajout.genre}/{ajout.ids_de(ajout.genre)[0]} ({ajout.cible})")
     return attente, recit
+
+
+def pour_inp(definitions: Definitions, selections: dict, maillage) -> tuple[list, list]:
+    """Ce que le .inp doit contenir en plus (DC10, DC11, MC21) :
+    ([(nom, (x, y, z))] des points de référence actifs, [(nom, [sélections])]
+    des liaisons actives).
+
+    `selections` : {nom en minuscules: (faces, coordonnées des points,
+    pièces)} ; `maillage` : MaillageCAO (centre d'une sélection).
+    Raises: ErreurDefinitions (sélection sans nœud pour un centre)."""
+    references = []
+    for r in (r for r in definitions.references if r["actif"]):
+        if r["mode"] == CENTRE:
+            contenu = selections.get(r["selection"].lower())
+            rangs = maillage.noeuds_de_selection(*contenu)[0] if contenu is not None else []
+            if not len(rangs):
+                raise ErreurDefinitions(tr("{nom} : la sélection « {selection} » n'a aucun nœud.").format(
+                    nom=r["nom"], selection=r["selection"]))
+            points = maillage.noeuds[rangs]
+            xyz = tuple(float(v) for v in (points.min(axis=0) + points.max(axis=0)) / 2)
+        else:
+            xyz = tuple(_nombre(v) for v in r["xyz"])
+        references.append((r["nom"], xyz))
+    rigides = [(r["nom"], list(r["selections"])) for r in definitions.rigides if r["actif"]]
+    return references, rigides
 
 
 # --- DC8 : la copie de travail ----------------------------------------------------------

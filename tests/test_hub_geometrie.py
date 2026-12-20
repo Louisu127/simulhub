@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
+VERSION : 1.8 (2026-12-20 : choix de points et de pièces, points de référence, liaisons rigides) ; 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
 ================================================================================
 Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
 ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
@@ -1125,4 +1125,96 @@ def test_onglet_modele_definitions_et_starter(fabrique, etude_cao, monkeypatch):
     branche.supprimer((gd.MATERIAU, 1))
     assert len(branche.definitions.materiaux) == 1
     onglet.supprimer_selection() if onglet.selection_courante else None
+    onglet.fermer()
+
+
+# =============================================================================
+# 1.8 : choix de points et de pièces (GG22), points de référence et liaisons
+# rigides (hub_gui_definitions GD9, GD10)
+# =============================================================================
+
+def _avec_sommets(g: hg.Geometrie) -> hg.Geometrie:
+    """Les 16 coins des deux cubes comme sommets CAO (tags 1–16, dans l'ordre de `_cube`)."""
+    g.sommets = g.points.copy()
+    g.sommets_tags = np.arange(1, 17, dtype=np.int64)
+    return g
+
+
+def test_onglet_points_pieces_reference_et_liaison(fabrique, etude_cao):
+    """GG22 : modes Points et Pièces, sélection mixte nommée et relue ; GD9 :
+    point de référence au point choisi, renommé (la condition suit) ; GD10 :
+    liaison RBE2 puis RBE3 ; écriture réelle du starter (inp2rad)."""
+    from test_hub_definitions_cao import ressources_d_essai
+    from test_hub_maillage_cao import maillage
+    from PySide6.QtCore import Qt
+    from bureau import hub_gui_definitions as gd
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    from mailleur import hub_definitions_cao as dc
+    from mailleur import hub_fichier_modele as fm
+    cao, chemin = etude_cao
+    onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin,
+                             ressources_modele=ressources_d_essai())
+    onglet.afficher(_avec_sommets(geometrie_deux_cubes()))
+    branche = onglet.branche_modele
+    # Matériau sur les deux pièces (mode Faces).
+    onglet.choisir_faces([1, 7])
+    branche.ajouter_materiau()
+    # Mode Points : deux coins, Ctrl ajoute.
+    onglet.choix_mode.setCurrentIndex(onglet.choix_mode.findData("points"))
+    assert onglet.mode_choix == "points"
+    onglet.choisir_points([2])
+    onglet.choisir_points([3], ajouter=True)
+    assert onglet.points_choisis == [2, 3] and onglet.faces_choisies == []
+    coins = onglet.nommer_choix("Coins")
+    assert coins.sommets() == [2, 3] and coins.resume() == "2 points"
+    # Mode Pièces : la pièce 2 entière.
+    onglet.choix_mode.setCurrentIndex(onglet.choix_mode.findData("pieces"))
+    onglet.choisir_pieces([2, 99])                                       # 99 inconnue : ignorée
+    assert onglet.pieces_choisies == [2]
+    bloc = onglet.nommer_choix("Bloc")
+    assert bloc.volumes() == [2] and bloc.resume() == "1 pièce"
+    # Point de référence au coin (1, 1, 1) choisi, puis liaison RBE2 sur « Bloc ».
+    onglet.choisir_points([7])
+    rang = branche.ajouter_reference()
+    assert branche.definitions.references[rang]["xyz"] == ["1", "1", "1"]
+    assert onglet.fiches.currentWidget() is branche.fiche_reference
+    onglet.selection_courante = bloc
+    branche.ajouter_rigide(dc.RBE2)
+    r = branche.definitions.rigides[0]
+    assert (r["reference"], r["selections"], r["genre"]) == ("RP 1", ["Bloc"], dc.RBE2)
+    assert not branche.bloc_ddl_rigide.isHidden()
+    # Cocher aussi « Coins » : un seul groupe ; passer en RBE3.
+    for i in range(branche.liste_selections_rigide.count()):
+        item = branche.liste_selections_rigide.item(i)
+        if item.data(gd.ROLE) == "Coins":
+            item.setCheckState(Qt.Checked)
+    branche.choix_genre_rigide.setCurrentIndex(branche.choix_genre_rigide.findData(dc.RBE3))
+    assert sorted(r["selections"]) == ["Bloc", "Coins"] and r["genre"] == dc.RBE3
+    # Blocage sur le point de référence ; le renommer : liaison et condition suivent.
+    branche.definitions.conditions.append(dc.condition(dc.BCS, "Pilote", selection="RP 1", ddl=[True] * 6))
+    branche.courante = (gd.REFERENCE, 0)
+    branche.poser_fiche()
+    branche.champ_nom_reference.setText("Moyeu")
+    branche.champ_nom_reference.editingFinished.emit()
+    assert r["reference"] == "Moyeu" and branche.definitions.conditions[0]["selection"] == "Moyeu"
+    assert branche.problemes() == [] and branche.definitions.avertissements() == []
+    # Enregistré puis relu : sélections mixtes gardées.
+    assert onglet.enregistrer() == chemin
+    relu = fm.lire(chemin)
+    assert [(s.nom, s.sommets(), s.volumes()) for s in relu.selections] == [("Coins", [2, 3], []),
+                                                                             ("Bloc", [], [2])]
+    # Écriture réelle du starter.
+    onglet.recevoir_maillage(maillage())
+    # GG14 révisé : une sélection nommée après le maillage ne le périme pas,
+    # sauf si un raffinement la cite.
+    onglet.choisir_pieces([1])
+    autre = onglet.nommer_choix("Autre")
+    assert not onglet.maillage_perime()
+    onglet.selection_courante = autre
+    assert onglet.raffiner_selection(0.5) and onglet.maillage_perime()
+    onglet.supprimer_selection()
+    assert not onglet.maillage_perime()
+    assert branche.ecrire_starter(attendre=True), branche.dernier_rapport
+    texte = branche.copie_starter().read_text(encoding="latin-1")
+    assert "/RBE3/1" in texte and "/BCS/1" in texte and "Moyeu" in texte
     onglet.fermer()

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-19 : lignes de réglage désactivables, MC18) ; 1.3 (2026-12-19 : révolution complète, liaisons, lots M6b et M5) ; 1.2 (2026-12-19 : hexas et prismes, éléments mélangés, lot M6a) ; 1.1 (2026-12-19 : *Surface des sélections, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3)
+VERSION : 1.5 (2026-12-20 : points, pièces, points de référence, MC20–MC21) ; 1.4 (2026-12-19 : lignes de réglage désactivables, MC18) ; 1.3 (2026-12-19 : révolution complète, liaisons, lots M6b et M5) ; 1.2 (2026-12-19 : hexas et prismes, éléments mélangés, lot M6a) ; 1.1 (2026-12-19 : *Surface des sélections, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3)
 ================================================================================
 
 Tests de mailleur/hub_maillage_cao.py (MC1–MC10) sans Gmsh ni Qt : le
@@ -376,3 +376,34 @@ def test_inp_contacts_et_collage_sans_noeud_commun():
     assert any("aucun nœud commun" in r for r in remarques)
     assert mc.faces_d_elements(m, [40]) == ([(101, "S3"), (102, "S1")], 0)
     assert mc.faces_d_elements(m, [40], [1]) == ([(101, "S3")], 0)
+
+
+# =============================================================================
+# 1.6 : points, pièces, points de référence, groupes des liaisons (MC20, MC21)
+# =============================================================================
+
+def test_noeuds_de_selection_points_et_pieces():
+    """MC20 : un point = le nœud le plus proche (s'il est assez près) ; une pièce = tous ses nœuds."""
+    m = maillage()
+    rangs, vides, perdus = m.noeuds_de_selection([], [(1, 1, 1), (5, 5, 5)], [])
+    assert rangs.tolist() == [4] and perdus == [1] and vides == []
+    rangs, _v, _p = m.noeuds_de_selection([10], [], [2])
+    assert rangs.tolist() == [0, 1, 2, 3, 4]                       # face 10 (0, 1, 2) + pièce 2 (1–4)
+
+
+def test_inp_points_de_reference_et_groupes_des_liaisons():
+    """MC21 : nœuds ajoutés après le plus grand, un *Nset chacun ; groupe d'une
+    liaison = union de ses sélections ; noms rendus ; liaison sans nœud dite."""
+    m = maillage()
+    noms: dict = {}
+    texte, remarques = mc.texte_inp(
+        m, {1: "A", 2: "B"}, [("Bas", [10]), ("Sommet", [], [(1, 1, 1)], []), ("Toute B", [], [], [2])],
+        references=[("RP 1", (0.5, 0.5, 2.0))], rigides=[("Corps", ["bas", "Sommet"]), ("Vide", ["Inconnue"])],
+        noms=noms)
+    assert "6, 5.00000000E-01, 5.00000000E-01, 2.00000000E+00" in texte
+    assert noms["references"] == {"RP 1": {"noeud": 6, "nset": "RP_1"}}
+    assert noms["rigides"] == {"Corps": "Corps"} and "Vide" in remarques[-1]
+    bloc = texte.split("*Nset, Nset=Corps\n")[1].split("\n")[0]
+    assert bloc == "1, 2, 3, 5"
+    assert "*Surface, Name=Toute_B" not in texte and "*Nset, Nset=Toute_B\n2, 3, 4, 5" in texte
+    assert texte.index("6, 5.0") < texte.index("*Element")               # dans le bloc *Node

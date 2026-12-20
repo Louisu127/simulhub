@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_definitions_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : onglet Modèle de l'onglet CAO)
+VERSION : 1.1 (2026-12-20 : points de référence, liaisons rigides) ; 1.0 (2026-12-19 : onglet Modèle de l'onglet CAO)
 ================================================================================
 
 Tests de mailleur/hub_definitions_cao.py (DC1–DC9) : lignes de définitions
@@ -305,3 +305,75 @@ def test_conversion_d_un_inp_absent(tmp_path):
     from mailleur import hub_lanceur as hl
     with pytest.raises(hl.ErreurMailleur):
         hl.convertir_inp(tmp_path / "absent.inp")
+
+
+# --- 1.1 : points de référence et liaisons rigides (DC10–DC13) -------------------------
+
+@pytest.mark.parametrize("definitions, motif", [
+    (dc.Definitions(references=[dc.reference("Dessus socle")]), "nom déjà pris"),
+    (dc.Definitions(references=[dc.reference("RP", xyz=["a", "0", "0"])]), "coordonnées illisibles"),
+    (dc.Definitions(references=[dc.reference("RP", dc.CENTRE)]), "prend le centre"),
+    (dc.Definitions(rigides=[dc.rigide("L", dc.RBODY, "RP", ["Dessus socle"])]), "pas de point de référence actif"),
+    (dc.Definitions(references=[dc.reference("RP")], rigides=[dc.rigide("L", dc.RBODY, "RP", [])]), "au moins une sélection"),
+    (dc.Definitions(references=[dc.reference("RP")],
+                    rigides=[dc.rigide("L1", dc.RBODY, "RP", ["Dessus socle"]),
+                             dc.rigide("L2", dc.RBE2, "RP", ["dessus socle"])]), "un corps rigide"),
+    (dc.Definitions(references=[dc.reference("RP")],
+                    rigides=[dc.rigide("L", dc.RBE3, "RP", ["Dessus socle"], ddl=[False] * 6)]), "degré"),
+    (dc.Definitions(references=[dc.reference("RP", actif=False)],
+                    conditions=[dc.condition(dc.BCS, "B", selection="RP", ddl=[1] * 6)]), "pas de sélection"),
+])
+def test_validation_references_et_liaisons(definitions, motif):
+    motifs = definitions.problemes(pieces={1, 2}, selections=["Dessus socle"])
+    assert any(motif in m for m in motifs), motifs
+
+
+def test_reference_seule_avertie_et_noms_suivis():
+    """DC12 : un point seul est averti, pas refusé ; DC9 : renommer suit partout."""
+    d = dc.Definitions(references=[dc.reference("RP 1", dc.CENTRE, selection="Haut"), dc.reference("RP 2")],
+                       rigides=[dc.rigide("L", dc.RBODY, "RP 1", ["Haut", "Bas"])])
+    assert d.problemes(selections=["Haut", "Bas"]) == []
+    assert len(d.avertissements()) == 1 and "RP 2" in d.avertissements()[0]
+    d.renommer_selection("haut", "Dessus")
+    assert d.references[0]["selection"] == "Dessus" and d.rigides[0]["selections"] == ["Dessus", "Bas"]
+    d.oublier_selection("Bas")
+    assert d.rigides[0]["selections"] == ["Dessus"]
+    assert d.nom_libre("references", pris=["rp 3"]) == "RP 4"
+    assert dc.Definitions.de_dict(d.en_dict()) == d
+
+
+def test_pour_inp_centre_et_coordonnees():
+    """DC10 : centre de la boîte des nœuds d'une sélection ; sélection sans nœud refusée."""
+    from test_hub_maillage_cao import maillage
+    d = dc.Definitions(references=[dc.reference("C", dc.CENTRE, selection="Bas"),
+                                   dc.reference("X", xyz=["1,5", "", "2"]), dc.reference("Off", actif=False)],
+                       rigides=[dc.rigide("L", dc.RBE2, "C", ["Bas"])])
+    refs, rigides = dc.pour_inp(d, {"bas": ([10], [], [])}, maillage())
+    assert refs == [("C", (0.5, 0.5, 0.0)), ("X", (1.5, 0.0, 2.0))] and rigides == [("L", ["Bas"])]
+    with pytest.raises(dc.ErreurDefinitions, match="aucun nœud"):
+        dc.pour_inp(d, {"bas": ([99], [], [])}, maillage())
+
+
+@pytest.mark.parametrize("genre", [dc.RBODY, dc.RBE2, dc.RBE3])
+def test_chaine_reelle_point_de_reference_et_liaison(tmp_path, genre):
+    """MC21 + LM9 + DC11 + ED20 : le point de référence passe par inp2rad sous
+    son numéro ; la liaison et un blocage sur ce point sont écrits."""
+    from test_hub_maillage_cao import maillage
+    from mailleur import hub_lanceur as hl
+    from mailleur import hub_maillage_cao as mc
+    d = dc.Definitions(references=[dc.reference("RP 1", xyz=["0.5", "0.5", "3"])],
+                       rigides=[dc.rigide("Corps", genre, "RP 1", ["Bas"])],
+                       conditions=[dc.condition(dc.BCS, "Pilote", selection="RP 1", ddl=[1] * 6)])
+    m = maillage()
+    references, rigides = dc.pour_inp(d, {"bas": ([10], [], [])}, m)
+    noms: dict = {}
+    texte, _remarques = mc.texte_inp(m, {1: "A", 2: "B"}, [("Bas", [10])], references=references,
+                                     rigides=rigides, noms=noms)
+    inp = mc.ecrire_inp(tmp_path / "rp.inp", texte)
+    copie, _code = hl.convertir_inp(inp)
+    rendu = dc.appliquer(copie, d, noms, None)
+    rad = copie.read_text(encoding="latin-1")
+    noeuds = rad.split("/NODE")[1].split("/")[0]
+    assert any(l.split()[:1] == ["6"] for l in noeuds.splitlines())          # nœud 6 gardé
+    assert f"/{genre}/1\nCorps" in rad and "/BCS/1\nPilote" in rad
+    assert len(rendu.lignes) == 2

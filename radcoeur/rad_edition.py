@@ -1,7 +1,8 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.6.1 (2026-12-19 : /BRIC20 rangé avec le maillage, hors arbre) ;
+VERSION : 0.7 (2026-12-20 : liaisons rigides /RBODY, /RBE2, /RBE3, ED20) ;
+          0.6.1 (2026-12-19 : /BRIC20 rangé avec le maillage, hors arbre) ;
           0.6 (2026-12-19 : lot 7, groupes de nœuds et surfaces tirés
           d'une sélection à la souris, conditions sur ces nœuds, ED17–ED19) ;
           0.5 (2026-12-19 : lot 7, blocage /BCS et vitesse initiale
@@ -150,6 +151,19 @@ INVARIANTS
       crée le /GRNOD/NODE avec la condition, dans le même ajout (comme le
       /GRNOD/PART des pièces, ED14). Pièces, groupe existant et nœuds sont
       trois cibles EXCLUSIVES.
+  ED20 (0.7) LIAISON RIGIDE : `composer_liaison` écrit un /RBODY, un /RBE2
+      ou un /RBE3 entre UN nœud (maître de /RBODY et /RBE2, nœud de
+      référence, dépendant, de /RBE3) et UN /GRNOD existant (esclaves de
+      /RBODY et /RBE2, nœuds indépendants de /RBE3). Le nœud n'est pas
+      vérifié (ED18). Formats écrits dans le code, d'après la documentation
+      de Radioss (champs de 10 colonnes, réels de 20), NON lus dans les .cfg :
+        /RBODY : RBID ISENS NSKEW ISPHER MASS(20) Gnod_id IKREM ICOG Surf_id,
+                 puis Jxx Jyy Jzz, Jxy Jyz Jxz (0 = calculés), Ioptoff Iexpams
+                 (comme la sortie d'inp2rad, ICOG = 3 par défaut) ;
+        /RBE2  : node_ID Trarot_ref Skew_ID grnd_ID Iflag ;
+        /RBE3  : Node_IDr Trarot_ref N_set(=1) I_modif Iform, puis
+                 WT(20) Trarot_M Skew_ID grnd_ID.
+      Trarot = six 0/1 « TTT RRR » en 10 colonnes, comme /BCS (ED14).
 
 ================================================================================
 """
@@ -166,7 +180,7 @@ from pathlib import Path
 from . import rad_contacts, rad_fichier, rad_materiaux, rad_unites
 from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.6.1"
+__version__ = "0.7"
 
 LARGEUR = 10                         # ED1 : champs entiers de /PART
 COLONNE = {"propriete": 0, "materiau": 1}
@@ -369,9 +383,24 @@ class AjoutEnsemble:
         return dict(self.ids).get(famille, ())
 
 
-AJOUTS = (AjoutMateriau, AjoutContact, AjoutCondition, AjoutEnsemble)
+@dataclass(frozen=True)
+class AjoutLiaison:
+    """/RBODY, /RBE2 ou /RBE3 composé, en attente d'insertion (ED20)."""
+
+    genre: str                       # « RBODY », « RBE2 » ou « RBE3 »
+    titre: str
+    texte: str
+    ids: tuple[tuple[str, tuple[int, ...]], ...]
+    cible: str
+
+    def ids_de(self, famille: str) -> tuple[int, ...]:
+        """Identifiants de cette famille pris par l'ajout."""
+        return dict(self.ids).get(famille, ())
+
+
+AJOUTS = (AjoutMateriau, AjoutContact, AjoutCondition, AjoutEnsemble, AjoutLiaison)
 # Ajouts qui prennent des identifiants par famille (ED10, ED11, ED14, ED17).
-AJOUTS_IDS = (AjoutContact, AjoutCondition, AjoutEnsemble)
+AJOUTS_IDS = (AjoutContact, AjoutCondition, AjoutEnsemble, AjoutLiaison)
 
 
 @dataclass(frozen=True)
@@ -981,8 +1010,11 @@ BCS, INIVEL = "BCS", "INIVEL"
 LARGEUR_REEL = 20
 DDL = ("Tx", "Ty", "Tz", "Wx", "Wy", "Wz")
 GRNOD, SURF = "GRNOD", "SURF"
+RBODY, RBE2, RBE3 = "RBODY", "RBE2", "RBE3"                            # ED20
+GENRES_LIAISON = (RBODY, RBE2, RBE3)
 TITRES_PAR_DEFAUT = {BCS: "Blocage", INIVEL: "Vitesse initiale",
-                     GRNOD: "Groupe de noeuds", SURF: "Surface"}
+                     GRNOD: "Groupe de noeuds", SURF: "Surface",
+                     RBODY: "Corps rigide", RBE2: "RBE2", RBE3: "RBE3"}
 
 
 def ids_utilises(texte: str, famille: str) -> set[int]:
@@ -1201,3 +1233,71 @@ def composer_surface(modele: ModeleEditable, attente: list, faces,
               "#  seg_ID  node_ID1  node_ID2  node_ID3  node_ID4"] + lignes_faces
     return AjoutEnsemble(genre=SURF, titre=titre, texte="\n".join(lignes),
                          ids=((SURF, (identifiant,)),), nombre=len(lignes_faces))
+
+
+# =============================================================================
+# Liaisons rigides (ED20, 0.7)
+# =============================================================================
+
+def _trarot(ddl, nom: str) -> str:
+    """« TTT RRR » sur 10 colonnes (ED20), six booléens."""
+    ddl = tuple(bool(d) for d in ddl)
+    if len(ddl) != 6:
+        raise ErreurEdition(f"{nom} : six degrés de liberté attendus.")
+    return "   " + "".join("1" if d else "0" for d in ddl[:3]) + " " + "".join("1" if d else "0" for d in ddl[3:])
+
+
+def composer_liaison(modele: ModeleEditable, attente: list, genre: str, titre: str, noeud: int,
+                     groupe: int, ddl=(True,) * 6, ddl_independants=(True, True, True, False, False, False),
+                     icog: int = 3, iflag: int = 0, poids: str = "1.0") -> AjoutLiaison:
+    """Compose un /RBODY, /RBE2 ou /RBE3 entre le nœud `noeud` et le
+    /GRNOD `groupe` du fichier principal (ED20).
+
+    `ddl` : Trarot_ref de /RBE2 et /RBE3 (ignoré pour /RBODY) ;
+    `ddl_independants` : Trarot_M de /RBE3 (translations seules par défaut,
+    conseil de la documentation) ; `icog` : ICOG de /RBODY ; `iflag` :
+    formulation de /RBE2 (0 = corps rigide).
+
+    Raises:
+        ErreurEdition : genre inconnu, nœud illisible, groupe absent, rien de lié.
+    """
+    if genre not in GENRES_LIAISON:
+        raise ErreurEdition(f"Liaison inconnue : {genre}.")
+    titre = _titre_valide(titre, genre)
+    texte = modele.texte_modifie(attente)
+    try:
+        noeud = int(noeud)
+    except (TypeError, ValueError) as erreur:
+        raise ErreurEdition(f"Nœud illisible : {noeud}.") from erreur
+    if noeud <= 0 or len(str(noeud)) > LARGEUR:
+        raise ErreurEdition(f"Nœud hors limites : {noeud}.")
+    if groupe not in ids_utilises(texte, GRNOD):
+        raise ErreurEdition(f"Aucun /GRNOD n°{groupe} dans le fichier principal.")
+    identifiant = _suivant(texte, genre)
+    if genre == RBODY:
+        lignes = [f"/RBODY/{identifiant}", titre,
+                  "#     RBID     ISENS     NSKEW    ISPHER                MASS   Gnod_id     IKREM      ICOG   Surf_id",
+                  f"{noeud:>{LARGEUR}}{0:>{LARGEUR}}{0:>{LARGEUR}}{0:>{LARGEUR}}{0:>{LARGEUR_REEL}}"
+                  f"{groupe:>{LARGEUR}}{0:>{LARGEUR}}{int(icog):>{LARGEUR}}{0:>{LARGEUR}}",
+                  "#                Jxx                 Jyy                 Jzz",
+                  f"{0:>{LARGEUR_REEL}}{0:>{LARGEUR_REEL}}{0:>{LARGEUR_REEL}}",
+                  "#                Jxy                 Jyz                 Jxz",
+                  f"{0:>{LARGEUR_REEL}}{0:>{LARGEUR_REEL}}{0:>{LARGEUR_REEL}}",
+                  "#  Ioptoff   Iexpams", f"{0:>{LARGEUR}}{0:>{LARGEUR}}"]
+    elif genre == RBE2:
+        if not any(ddl):
+            raise ErreurEdition("RBE2 : cochez au moins un degré de liberté.")
+        lignes = [f"/RBE2/{identifiant}", titre,
+                  "#  node_ID Trarotref   Skew_ID   grnd_ID     Iflag",
+                  f"{noeud:>{LARGEUR}}{_trarot(ddl, 'RBE2')}{0:>{LARGEUR}}{groupe:>{LARGEUR}}{int(iflag):>{LARGEUR}}"]
+    else:
+        if not any(ddl) or not any(ddl_independants):
+            raise ErreurEdition("RBE3 : cochez au moins un degré de liberté de chaque côté.")
+        valeur = _reel(poids, "Poids") or "1.0"
+        lignes = [f"/RBE3/{identifiant}", titre,
+                  "# Node_IDr Trarotref     N_set   I_modif     Iform",
+                  f"{noeud:>{LARGEUR}}{_trarot(ddl, 'RBE3')}{1:>{LARGEUR}}{0:>{LARGEUR}}{0:>{LARGEUR}}",
+                  "#                WT_i Trarot_Mi skew_ID_i grnd_ID_i",
+                  f"{valeur:>{LARGEUR_REEL}}{_trarot(ddl_independants, 'RBE3')}{0:>{LARGEUR}}{groupe:>{LARGEUR}}"]
+    return AjoutLiaison(genre=genre, titre=titre, texte="\n".join(lignes), ids=((genre, (identifiant,)),),
+                        cible=f"nœud {noeud} ↔ groupe {groupe}")

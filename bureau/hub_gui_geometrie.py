@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Écrire le starter », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Écrire le starter », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -93,8 +93,10 @@ GG13 (1.2) « Mailler » tourne dans un fil (TacheMaillage, ouvrier Gmsh en
 GG14 (1.2) Le maillage tient en mémoire seulement, jusqu'à « Écrire le
     .inp » : rien n'est écrit dans l'étude sans ce geste (MC6 : jamais
     par-dessus un .inp qui n'a pas été écrit par le mailleur). Un maillage
-    fait avec d'autres réglages ou d'autres sélections que ceux affichés
-    est dit « périmé » et ne s'écrit pas.
+    fait avec d'autres réglages que ceux affichés, ou avant qu'une sélection
+    citée par un raffinement change, est dit « périmé » et ne s'écrit pas
+    (révisé 1.7 : les autres sélections ne comptent pas, leurs nœuds sont
+    pris à l'écriture du .inp).
 GG15 (1.2, révisé 1.5) Raffinement : une ligne « Raffinement » pose une
     taille sur une sélection nommée (choisie dans sa fiche), et suit son
     renommage ; `raffiner_selection` remplace celui de la sélection courante (OG9 : posée aux sommets CAO de ses faces).
@@ -143,6 +145,12 @@ GG21 (1.6) ONGLET MODÈLE (choix de Louis : définitions sur la CAO, dans
     après chaque lecture de la géométrie, renommage et suppression des
     sélections (DC9), et l'écriture du .inp avec ses noms (MC19).
     « Écrire le starter » (barre du haut) = .inp + inp2rad + définitions.
+GG22 (1.7, demande de Louis) MODE DE CHOIX « Faces / Points / Pièces »
+    (barre du haut) : le clic choisit une face, un sommet CAO (VG10 : tous
+    les sommets sont montrés en petits points dans ce mode) ou la pièce
+    touchée ; Ctrl ajoute ou retire dans tous les modes. Le choix mêle les
+    trois ; « Nommer le choix » et « Remplacer par le choix » les gardent
+    tous (MF13). `choisir_faces` remplace TOUT le choix par ces faces.
 ================================================================================
 """
 
@@ -164,7 +172,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
@@ -260,6 +268,9 @@ class OngletGeometrie(QWidget):
         self.vue = hub_vue_geometrie.VueGeometrie(fenetre=self.zone.fenetre, incrustations=True)
         self.geometrie = None
         self.faces_choisies: list[int] = []     # dans l'ordre des clics
+        self.points_choisis: list[int] = []     # GG22 : sommets CAO
+        self.pieces_choisies: list[int] = []    # GG22 : volumes
+        self.mode_choix = "faces"               # GG22 : faces, points, pieces
         # GG8 : fichier modèle (à côté de la CAO si la page n'en donne pas).
         self.chemin_modele = Path(chemin_modele) if chemin_modele else self.chemin.with_suffix(".shm")
         self.modele = None                      # ModeleSimulHub, à la 1re géométrie
@@ -334,6 +345,14 @@ class OngletGeometrie(QWidget):
         self.menu_ajouter.aboutToShow.connect(self._remplir_menu_ajouter)
         self.bouton_ajouter.setMenu(self.menu_ajouter)
         barre.addWidget(self.bouton_ajouter)
+        barre.addSpacing(12)
+        barre.addWidget(QLabel(tr("Choisir :")))
+        self.choix_mode = QComboBox()                                          # GG22
+        for mode, libelle in (("faces", tr("Faces")), ("points", tr("Points")), ("pieces", tr("Pièces"))):
+            self.choix_mode.addItem(libelle, mode)
+        self.choix_mode.setToolTip(tr("Ce que le clic dans la vue choisit (Ctrl : ajouter ou retirer)."))
+        self.choix_mode.currentIndexChanged.connect(self._mode_change)
+        barre.addWidget(self.choix_mode)
         barre.addStretch(1)
         self.case_aretes = QCheckBox(tr("Arêtes"))
         self.case_aretes.setChecked(True)
@@ -470,18 +489,18 @@ class OngletGeometrie(QWidget):
         """Fiche de l'onglet Géométrie : résumé, faces choisies, sélections (GG6, GG10)."""
         fiche, disposition, _titre = self._fiche(tr("GÉOMÉTRIE"))
         self.etiquette_geometrie = self._texte(disposition)
-        self._surtitre(disposition, tr("FACES CHOISIES"))
+        self._surtitre(disposition, tr("CHOIX"))
         self.etiquette_faces = self._texte(disposition)
         self.bouton_vider = QPushButton(tr("Vider le choix"))
-        self.bouton_vider.clicked.connect(lambda: self.choisir_faces([]))
+        self.bouton_vider.clicked.connect(self.vider_choix)
         disposition.addWidget(self.bouton_vider)
         self._surtitre(disposition, tr("SÉLECTIONS NOMMÉES"))
         grille = QGridLayout()
         self.bouton_nommer = QPushButton(tr("Nommer le choix…"))
-        self.bouton_nommer.setToolTip(tr("Crée une sélection nommée avec les faces choisies."))
+        self.bouton_nommer.setToolTip(tr("Crée une sélection nommée avec le choix (faces, points, pièces)."))
         self.bouton_nommer.clicked.connect(lambda: self.nommer_choix())
         self.bouton_remplacer = QPushButton(tr("Remplacer par le choix"))
-        self.bouton_remplacer.setToolTip(tr("La sélection courante prend les faces choisies."))
+        self.bouton_remplacer.setToolTip(tr("La sélection courante prend le choix (faces, points, pièces)."))
         self.bouton_remplacer.clicked.connect(self.remplacer_par_choix)
         self.bouton_renommer = QPushButton(tr("Renommer…"))
         self.bouton_renommer.clicked.connect(lambda: self.renommer_selection())
@@ -492,7 +511,7 @@ class OngletGeometrie(QWidget):
             grille.addWidget(bouton, rang // 2, rang % 2)
         disposition.addLayout(grille)
         self.etiquette_modele = self._texte(disposition)
-        note = QLabel(tr("Une sélection retient des faces de la CAO : elle s'appliquera aux nœuds "
+        note = QLabel(tr("Une sélection retient des faces, des points et des pièces de la CAO : elle s'appliquera aux nœuds "
                          "quel que soit le maillage."))
         note.setWordWrap(True)
         note.setProperty("role", "note")
@@ -729,6 +748,7 @@ class OngletGeometrie(QWidget):
         self._remplir_arbre()
         self._remplir_arbre_maillage()                                # GG19
         self.branche_modele.charger()                                 # GG21
+        self.vue.montrer_sommets(self.mode_choix == "points")         # GG22
         self._maj_geometrie()
         self._maj_modele()
         self.pile.setCurrentIndex(1)
@@ -773,7 +793,9 @@ class OngletGeometrie(QWidget):
         self.arbre.blockSignals(True)
         self._ligne_selections.takeChildren()
         for selection in (self.modele.selections if self.modele else []):
-            enfant = QTreeWidgetItem([selection.nom, str(len(selection.faces))])
+            enfant = QTreeWidgetItem([selection.nom, str(len(selection.faces) + len(selection.points)
+                                                         + len(selection.pieces))])
+            enfant.setToolTip(0, f"{selection.nom} : {selection.resume()}")
             enfant.setData(0, ROLE, (SELECTION, selection.nom))
             self._ligne_selections.addChild(enfant)
             if selection is self.selection_courante:
@@ -796,8 +818,12 @@ class OngletGeometrie(QWidget):
                 if l.data(0, ROLE) and l.data(0, ROLE)[0] == SELECTION]
         selections = [self.modele.selection(n) for n in noms] if self.modele else []
         self.selection_courante = selections[0] if len(selections) == 1 else None
-        for selection in selections:                            # GG10 : ses faces
+        points, pieces_sel = [], []
+        for selection in selections:                            # GG10 : ses faces (GG22 : points, pièces)
             faces += [f for f in selection.numeros() if f not in faces]
+            points += [p for p in selection.sommets() if p not in points]
+            pieces_sel += [p for p in selection.volumes() if p not in pieces_sel]
+        self.points_choisis, self.pieces_choisies = points, pieces_sel
         pieces = [l.data(0, ROLE)[1] for l in self.arbre.selectedItems()
                   if l.data(0, ROLE) and l.data(0, ROLE)[0] == PIECE]
         for tag in pieces:                                      # une pièce = toutes ses faces
@@ -807,8 +833,50 @@ class OngletGeometrie(QWidget):
     # --- choix des faces (GG4, GG5) ---------------------------------------------------
 
     def choisir_faces(self, faces) -> None:
-        """Remplace le choix par `faces` (numéros CAO)."""
+        """Remplace TOUT le choix par `faces` (numéros CAO ; GG22 : ni point ni pièce)."""
+        self.points_choisis, self.pieces_choisies = [], []
         self._appliquer_choix(list(faces))
+
+    def vider_choix(self) -> None:
+        """Plus rien de choisi (faces, points, pièces)."""
+        self.choisir_faces([])
+
+    def choix_vide(self) -> bool:
+        """Ni face, ni point, ni pièce choisis (GG22)."""
+        return not (self.faces_choisies or self.points_choisis or self.pieces_choisies)
+
+    def choisir_points(self, sommets, ajouter: bool = False) -> None:
+        """Choisit des sommets CAO (GG22) ; `ajouter` : bascule chacun dans le choix actuel."""
+        if ajouter:
+            actuels = list(self.points_choisis)
+            for s in sommets:
+                actuels.remove(int(s)) if int(s) in actuels else actuels.append(int(s))
+            self.points_choisis = actuels
+            self._appliquer_choix(self.faces_choisies)
+        else:
+            self.choisir_faces([])
+            self.points_choisis = [int(s) for s in dict.fromkeys(sommets)]
+            self._appliquer_choix([])
+
+    def choisir_pieces(self, pieces, ajouter: bool = False) -> None:
+        """Choisit des pièces entières (GG22) ; `ajouter` : bascule chacune."""
+        connues = self.geometrie.pieces if self.geometrie is not None else {}
+        if ajouter:
+            actuelles = list(self.pieces_choisies)
+            for p in pieces:
+                actuelles.remove(int(p)) if int(p) in actuelles else actuelles.append(int(p))
+            self.pieces_choisies = [p for p in actuelles if p in connues]
+            self._appliquer_choix(self.faces_choisies)
+        else:
+            self.choisir_faces([])
+            self.pieces_choisies = [int(p) for p in dict.fromkeys(pieces) if int(p) in connues]
+            self._appliquer_choix([])
+
+    def _mode_change(self, *_args) -> None:
+        self.mode_choix = self.choix_mode.currentData()
+        if self.geometrie is not None:
+            self.vue.montrer_sommets(self.mode_choix == "points")              # VG10
+            self.zone.rendre()
 
     def basculer_face(self, face: int) -> bool:
         """Ajoute la face au choix, ou l'en retire. Rend True si elle est choisie."""
@@ -823,7 +891,10 @@ class OngletGeometrie(QWidget):
     def _appliquer_choix(self, faces: list[int], depuis_arbre: bool = False) -> None:
         connues = self.geometrie.faces if self.geometrie is not None else {}
         self.faces_choisies = [int(f) for f in dict.fromkeys(faces) if int(f) in connues]
-        self.vue.montrer_faces(self.faces_choisies)
+        faces_pieces = [f for p in self.pieces_choisies if p in (self.geometrie.pieces if self.geometrie else {})
+                        for f in self.geometrie.pieces[p].faces]                       # GG22
+        self.vue.montrer_faces(self.faces_choisies + [f for f in faces_pieces if f not in self.faces_choisies])
+        self.vue.montrer_points(self.points_choisis)
         self.vue.designer(self.faces_choisies[-1] if self.faces_choisies else None)
         if not depuis_arbre:
             self.arbre.blockSignals(True)
@@ -840,15 +911,23 @@ class OngletGeometrie(QWidget):
 
     def _maj_faces(self) -> None:
         from vue3d.hub_vue_geometrie import texte_face
-        if not self.faces_choisies:
-            self.etiquette_faces.setText(tr("Aucune face choisie. Cliquez sur une face dans la vue "
-                                            "ou dans l'arbre."))
+        lignes = []
+        if self.choix_vide():
+            lignes.append(tr("Rien de choisi. Cliquez dans la vue (mode Faces, Points ou Pièces) "
+                             "ou dans l'arbre."))
         elif len(self.faces_choisies) == 1:
-            self.etiquette_faces.setText(texte_face(self.geometrie, self.faces_choisies[0]))
-        else:
-            self.etiquette_faces.setText(tr("{nombre} faces : {liste}").format(
+            lignes.append(texte_face(self.geometrie, self.faces_choisies[0]))
+        elif self.faces_choisies:
+            lignes.append(tr("{nombre} faces : {liste}").format(
                 nombre=len(self.faces_choisies), liste=", ".join(map(str, self.faces_choisies))))
-        self.bouton_vider.setEnabled(bool(self.faces_choisies))
+        if self.points_choisis:                                                        # GG22
+            lignes.append(tr("{nombre} point(s) CAO : {liste}").format(
+                nombre=len(self.points_choisis), liste=", ".join(map(str, self.points_choisis))))
+        if self.pieces_choisies and self.geometrie is not None:
+            lignes.append(tr("Pièce(s) entière(s) : {liste}").format(liste=", ".join(
+                self.geometrie.pieces[p].nom for p in self.pieces_choisies if p in self.geometrie.pieces)))
+        self.etiquette_faces.setText("\n".join(lignes))
+        self.bouton_vider.setEnabled(not self.choix_vide())
 
     def _maj_geometrie(self) -> None:
         self.etiquette_geometrie.setText(texte_geometrie(self.geometrie.resume()))
@@ -877,6 +956,14 @@ class OngletGeometrie(QWidget):
         from mailleur import hub_fichier_modele as fm
         return [fm.face_retenue(self.geometrie, f) for f in self.faces_choisies]
 
+    def _points_retenus(self) -> list:
+        from mailleur import hub_fichier_modele as fm
+        return [fm.point_retenu(self.geometrie, s) for s in self.points_choisis]
+
+    def _pieces_retenues(self) -> list:
+        from mailleur import hub_fichier_modele as fm
+        return [fm.piece_retenue(self.geometrie, p) for p in self.pieces_choisies]
+
     def _demander_nom(self, titre: str, defaut: str) -> str | None:
         """Boîte de saisie du nom (remplacée dans les tests)."""
         nom, ok = QInputDialog.getText(self, titre, tr("Nom de la sélection :"), text=defaut)
@@ -889,14 +976,15 @@ class OngletGeometrie(QWidget):
         """Crée une sélection nommée avec les faces choisies (GG10).
         Rend la sélection créée, ou None (annulé, nom refusé, rien de choisi)."""
         from mailleur.hub_fichier_modele import ErreurModele
-        if self.modele is None or not self.faces_choisies:
+        if self.modele is None or self.choix_vide():
             return None
         if nom is None:
             nom = self._demander_nom(tr("Nommer le choix"), self.modele.nom_libre(tr("Sélection")))
             if nom is None:
                 return None
         try:
-            selection = self.modele.ajouter_selection(nom, self._faces_retenues())
+            selection = self.modele.ajouter_selection(nom, self._faces_retenues(), self._points_retenus(),
+                                                      self._pieces_retenues())
         except ErreurModele as erreur:
             self._avertir(str(erreur))
             return None
@@ -906,9 +994,10 @@ class OngletGeometrie(QWidget):
 
     def remplacer_par_choix(self) -> None:
         """La sélection courante prend les faces choisies (GG10)."""
-        if self.modele is None or self.selection_courante is None or not self.faces_choisies:
+        if self.modele is None or self.selection_courante is None or self.choix_vide():
             return
-        self.modele.remplacer_faces(self.selection_courante, self._faces_retenues())
+        self.modele.remplacer_faces(self.selection_courante, self._faces_retenues(), self._points_retenus(),
+                                    self._pieces_retenues())
         self._apres_changement()
 
     def renommer_selection(self, nom: str | None = None) -> bool:
@@ -986,8 +1075,8 @@ class OngletGeometrie(QWidget):
         """Section SÉLECTIONS NOMMÉES : état du fichier et des boutons."""
         pret = self.modele is not None
         courante = self.selection_courante is not None
-        self.bouton_nommer.setEnabled(pret and bool(self.faces_choisies))
-        self.bouton_remplacer.setEnabled(pret and courante and bool(self.faces_choisies))
+        self.bouton_nommer.setEnabled(pret and not self.choix_vide())
+        self.bouton_remplacer.setEnabled(pret and courante and not self.choix_vide())
         self.bouton_renommer.setEnabled(pret and courante)
         self.bouton_supprimer.setEnabled(pret and courante)
         self.bouton_enregistrer.setEnabled(pret and (self.modifie or not self.chemin_modele.exists()))
@@ -1611,10 +1700,15 @@ class OngletGeometrie(QWidget):
         return self.tache_maillage is not None and self.tache_maillage.isRunning()
 
     def _signature(self) -> str:
-        """Réglages et faces des sélections : ce dont dépend le maillage (GG14)."""
+        """Réglages, et faces des sélections qu'ils citent : ce dont dépend le
+        maillage (GG14, révisé 1.7). Nommer une sélection après le maillage
+        (pour une condition, une liaison) ne le rend plus périmé."""
         import json
-        selections = [(s.nom, s.numeros()) for s in (self.modele.selections if self.modele else [])]
-        return json.dumps([self.reglages().en_dict(), selections])
+        reglages = self.reglages()
+        citees = {str(r.get("selection", "")).lower() for r in reglages.raffinements if isinstance(r, dict)}
+        selections = [(s.nom, s.numeros()) for s in (self.modele.selections if self.modele else [])
+                      if s.nom.lower() in citees]
+        return json.dumps([reglages.en_dict(), selections])
 
     def lancer_maillage(self) -> bool:
         """« Mailler » (GG13) : rend False si les réglages sont refusés."""
@@ -1682,12 +1776,21 @@ class OngletGeometrie(QWidget):
         if self.maillage is None or self.maillage_perime():
             return None
         noms_pieces = {t: p.nom for t, p in self.geometrie.pieces.items()}
-        selections = [(s.nom, s.numeros()) for s in (self.modele.selections if self.modele else [])]
+        # GG22, MC20 : faces, coordonnées des points, pièces entières.
+        selections = [(s.nom, s.numeros(), [p.point for p in s.points if p.point is not None], s.volumes())
+                      for s in (self.modele.selections if self.modele else [])]
+        try:                                                                       # GG21 : DC10, DC11
+            references, rigides = self.branche_modele.pour_inp(
+                {nom.lower(): (f, pts, pcs) for nom, f, pts, pcs in selections}, self.maillage)
+        except ErreurSimulHub as erreur:
+            self._avertir(str(erreur))
+            return None
         liaisons = [(l["genre"], int(l["a"]["face"]), int(l["b"]["face"]))
                     for l in self._liaisons if l["actif"]]                                        # MC16, MC18
         pieces_de_face = {t: f.pieces for t, f in self.geometrie.faces.items()}                      # MC17
         texte, remarques = mc.texte_inp(self.maillage, noms_pieces, selections, self.chemin.name,
-                                        liaisons=liaisons, pieces_de_face=pieces_de_face, noms=noms)
+                                        liaisons=liaisons, pieces_de_face=pieces_de_face, noms=noms,
+                                        references=references, rigides=rigides)
         try:
             chemin = mc.ecrire_inp(self.chemin_maillage, texte)
         except (mc.ErreurMaillageCAO, OSError) as erreur:
@@ -1793,9 +1896,17 @@ class OngletGeometrie(QWidget):
             if arete is not None:
                 self.choisir_axe(arete)
             return None
+        if self.mode_choix == "points":                                      # GG22
+            sommet = self.vue.sommet_sous(x, y)
+            if sommet is not None:
+                self.choisir_points([sommet], ajouter=ajouter)
+            return sommet
         touche = self.vue.face_sous(x, y)
         if touche is None:
             return None
+        if self.mode_choix == "pieces":                                      # GG22
+            self.choisir_pieces([touche["piece"]], ajouter=ajouter)
+            return touche["piece"]
         if ajouter:
             self.basculer_face(touche["face"])
         else:
@@ -1898,6 +2009,7 @@ def texte_modele(onglet: OngletGeometrie) -> str:
         for selection, face in recalage.perdues:
             lignes.append(tr("⚠ {selection} : face {face} introuvable, retirée").format(
                 selection=selection, face=face))
+        lignes += recalage.remarques                                   # MF13 : points et pièces
     return "\n".join(lignes)
 
 
