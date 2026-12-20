@@ -4082,6 +4082,26 @@ msgid "Contacts"
 msgstr "Contacts"
 
 #: bureau/hub_gui_definitions.py
+msgid "Points de référence"
+msgstr "Reference points"
+
+#: bureau/hub_gui_definitions.py
+msgid "Liaisons rigides"
+msgstr "Rigid links"
+
+#: bureau/hub_gui_definitions.py
+msgid "Corps rigide (/RBODY)"
+msgstr "Rigid body (/RBODY)"
+
+#: bureau/hub_gui_definitions.py
+msgid "Liaison cinématique (/RBE2)"
+msgstr "Kinematic link (/RBE2)"
+
+#: bureau/hub_gui_definitions.py
+msgid "Répartition (/RBE3)"
+msgstr "Distribution (/RBE3)"
+
+#: bureau/hub_gui_definitions.py
 msgid "MATÉRIAU"
 msgstr "MATERIAL"
 
@@ -4138,12 +4158,56 @@ msgid "CONTACT"
 msgstr "CONTACT"
 
 #: bureau/hub_gui_definitions.py
+msgid "POINT DE RÉFÉRENCE"
+msgstr "REFERENCE POINT"
+
+#: bureau/hub_gui_definitions.py
+msgid "Par coordonnées"
+msgstr "By coordinates"
+
+#: bureau/hub_gui_definitions.py
+msgid "Au centre d'une sélection"
+msgstr "At the centre of a selection"
+
+#: bureau/hub_gui_definitions.py
+msgid "Placement"
+msgstr "Placement"
+
+#: bureau/hub_gui_definitions.py
+msgid "Prendre le point choisi"
+msgstr "Take the chosen point"
+
+#: bureau/hub_gui_definitions.py
+msgid "Coordonnées du point CAO choisi dans la vue (mode Points)."
+msgstr "Coordinates of the CAD point chosen in the view (Points mode)."
+
+#: bureau/hub_gui_definitions.py
+msgid "LIAISON RIGIDE"
+msgstr "RIGID LINK"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "Genre"
+msgstr "Kind"
+
+#: bureau/hub_gui_definitions.py
+msgid "Point de référence"
+msgstr "Reference point"
+
+#: bureau/hub_gui_definitions.py
+msgid "SÉLECTIONS LIÉES"
+msgstr "LINKED SELECTIONS"
+
+#: bureau/hub_gui_definitions.py
 msgid "STARTER"
 msgstr "STARTER"
 
 #: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
 msgid "Écrire le starter"
 msgstr "Write the starter"
+
+#: bureau/hub_gui_definitions.py
+msgid "Écrit comme un nœud du .inp, dans son propre groupe. Au centre d'une sélection : centre de la boîte englobant ses nœuds, recalculé à chaque écriture. Seul, sans liaison ni condition, il n'a pas de masse."
+msgstr "Written as a node of the .inp, in its own group. At the centre of a selection: centre of the box around its nodes, recomputed at each write. Alone, with no link or condition, it has no mass."
 
 #: bureau/hub_gui_definitions.py
 msgid "Starter retouché"
@@ -4182,6 +4246,10 @@ msgid "Paramètres par défaut de la recette ; à régler ensuite dans la page M
 msgstr "Default parameters of the recipe; adjust them afterwards in the Model page of the .rad."
 
 #: bureau/hub_gui_definitions.py
+msgid "Les sélections cochées forment un seul groupe de nœuds."
+msgstr "The checked selections form a single node group."
+
+#: bureau/hub_gui_definitions.py
 msgid "Matériau sur des pièces"
 msgstr "Material on parts"
 
@@ -4196,6 +4264,10 @@ msgstr "Initial velocity"
 #: bureau/hub_gui_definitions.py
 msgid "Contact entre pièces"
 msgstr "Contact between parts"
+
+#: bureau/hub_gui_definitions.py
+msgid "Liaison rigide"
+msgstr "Rigid link"
 
 #: bureau/hub_gui_definitions.py
 msgid "À corriger avant d'écrire :"
@@ -4268,6 +4340,18 @@ msgstr "Library unavailable: {motif}"
 #: bureau/hub_gui_definitions.py
 msgid "Bibliothèque de contacts indisponible : {motif}"
 msgstr "Contact library unavailable: {motif}"
+
+#: bureau/hub_gui_definitions.py
+msgid "Le point de référence est le nœud maître ; masse et inerties calculées depuis les nœuds liés (ICOG = 3)."
+msgstr "The reference point is the main node; mass and inertia computed from the linked nodes (ICOG = 3)."
+
+#: bureau/hub_gui_definitions.py
+msgid "Le point de référence est le nœud indépendant ; les degrés cochés des nœuds liés le suivent (Iflag = 0)."
+msgstr "The reference point is the independent node; the checked DOFs of the linked nodes follow it (Iflag = 0)."
+
+#: bureau/hub_gui_definitions.py
+msgid "Le point de référence est le nœud dépendant : il suit la moyenne pondérée des nœuds liés (translations de ces nœuds seulement, poids 1)."
+msgstr "The reference point is the dependent node: it follows the weighted average of the linked nodes (translations of these nodes only, weight 1)."
 
 #: bureau/hub_gui_etude.py
 msgid "Mo"
@@ -4564,6 +4648,10 @@ msgstr "Writes the SimulHub model file (Ctrl+S)."
 msgid "+ Ajouter"
 msgstr "+ Add"
 
+#: bureau/hub_gui_geometrie.py
+msgid "Ce que le clic dans la vue choisit (Ctrl : ajouter ou retirer)."
+msgstr "What a click in the view chooses (Ctrl: add or remove)."
+
 #: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py
 msgid "Arêtes"
 msgstr "Edges"
@@ -4613,8 +4701,8 @@ msgid "GÉOMÉTRIE"
 msgstr "GEOMETRY"
 
 #: bureau/hub_gui_geometrie.py
-msgid "FACES CHOISIES"
-msgstr "SELECTED FACES"
+msgid "CHOIX"
+msgstr "CHOICE"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Vider le choix"
@@ -4629,20 +4717,20 @@ msgid "Nommer le choix…"
 msgstr "Name the selection…"
 
 #: bureau/hub_gui_geometrie.py
-msgid "Crée une sélection nommée avec les faces choisies."
-msgstr "Creates a named selection with the selected faces."
+msgid "Crée une sélection nommée avec le choix (faces, points, pièces)."
+msgstr "Creates a named selection from the choice (faces, points, parts)."
 
 #: bureau/hub_gui_geometrie.py
 msgid "Remplacer par le choix"
 msgstr "Replace with picked faces"
 
 #: bureau/hub_gui_geometrie.py
-msgid "La sélection courante prend les faces choisies."
-msgstr "The current named selection takes the picked faces."
+msgid "La sélection courante prend le choix (faces, points, pièces)."
+msgstr "The current selection takes the choice (faces, points, parts)."
 
 #: bureau/hub_gui_geometrie.py
-msgid "Une sélection retient des faces de la CAO : elle s'appliquera aux nœuds quel que soit le maillage."
-msgstr "A named selection keeps CAD faces: it applies to the nodes whatever the mesh."
+msgid "Une sélection retient des faces, des points et des pièces de la CAO : elle s'appliquera aux nœuds quel que soit le maillage."
+msgstr "A selection keeps CAD faces, points and parts: it will apply to the nodes whatever the mesh."
 
 #: bureau/hub_gui_geometrie.py
 msgid "RÉGLAGES GÉNÉRAUX"
@@ -4777,10 +4865,6 @@ msgid "Contact (deux surfaces)"
 msgstr "Contact (two surfaces)"
 
 #: bureau/hub_gui_geometrie.py
-msgid "Genre"
-msgstr "Kind"
-
-#: bureau/hub_gui_geometrie.py
 msgid "ASSEMBLAGE"
 msgstr "ASSEMBLY"
 
@@ -4857,8 +4941,16 @@ msgid "⚠ La CAO a changé depuis l'enregistrement."
 msgstr "⚠ The CAD file has changed since it was saved."
 
 #: bureau/hub_gui_geometrie.py
+msgid "Choisir :"
+msgstr "Choose:"
+
+#: bureau/hub_gui_geometrie.py
 msgid "Faces"
 msgstr "Faces"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Points"
+msgstr "Points"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Jeu"
@@ -4889,8 +4981,8 @@ msgid "Pas de liaison : pièces indépendantes."
 msgstr "No link: independent parts."
 
 #: bureau/hub_gui_geometrie.py
-msgid "Aucune face choisie. Cliquez sur une face dans la vue ou dans l'arbre."
-msgstr "No face selected. Click a face in the view or in the tree."
+msgid "Rien de choisi. Cliquez dans la vue (mode Faces, Points ou Pièces) ou dans l'arbre."
+msgstr "Nothing chosen. Click in the view (Faces, Points or Parts mode) or in the tree."
 
 #: bureau/hub_gui_geometrie.py
 msgid "Nommer le choix"
@@ -5049,6 +5141,14 @@ msgid "⚠ Faces non affichables (triangulation échouée) : {liste}"
 msgstr "⚠ Faces that cannot be displayed (triangulation failed): {liste}"
 
 #: bureau/hub_gui_geometrie.py
+msgid "{nombre} point(s) CAO : {liste}"
+msgstr "{nombre} CAD point(s): {liste}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Pièce(s) entière(s) : {liste}"
+msgstr "Whole part(s): {liste}"
+
+#: bureau/hub_gui_geometrie.py
 msgid "désactivé"
 msgstr "disabled"
 
@@ -5093,10 +5193,6 @@ msgid "⚠ {selection} : face {face} introuvable, retirée"
 msgstr "⚠ {selection}: face {face} not found, removed"
 
 #: bureau/hub_gui_geometrie.py
-msgid "{nombre} faces : {liste}"
-msgstr "{nombre} faces: {liste}"
-
-#: bureau/hub_gui_geometrie.py
 msgid "face {face}"
 msgstr "face {face}"
 
@@ -5127,6 +5223,10 @@ msgstr "Mesh up to date: {noeuds} nodes, {elements} {type} elements"
 #: bureau/hub_gui_geometrie.py vue3d/hub_vue_geometrie.py
 msgid "Face {numero} · {genre}"
 msgstr "Face {numero} · {genre}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "{nombre} faces : {liste}"
+msgstr "{nombre} faces: {liste}"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Raffinement {rang} · {selection}"
@@ -8266,6 +8366,18 @@ msgid "Contact {numero}"
 msgstr "Contact {numero}"
 
 #: mailleur/hub_definitions_cao.py
+msgid "RP {numero}"
+msgstr "RP {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Liaison rigide {numero}"
+msgstr "Rigid link {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : ni liaison ni condition ; seul, un point de référence n'a pas de masse."
+msgstr "{nom}: no link and no condition; alone, a reference point has no mass."
+
+#: mailleur/hub_definitions_cao.py
 msgid "{ligne} : /MAT/{loi}/{id} sur {n} pièce(s)"
 msgstr "{ligne}: /MAT/{loi}/{id} on {n} part(s)"
 
@@ -8292,6 +8404,14 @@ msgstr "{ligne}: \"{materiau}\" is not in the library."
 #: mailleur/hub_definitions_cao.py
 msgid "{ligne} : recette « {recette} » absente de la bibliothèque."
 msgstr "{ligne}: recipe \"{recette}\" missing from the library."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : point de référence « {ref} » absent du .inp."
+msgstr "{ligne}: reference point “{ref}” missing from the .inp."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : groupe des nœuds liés absent du starter (sélections sans nœud ?)."
+msgstr "{ligne}: group of linked nodes missing from the starter (selections without nodes?)."
 
 #: mailleur/hub_definitions_cao.py
 msgid "Définitions du modèle abîmées : {erreur}"
@@ -8322,12 +8442,32 @@ msgid "{nom} : aucune recette choisie."
 msgstr "{nom}: no recipe chosen."
 
 #: mailleur/hub_definitions_cao.py
+msgid "{nom} : nom déjà pris par une sélection ou un autre point."
+msgstr "{nom}: name already taken by a selection or another point."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : liaison « {genre} » inconnue."
+msgstr "{nom}: unknown link “{genre}”."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : choisissez le point de référence."
+msgstr "{nom}: choose the reference point."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : choisissez au moins une sélection à lier."
+msgstr "{nom}: choose at least one selection to link."
+
+#: mailleur/hub_definitions_cao.py
 msgid "Pièce {piece} : absente de la géométrie."
 msgstr "Part {piece}: not in the geometry."
 
 #: mailleur/hub_definitions_cao.py
 msgid "{ligne} : groupe de la sélection « {selection} » absent du starter (sélection sans nœud ?)."
 msgstr "{ligne}: group of selection \"{selection}\" missing from the starter (selection without nodes?)."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : la sélection « {selection} » n'a aucun nœud."
+msgstr "{nom}: selection “{selection}” has no node."
 
 #: mailleur/hub_definitions_cao.py
 msgid "Pièce {piece} : matériau de « {a} » et de « {b} »."
@@ -8342,12 +8482,56 @@ msgid "{nom} : chaque rôle doit avoir au moins une pièce."
 msgstr "{nom}: each role needs at least one part."
 
 #: mailleur/hub_definitions_cao.py
+msgid "{nom} : choisissez la sélection dont il prend le centre."
+msgstr "{nom}: choose the selection whose centre it takes."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : pas de point de référence actif « {ref} »."
+msgstr "{nom}: no active reference point “{ref}”."
+
+#: mailleur/hub_definitions_cao.py
 msgid "{nom} : vitesse illisible ({valeurs})."
 msgstr "{nom}: unreadable velocity ({valeurs})."
 
 #: mailleur/hub_definitions_cao.py
 msgid "{nom} : au moins une composante de vitesse non nulle."
 msgstr "{nom}: at least one non-zero velocity component."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : coordonnées illisibles ({valeurs})."
+msgstr "{nom}: unreadable coordinates ({valeurs})."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Sélection « {selection} » liée par « {a} » et « {b} » : un nœud ne peut appartenir qu'à un corps rigide."
+msgstr "Selection “{selection}” linked by “{a}” and “{b}”: a node can belong to only one rigid body."
+
+#: mailleur/hub_fichier_modele.py
+msgid "vide"
+msgstr "empty"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} face"
+msgstr "{n} face"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} faces"
+msgstr "{n} faces"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} point"
+msgstr "{n} point"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} points"
+msgstr "{n} points"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} pièce"
+msgstr "{n} part"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} pièces"
+msgstr "{n} parts"
 
 #: mailleur/hub_fichier_modele.py
 msgid "Le nom d'une sélection ne peut pas être vide."
@@ -8382,12 +8566,28 @@ msgid "Fichier modèle abîmé : {fichier} ({erreur})"
 msgstr "Damaged model file: {fichier} ({erreur})"
 
 #: mailleur/hub_fichier_modele.py
+msgid "⚠ {selection} : point {point} introuvable, retiré"
+msgstr "⚠ {selection}: point {point} not found, removed"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{selection} : pièce « {nom} » devenue pièce {apres}"
+msgstr "{selection}: part “{nom}” became part {apres}"
+
+#: mailleur/hub_fichier_modele.py
+msgid "⚠ {selection} : pièce « {nom} » introuvable, retirée"
+msgstr "⚠ {selection}: part “{nom}” not found, removed"
+
+#: mailleur/hub_fichier_modele.py
 msgid "{fichier} a changé sur le disque depuis son ouverture : rien n'est écrit. Rouvrez-le."
 msgstr "{fichier} has changed on disk since it was opened: nothing written. Open it again."
 
 #: mailleur/hub_fichier_modele.py
 msgid "{fichier} existe déjà : rien n'est écrit. Ouvrez-le plutôt."
 msgstr "{fichier} already exists: nothing written. Open it instead."
+
+#: mailleur/hub_fichier_modele.py
+msgid "{selection} : point {avant} devenu point {apres}"
+msgstr "{selection}: point {avant} became point {apres}"
 
 #: mailleur/hub_geometrie.py
 msgid "plan"
@@ -8542,8 +8742,16 @@ msgid "« {nom} » : face(s) sans nœud {faces}"
 msgstr "“{nom}”: face(s) without nodes {faces}"
 
 #: mailleur/hub_maillage_cao.py
+msgid "« {nom} » : {n} point(s) sans nœud du maillage"
+msgstr "“{nom}”: {n} point(s) with no mesh node"
+
+#: mailleur/hub_maillage_cao.py
 msgid "« {nom} » : {nombre} facette(s) sans élément volumique, hors surface"
 msgstr "\"{nom}\": {nombre} facet(s) without a solid element, left out of the surface"
+
+#: mailleur/hub_maillage_cao.py
+msgid "Liaison rigide « {nom} » : aucun nœud esclave."
+msgstr "Rigid link “{nom}”: no secondary node."
 
 #: mailleur/hub_maillage_cao.py
 msgid "{fichier} existe et n'a pas été écrit par le mailleur de SimulHub (PrePoMax, à la main…) : il n'est pas remplacé. Renommez-le ou déplacez-le, puis recommencez."
@@ -8600,6 +8808,21 @@ msgstr "Volume {volume}: revolution completed, {copies} copies of {degres:.4g}°
 #: mailleur/hub_maillage_cao.py
 msgid "Face {face} : départ de « {a} » et de « {b} » ; désactivez l'une des deux lignes."
 msgstr "Face {face}: start of \"{a}\" and of \"{b}\"; disable one of the two rows."
+
+#~ msgid "FACES CHOISIES"
+#~ msgstr "SELECTED FACES"
+
+#~ msgid "Crée une sélection nommée avec les faces choisies."
+#~ msgstr "Creates a named selection with the selected faces."
+
+#~ msgid "La sélection courante prend les faces choisies."
+#~ msgstr "The current named selection takes the picked faces."
+
+#~ msgid "Une sélection retient des faces de la CAO : elle s'appliquera aux nœuds quel que soit le maillage."
+#~ msgstr "A named selection keeps CAD faces: it applies to the nodes whatever the mesh."
+
+#~ msgid "Aucune face choisie. Cliquez sur une face dans la vue ou dans l'arbre."
+#~ msgstr "No face selected. Click a face in the view or in the tree."
 
 #~ msgid "Matériaux, conditions initiales et aux limites, posés sur les pièces et les sélections nommées : prochain lot."
 #~ msgstr "Materials, initial and boundary conditions, set on parts and named selections: next batch."

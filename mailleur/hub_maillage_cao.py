@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
+VERSION : 1.6 (2026-12-20 : sélections de points et de pièces, points de référence et groupes des liaisons rigides, MC20–MC21) ; 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
 ================================================================================
 
 ROLE DU MODULE
@@ -127,6 +127,18 @@ MC19 (1.5) NOMS DU .inp : `texte_inp(..., noms=...)` rend les noms Elset
     ces noms comme titres des /PART et /GRNOD/NODE (essai : « Solide_1 »,
     « Dessus_socle ») : mailleur/hub_definitions_cao s'en sert pour
     retrouver les cartes.
+MC20 (1.6) Une sélection peut aussi tenir des POINTS CAO (coordonnées du
+    sommet ; le nœud retenu est celui du maillage le plus proche, à moins
+    de TOLERANCE_POINT fois la diagonale : Gmsh pose toujours un nœud sur
+    chaque sommet) et des PIÈCES ENTIÈRES (tous les nœuds de leurs
+    éléments). La *Surface ne vient que des faces. Un point sans nœud
+    proche est signalé (remarque), jamais ignoré en silence.
+MC21 (1.6) POINTS DE RÉFÉRENCE : nœuds AJOUTÉS au .inp, numérotés après le
+    plus grand nœud du maillage, chacun dans son propre *Nset (son nom) ;
+    groupes des LIAISONS RIGIDES : un *Nset (nom de la liaison) = union des
+    nœuds de ses sélections. `noms` rend {"references": {nom: {"noeud", "nset"}},
+    "rigides": {nom: nset}} : hub_definitions_cao compose ensuite /RBODY,
+    /RBE2 ou /RBE3 dans le .rad (inp2rad n'écrit pas de /RBE2).
 MC9 Une sélection nommée = l'union des nœuds de ses faces, bords compris
     (getNodes(2, face, includeBoundary=True)). Une face sans nœud (pas
     maillée) est signalée, jamais ignorée en silence.
@@ -146,10 +158,11 @@ import numpy as np
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 FORMAT = 2                                           # 2 : éléments mélangés, peau à 4 colonnes (MC13, MC14)
 SEUIL_QUALITE = 0.1                                  # MC5
+TOLERANCE_POINT = 1e-6                               # MC20 : fraction de la diagonale
 MARQUE = "** SimulHub mailleur : fichier ecrit par SimulHub, reecrit a chaque maillage."
 MATERIAU_PROVISOIRE = "MATERIAU_PROVISOIRE"         # MC8
 # MC4 : rang Gmsh de chaque nœud, dans l'ordre Abaqus.
@@ -410,6 +423,34 @@ class MaillageCAO:
         rangs = np.unique(np.concatenate(morceaux)) if morceaux else np.zeros(0, dtype=np.int64)
         return rangs, vides
 
+    def noeud_le_plus_proche(self, point) -> tuple[int, float]:
+        """(rang, distance) du nœud le plus proche de `point` (MC20)."""
+        if not len(self.noeuds):
+            return -1, float("inf")
+        distances = np.linalg.norm(self.noeuds - np.asarray(point, dtype=float), axis=1)
+        rang = int(np.argmin(distances))
+        return rang, float(distances[rang])
+
+    def noeuds_de_selection(self, faces=(), points=(), pieces=()) -> tuple[np.ndarray, list[int], list[int]]:
+        """(rangs des nœuds, faces sans nœud, rangs des points sans nœud) — MC9, MC20.
+        `points` : coordonnées des sommets ; `pieces` : numéros de volume."""
+        rangs, vides = self.noeuds_de_faces(faces) if len(faces) else (np.zeros(0, dtype=np.int64), [])
+        morceaux = [rangs]
+        perdus = []
+        if len(points):
+            diagonale = float(np.linalg.norm(self.noeuds.max(axis=0) - self.noeuds.min(axis=0))) if len(self.noeuds) else 0.0
+            tolerance = max(diagonale * TOLERANCE_POINT, 1e-9)
+            for i, point in enumerate(points):
+                rang, distance = self.noeud_le_plus_proche(point)
+                if distance <= tolerance:
+                    morceaux.append(np.array([rang], dtype=np.int64))
+                else:
+                    perdus.append(i)
+        for piece in pieces:
+            dans = self.elements[self.elements_pieces == int(piece)]
+            morceaux.append(dans[dans >= 0].astype(np.int64))
+        return np.unique(np.concatenate(morceaux)).astype(np.int64), vides, perdus
+
     def resume(self) -> dict:
         """Chiffres pour l'interface (MC5)."""
         q = self.qualites
@@ -558,7 +599,7 @@ def _ligne_element(maillage: MaillageCAO, e: int, k: int) -> str:
 def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
               selections: list[tuple[str, list[int]]], source: str = "",
               liaisons=(), pieces_de_face: dict[int, tuple] | None = None,
-              noms: dict | None = None) -> tuple[str, list[str]]:
+              noms: dict | None = None, references=(), rigides=()) -> tuple[str, list[str]]:
     """Texte du .inp et remarques (faces sans nœud, MC9).
 
     (1.5, MC19) `noms`, s'il est donné, est rempli avec les noms écrits :
@@ -566,7 +607,10 @@ def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
     en fait les TITRES des /PART et des /GRNOD/NODE : c'est par eux que les
     définitions du modèle retrouvent leurs cartes dans le .rad.
 
-    `selections` : (nom, faces CAO) de chaque sélection nommée.
+    `selections` : (nom, faces CAO) de chaque sélection nommée, ou (1.6,
+    MC20) (nom, faces, coordonnées des points, pièces).
+    `references` (MC21) : (nom, (x, y, z)) des points de référence.
+    `rigides` (MC21) : (nom, [noms de sélections]) des liaisons rigides.
     `liaisons` : (genre, face A, face B) (MC16). `pieces_de_face` : pièces
     de chaque face CAO, pour ne prendre que le bon côté d'une face commune
     (MC17) ; sans elle, tous les côtés."""
@@ -579,7 +623,14 @@ def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
     elsets: list[str] = []
     if noms is not None:
         noms.clear()
-        noms.update({"pieces": {}, "selections": {}})
+        noms.update({"pieces": {}, "selections": {}, "references": {}, "rigides": {}})
+    # MC21 : points de référence, après le plus grand nœud du maillage.
+    premier = int(ids.max()) + 1 if len(ids) else 1
+    noeuds_references = []
+    for i, (nom, xyz) in enumerate(references):
+        x, y, z = (float(v) for v in xyz)
+        lignes.append(f"{premier + i}, {x:.8E}, {y:.8E}, {z:.8E}")
+        noeuds_references.append((nom, premier + i))
     for piece in sorted(set(maillage.elements_pieces.tolist())):
         nom = nom_abaqus(noms_pieces.get(piece, f"Solide {piece}"), pris)
         elsets.append(nom)
@@ -591,11 +642,18 @@ def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
             lignes.append(f"*Element, Type={TYPES_ABAQUS[k]}, Elset={nom}")
             for e in np.flatnonzero(dans_piece & (maillage.elements_types == k)):
                 lignes.append(_ligne_element(maillage, e, k))
-    for nom, faces in selections:
-        rangs, vides = maillage.noeuds_de_faces(faces)
+    rangs_selections: dict[str, np.ndarray] = {}
+    for entree in selections:
+        nom, faces = entree[0], entree[1]
+        points = entree[2] if len(entree) > 2 else ()
+        pieces = entree[3] if len(entree) > 3 else ()
+        rangs, vides, perdus = maillage.noeuds_de_selection(faces, points, pieces)          # MC9, MC20
+        rangs_selections[nom.lower()] = rangs
         if vides:
             remarques.append(tr("« {nom} » : face(s) sans nœud {faces}").format(
                 nom=nom, faces=", ".join(map(str, vides))))
+        if perdus:
+            remarques.append(tr("« {nom} » : {n} point(s) sans nœud du maillage").format(nom=nom, n=len(perdus)))
         if not len(rangs):
             continue
         lignes.append(ascii_seul(f"** Selection nommee : {nom}"))
@@ -606,6 +664,8 @@ def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
         numeros = ids[rangs]
         for debut in range(0, len(numeros), 16):
             lignes.append(", ".join(str(int(v)) for v in numeros[debut:debut + 16]))
+        if not len(faces):
+            continue                                              # MC20 : *Surface des faces seulement
         cotes, orphelins = faces_d_elements(maillage, faces, _pieces_de(faces, pieces_de_face))  # MC11, MC17
         if orphelins:
             remarques.append(tr("« {nom} » : {nombre} facette(s) sans élément volumique, hors surface").format(
@@ -629,6 +689,24 @@ def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
                 continue
             lignes.append(f"*Surface, Name={nom_inp}, Type=Element")
             lignes += [f"{e}, {c}" for e, c in elements]
+    for nom, noeud in noeuds_references:                                            # MC21
+        nom_inp = nom_abaqus(nom, pris)
+        lignes += [ascii_seul(f"** Point de reference : {nom}"), f"*Nset, Nset={nom_inp}", str(noeud)]
+        if noms is not None:
+            noms["references"][nom] = {"noeud": noeud, "nset": nom_inp}
+    for nom, cites in rigides:                                                      # MC21
+        morceaux = [rangs_selections[c.lower()] for c in cites if c.lower() in rangs_selections]
+        rangs = np.unique(np.concatenate(morceaux)) if morceaux else np.zeros(0, dtype=np.int64)
+        if not len(rangs):
+            remarques.append(tr("Liaison rigide « {nom} » : aucun nœud esclave.").format(nom=nom))
+            continue
+        nom_inp = nom_abaqus(nom, pris)
+        lignes += [ascii_seul(f"** Liaison rigide : {nom}"), f"*Nset, Nset={nom_inp}"]
+        numeros = ids[rangs]
+        for debut in range(0, len(numeros), 16):
+            lignes.append(", ".join(str(int(v)) for v in numeros[debut:debut + 16]))
+        if noms is not None:
+            noms["rigides"][nom] = nom_inp
     lignes += ["**", f"** {MATERIAU_PROVISOIRE} : a remplacer dans la page Modele (bibliotheque).",
                f"*Material, Name={MATERIAU_PROVISOIRE}", "*Density", "7.85E-09", "*Elastic", "210000, 0.3"]
     for nom in elsets:

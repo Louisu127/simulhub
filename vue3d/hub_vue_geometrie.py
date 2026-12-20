@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_vue_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-19 : arête sous le clic et arête montrée, VG9, lot M6b) ; 1.2 (2026-12-19 : quadrangles de peau des hexas, VG8, lot M6a) ; 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
+VERSION : 1.4 (2026-12-20 : points CAO montrés et choisis, références, VG10) ; 1.3 (2026-12-19 : arête sous le clic et arête montrée, VG9, lot M6b) ; 1.2 (2026-12-19 : quadrangles de peau des hexas, VG8, lot M6a) ; 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
 ================================================================================
 
 ROLE DU MODULE
@@ -53,6 +53,12 @@ VG9 (1.3) ARÊTE : `arete_sous` rend l'arête de la face cliquée la plus
     proche du point cliqué (GT10) : on vise une arête en cliquant tout
     près d'elle, sans viser un trait d'un pixel. `montrer_arete` la dessine
     en trait épais (axe de révolution choisi).
+VG10 (1.4) POINTS CAO : `sommet_sous` rend le sommet le plus proche du
+    point touché sur la face cliquée, s'il est à moins de RAYON_SOMMET_PX
+    pixels à l'écran (une face cachée ne peut donc pas donner son sommet) ;
+    `montrer_sommets` dessine tous les sommets en petits points (mode
+    Points), `montrer_points` des points choisis (gros, COULEUR_CHOIX) et
+    `montrer_references` les points de référence (losanges orange).
 ================================================================================
 """
 
@@ -69,7 +75,7 @@ from coeur.hub_langue import tr
 from mailleur.hub_geometrie import Geometrie, libelle_genre
 from vue3d.hub_vue3d import COULEURS_PIECES, Vue3D
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 FACE_ID = "Face_ID"                       # VG3
 COULEUR_ARETES_CAO = (0.08, 0.08, 0.08)
@@ -77,6 +83,9 @@ EPAISSEUR_ARETES = 1.6
 COULEUR_CHOIX = (0.95, 0.1, 0.85)          # même magenta que les faces choisies du modèle (MO10)
 COULEUR_SURVOL = (1.0, 0.85, 0.3)
 COULEUR_MAILLAGE = (0.92, 0.92, 0.95)       # VG7 : fil de fer clair sur les couleurs de pièces
+RAYON_SOMMET_PX = 15                        # VG10
+COULEUR_SOMMETS = (0.1, 0.1, 0.1)
+COULEUR_REFERENCES = (1.0, 0.55, 0.0)
 
 
 def _poly_facettes(points: vtkPoints, facettes: np.ndarray) -> vtkPolyData:
@@ -308,6 +317,78 @@ class VueGeometrie(Vue3D):
                               "position": position}
         self.placer_reperes()
         return self.selection
+
+    # --- points CAO (VG10) ---------------------------------------------------------
+
+    def _ecran(self, point) -> tuple[float, float]:
+        self.renderer.SetWorldPoint(float(point[0]), float(point[1]), float(point[2]), 1.0)
+        self.renderer.WorldToDisplay()
+        x, y, _z = self.renderer.GetDisplayPoint()
+        return x, y
+
+    def sommet_sous(self, x: float, y: float, rayon_px: float = RAYON_SOMMET_PX) -> int | None:
+        """Sommet CAO près du pixel (x, y), sur une face visible (VG10), ou None."""
+        touche = self.face_sous(x, y)
+        if touche is None or self.geometrie is None or not len(self.geometrie.sommets_tags):
+            return None
+        sommets = np.asarray(self.geometrie.sommets, dtype=float).reshape(-1, 3)
+        distances = np.linalg.norm(sommets - np.asarray(touche["position"]), axis=1)
+        rang = int(np.argmin(distances))
+        ex, ey = self._ecran(sommets[rang])
+        if (ex - x) ** 2 + (ey - y) ** 2 > rayon_px ** 2:
+            return None
+        return int(self.geometrie.sommets_tags[rang])
+
+    def _nuage(self, cle: str, points, couleur, taille: float) -> None:
+        ancien = self._acteurs_choix.pop(cle, None)
+        if ancien is not None:
+            self.renderer.RemoveActor(ancien)
+        points = np.asarray(points, dtype=float).reshape(-1, 3)
+        if not len(points):
+            return
+        vtk_points = vtkPoints()
+        vtk_points.SetData(numpy_support.numpy_to_vtk(np.ascontiguousarray(points), deep=True))
+        poly = vtkPolyData()
+        poly.SetPoints(vtk_points)
+        cellules = vtkCellArray()
+        decalages = np.arange(len(points) + 1, dtype=np.int64)
+        cellules.SetData(numpy_support.numpy_to_vtk(decalages, deep=True),
+                         numpy_support.numpy_to_vtk(np.arange(len(points), dtype=np.int64), deep=True))
+        poly.SetVerts(cellules)
+        mapper = vtkPolyDataMapper()
+        mapper.SetInputData(poly)
+        mapper.ScalarVisibilityOff()
+        acteur = vtkActor()
+        acteur.SetMapper(mapper)
+        acteur.PickableOff()
+        propriete = acteur.GetProperty()
+        propriete.SetColor(*couleur)
+        propriete.SetPointSize(taille)
+        propriete.RenderPointsAsSpheresOn()
+        propriete.LightingOff()
+        self.renderer.AddActor(acteur)
+        self._acteurs_choix[cle] = acteur
+
+    def coordonnees_sommets(self, tags) -> np.ndarray:
+        """Coordonnées des sommets `tags` (inconnus ignorés)."""
+        if self.geometrie is None:
+            return np.zeros((0, 3))
+        connus = {int(t): i for i, t in enumerate(np.asarray(self.geometrie.sommets_tags).reshape(-1))}
+        sommets = np.asarray(self.geometrie.sommets, dtype=float).reshape(-1, 3)
+        return sommets[[connus[int(t)] for t in tags if int(t) in connus]].reshape(-1, 3)
+
+    def montrer_sommets(self, visibles: bool) -> None:
+        """Tous les sommets CAO en petits points (mode Points, VG10)."""
+        self._nuage("sommets", self.geometrie.sommets if visibles and self.geometrie is not None else [],
+                    COULEUR_SOMMETS, 6)
+
+    def montrer_points(self, tags) -> None:
+        """Les sommets choisis, en gros (VG10) ; vide : efface."""
+        self._nuage("points", self.coordonnees_sommets(tags), COULEUR_CHOIX, 14)
+
+    def montrer_references(self, points) -> None:
+        """Points de référence (coordonnées), en orange (VG10)."""
+        self._nuage("references", points, COULEUR_REFERENCES, 16)
 
     # --- repérage (VG5) ---------------------------------------------------------------
 

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-19 : recalage des lignes de balayage, MF11) ; 1.2 (2026-12-19 : recalage des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2)
+VERSION : 1.4 (2026-12-20 : points et pièces dans les sélections, MF13) ; 1.3 (2026-12-19 : recalage des lignes de balayage, MF11) ; 1.2 (2026-12-19 : recalage des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2)
 ================================================================================
 
 Tests du fichier modèle SimulHub (mailleur/hub_fichier_modele.py, MF1–MF8) et
@@ -240,3 +240,52 @@ def test_recalage_des_liaisons(etude):
     assert ("Liaison 2", 2) in rendu.perdues
     liaisons = modele.maillage["liaisons"]
     assert len(liaisons) == 1 and (liaisons[0]["a"]["face"], liaisons[0]["b"]["face"]) == (11, 13)
+
+
+# =============================================================================
+# 1.5 : points CAO et pièces entières dans une sélection (MF13)
+# =============================================================================
+
+def _avec_sommets(g: Geometrie, decalage_tags: int = 0, nom_piece: str = "Cube", tag_piece: int = 1) -> Geometrie:
+    """La géométrie d'essai avec ses 8 coins comme sommets CAO (numéros 1 à 8, + décalage)."""
+    g.sommets = g.points.copy()
+    g.sommets_tags = np.arange(1, 9, dtype=np.int64) + decalage_tags
+    g.pieces = {tag_piece: PieceCAO(tag_piece, nom_piece, sorted(g.faces))}
+    return g
+
+
+def test_selection_mixte_ecrite_relue_et_recalee(etude):
+    """MF13 : faces, points et pièces gardés dans le .shm ; recalage des points
+    par leurs coordonnées et des pièces par leur nom ; une sélection sans
+    point ni pièce s'écrit comme avant (pas de clé vide)."""
+    cao, chemin = etude
+    g = _avec_sommets(geometrie())
+    modele = fm.nouveau(chemin, cao)
+    s = modele.ajouter_selection("Coin", [fm.face_retenue(g, 1)], [fm.point_retenu(g, 7), fm.point_retenu(g, 7)],
+                                 [fm.piece_retenue(g, 1)])
+    modele.ajouter_selection("Faces seules", [fm.face_retenue(g, 2)])
+    assert s.sommets() == [7] and s.volumes() == [1] and s.resume() == "1 face, 1 point, 1 pièce"
+    fm.ecrire(modele)
+    brut = json.loads(chemin.read_text(encoding="utf-8"))
+    assert brut["selections"][0]["points"] == [{"sommet": 7, "point": [10.0, 10.0, 10.0]}]
+    assert "points" not in brut["selections"][1] and "pieces" not in brut["selections"][1]
+    relu = fm.lire(chemin)
+    assert relu.selection("coin").pieces == [fm.PieceRetenue(1, "Cube")]
+    # CAO modifiée : sommets renumérotés, pièce renumérotée (même nom).
+    rendu = fm.recaler(relu, _avec_sommets(geometrie(), decalage_tags=100, tag_piece=5))
+    assert relu.selection("Coin").sommets() == [107] and relu.selection("Coin").volumes() == [5]
+    assert any("point 7 devenu point 107" in r for r in rendu.remarques) and not rendu.vide()
+
+
+def test_recalage_point_et_piece_perdus(etude):
+    """Cas limite MF13 : sommet trop loin, pièce renommée : retirés et dits."""
+    cao, chemin = etude
+    g = _avec_sommets(geometrie())
+    modele = fm.nouveau(chemin, cao)
+    modele.ajouter_selection("A", [], [fm.point_retenu(g, 1)], [fm.piece_retenue(g, 1)])
+    autre = _avec_sommets(geometrie(), nom_piece="Autre")
+    autre.sommets = autre.sommets + 5.0
+    rendu = fm.recaler(modele, autre)
+    assert modele.selection("A").vide()
+    assert len([r for r in rendu.remarques if r.startswith("⚠")]) == 2
+    assert fm.point_retenu(g, 99).point is None

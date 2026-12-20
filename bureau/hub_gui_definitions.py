@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
+VERSION : 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
+          1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
 ================================================================================
 
 ROLE DU MODULE
@@ -57,6 +58,14 @@ GD7 Choisir une ligne montre ses pièces dans la vue (faces choisies) ;
     choisir une condition sur sélection montre les faces de la sélection.
 GD8 Renommer / supprimer une sélection nommée est suivi (DC9), appelé par
     l'onglet.
+GD9 (1.1) POINTS DE RÉFÉRENCE (DC10) : fiche nom, actif, « par
+    coordonnées » (X, Y, Z dans les unités de la CAO) ou « au centre d'une
+    sélection » ; tous les points actifs placés par coordonnées sont
+    montrés en orange dans la vue (VG10). Une condition peut viser un point
+    de référence : il figure dans la liste des sélections de sa fiche.
+GD10 (1.1) LIAISONS RIGIDES (DC11, choix de Louis : /RBODY, /RBE2, /RBE3) :
+    fiche genre, point de référence, sélections cochées, degrés de liberté
+    (/RBE2, /RBE3 seulement).
 ================================================================================
 """
 
@@ -75,16 +84,19 @@ from PySide6.QtWidgets import (
 from coeur.hub_langue import marquer, tr
 from mailleur import hub_definitions_cao as dc
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
-BRANCHE, PIECE, MATERIAU, CONDITION, CONTACT, STARTER = (
-    "m_branche", "m_piece", "m_materiau", "m_condition", "m_contact", "m_starter")
+BRANCHE, PIECE, MATERIAU, CONDITION, CONTACT, STARTER, REFERENCE, RIGIDE = (
+    "m_branche", "m_piece", "m_materiau", "m_condition", "m_contact", "m_starter", "m_reference", "m_rigide")
 LIBELLES_BRANCHES = {
     "pieces": marquer("Pièces"), "materiaux": marquer("Matériaux"),
     dc.BCS: marquer("Conditions aux limites"), dc.INIVEL: marquer("Conditions initiales"),
-    "contacts": marquer("Contacts")}
+    "contacts": marquer("Contacts"), "references": marquer("Points de référence"),
+    "rigides": marquer("Liaisons rigides")}
+LIBELLES_RIGIDES = {dc.RBODY: marquer("Corps rigide (/RBODY)"), dc.RBE2: marquer("Liaison cinématique (/RBE2)"),
+                    dc.RBE3: marquer("Répartition (/RBE3)")}
 DDL = ("Tx", "Ty", "Tz", "Wx", "Wy", "Wz")
 
 
@@ -137,6 +149,8 @@ class BrancheModele:
         self.fiche_materiau = self._construire_fiche_materiau()
         self.fiche_condition = self._construire_fiche_condition()
         self.fiche_contact = self._construire_fiche_contact()
+        self.fiche_reference = self._construire_fiche_reference()          # GD9
+        self.fiche_rigide = self._construire_fiche_rigide()                # GD10
         self.fiche_starter = self._construire_fiche_starter()
 
     # --- ressources (GD4) ----------------------------------------------------------------
@@ -264,6 +278,74 @@ class BrancheModele:
         self.onglet.fiches.addWidget(fiche)
         return fiche
 
+    def _construire_fiche_reference(self) -> QWidget:
+        fiche, disposition, formulaire = self._fiche(tr("POINT DE RÉFÉRENCE"))
+        self.champ_nom_reference = QLineEdit()
+        self.champ_nom_reference.editingFinished.connect(self._fiche_reference_changee)
+        formulaire.addRow(tr("Nom"), self.champ_nom_reference)
+        self.case_actif_reference = QCheckBox(tr("Active"))
+        self.case_actif_reference.toggled.connect(self._fiche_reference_changee)
+        formulaire.addRow("", self.case_actif_reference)
+        self.radio_coordonnees = QRadioButton(tr("Par coordonnées"))
+        self.radio_centre = QRadioButton(tr("Au centre d'une sélection"))
+        self.radio_coordonnees.toggled.connect(self._fiche_reference_changee)
+        formulaire.addRow(tr("Placement"), self.radio_coordonnees)
+        formulaire.addRow("", self.radio_centre)
+        self.champs_xyz = []
+        for nom in ("X", "Y", "Z"):
+            champ = QLineEdit()
+            champ.setPlaceholderText("0")
+            champ.editingFinished.connect(self._fiche_reference_changee)
+            formulaire.addRow(nom, champ)
+            self.champs_xyz.append(champ)
+        self.choix_selection_reference = QComboBox()
+        self.choix_selection_reference.currentIndexChanged.connect(self._fiche_reference_changee)
+        formulaire.addRow(tr("Sélection"), self.choix_selection_reference)
+        self.bouton_point_choisi = QPushButton(tr("Prendre le point choisi"))
+        self.bouton_point_choisi.setToolTip(tr("Coordonnées du point CAO choisi dans la vue (mode Points)."))
+        self.bouton_point_choisi.clicked.connect(self.prendre_point_choisi)
+        disposition.addWidget(self.bouton_point_choisi)
+        self.etiquette_reference = self.onglet._texte(disposition, note=True)
+        disposition.addStretch(1)
+        self.onglet.fiches.addWidget(fiche)
+        return fiche
+
+    def _construire_fiche_rigide(self) -> QWidget:
+        fiche, disposition, formulaire = self._fiche(tr("LIAISON RIGIDE"))
+        self.champ_nom_rigide = QLineEdit()
+        self.champ_nom_rigide.editingFinished.connect(self._fiche_rigide_changee)
+        formulaire.addRow(tr("Nom"), self.champ_nom_rigide)
+        self.case_actif_rigide = QCheckBox(tr("Active"))
+        self.case_actif_rigide.toggled.connect(self._fiche_rigide_changee)
+        formulaire.addRow("", self.case_actif_rigide)
+        self.choix_genre_rigide = QComboBox()
+        for genre, libelle in LIBELLES_RIGIDES.items():
+            self.choix_genre_rigide.addItem(tr(libelle), genre)  # LG8-ok : marquer()
+        self.choix_genre_rigide.currentIndexChanged.connect(self._fiche_rigide_changee)
+        formulaire.addRow(tr("Genre"), self.choix_genre_rigide)
+        self.choix_reference_rigide = QComboBox()
+        self.choix_reference_rigide.currentIndexChanged.connect(self._fiche_rigide_changee)
+        formulaire.addRow(tr("Point de référence"), self.choix_reference_rigide)
+        self.onglet._surtitre(disposition, tr("SÉLECTIONS LIÉES"))
+        self.liste_selections_rigide = QListWidget()
+        self.liste_selections_rigide.setMinimumHeight(110)
+        self.liste_selections_rigide.itemChanged.connect(self._fiche_rigide_changee)
+        disposition.addWidget(self.liste_selections_rigide)
+        self.bloc_ddl_rigide = QWidget()
+        grille = QGridLayout(self.bloc_ddl_rigide)
+        grille.setContentsMargins(0, 0, 0, 0)
+        self.cases_ddl_rigide = []
+        for i, nom in enumerate(DDL):
+            case = QCheckBox(nom)
+            case.toggled.connect(self._fiche_rigide_changee)
+            grille.addWidget(case, i // 3, i % 3)
+            self.cases_ddl_rigide.append(case)
+        disposition.addWidget(self.bloc_ddl_rigide)
+        self.etiquette_rigide = self.onglet._texte(disposition, note=True)
+        disposition.addStretch(1)
+        self.onglet.fiches.addWidget(fiche)
+        return fiche
+
     def _construire_fiche_starter(self) -> QWidget:
         fiche, disposition, _formulaire = self._fiche(tr("STARTER"))
         self.etiquette_starter = self.onglet._texte(disposition)
@@ -310,12 +392,13 @@ class BrancheModele:
 
     def _liste(self, genre: str) -> list[dict]:
         return {MATERIAU: self.definitions.materiaux, CONDITION: self.definitions.conditions,
-                CONTACT: self.definitions.contacts}[genre]
+                CONTACT: self.definitions.contacts, REFERENCE: self.definitions.references,
+                RIGIDE: self.definitions.rigides}[genre]
 
     def ligne(self, cle) -> dict | None:
         """La définition d'une clé (genre, rang), ou None."""
         genre, rang = cle
-        if genre not in (MATERIAU, CONDITION, CONTACT):
+        if genre not in (MATERIAU, CONDITION, CONTACT, REFERENCE, RIGIDE):
             return None
         liste = self._liste(genre)
         return liste[rang] if 0 <= rang < len(liste) else None
@@ -360,6 +443,12 @@ class BrancheModele:
             ligne(branches.get(c["genre"], branches[dc.BCS]), [c["nom"], cible], (CONDITION, i), c["actif"])
         for i, c in enumerate(self.definitions.contacts):
             ligne(branches["contacts"], [c["nom"], c["recette"] or "?"], (CONTACT, i), c["actif"])
+        for i, r in enumerate(self.definitions.references):                          # GD9
+            ligne(branches["references"], [r["nom"], r["selection"] if r["mode"] == dc.CENTRE
+                                           else "(" + ", ".join(v or "0" for v in r["xyz"]) + ")"],
+                  (REFERENCE, i), r["actif"])
+        for i, r in enumerate(self.definitions.rigides):                             # GD10
+            ligne(branches["rigides"], [r["nom"], f"/{r['genre']} · {r['reference'] or '?'}"], (RIGIDE, i), r["actif"])
         ligne(self.arbre, [tr("Starter"), "⚠" if problemes else ""], (STARTER, 0))
         item = self._lignes.get(self.courante)
         if item is not None:
@@ -402,6 +491,12 @@ class BrancheModele:
             elif genre == CONTACT and self.ligne(self.courante):
                 self._poser_contact(self.ligne(self.courante))
                 self.onglet.fiches.setCurrentWidget(self.fiche_contact)
+            elif genre == REFERENCE and self.ligne(self.courante):
+                self._poser_reference(self.ligne(self.courante))
+                self.onglet.fiches.setCurrentWidget(self.fiche_reference)
+            elif genre == RIGIDE and self.ligne(self.courante):
+                self._poser_rigide(self.ligne(self.courante))
+                self.onglet.fiches.setCurrentWidget(self.fiche_rigide)
             else:
                 self.onglet.fiches.setCurrentWidget(self.fiche_starter)
         finally:
@@ -425,6 +520,16 @@ class BrancheModele:
             tags = c["pieces"]
         elif genre == CONTACT and self.ligne(self.courante):
             tags = [p for v in self.ligne(self.courante)["roles"].values() for p in v]
+        elif genre in (REFERENCE, RIGIDE) and self.ligne(self.courante) and self.onglet.modele is not None:
+            r = self.ligne(self.courante)
+            noms = [r["selection"]] if genre == REFERENCE else r["selections"]
+            faces = []
+            for nom in noms:
+                selection = self.onglet.modele.selection(nom) if nom else None
+                if selection is not None:
+                    faces += selection.numeros()
+                    tags += selection.volumes()
+            return faces + [f for t in tags if t in pieces for f in pieces[t].faces]
         return [f for t in tags if t in pieces for f in pieces[t].faces]
 
     def _montrer(self) -> None:
@@ -432,6 +537,19 @@ class BrancheModele:
         if self.onglet.geometrie is None or self.onglet.onglets_arbres.currentWidget() is not self.arbre:
             return
         self.onglet.choisir_faces(self._faces())
+        self.montrer_references()
+
+    def montrer_references(self) -> None:
+        """GD9 : points de référence actifs placés par coordonnées, en orange."""
+        points = []
+        for r in self.definitions.references:
+            if r["actif"] and r["mode"] == dc.COORDONNEES:
+                try:
+                    points.append([float(v.replace(",", ".") or 0) for v in r["xyz"]])
+                except ValueError:
+                    continue
+        self.onglet.vue.montrer_references(points)
+        self.onglet.zone.rendre()
 
     # --- fiche matériau -------------------------------------------------------------------------
 
@@ -552,7 +670,9 @@ class BrancheModele:
         sur_selection = bool(c["selection"]) or (not c["pieces"] and bool(self._noms_selections()))
         self.radio_selection.setChecked(sur_selection)
         self.radio_pieces.setChecked(not sur_selection)
-        self._poser_combo(self.choix_selection_condition, [(n, n, True) for n in self._noms_selections()],
+        self._poser_combo(self.choix_selection_condition,
+                          [(n, n, True) for n in self._noms_selections()]
+                          + [("◆ " + r["nom"], r["nom"], r["actif"]) for r in self.definitions.references],  # GD9
                           c["selection"], vide=tr("(choisir)"))
         self._cocher_pieces(self.liste_pieces_condition, c["pieces"])
         for case, valeur in zip(self.cases_ddl, c["ddl"]):
@@ -644,6 +764,120 @@ class BrancheModele:
         self._ranger()
         self._montrer()
 
+    # --- fiche point de référence (GD9) ------------------------------------------------------
+
+    def _poser_reference(self, r: dict) -> None:
+        self.champ_nom_reference.setText(r["nom"])
+        self.case_actif_reference.setChecked(r["actif"])
+        self.radio_centre.setChecked(r["mode"] == dc.CENTRE)
+        self.radio_coordonnees.setChecked(r["mode"] != dc.CENTRE)
+        for champ, valeur in zip(self.champs_xyz, r["xyz"]):
+            champ.setText(valeur)
+        self._poser_combo(self.choix_selection_reference, [(n, n, True) for n in self._noms_selections()],
+                          r["selection"], vide=tr("(choisir)"))
+        self._maj_fiche_reference(r)
+
+    def _maj_fiche_reference(self, r: dict) -> None:
+        centre = r["mode"] == dc.CENTRE
+        for champ in self.champs_xyz:
+            champ.setEnabled(not centre)
+        self.bouton_point_choisi.setEnabled(not centre and bool(self.onglet.points_choisis))
+        self.choix_selection_reference.setEnabled(centre)
+        self.etiquette_reference.setText(
+            tr("Écrit comme un nœud du .inp, dans son propre groupe. Au centre d'une sélection : centre de la "
+               "boîte englobant ses nœuds, recalculé à chaque écriture. Seul, sans liaison ni condition, "
+               "il n'a pas de masse."))
+
+    def _fiche_reference_changee(self, *_args) -> None:
+        if self._remplissage or self.courante[0] != REFERENCE:
+            return
+        r = self.ligne(self.courante)
+        ancien = r["nom"]
+        nouveau = self.champ_nom_reference.text().strip() or r["nom"]
+        centre = self.radio_centre.isChecked()
+        r.update(nom=nouveau, actif=self.case_actif_reference.isChecked(),
+                 mode=dc.CENTRE if centre else dc.COORDONNEES,
+                 xyz=[champ.text().strip() for champ in self.champs_xyz],
+                 selection=(self.choix_selection_reference.currentData() or "") if centre else "")
+        if nouveau != ancien:                                   # les liaisons et conditions suivent
+            for ligne in self.definitions.rigides:
+                if ligne["reference"].lower() == ancien.lower():
+                    ligne["reference"] = nouveau
+            for c in self.definitions.conditions:
+                if c["selection"].lower() == ancien.lower():
+                    c["selection"] = nouveau
+        self._maj_fiche_reference(r)
+        self._ranger()
+        self._montrer()
+
+    def prendre_point_choisi(self) -> bool:
+        """Coordonnées du dernier point CAO choisi dans la vue (GD9)."""
+        r = self.ligne(self.courante) if self.courante[0] == REFERENCE else None
+        if r is None or not self.onglet.points_choisis:
+            return False
+        xyz = self.onglet.vue.coordonnees_sommets(self.onglet.points_choisis[-1:])
+        if not len(xyz):
+            return False
+        r.update(mode=dc.COORDONNEES, xyz=[f"{float(v):.6g}" for v in xyz[0]])
+        self._remplissage = True
+        self._poser_reference(r)
+        self._remplissage = False
+        self._ranger()
+        self.montrer_references()
+        return True
+
+    # --- fiche liaison rigide (GD10) ---------------------------------------------------------
+
+    def _poser_rigide(self, r: dict) -> None:
+        self.champ_nom_rigide.setText(r["nom"])
+        self.case_actif_rigide.setChecked(r["actif"])
+        self.choix_genre_rigide.setCurrentIndex(max(self.choix_genre_rigide.findData(r["genre"]), 0))
+        self._poser_combo(self.choix_reference_rigide,
+                          [(x["nom"], x["nom"], x["actif"]) for x in self.definitions.references],
+                          r["reference"], vide=tr("(choisir)"))
+        self.liste_selections_rigide.blockSignals(True)
+        self.liste_selections_rigide.clear()
+        for nom in self._noms_selections():
+            item = QListWidgetItem(nom)
+            item.setData(ROLE, nom)
+            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+            item.setCheckState(Qt.Checked if nom.lower() in {n.lower() for n in r["selections"]} else Qt.Unchecked)
+            self.liste_selections_rigide.addItem(item)
+        self.liste_selections_rigide.blockSignals(False)
+        for case, valeur in zip(self.cases_ddl_rigide, r["ddl"]):
+            case.setChecked(valeur)
+        self._maj_fiche_rigide(r)
+
+    def _maj_fiche_rigide(self, r: dict) -> None:
+        self.bloc_ddl_rigide.setVisible(r["genre"] != dc.RBODY)
+        self.etiquette_rigide.setText({
+            dc.RBODY: tr("Le point de référence est le nœud maître ; masse et inerties calculées depuis les "
+                         "nœuds liés (ICOG = 3)."),
+            dc.RBE2: tr("Le point de référence est le nœud indépendant ; les degrés cochés des nœuds liés le "
+                        "suivent (Iflag = 0)."),
+            dc.RBE3: tr("Le point de référence est le nœud dépendant : il suit la moyenne pondérée des nœuds "
+                        "liés (translations de ces nœuds seulement, poids 1)."),
+        }.get(r["genre"], "") + "\n" + tr("Les sélections cochées forment un seul groupe de nœuds."))
+
+    def _fiche_rigide_changee(self, *_args) -> None:
+        if self._remplissage or self.courante[0] != RIGIDE:
+            return
+        r = self.ligne(self.courante)
+        r.update(nom=self.champ_nom_rigide.text().strip() or r["nom"], actif=self.case_actif_rigide.isChecked(),
+                 genre=self.choix_genre_rigide.currentData() or dc.RBODY,
+                 reference=self.choix_reference_rigide.currentData() or "",
+                 selections=[self.liste_selections_rigide.item(i).data(ROLE)
+                             for i in range(self.liste_selections_rigide.count())
+                             if self.liste_selections_rigide.item(i).checkState() == Qt.Checked],
+                 ddl=[case.isChecked() for case in self.cases_ddl_rigide])
+        self._maj_fiche_rigide(r)
+        self._ranger()
+        self._montrer()
+
+    def pour_inp(self, selections: dict, maillage) -> tuple[list, list]:
+        """Points de référence et groupes des liaisons pour le .inp (DC10, DC11)."""
+        return dc.pour_inp(self.definitions, selections, maillage)
+
     # --- ajouter, clic droit (GD2) -------------------------------------------------------------
 
     def actions_ajouter(self, menu: QMenu) -> None:
@@ -652,7 +886,9 @@ class BrancheModele:
         for libelle, appel in ((tr("Matériau sur des pièces"), self.ajouter_materiau),
                                (tr("Blocage (condition aux limites)"), lambda: self.ajouter_condition(dc.BCS)),
                                (tr("Vitesse initiale"), lambda: self.ajouter_condition(dc.INIVEL)),
-                               (tr("Contact entre pièces"), self.ajouter_contact)):
+                               (tr("Contact entre pièces"), self.ajouter_contact),
+                               (tr("Point de référence"), self.ajouter_reference),
+                               (tr("Liaison rigide"), self.ajouter_rigide)):
             menu.addAction(libelle, appel).setEnabled(pret)
 
     def _pieces_choisies(self) -> list[int]:
@@ -701,6 +937,35 @@ class BrancheModele:
         self._apres_ajout(CONTACT, rang)
         return rang
 
+    def ajouter_reference(self) -> int:
+        """Nouveau point de référence (GD9) : au point CAO choisi s'il y en a un,
+        sinon au centre de la sélection courante, sinon à l'origine."""
+        onglet = self.onglet
+        nom = self.definitions.nom_libre("references", pris=self._noms_selections())   # DC10 : unique
+        if onglet.points_choisis:
+            xyz = onglet.vue.coordonnees_sommets(onglet.points_choisis[-1:])
+            ligne = dc.reference(nom, xyz=[f"{float(v):.6g}" for v in xyz[0]] if len(xyz) else ("0", "0", "0"))
+        elif onglet.selection_courante is not None:
+            ligne = dc.reference(nom, dc.CENTRE, selection=onglet.selection_courante.nom)
+        else:
+            ligne = dc.reference(nom)
+        self.definitions.references.append(ligne)
+        rang = len(self.definitions.references) - 1
+        self._apres_ajout(REFERENCE, rang)
+        self.montrer_references()
+        return rang
+
+    def ajouter_rigide(self, genre: str = dc.RBODY) -> int:
+        """Nouvelle liaison rigide (GD10) : dernier point de référence, sélection courante."""
+        onglet = self.onglet
+        reference_ = self.definitions.references[-1]["nom"] if self.definitions.references else ""
+        selections = [onglet.selection_courante.nom] if onglet.selection_courante is not None else []
+        self.definitions.rigides.append(dc.rigide(self.definitions.nom_libre("rigides"), genre, reference_,
+                                                  selections))
+        rang = len(self.definitions.rigides) - 1
+        self._apres_ajout(RIGIDE, rang)
+        return rang
+
     def _menu(self, position) -> None:
         item = self.arbre.itemAt(position)
         cle = tuple(item.data(0, ROLE)) if item is not None else (BRANCHE, "")
@@ -729,9 +994,10 @@ class BrancheModele:
         genre, rang = cle
         liste = self._liste(genre)
         double = copy.deepcopy(liste[rang])
-        cle_nom = {MATERIAU: "materiaux", CONTACT: "contacts"}.get(genre, double.get("genre"))
+        cle_nom = {MATERIAU: "materiaux", CONTACT: "contacts", REFERENCE: "references",
+                   RIGIDE: "rigides"}.get(genre, double.get("genre"))
         double["nom"] = self.definitions.nom_libre(cle_nom)
-        if genre == MATERIAU:
+        if genre in (MATERIAU, RIGIDE):                 # DC3, DC12 : une copie active serait refusée
             double["actif"] = False
         liste.insert(rang + 1, double)
         self._apres_ajout(genre, rang + 1)

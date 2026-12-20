@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
+VERSION : 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
 ================================================================================
 
 ROLE DU MODULE
@@ -33,7 +33,9 @@ FORMAT (JSON UTF-8, lisible et comparable ligne à ligne)
              "empreinte": "sha1:…"},
      "selections": [{"nom": "Encastrement",
                      "faces": [{"face": 5, "genre": "Cylinder",
-                                "point": [x, y, z]}]}],
+                                "point": [x, y, z]}],
+                     "points": [{"sommet": 12, "point": [x, y, z]}],     (1.5, si non vide)
+                     "pieces": [{"piece": 2, "nom": "Bride"}]}],         (1.5, si non vide)
      "maillage": {}, "definitions": {}}
 
 INVARIANTS
@@ -82,6 +84,14 @@ MF12 (1.4) DÉFINITIONS DU MODÈLE (clé « definitions », onglet Modèle :
     nom : `renommer` et `supprimer` d'une sélection les mettent à jour
     (par l'onglet). Le format ne change pas (VERSION_FORMAT 1) : un
     SimulHub plus ancien garde la clé telle quelle (MF8).
+MF13 (1.5, demande de Louis) Une sélection nommée peut aussi tenir des
+    POINTS CAO (sommets, numéro + coordonnées) et des PIÈCES ENTIÈRES
+    (numéro de volume + nom), mêlés à ses faces. Recalage : un point est
+    retrouvé par ses coordonnées (sommet le plus proche, même tolérance que
+    MF7) ; une pièce par son numéro si le nom concorde, sinon par son nom.
+    Les clés « points » et « pieces » ne sont écrites que non vides : un
+    fichier sans elles reste identique. Format inchangé (1) ; un SimulHub
+    plus ancien (avant 7.5, jamais publié avec le mailleur) les perdrait.
 MF8 VERSION DU FORMAT : un fichier d'un autre `format` ou d'une
     `version_format` plus récente est refusé à la lecture (ErreurModele),
     jamais lu à moitié. Les clés inconnues sont gardées telles quelles
@@ -101,7 +111,7 @@ from pathlib import Path
 
 from coeur.hub_langue import tr
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 NOM_HEXAS = "Hexas"                      # MF9 : nom des sources dans le rapport de recalage
 NOM_LIAISON = "Liaison {numero}"         # MF10 : nom d'une liaison dans le rapport
@@ -126,14 +136,52 @@ class FaceRetenue:
 
 
 @dataclass
+class PointRetenu:
+    """Un point CAO (sommet) d'une sélection (MF13)."""
+    sommet: int
+    point: tuple[float, float, float] | None = None
+
+
+@dataclass
+class PieceRetenue:
+    """Une pièce entière d'une sélection (MF13)."""
+    piece: int
+    nom: str = ""
+
+
+@dataclass
 class SelectionNommee:
-    """Sélection nommée : des faces CAO (MF5, MF6)."""
+    """Sélection nommée : des faces CAO, et (MF13) des points et des pièces (MF5, MF6)."""
     nom: str
     faces: list[FaceRetenue] = field(default_factory=list)
+    points: list[PointRetenu] = field(default_factory=list)
+    pieces: list[PieceRetenue] = field(default_factory=list)
 
     def numeros(self) -> list[int]:
         """Numéros CAO des faces, dans l'ordre."""
         return [f.face for f in self.faces]
+
+    def sommets(self) -> list[int]:
+        """Numéros CAO des points (MF13)."""
+        return [p.sommet for p in self.points]
+
+    def volumes(self) -> list[int]:
+        """Numéros des pièces entières (MF13)."""
+        return [p.piece for p in self.pieces]
+
+    def vide(self) -> bool:
+        """Ni face, ni point, ni pièce."""
+        return not (self.faces or self.points or self.pieces)
+
+    def resume(self) -> str:
+        """« 3 faces, 1 point, 2 pièces » (sans les zéros)."""
+        morceaux = []
+        for n, un, plusieurs in ((len(self.faces), tr("{n} face"), tr("{n} faces")),
+                                 (len(self.points), tr("{n} point"), tr("{n} points")),
+                                 (len(self.pieces), tr("{n} pièce"), tr("{n} pièces"))):
+            if n:
+                morceaux.append((un if n == 1 else plusieurs).format(n=n))
+        return ", ".join(morceaux) or tr("vide")
 
 
 @dataclass
@@ -178,9 +226,10 @@ class ModeleSimulHub:
             raise ErreurModele(tr("Une sélection s'appelle déjà « {nom} ».").format(nom=deja.nom))
         return propre
 
-    def ajouter_selection(self, nom: str, faces: list[FaceRetenue]) -> SelectionNommee:
-        """Nouvelle sélection (MF5, MF6) ; rend la sélection créée."""
-        selection = SelectionNommee(self.verifier_nom(nom), _sans_doublon(faces))
+    def ajouter_selection(self, nom: str, faces: list[FaceRetenue], points=(), pieces=()) -> SelectionNommee:
+        """Nouvelle sélection (MF5, MF6, MF13) ; rend la sélection créée."""
+        selection = SelectionNommee(self.verifier_nom(nom), _sans_doublon(faces),
+                                    _uniques(points, "sommet"), _uniques(pieces, "piece"))
         self.selections.append(selection)
         return selection
 
@@ -188,9 +237,14 @@ class ModeleSimulHub:
         """Renomme (MF5)."""
         selection.nom = self.verifier_nom(nom, sauf=selection)
 
-    def remplacer_faces(self, selection: SelectionNommee, faces: list[FaceRetenue]) -> None:
-        """Remplace les faces d'une sélection (MF6)."""
+    def remplacer_faces(self, selection: SelectionNommee, faces: list[FaceRetenue], points=None,
+                        pieces=None) -> None:
+        """Remplace les faces d'une sélection (MF6) et, s'ils sont donnés, ses points et ses pièces (MF13)."""
         selection.faces = _sans_doublon(faces)
+        if points is not None:
+            selection.points = _uniques(points, "sommet")
+        if pieces is not None:
+            selection.pieces = _uniques(pieces, "piece")
 
     def supprimer(self, selection: SelectionNommee) -> None:
         """Retire la sélection."""
@@ -229,14 +283,37 @@ class ModeleSimulHub:
             "ecrit_par": auteur, "date": datetime.now().replace(microsecond=0).isoformat(),
             "cao": {"chemin": chemin_relatif(self.cao, self.chemin.parent),
                     "taille": self.cao_taille, "empreinte": self.cao_empreinte},
-            "selections": [{"nom": s.nom, "faces": [
-                {"face": f.face, "genre": f.genre,
-                 "point": None if f.point is None else [round(float(v), 9) for v in f.point]}
-                for f in s.faces]} for s in self.selections],
+            "selections": [_selection_en_dict(s) for s in self.selections],
             "maillage": self.maillage,
             "definitions": self.definitions,
         })
         return donnees
+
+
+def _arrondi(point) -> list | None:
+    return None if point is None else [round(float(v), 9) for v in point]
+
+
+def _selection_en_dict(s: SelectionNommee) -> dict:
+    """Une sélection pour le JSON (MF13 : points et pièces seulement s'il y en a)."""
+    donnees = {"nom": s.nom, "faces": [{"face": f.face, "genre": f.genre, "point": _arrondi(f.point)}
+                                       for f in s.faces]}
+    if s.points:
+        donnees["points"] = [{"sommet": p.sommet, "point": _arrondi(p.point)} for p in s.points]
+    if s.pieces:
+        donnees["pieces"] = [{"piece": p.piece, "nom": p.nom} for p in s.pieces]
+    return donnees
+
+
+def _uniques(elements, cle: str) -> list:
+    """Sans doublon (même numéro), dans l'ordre (MF13)."""
+    vus: set[int] = set()
+    rendu = []
+    for e in elements:
+        if getattr(e, cle) not in vus:
+            vus.add(getattr(e, cle))
+            rendu.append(e)
+    return rendu
 
 
 def _sans_doublon(faces: list[FaceRetenue]) -> list[FaceRetenue]:
@@ -308,7 +385,11 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
             faces = [FaceRetenue(int(f["face"]), str(f.get("genre", "")),
                                  None if f.get("point") is None else tuple(float(v) for v in f["point"]))
                      for f in s.get("faces", [])]
-            modele.ajouter_selection(str(s["nom"]), faces)          # MF5 vérifié aussi à la lecture
+            points = [PointRetenu(int(p["sommet"]), None if p.get("point") is None
+                                  else tuple(float(v) for v in p["point"]))
+                      for p in s.get("points", [])]                  # MF13
+            pieces = [PieceRetenue(int(p["piece"]), str(p.get("nom", ""))) for p in s.get("pieces", [])]
+            modele.ajouter_selection(str(s["nom"]), faces, points, pieces)   # MF5 vérifié aussi à la lecture
     except ErreurModele:
         raise
     except (KeyError, TypeError, ValueError) as erreur:
@@ -356,10 +437,11 @@ class Recalage:
     """Ce que `recaler` a changé, pour le dire à l'utilisateur."""
     renumerotees: list[tuple[str, int, int]] = field(default_factory=list)   # (sélection, avant, après)
     perdues: list[tuple[str, int]] = field(default_factory=list)             # (sélection, face)
+    remarques: list[str] = field(default_factory=list)                       # MF13 : points et pièces
 
     def vide(self) -> bool:
         """Rien n'a changé."""
-        return not self.renumerotees and not self.perdues
+        return not self.renumerotees and not self.perdues and not self.remarques
 
 
 def recaler(modele: ModeleSimulHub, geometrie) -> Recalage:
@@ -398,6 +480,8 @@ def recaler(modele: ModeleSimulHub, geometrie) -> Recalage:
 
     for selection in modele.selections:
         selection.faces = recaler_liste(selection.nom, selection.faces)
+        selection.points = _recaler_points(selection, geometrie, tolerance, rendu)        # MF13
+        selection.pieces = _recaler_pieces(selection, geometrie, rendu)
     hexas = (modele.maillage or {}).get("hexas") if isinstance(modele.maillage, dict) else None
     if hexas:                                                                # MF9
         try:
@@ -431,6 +515,73 @@ def recaler(modele: ModeleSimulHub, geometrie) -> Recalage:
                 gardees.append({**liaison, "a": _en_dict(recalees[0][0]), "b": _en_dict(recalees[1][0])})
         modele.maillage["liaisons"] = gardees
     return rendu
+
+
+def _recaler_points(selection: SelectionNommee, geometrie, tolerance: float, rendu: Recalage) -> list[PointRetenu]:
+    """MF13 : un point est retrouvé par ses coordonnées."""
+    import numpy as np
+    tags = [int(t) for t in np.asarray(geometrie.sommets_tags).reshape(-1)]
+    coords = np.asarray(geometrie.sommets, dtype=float).reshape(-1, 3)
+    gardes: list[PointRetenu] = []
+    for p in selection.points:
+        if p.point is None:
+            if p.sommet in tags:
+                gardes.append(p)
+            else:
+                rendu.remarques.append(tr("⚠ {selection} : point {point} introuvable, retiré").format(
+                    selection=selection.nom, point=p.sommet))
+            continue
+        if not len(tags):
+            rendu.remarques.append(tr("⚠ {selection} : point {point} introuvable, retiré").format(
+                selection=selection.nom, point=p.sommet))
+            continue
+        distances = np.linalg.norm(coords - np.asarray(p.point, dtype=float), axis=1)
+        rang = int(np.argmin(distances))
+        if p.sommet in tags and distances[tags.index(p.sommet)] <= tolerance:
+            gardes.append(p)
+        elif distances[rang] <= tolerance:
+            rendu.remarques.append(tr("{selection} : point {avant} devenu point {apres}").format(
+                selection=selection.nom, avant=p.sommet, apres=tags[rang]))
+            gardes.append(PointRetenu(tags[rang], p.point))
+        else:
+            rendu.remarques.append(tr("⚠ {selection} : point {point} introuvable, retiré").format(
+                selection=selection.nom, point=p.sommet))
+    return _uniques(gardes, "sommet")
+
+
+def _recaler_pieces(selection: SelectionNommee, geometrie, rendu: Recalage) -> list[PieceRetenue]:
+    """MF13 : une pièce est retrouvée par son numéro si le nom concorde, sinon par son nom."""
+    gardees: list[PieceRetenue] = []
+    for p in selection.pieces:
+        piece = geometrie.pieces.get(p.piece)
+        if piece is not None and (not p.nom or piece.nom == p.nom):
+            gardees.append(PieceRetenue(p.piece, piece.nom))
+            continue
+        meme_nom = [t for t, q in geometrie.pieces.items() if p.nom and q.nom == p.nom]
+        if len(meme_nom) == 1:
+            rendu.remarques.append(tr("{selection} : pièce « {nom} » devenue pièce {apres}").format(
+                selection=selection.nom, nom=p.nom, apres=meme_nom[0]))
+            gardees.append(PieceRetenue(meme_nom[0], p.nom))
+        else:
+            rendu.remarques.append(tr("⚠ {selection} : pièce « {nom} » introuvable, retirée").format(
+                selection=selection.nom, nom=p.nom or p.piece))
+    return _uniques(gardees, "piece")
+
+
+def point_retenu(geometrie, sommet: int) -> PointRetenu:
+    """PointRetenu d'un sommet de `geometrie` (MF13)."""
+    import numpy as np
+    tags = [int(t) for t in np.asarray(geometrie.sommets_tags).reshape(-1)]
+    if int(sommet) not in tags:
+        return PointRetenu(int(sommet), None)
+    xyz = np.asarray(geometrie.sommets, dtype=float).reshape(-1, 3)[tags.index(int(sommet))]
+    return PointRetenu(int(sommet), tuple(float(v) for v in xyz))
+
+
+def piece_retenue(geometrie, piece: int) -> PieceRetenue:
+    """PieceRetenue d'une pièce de `geometrie` (MF13)."""
+    trouvee = geometrie.pieces.get(int(piece))
+    return PieceRetenue(int(piece), trouvee.nom if trouvee else "")
 
 
 def _de_dict(donnees: dict) -> FaceRetenue:
