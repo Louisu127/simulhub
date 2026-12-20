@@ -1813,7 +1813,7 @@ msgstr "Label"
 msgid "Description"
 msgstr "Description"
 
-#: bureau/hub_bib_contacts.py bureau/hub_gui_contact.py bureau/hub_gui_vue3d.py
+#: bureau/hub_bib_contacts.py bureau/hub_gui_contact.py bureau/hub_gui_proprietes.py bureau/hub_gui_vue3d.py
 msgid "Unité"
 msgstr "Unit"
 
@@ -2441,7 +2441,7 @@ msgstr "Studies"
 msgid "Nouveau projet : un dossier sous la première racine déclarée."
 msgstr "New project: a folder under the first declared root."
 
-#: bureau/hub_gui.py serveur/appli/hub_web.py
+#: bureau/hub_gui.py bureau/hub_gui_proprietes.py serveur/appli/hub_web.py
 msgid "Étude"
 msgstr "Study"
 
@@ -3033,7 +3033,7 @@ msgstr "{libelle} — return code {code}"
 msgid "Chargement temporel"
 msgstr "Time-dependent load"
 
-#: bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+#: bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_proprietes.py
 msgid "Nom"
 msgstr "Name"
 
@@ -3313,7 +3313,7 @@ msgstr "Cancel"
 msgid "Filtrer (numéro ou titre)"
 msgstr "Filter (number or title)"
 
-#: bureau/hub_gui_contact.py
+#: bureau/hub_gui_contact.py bureau/hub_gui_proprietes.py
 msgid "Paramètre"
 msgstr "Parameter"
 
@@ -4281,6 +4281,10 @@ msgstr "Parts"
 msgid "Matériaux"
 msgstr "Materials"
 
+#: bureau/hub_gui_definitions.py
+msgid "Propriétés solides"
+msgstr "Solid properties"
+
 #: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
 msgid "Conditions aux limites"
 msgstr "Boundary conditions"
@@ -4317,11 +4321,11 @@ msgstr "Distribution (/RBE3)"
 msgid "MATÉRIAU"
 msgstr "MATERIAL"
 
-#: bureau/hub_gui_definitions.py
+#: bureau/hub_gui_definitions.py bureau/hub_gui_proprietes.py
 msgid "Active"
 msgstr "Active"
 
-#: bureau/hub_gui_definitions.py
+#: bureau/hub_gui_definitions.py bureau/hub_gui_proprietes.py
 msgid "Bibliothèque"
 msgstr "Library"
 
@@ -4417,13 +4421,21 @@ msgstr "Edited .rad file"
 msgid "Génération du Starter et de l’Engine…"
 msgstr "Generating Starter and Engine…"
 
+#: bureau/hub_gui_definitions.py bureau/hub_gui_vue3d.py mailleur/hub_proprietes.py
+msgid "Automatique"
+msgstr "Automatic"
+
 #: bureau/hub_gui_definitions.py
 msgid "Starter"
 msgstr "Starter"
 
 #: bureau/hub_gui_definitions.py
-msgid "Converti dans les unités du starter (/BEGIN : Mg, mm, s). Toutes les options que la bibliothèque permet sont prises."
-msgstr "Converted to the starter units (/BEGIN: Mg, mm, s). Every option the library allows is used."
+msgid "Paramètres de l’étude…"
+msgstr "Study parameters…"
+
+#: bureau/hub_gui_definitions.py
+msgid "Les valeurs de l’étude sont converties dans les unités du Starter (Mg, mm, s)."
+msgstr "Study values are converted to Starter units (Mg, mm, s)."
 
 #: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_materiau.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
 msgid "Aucune"
@@ -4461,6 +4473,10 @@ msgstr "The checked selections form a single node group."
 msgid "Matériau sur des pièces"
 msgstr "Material on parts"
 
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
+msgid "Propriété solide"
+msgstr "Solid property"
+
 #: bureau/hub_gui_definitions.py
 msgid "Blocage (condition aux limites)"
 msgstr "Fixed (boundary condition)"
@@ -4480,6 +4496,10 @@ msgstr "Rigid link"
 #: bureau/hub_gui_definitions.py
 msgid "À corriger avant d'écrire :"
 msgstr "To fix before writing:"
+
+#: bureau/hub_gui_definitions.py
+msgid "Paramètres de l’étude"
+msgstr "Study parameters"
 
 #: bureau/hub_gui_definitions.py
 msgid "(par défaut)"
@@ -6156,6 +6176,54 @@ msgstr "Part {numero} {titre}: cannot be edited ({raison})."
 msgid "pièce {numero}"
 msgstr "part {numero}"
 
+#: bureau/hub_gui_proprietes.py
+msgid "PROPRIÉTÉ SOLIDE"
+msgstr "SOLID PROPERTY"
+
+#: bureau/hub_gui_proprietes.py
+msgid "Affecter le choix 3D"
+msgstr "Assign 3D selection"
+
+#: bureau/hub_gui_proprietes.py
+msgid "FORMULATION"
+msgstr "FORMULATION"
+
+#: bureau/hub_gui_proprietes.py
+msgid "Rétablir les réglages par défaut"
+msgstr "Restore default settings"
+
+#: bureau/hub_gui_proprietes.py
+msgid "Laissez une cellule vide pour conserver la valeur de la bibliothèque."
+msgstr "Leave a cell empty to keep the library value."
+
+#: bureau/hub_gui_proprietes.py
+msgid "Choisissez un matériau disponible."
+msgstr "Select an available material."
+
+#: bureau/hub_gui_proprietes.py
+msgid "Choisissez une recette disponible."
+msgstr "Select an available recipe."
+
+#: bureau/hub_gui_proprietes.py
+msgid "SUPPRESSION DES ÉLÉMENTS"
+msgstr "ELEMENT DELETION"
+
+#: bureau/hub_gui_proprietes.py
+msgid "Zéro désactive le seuil. Ces critères géométriques s’ajoutent à la rupture du matériau."
+msgstr "Zero disables the threshold. These geometric criteria apply in addition to material failure."
+
+#: bureau/hub_gui_proprietes.py
+msgid "Paramètres de l’étude · {nom}"
+msgstr "Study parameters · {nom}"
+
+#: bureau/hub_gui_proprietes.py
+msgid "Réglages devenus incompatibles, retirés à la validation · {cles}"
+msgstr "Incompatible settings will be removed on confirmation · {cles}"
+
+#: bureau/hub_gui_proprietes.py
+msgid "Rétablir les valeurs de la bibliothèque"
+msgstr "Restore library values"
+
 #: bureau/hub_gui_reglages.py
 msgid "Réglages de SimulHub"
 msgstr "SimulHub settings"
@@ -6603,10 +6671,6 @@ msgstr "Along -Z"
 #: bureau/hub_gui_vue3d.py
 msgid "Isométrique"
 msgstr "Isometric"
-
-#: bureau/hub_gui_vue3d.py
-msgid "Automatique"
-msgstr "Automatic"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Scientifique"
@@ -8842,6 +8906,10 @@ msgid "Identifiant déjà utilisé dans {mot}."
 msgstr "ID already used in {mot}."
 
 #: mailleur/hub_definitions_cao.py
+msgid "Propriété {numero}"
+msgstr "Property {numero}"
+
+#: mailleur/hub_definitions_cao.py
 msgid "Matériau {numero}"
 msgstr "Material {numero}"
 
@@ -8866,8 +8934,24 @@ msgid "Liaison rigide {numero}"
 msgstr "Rigid link {numero}"
 
 #: mailleur/hub_definitions_cao.py
+msgid "Paramètres locaux illisibles."
+msgstr "Cannot read local parameters."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Options de matériau illisibles."
+msgstr "Cannot read material options."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Utilisez la génération native des deux .rad pour les propriétés solides."
+msgstr "Use native generation of both .rad files for solid properties."
+
+#: mailleur/hub_definitions_cao.py
 msgid "{nom} : ni liaison ni condition ; seul, un point de référence n'a pas de masse."
 msgstr "{nom}: no link and no condition; alone, a reference point has no mass."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Option de matériau indisponible · {cles}"
+msgstr "Unavailable material option · {cles}"
 
 #: mailleur/hub_definitions_cao.py
 msgid "{ligne} : /MAT/{loi}/{id} sur {n} pièce(s)"
@@ -8884,6 +8968,14 @@ msgstr "No original of the conversion: {chemin}"
 #: mailleur/hub_definitions_cao.py
 msgid "Composition instable entre l'original et la copie."
 msgstr "Unstable composition between the original and the copy."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Paramètre ou unité modifié dans la bibliothèque · {cle}"
+msgstr "Parameter or unit changed in library · {cle}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} attend un entier."
+msgstr "{nom} requires an integer."
 
 #: mailleur/hub_definitions_cao.py
 msgid "{ligne} : pièce {piece} absente du starter (pas maillée ?)."
@@ -8913,7 +9005,7 @@ msgstr "Damaged model definitions: {erreur}"
 msgid "{nom} : aucun matériau de la bibliothèque choisi."
 msgstr "{nom}: no library material chosen."
 
-#: mailleur/hub_definitions_cao.py
+#: mailleur/hub_definitions_cao.py mailleur/hub_proprietes.py
 msgid "{nom} : aucune pièce."
 msgstr "{nom}: no part."
 
@@ -9412,6 +9504,165 @@ msgstr "Volume {volume}: revolution completed, {copies} copies of {degres:.4g}°
 #: mailleur/hub_maillage_cao.py
 msgid "Face {face} : départ de « {a} » et de « {b} » ; désactivez l'une des deux lignes."
 msgstr "Face {face}: start of \"{a}\" and of \"{b}\"; disable one of the two rows."
+
+#: mailleur/hub_proprietes.py
+msgid "Automatique selon le maillage"
+msgstr "Automatic by mesh type"
+
+#: mailleur/hub_proprietes.py
+msgid "HEPH · 1 point, stabilisation physique"
+msgstr "HEPH · 1 point, physical stabilization"
+
+#: mailleur/hub_proprietes.py
+msgid "HA8 · intégration complète"
+msgstr "HA8 · full integration"
+
+#: mailleur/hub_proprietes.py
+msgid "H8C · 8 points"
+msgstr "H8C · 8 points"
+
+#: mailleur/hub_proprietes.py
+msgid "BRIC20 · quadratique"
+msgstr "BRIC20 · quadratic"
+
+#: mailleur/hub_proprietes.py
+msgid "Belytschko · viscosité hourglass"
+msgstr "Belytschko · hourglass viscosity"
+
+#: mailleur/hub_proprietes.py
+msgid "Hallquist · viscosité hourglass"
+msgstr "Hallquist · hourglass viscosity"
+
+#: mailleur/hub_proprietes.py
+msgid "Amortissement HEPH"
+msgstr "HEPH damping"
+
+#: mailleur/hub_proprietes.py
+msgid "Viscosité hourglass"
+msgstr "Hourglass viscosity"
+
+#: mailleur/hub_proprietes.py
+msgid "Viscosité quadratique"
+msgstr "Quadratic viscosity"
+
+#: mailleur/hub_proprietes.py
+msgid "Viscosité linéaire"
+msgstr "Linear viscosity"
+
+#: mailleur/hub_proprietes.py
+msgid "Rapport V/V₀ minimal"
+msgstr "Minimum V/V₀ ratio"
+
+#: mailleur/hub_proprietes.py
+msgid "Rapport V/V₀ maximal"
+msgstr "Maximum V/V₀ ratio"
+
+#: mailleur/hub_proprietes.py
+msgid "Élancement maximal"
+msgstr "Maximum aspect ratio"
+
+#: mailleur/hub_proprietes.py
+msgid "Seuil de collapse"
+msgstr "Collapse threshold"
+
+#: mailleur/hub_proprietes.py
+msgid "Petites déformations"
+msgstr "Small strain"
+
+#: mailleur/hub_proprietes.py
+msgid "Grandes déformations, bascule autorisée"
+msgstr "Large strain, switching allowed"
+
+#: mailleur/hub_proprietes.py
+msgid "Grandes déformations"
+msgstr "Large strain"
+
+#: mailleur/hub_proprietes.py
+msgid "Déformation totale de Lagrange"
+msgstr "Total Lagrangian strain"
+
+#: mailleur/hub_proprietes.py
+msgid "Pression constante"
+msgstr "Constant pressure"
+
+#: mailleur/hub_proprietes.py
+msgid "Matériau compressible"
+msgstr "Compressible material"
+
+#: mailleur/hub_proprietes.py
+msgid "Pression nodale moyennée"
+msgstr "Nodal pressure averaging"
+
+#: mailleur/hub_proprietes.py
+msgid "Linéaire · 1 point"
+msgstr "Linear · 1 point"
+
+#: mailleur/hub_proprietes.py
+msgid "Quadratique · pas de temps DT1"
+msgstr "Quadratic · DT1 time step"
+
+#: mailleur/hub_proprietes.py
+msgid "Quadratique · 4 points"
+msgstr "Quadratic · 4 points"
+
+#: mailleur/hub_proprietes.py
+msgid "Réglages de propriété inconnus ou illisibles."
+msgstr "Unknown or unreadable property settings."
+
+#: mailleur/hub_proprietes.py
+msgid "La viscosité h doit être strictement comprise entre 0 et 0,15."
+msgstr "Viscosity h must be strictly between 0 and 0.15."
+
+#: mailleur/hub_proprietes.py
+msgid "Les seuils V/V₀ doivent encadrer 1. Zéro désactive le seuil."
+msgstr "The V/V₀ thresholds must straddle 1. Zero disables a threshold."
+
+#: mailleur/hub_proprietes.py
+msgid "ASP_max doit valoir 0 ou au moins 1. COL_min ne doit pas dépasser 1."
+msgstr "ASP_max must be 0 or at least 1. COL_min cannot exceed 1."
+
+#: mailleur/hub_proprietes.py
+msgid "Pièce absente du maillage."
+msgstr "Part missing from mesh."
+
+#: mailleur/hub_proprietes.py
+msgid "BRIC20 exige un volume dédié et Isolid 16 ou automatique."
+msgstr "BRIC20 requires a dedicated volume and Isolid 16 or automatic."
+
+#: mailleur/hub_proprietes.py
+msgid "Isolid 16 exige un maillage BRIC20."
+msgstr "Isolid 16 requires a BRIC20 mesh."
+
+#: mailleur/hub_proprietes.py
+msgid "Pour les tétraèdres seuls, laissez Isolid automatique et réglez Itetra."
+msgstr "For tetrahedra only, leave Isolid on automatic and set Itetra."
+
+#: mailleur/hub_proprietes.py
+msgid "Valeur interdite pour {cle}."
+msgstr "Invalid value for {cle}."
+
+#: mailleur/hub_proprietes.py
+msgid "{cle} doit être positif ou nul."
+msgstr "{cle} must be non-negative."
+
+#: mailleur/hub_proprietes.py
+msgid "{nom} : nom de propriété invalide."
+msgstr "{nom}: invalid property name."
+
+#: mailleur/hub_proprietes.py
+msgid "{nom} : la pièce {tag} utilise déjà « {autre} »."
+msgstr "{nom}: part {tag} already uses “{autre}”."
+
+#: mailleur/hub_proprietes.py
+msgid "{nom} : pièce {tag} absente de la géométrie."
+msgstr "{nom}: part {tag} missing from geometry."
+
+#: mailleur/hub_proprietes.py
+msgid "{nom} : pièce {tag} · {erreur}"
+msgstr "{nom}: part {tag} · {erreur}"
+
+#~ msgid "Converti dans les unités du starter (/BEGIN : Mg, mm, s). Toutes les options que la bibliothèque permet sont prises."
+#~ msgstr "Converted to the starter units (/BEGIN: Mg, mm, s). Every option the library allows is used."
 
 #~ msgid "Paramètres par défaut de la recette ; à régler ensuite dans la page Modèle du .rad."
 #~ msgstr "Default parameters of the recipe; adjust them afterwards in the Model page of the .rad."

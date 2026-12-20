@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_definitions_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-20 : points de référence, liaisons rigides) ; 1.0 (2026-12-19 : onglet Modèle de l'onglet CAO)
+VERSION : 1.2 (2026-12-20, paramètres locaux) ; 1.1 (2026-12-20 : points de référence, liaisons rigides) ; 1.0 (2026-12-19 : onglet Modèle de l'onglet CAO)
 ================================================================================
 
 Tests de mailleur/hub_definitions_cao.py (DC1–DC9) : lignes de définitions
@@ -26,7 +26,7 @@ import pytest
 from mailleur import hub_definitions_cao as dc
 from radcoeur import rad_edition as ed
 
-__version__ = "1.0"
+__version__ = "1.2"
 
 RACINE = Path(__file__).resolve().parents[1]
 DOSSIER_RADEDIT = RACINE / "outils" / "RadEdit"
@@ -377,3 +377,96 @@ def test_chaine_reelle_point_de_reference_et_liaison(tmp_path, genre):
     assert any(l.split()[:1] == ["6"] for l in noeuds.splitlines())          # nœud 6 gardé
     assert f"/{genre}/1\nCorps" in rad and "/BCS/1\nPilote" in rad
     assert len(rendu.lignes) == 2
+
+
+def test_parametres_loi_et_rupture(starter, ressources_materiaux):
+    """DC15. Contrôler les positions réelles, la conversion et l'absence de fuite entre pièces."""
+    bib = ressources_materiaux.materiaux[0]
+    avant = dict(bib.valeurs)
+    valeurs = {"jc_a": dict(valeur="423,7", unite="MPa"), "module_young": dict(valeur="201", unite="GPa"),
+               "bq_c3": dict(valeur="1.234", unite="-")}
+    m = dc.materiau("Acier A", bib.nom, "johnson_cook", [1], rupture="biquad", parametres=valeurs)
+    d = dc.Definitions(materiaux=[m, dc.materiau("Acier B", bib.nom, "johnson_cook", [2])])
+    dc.appliquer(starter, d, NOMS, ressources_materiaux)
+    texte = starter.read_text(encoding="latin-1")
+    loi = texte.split("/MAT/PLAS_JOHNS/2\n")[1].splitlines()
+    assert float(loi[4][:20]) == 201000 and float(loi[6][:20]) == 423.7
+    autre = texte.split("/MAT/PLAS_JOHNS/3\n")[1].splitlines()
+    assert float(autre[4][:20]) == 210000 and float(autre[6][:20]) != 423.7
+    assert float(texte.split("/FAIL/BIQUAD/2\n")[1].splitlines()[1][40:60]) == 1.234
+    assert "/FUNCT/" in texte
+    m["exclusions"] = ["biquad.echelle"]
+    dc.appliquer(starter, dc.Definitions.de_dict(d.en_dict()), NOMS, ressources_materiaux)
+    assert "/FUNCT/" not in starter.read_text(encoding="latin-1")
+    assert bib.valeurs == avant
+
+
+def test_parametres_recette(starter, ressources_contacts):
+    """DC7. Les trois interfaces d'une recette partagent les mêmes paramètres."""
+    valeurs = {"frottement": dict(valeur="0,42", unite="-"), "gap_mini": dict(valeur="0.35", unite="mm"),
+               "istf": dict(valeur="3", unite="-")}
+    c = dc.contact("Impact", "Balistique", {"projectile": [2], "cible": [1]}, parametres=valeurs)
+    d = dc.Definitions(contacts=[c])
+    dc.appliquer(starter, d, NOMS, ressources_contacts)
+    texte = starter.read_text(encoding="latin-1")
+    for numero in (201, 202, 203):
+        lignes = texte.split(f"/INTER/TYPE19/{numero}\n")[1].splitlines()
+        assert int(lignes[2][20:30]) == 3
+        assert float(lignes[4][20:40]) == .42
+        assert float(lignes[4][40:60]) == .35
+    c["parametres"].clear()
+    dc.appliquer(starter, d, NOMS, ressources_contacts)
+    assert "0.42" not in starter.read_text(encoding="latin-1")
+
+
+def test_parametres_perimes_sans_ecriture(starter, ressources_materiaux):
+    from mailleur import hub_proprietes as hp
+    ancien = starter.read_bytes()
+    m = dc.materiau("Acier", "S355 essai", "johnson_cook", [1])
+    d = dc.Definitions(materiaux=[m])
+    for cle, unite in (("jc_a", "Pa"), ("inconnu", "-"), ("jc_icc", "-")):
+        m["parametres"] = {cle: dict(valeur="1,5", unite=unite)}
+        with pytest.raises(dc.ErreurDefinitions, match="Acier"):
+            dc.appliquer(starter, d, NOMS, ressources_materiaux)
+        assert starter.read_bytes() == ancien
+    m.update(parametres={}, exclusions=["ancienne.option"])
+    with pytest.raises(dc.ErreurDefinitions, match="ancienne.option"):
+        dc.appliquer(starter, d, NOMS, ressources_materiaux)
+    d = dc.Definitions(proprietes=[hp.propriete("Solide", [1])])
+    with pytest.raises(dc.ErreurDefinitions, match="native"):
+        dc.appliquer(starter, d, NOMS, ressources_materiaux)
+    assert starter.read_bytes() == ancien
+
+
+def test_paire_native_avec_proprietes_et_parametres(tmp_path, ressources_materiaux, ressources_contacts):
+    """DC14–DC15. Les trois familles sont composées dans le même Starter natif."""
+    from copy import deepcopy
+    from test_hub_maillage_cao import maillage
+    from mailleur import hub_calcul as ca, hub_export_rad as ex, hub_proprietes as hp
+    ressources = deepcopy(ressources_materiaux)
+    ressources.contacts = ressources_contacts.contacts
+    ressources.reglages = ressources_contacts.reglages
+    for attribut in ("cartes", "_par_alias", "_par_famille"):
+        getattr(ressources.catalogue, attribut).update(getattr(ressources_contacts.catalogue, attribut))
+    d = dc.Definitions(
+        proprietes=[hp.propriete("Tetra", [2], {"Itetra4": 1000})],
+        materiaux=[dc.materiau("Acier", "S355 essai", "johnson_cook", [1, 2], rupture="biquad",
+                               parametres={"jc_a": dict(valeur="417,8", unite="MPa")})],
+        contacts=[dc.contact("Impact", "Balistique", {"projectile": [2], "cible": [1]},
+                             parametres={"frottement": dict(valeur="0,32", unite="-")})])
+    projet = tmp_path / "paire.shm"
+    def generer():
+        return ex.generer(projet, maillage(), {1: "A", 2: "B"}, [], dc.Definitions.de_dict(d.en_dict()),
+                          ressources, ca.Calcul(), attendus=ex.empreintes(projet))
+    rendu = generer()
+    texte = rendu.copie.read_text(encoding="latin-1")
+    assert "/RUN/paire/1" in rendu.moteur.read_text()
+    assert int(texte.split("/PROP/SOLID/1\n")[1].splitlines()[2][60:70]) == 3
+    assert int(texte.split("/PROP/SOLID/2\n")[1].splitlines()[2][60:70]) == 1000
+    assert "/FAIL/BIQUAD/2" in texte and "417.8" in texte
+    assert texte.count("0.32") == 3 and texte.count("/INTER/TYPE19/") == 3
+    avant = ex.empreintes(projet)
+    d.contacts[0]["parametres"]["frottement"]["unite"] = "mm"
+    with pytest.raises(dc.ErreurDefinitions, match="frottement"):
+        generer()
+    assert ex.empreintes(projet) == avant

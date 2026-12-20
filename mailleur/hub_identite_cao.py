@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""SimulHub — identités CAO — CONTEXTE POUR REPRISE DU CODE (1.1).
+"""SimulHub — identités CAO — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.2 (2026-12-20)
+
+IC1 Les propriétés suivent les mêmes UUID que les affectations de matériau.
 
 Les UUID sont les références du .shm v2. Les tags sont des projections
 temporaires pour les widgets et l'export. Un tag négatif est une référence
@@ -16,6 +19,9 @@ import json
 import uuid
 from collections import defaultdict
 from copy import deepcopy
+
+
+__version__ = "1.2"
 
 
 def signature_piece(geometrie, tag: int) -> str:
@@ -125,7 +131,7 @@ def valider_registre(registre: list[dict]) -> None:
 def transformer_definitions(definitions: dict, convertir) -> dict:
     """Transforme toutes les références directes sans modifier les autres champs."""
     copie = deepcopy(definitions)
-    for famille in ("materiaux", "conditions"):
+    for famille in ("materiaux", "conditions", "proprietes"):
         for ligne in copie.get(famille, []):
             if "pieces" in ligne:
                 ligne["pieces"] = [convertir(p) for p in ligne["pieces"]]

@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-"""MF14 : scénarios de bout en bout, sans Qt ni Gmsh (unittest ou pytest)."""
+"""SimulHub — test_hub_modele_identites.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.1 (2026-12-20)
+MF14 : scénarios de bout en bout, sans Qt ni Gmsh (unittest ou pytest)."""
 import json
 import os
 import tempfile
@@ -15,6 +17,9 @@ from mailleur import hub_geometrie as hg
 from mailleur import hub_definitions_cao as dc
 from mailleur import hub_lanceur as hl
 from mailleur import ouvrier_gmsh as og
+from mailleur import hub_proprietes as hp
+
+__version__ = "1.1"
 
 
 def geometrie(tags=(1, 2), positions=(0, 10), noms=("A", "B")):
@@ -45,6 +50,7 @@ class Identites(unittest.TestCase):
     def definir(self):
         self.modele.ajouter_selection("Appui", [], pieces=[fm.piece_retenue(self.g, 1)])
         self.modele.definitions = dc.Definitions(
+            proprietes=[hp.propriete("Solide", [1], {"qa": "1,23"})],
             materiaux=[dc.materiau("Acier", "S355", pieces=[1])],
             conditions=[dc.condition(dc.BCS, "Fixe", pieces=[2], ddl=[True]*6)],
             contacts=[dc.contact("Contact", "recette", {"maitre":[1], "esclave":[2]})],
@@ -58,6 +64,7 @@ class Identites(unittest.TestCase):
         brut = json.loads(self.shm.read_text())
         self.assertEqual(brut["version_format"], 2)
         self.assertEqual(brut["definitions"]["materiaux"][0]["pieces"], [identifiant])
+        self.assertEqual(brut["definitions"]["proprietes"][0]["pieces"], [identifiant])
         self.assertEqual(brut["selections"][0]["pieces"][0]["piece"], identifiant)
 
         self.cao.write_text("apres")
@@ -66,6 +73,8 @@ class Identites(unittest.TestCase):
         self.assertEqual(self.modele.identite_de_tag(2)["id"], identifiant)
         self.assertEqual(self.modele.selection("Appui").volumes(), [2])
         d = self.modele.definitions
+        self.assertEqual(d["proprietes"][0]["pieces"], [2])
+        self.assertEqual(d["proprietes"][0]["reglages"]["qa"], "1,23")
         self.assertEqual(d["materiaux"][0]["pieces"], [2])
         self.assertEqual(d["conditions"][0]["pieces"], [1])
         self.assertEqual(d["contacts"][0]["roles"], {"maitre":[2], "esclave":[1]})
@@ -94,6 +103,8 @@ class Identites(unittest.TestCase):
         self.assertEqual(relu.definitions["contacts"][0]["roles"]["maitre"], [orphelin])
         # Une réaffectation explicite ne nécessite pas de supprimer les autres définitions.
         relu.remplacer_faces(relu.selection("Appui"), [], pieces=[fm.piece_retenue(autre, 1)])
+        self.assertEqual(relu.definitions["proprietes"][0]["pieces"], [orphelin])
+        relu.definitions["proprietes"][0]["pieces"] = [1]
         relu.definitions["materiaux"][0]["pieces"] = [1]
         relu.definitions["contacts"][0]["roles"]["maitre"] = [1]
         self.assertFalse(relu.problemes_identites())

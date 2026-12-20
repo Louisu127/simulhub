@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1. Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
+VERSION : 1.2. ER1 Les propriétés sont résolues par pièce avant publication.
+Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
 reste disponible pour la page Modèle, suivant la convention de radcoeur.
@@ -18,7 +19,10 @@ import numpy as np
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_maillage_cao as mc
 from mailleur.hub_calcul import reel, racine
+from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
+
+__version__ = "1.2"
 
 # Rangs Gmsh -> ordre du Starter (composés avec la permutation du convertisseur).
 SOLIDES = {
@@ -32,16 +36,6 @@ SOLIDES = {
 
 def entiers(ids):
     return "".join(f"{int(i):10d}" for i in ids)
-
-
-def propriete(pid, titre, quadratique):
-    """Propriétés solides de référence de SimulHub, format Starter 2025."""
-    options = (16, -1, "", 0, 0, 333, 0, -1) if quadratique else (24, -1, "", -1, 2, 0, 3, -1)
-    return [f"/PROP/SOLID/{pid}", titre,
-            "#   Isolid    Ismstr               Icpre  Itetra10     Inpts   Itetra4    Iframe                  dn",
-            "".join(f"{v:>10}" for v in options) + reel(.1),
-            "".join(map(reel, (1.1, .05, 0, 0, 0))),
-            "".join(map(reel, (0, .01, 100, 100, .01))), f"{int(not quadratique):30}"]
 
 
 def controler(m):
@@ -81,15 +75,23 @@ def base_starter(nom, m, pieces, selections, definitions, liaisons=(), pieces_de
     lignes = ["#RADIOSS STARTER", "/BEGIN", racine(nom), entiers([2025, 0]), unites, unites,
               "/MAT/ELAST/1", mc.MATERIAU_PROVISOIRE, reel(7.85e-9) + reel(0), reel(210000) + reel(.3)]
     pids = {}
-    for pid, tag in enumerate(sorted(set(m.elements_pieces.tolist())), 1):
-        types = set(m.elements_types[m.elements_pieces == tag].tolist())
+    types_par_piece = hp.types_par_piece(m)
+    erreurs = hp.problemes(definitions.proprietes, set(pieces), types_par_piece)
+    if erreurs:
+        raise hp.ErreurPropriete("\n".join(erreurs))
+    affectations = {tag: p for p in definitions.proprietes if p["actif"] for tag in p["pieces"]}
+    for pid, (tag, types) in enumerate(sorted(types_par_piece.items()), 1):
         if 20 in types and len(types) != 1:
             raise ValueError(tr("Volume {tag} : séparez les BRIC20 des autres solides.").format(tag=tag))
         titre = mc.nom_abaqus(pieces[tag][:85], prises)
         noms["pieces"][tag] = titre
         pids[tag] = pid
         lignes.extend([f"/PART/{pid}", titre, entiers([pid, 1, 0])])
-        lignes.extend(propriete(pid, titre, 20 in types))
+        affectation = affectations.get(tag)
+        nom_prop = mc.ascii_seul(affectation["nom"]).strip()[:100] if affectation else titre
+        if not nom_prop or nom_prop.startswith(("/", "#")):
+            nom_prop = titre
+        lignes.extend(hp.lignes_solide(pid, nom_prop, types, affectation["reglages"] if affectation else None))
     lignes.append("/NODE")
     for i, xyz in zip(m.noeuds_ids, m.noeuds):
         lignes.append(f"{i:10}" + "".join(map(reel, xyz)))

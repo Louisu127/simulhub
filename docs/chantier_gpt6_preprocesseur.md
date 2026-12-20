@@ -7,7 +7,7 @@ les fichiers depuis le maillage Gmsh en mémoire. L'export Abaqus reste une
 commande indépendante. Aucun fichier INP n'est nécessaire pour le calcul.
 
 1. Ouvrir le STEP, préparer les sélections nommées et régler le maillage.
-2. Dans **Modèle**, affecter les matériaux de la bibliothèque, définir
+2. Dans **Modèle**, affecter les matériaux et les propriétés solides, puis définir
    les conditions, les références, les liaisons et les contacts nécessaires.
 3. Dans **Calcul**, choisir un nom court ASCII sans espace, ou laisser le champ
    vide pour reprendre le nom du maillage. Régler la durée, les sorties ANIM
@@ -24,8 +24,8 @@ commande indépendante. Aucun fichier INP n'est nécessaire pour le calcul.
 - Format Starter 2025, unités Mg, mm et s. Les forces sont en N, les pressions
   en MPa. Les cinq solides traités sont les tétraèdres à 4 et 10 nœuds, le
   prisme à 6 nœuds écrit comme BRICK dégénéré et les hexaèdres à 8 et 20
-  nœuds. Les propriétés SOLID sont générées avec les réglages de référence
-  du convertisseur. Isoler les BRIC20 dans leurs propres volumes.
+  nœuds. Sans affectation, les propriétés SOLID conservent les réglages
+  de référence du convertisseur. Isoler les BRIC20 dans leurs propres volumes.
 - Le matériau élastique provisoire du Starter de base est réservé aux essais.
   Par défaut, toute pièce maillée doit avoir une affectation active. Les
   options de lois, de rupture et de contact dépendent des bibliothèques
@@ -79,6 +79,35 @@ commande indépendante. Aucun fichier INP n'est nécessaire pour le calcul.
   remplacer explicitement la sélection par le nouveau choix avant de générer.
   Pour un projet dont le maillage évolue, privilégier les sélections CAO.
 
+### Propriétés solides et paramètres de l’étude
+
+1. Sélectionner des pièces ou des faces en 3D. Par clic droit, choisir
+   **Propriété solide**. La nouvelle ligne reprend les pièces libres.
+   **Affecter le choix 3D** remplace la liste. Une pièce ne peut porter
+   qu’une propriété active. Une copie est donc initialement désactivée.
+2. Choisir la formulation et régler les viscosités et les seuils de suppression.
+   Le mode automatique conserve Isolid 24 pour les BRICK et 16 pour les BRIC20.
+   Pour les volumes uniquement tétraédriques, conserver ce mode et utiliser
+   Itetra4 ou Itetra10. Inpts s’applique aux formulations 14 et 16.
+   Les seuils de volume, d’élancement et de collapse agissent indépendamment
+   du critère de rupture du matériau. Zéro désactive le seuil correspondant.
+3. Dans une fiche matériau ou contact, ouvrir **Paramètres de l’étude…**.
+   La colonne **Étude** accepte le point, la virgule et la notation scientifique.
+   Une cellule vide reprend la valeur de la bibliothèque. Les paramètres
+   affichés dépendent de la loi, de la rupture, de la viscosité ou de la recette.
+   Désactiver une option écarte ses champs de la génération. Les courbes
+   restent dans la bibliothèque. Le changement de matériau ou de recette
+   réinitialise ses paramètres locaux.
+4. Enregistrer le modèle. Les valeurs et leurs unités sont conservées dans le
+   `.shm`. Une unité devenue incompatible bloque la génération. Rouvrir la
+   fiche pour vérifier puis remplacer les valeurs concernées. L’export natif
+   produit une carte `/PROP/SOLID` par volume, même pour une fiche partagée.
+   Le changement d’une propriété seule n’exige aucun remaillage.
+
+Référence du format [Altair Radioss, /PROP/TYPE14 (SOLID)](https://help.altair.com/hwsolvers/rad/topics/solvers/rad/prop_type14_solid_starter_r.htm).
+Les contrôles locaux couvrent les types de solides, les unités et les champs
+exposés. Vérifier les compatibilités spécifiques des lois avec le Starter.
+
 ### Édition manuelle dans RadEdit Legacy
 
 Dans **Calcul → Vérifier et générer**, les boutons **Ouvrir Starter dans
@@ -114,9 +143,17 @@ Tests sans interface graphique depuis la racine du dépôt, avec NumPy et le
 convertisseur du dépôt pour la comparaison des connectivités et groupes.
 
 ```text
+python -m unittest discover -s tests -p test_hub_proprietes.py -v
 python -m unittest discover -s tests -p test_hub_export_rad.py -v
 python -m unittest discover -s tests -p test_hub_modele_identites.py -v
 python -m unittest discover -s tests -p test_hub_edition_cao.py -v
+```
+
+Avec les dépendances du bureau, compléter par les scénarios de composition
+et les tests Qt hors écran.
+
+```text
+python -m pytest tests/test_hub_definitions_cao.py tests/test_hub_gui_proprietes.py tests/test_hub_geometrie.py
 ```
 
 ## Principes de conception
@@ -179,7 +216,7 @@ python -m unittest discover -s tests -p test_hub_edition_cao.py -v
 Le format .shm 2 est désormais produit après lecture d'une CAO. Le registre
 `identites_cao` contient les UUID, noms, signatures, tags de projection,
 empreinte du STEP et version Gmsh. Les références dans les sélections de
-volumes, matériaux, conditions et rôles de contact sont des UUID sur disque.
+volumes, matériaux, propriétés solides, conditions et rôles de contact sont des UUID sur disque.
 À la lecture elles sont projetées vers les tags pour rester compatibles avec
 les widgets et les exports natif et Abaqus.
 

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
+VERSION : 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
 ================================================================================
 
@@ -66,6 +66,8 @@ GD9 (1.1) POINTS DE RÉFÉRENCE (DC10) : fiche nom, actif, « par
 GD10 (1.1) LIAISONS RIGIDES (DC11, choix de Louis : /RBODY, /RBE2, /RBE3) :
     fiche genre, point de référence, sélections cochées, degrés de liberté
     (/RBE2, /RBE3 seulement).
+GD11 Les propriétés solides utilisent la même sélection que les matériaux.
+    La topologie est recalculée seulement quand le maillage change.
 ================================================================================
 """
 
@@ -81,17 +83,21 @@ from PySide6.QtWidgets import (
     QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
+from bureau.hub_gui_proprietes import FichePropriete, dialogue_parametres
+from mailleur import hub_proprietes as hp
 from coeur.hub_langue import marquer, tr
 from mailleur import hub_definitions_cao as dc, hub_export_rad as export
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
 BRANCHE, PIECE, MATERIAU, CONDITION, CONTACT, STARTER, REFERENCE, RIGIDE = (
     "m_branche", "m_piece", "m_materiau", "m_condition", "m_contact", "m_starter", "m_reference", "m_rigide")
+PROPRIETE = "m_propriete"
 LIBELLES_BRANCHES = {
     "pieces": marquer("Pièces"), "materiaux": marquer("Matériaux"),
+    "proprietes": marquer("Propriétés solides"),
     dc.BCS: marquer("Conditions aux limites"), dc.INIVEL: marquer("Conditions initiales"),
     "contacts": marquer("Contacts"), "references": marquer("Points de référence"),
     "rigides": marquer("Liaisons rigides")}
@@ -143,6 +149,7 @@ class BrancheModele(QObject):
         self.arbre.customContextMenuRequested.connect(self._menu)
         self.arbre.itemSelectionChanged.connect(self._ligne_choisie)
         self.fiche_materiau = self._construire_fiche_materiau()
+        self.solide = FichePropriete(self)
         self.fiche_condition = self._construire_fiche_condition()
         self.fiche_contact = self._construire_fiche_contact()
         self.fiche_reference = self._construire_fiche_reference()          # GD9
@@ -199,6 +206,9 @@ class BrancheModele(QObject):
         self.choix_rupture = QComboBox()
         self.choix_rupture.currentIndexChanged.connect(self._fiche_materiau_changee)
         formulaire.addRow(tr("Rupture"), self.choix_rupture)
+        self.bouton_materiau = QPushButton()
+        self.bouton_materiau.clicked.connect(self.modifier_parametres)
+        disposition.addWidget(self.bouton_materiau)
         self.onglet._surtitre(disposition, tr("PIÈCES"))
         self.liste_pieces_materiau = self._liste_pieces()
         self.liste_pieces_materiau.itemChanged.connect(self._fiche_materiau_changee)
@@ -266,6 +276,9 @@ class BrancheModele(QObject):
         self.choix_recette = QComboBox()
         self.choix_recette.currentIndexChanged.connect(self._recette_changee)
         formulaire.addRow(tr("Recette"), self.choix_recette)
+        self.bouton_contact = QPushButton()
+        self.bouton_contact.clicked.connect(self.modifier_parametres)
+        disposition.addWidget(self.bouton_contact)
         self.zone_roles = QVBoxLayout()
         disposition.addLayout(self.zone_roles)
         self.listes_roles: dict[str, QListWidget] = {}
@@ -385,7 +398,15 @@ class BrancheModele(QObject):
 
     def problemes(self) -> list[str]:
         """Motifs DC3 avec la géométrie et les sélections actuelles."""
-        problemes = self.definitions.problemes(set(self._pieces()), self._noms_selections())
+        o = self.onglet
+        types = None
+        if self.definitions.proprietes and o.maillage is not None:
+            cle = id(o.maillage), o.empreinte_maillage
+            if getattr(self, "_cle_types", None) != cle:
+                self._types = hp.types_par_piece(o.maillage)
+                self._cle_types = cle
+            types = self._types
+        problemes = self.definitions.problemes(set(self._pieces()), self._noms_selections(), types)
         modele = self.onglet.modele
         if modele is not None:
             problemes += modele.problemes_identites()
@@ -397,14 +418,14 @@ class BrancheModele(QObject):
         return problemes
 
     def _liste(self, genre: str) -> list[dict]:
-        return {MATERIAU: self.definitions.materiaux, CONDITION: self.definitions.conditions,
+        return {PROPRIETE: self.definitions.proprietes, MATERIAU: self.definitions.materiaux, CONDITION: self.definitions.conditions,
                 CONTACT: self.definitions.contacts, REFERENCE: self.definitions.references,
                 RIGIDE: self.definitions.rigides}[genre]
 
     def ligne(self, cle) -> dict | None:
         """La définition d'une clé (genre, rang), ou None."""
         genre, rang = cle
-        if genre not in (MATERIAU, CONDITION, CONTACT, REFERENCE, RIGIDE):
+        if genre not in (PROPRIETE, MATERIAU, CONDITION, CONTACT, REFERENCE, RIGIDE):
             return None
         liste = self._liste(genre)
         return liste[rang] if 0 <= rang < len(liste) else None
@@ -444,6 +465,10 @@ class BrancheModele(QObject):
             ligne(branches["pieces"], [piece.nom, porteur["nom"] if porteur else "—"], (PIECE, tag))
         for i, m in enumerate(self.definitions.materiaux):
             ligne(branches["materiaux"], [m["nom"], m["materiau"] or "?"], (MATERIAU, i), m["actif"])
+        for i, p in enumerate(self.definitions.proprietes):
+            code = p["reglages"]["Isolid"]
+            detail = f"Isolid {code}" if code else tr("Automatique")
+            ligne(branches["proprietes"], [p["nom"], detail], (PROPRIETE, i), p["actif"])
         for i, c in enumerate(self.definitions.conditions):
             cible = c["selection"] or tr("{n} pièce(s)").format(n=len(c["pieces"]))
             ligne(branches.get(c["genre"], branches[dc.BCS]), [c["nom"], cible], (CONDITION, i), c["actif"])
@@ -491,6 +516,9 @@ class BrancheModele(QObject):
             if genre == MATERIAU and self.ligne(self.courante):
                 self._poser_materiau(self.ligne(self.courante))
                 self.onglet.fiches.setCurrentWidget(self.fiche_materiau)
+            elif genre == PROPRIETE and self.ligne(self.courante):
+                self.solide.poser(self.ligne(self.courante))
+                self.onglet.fiches.setCurrentWidget(self.solide.fiche)
             elif genre == CONDITION and self.ligne(self.courante):
                 self._poser_condition(self.ligne(self.courante))
                 self.onglet.fiches.setCurrentWidget(self.fiche_condition)
@@ -516,7 +544,7 @@ class BrancheModele(QObject):
         tags: list[int] = []
         if genre == PIECE:
             tags = [rang]
-        elif genre == MATERIAU and self.ligne(self.courante):
+        elif genre in (MATERIAU, PROPRIETE) and self.ligne(self.courante):
             tags = self.ligne(self.courante)["pieces"]
         elif genre == CONDITION and self.ligne(self.courante):
             c = self.ligne(self.courante)
@@ -615,7 +643,31 @@ class BrancheModele(QObject):
         combo.setCurrentIndex(max(rang, 0))
         combo.blockSignals(False)
 
+    def _maj_parametres(self, ligne):
+        bouton = self.bouton_contact if "recette" in ligne else self.bouton_materiau
+        n = len(ligne.get("parametres", {})) + len(ligne.get("exclusions", []))
+        bouton.setText(tr("Paramètres de l’étude…") + (f" ({n})" if n else ""))
+
+    def modifier_parametres(self):
+        from radcoeur.rad_cartes import ErreurRadEdit
+        ligne = self.ligne(self.courante)
+        try:
+            dialogue = dialogue_parametres(self, ligne)
+        except (ErreurRadEdit, dc.ErreurDefinitions) as exc:
+            QMessageBox.warning(self.onglet, tr("Paramètres de l’étude"), str(exc))
+            return
+        try:
+            if dialogue.exec():
+                ligne["parametres"], exclusions = dialogue.lire()
+                if "materiau" in ligne:
+                    ligne["exclusions"] = exclusions
+                self._maj_parametres(ligne)
+                self._ranger()
+        finally:
+            dialogue.deleteLater()
+
     def _poser_materiau(self, m: dict) -> None:
+        self._maj_parametres(m)
         self.champ_nom_materiau.setText(m["nom"])
         self.case_actif_materiau.setChecked(m["actif"])
         ressources = self.ressources()
@@ -626,8 +678,7 @@ class BrancheModele(QObject):
         self._cocher_pieces(self.liste_pieces_materiau, m["pieces"])
         self.etiquette_materiau.setText(
             (tr("Bibliothèque indisponible : {motif}").format(motif=motif) + "\n" if motif else "")
-            + tr("Converti dans les unités du starter (/BEGIN : Mg, mm, s). Toutes les options "
-                 "que la bibliothèque permet sont prises."))
+            + tr("Les valeurs de l’étude sont converties dans les unités du Starter (Mg, mm, s)."))
 
     def _poser_lois(self, m: dict) -> None:
         from radcoeur import rad_materiaux
@@ -657,6 +708,7 @@ class BrancheModele(QObject):
         m = self.ligne(self.courante)
         if m is None:
             return
+        m.update(parametres={}, exclusions=[])
         m["materiau"] = self.choix_materiau.currentData() or ""
         m["loi"] = m["viscosite"] = m["rupture"] = ""
         self._remplissage = True
@@ -670,9 +722,9 @@ class BrancheModele(QObject):
         m = self.ligne(self.courante)
         if m is None:
             return
-        m["loi"] = self.choix_loi.currentData() or ""
+        nouvelle = dict(m, loi=self.choix_loi.currentData() or "")
         self._remplissage = True
-        self._poser_lois(m)
+        self._poser_lois(nouvelle)
         self._remplissage = False
         self._fiche_materiau_changee()
 
@@ -680,12 +732,22 @@ class BrancheModele(QObject):
         if self._remplissage or self.courante[0] != MATERIAU:
             return
         m = self.ligne(self.courante)
+        anciens = (m["loi"], m["rupture"], m["viscosite"])
         m.update(nom=self.champ_nom_materiau.text().strip() or m["nom"],
                  actif=self.case_actif_materiau.isChecked(),
                  materiau=self.choix_materiau.currentData() or "", loi=self.choix_loi.currentData() or "",
                  viscosite=self.choix_viscosite.currentData() or "",
                  rupture=self.choix_rupture.currentData() or "",
                  pieces=self._cochees(self.liste_pieces_materiau))
+        schema = getattr(self.ressources(), "schema", None)
+        bib = next((x for x in self._materiaux_bib() if x.nom == m["materiau"]), None)
+        if schema and bib and anciens != (m["loi"], m["rupture"], m["viscosite"]):
+            loi = m["loi"] or dc.loi_par_defaut(schema, bib)
+            noms = (loi, m["rupture"], m["viscosite"])
+            disponibles, options = dc.parametres_materiau(schema, bib, noms)
+            m["parametres"] = {k: v for k, v in m["parametres"].items() if k in disponibles}
+            m["exclusions"] = [k for k in m["exclusions"] if k in options]
+        self._maj_parametres(m)
         self._ranger()
         self._montrer()
 
@@ -740,6 +802,7 @@ class BrancheModele(QObject):
     # --- fiche contact -----------------------------------------------------------------------
 
     def _poser_contact(self, c: dict) -> None:
+        self._maj_parametres(c)
         self.champ_nom_contact.setText(c["nom"])
         self.case_actif_contact.setChecked(c["actif"])
         motif = getattr(self.ressources(), "motif_contacts", "")
@@ -786,6 +849,8 @@ class BrancheModele(QObject):
         c = self.ligne(self.courante)
         if c is None:
             return
+        c["parametres"] = {}
+        self._maj_parametres(c)
         c["recette"] = self.choix_recette.currentData() or ""
         recette = next((r for r in self._recettes() if r.nom == c["recette"]), None)
         c["roles"] = {r.nom: [] for r in (recette.roles if recette else [])}
@@ -926,6 +991,7 @@ class BrancheModele(QObject):
         """Les « Nouveau … » de l'onglet Modèle, ajoutés à un menu."""
         pret = self.onglet.modele is not None and self.onglet.geometrie is not None
         for libelle, appel in ((tr("Matériau sur des pièces"), self.ajouter_materiau),
+                               (tr("Propriété solide"), self.ajouter_propriete),
                                (tr("Blocage (condition aux limites)"), lambda: self.ajouter_condition(dc.BCS)),
                                (tr("Vitesse initiale"), lambda: self.ajouter_condition(dc.INIVEL)),
                                (tr("Contact entre pièces"), self.ajouter_contact),
@@ -955,6 +1021,15 @@ class BrancheModele(QObject):
         rang = len(self.definitions.materiaux) - 1
         self._apres_ajout(MATERIAU, rang)
         return rang
+
+    def ajouter_propriete(self) -> int:
+        """PS1. Préremplir avec les volumes encore libres du choix courant."""
+        lignes = self.definitions.proprietes
+        prises = {tag for p in lignes if p["actif"] for tag in p["pieces"]}
+        libres = [tag for tag in self._pieces_choisies() if tag not in prises]
+        lignes.append(hp.propriete(self.definitions.nom_libre("proprietes"), libres))
+        self._apres_ajout(PROPRIETE, len(lignes) - 1)
+        return len(lignes) - 1
 
     def ajouter_condition(self, genre: str) -> int:
         """Nouveau blocage (tout bloqué) ou vitesse initiale, sur la sélection
@@ -1035,10 +1110,10 @@ class BrancheModele(QObject):
         genre, rang = cle
         liste = self._liste(genre)
         double = copy.deepcopy(liste[rang])
-        cle_nom = {MATERIAU: "materiaux", CONTACT: "contacts", REFERENCE: "references",
+        cle_nom = {PROPRIETE: "proprietes", MATERIAU: "materiaux", CONTACT: "contacts", REFERENCE: "references",
                    RIGIDE: "rigides"}.get(genre, double.get("genre"))
         double["nom"] = self.definitions.nom_libre(cle_nom)
-        if genre in (MATERIAU, RIGIDE):                 # DC3, DC12 : une copie active serait refusée
+        if genre in (MATERIAU, RIGIDE, PROPRIETE):                 # DC3, DC12 : une copie active serait refusée
             double["actif"] = False
         liste.insert(rang + 1, double)
         self._apres_ajout(genre, rang + 1)

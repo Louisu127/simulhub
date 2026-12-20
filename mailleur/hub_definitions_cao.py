@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_definitions_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
+VERSION : 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, DC1–DC9)
 ================================================================================
 
@@ -66,9 +66,8 @@ DC4 RETROUVER LES CARTES PAR LEUR TITRE : la /PART dont le titre est le nom
 DC5 UNITÉS : celles du /BEGIN du starter (inp2rad écrit Mg, mm, s). Les
     matériaux sont convertis par rad_materiaux (ED9) ; les vitesses sont
     écrites telles quelles, DANS CES UNITÉS (ED16).
-DC6 OPTIONS D'UN MATÉRIAU : toutes celles que la bibliothèque permet (comme
-    la boîte de la page Modèle, cochées d'office) ; pas de choix ici.
-DC7 PARAMÈTRES D'UN CONTACT : ceux par défaut de la recette.
+DC6 Les options disponibles sont cochées par défaut, sauf exclusion locale.
+DC7 Les paramètres absents de l'étude viennent de la recette de contact.
 DC8 LE .shm FAIT FOI (choix de Louis, carte du 2026-12-19) : le starter
     est REFAIT depuis l'original de la conversion (`_inp2rad/`, ED6) à
     chaque « Écrire le starter ». `etat_starter` dit si la copie de travail
@@ -95,6 +94,10 @@ DC12 (1.1) Validation : une sélection citée par deux liaisons actives est
     il n'a pas de masse.
 DC13 (1.1) Un point de référence désactivé n'est pas écrit ; une liaison
     ou une condition active qui le cite est alors refusée (DC3).
+DC14 Les propriétés solides sont résolues dans hub_export_rad avec les
+    topologies du maillage. Une conversion ancienne ne les applique pas.
+DC15 Une surcharge scalaire porte son unité. Elle est vérifiée à chaque
+    composition, sans modifier la ressource partagée.
 DC9 RECALAGE DES NOMS : renommer une sélection renomme ses citations ;
     la supprimer retire la cible des conditions qui la citaient (elles
     deviennent invalides, dites, jamais effacées).
@@ -104,20 +107,24 @@ DC9 RECALAGE DES NOMS : renommer une sélection renomme ses citations ;
 from __future__ import annotations
 
 import hashlib
+from copy import deepcopy
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from coeur.hub_core import ErreurSimulHub
+from mailleur import hub_proprietes as hp
+from mailleur.hub_calcul import nombre
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 BCS, INIVEL = "BCS", "INIVEL"
 GENRES_CONDITION = (BCS, INIVEL)
 RBODY, RBE2, RBE3 = "RBODY", "RBE2", "RBE3"     # DC11 (mêmes noms que rad_edition, ED20)
 GENRES_RIGIDE = (RBODY, RBE2, RBE3)
 COORDONNEES, CENTRE = "coordonnees", "centre"    # DC10
-NOMS_PAR_DEFAUT = {"materiaux": marquer("Matériau {numero}"), BCS: marquer("Blocage {numero}"),
+NOMS_PAR_DEFAUT = {"proprietes": marquer("Propriété {numero}"),
+                   "materiaux": marquer("Matériau {numero}"), BCS: marquer("Blocage {numero}"),
                    INIVEL: marquer("Vitesse initiale {numero}"), "contacts": marquer("Contact {numero}"),
                    "references": marquer("RP {numero}"), "rigides": marquer("Liaison rigide {numero}")}
 SUFFIXE_EMPREINTE = ".simulhub"                  # DC8 : _inp2rad/<nom>.simulhub
@@ -134,10 +141,24 @@ class ErreurDefinitions(ErreurSimulHub):
 # Lignes (DC1, DC2)
 # =============================================================================
 
+def _parametres(donnees):
+    """DC15. Chaque modification appartient au .shm et conserve son unité de saisie."""
+    if donnees is None:
+        return {}
+    if not isinstance(donnees, dict) or any(
+            not isinstance(v, dict) or not isinstance(v.get("unite"), str)
+            or not isinstance(v.get("valeur"), str) for v in donnees.values()):
+        raise ErreurDefinitions(tr("Paramètres locaux illisibles."))
+    return deepcopy(donnees)
+
+
 def materiau(nom: str, materiau_bib: str = "", loi: str = "", pieces=(), viscosite: str = "",
-             rupture: str = "", actif: bool = True) -> dict:
+             rupture: str = "", actif: bool = True, parametres=None, exclusions=()) -> dict:
     """Une ligne « matériau » : matériau de la bibliothèque et sa loi, sur des pièces."""
-    return {"nom": str(nom), "actif": bool(actif), "materiau": str(materiau_bib), "loi": str(loi),
+    if not isinstance(exclusions, (list, tuple)) or not all(isinstance(e, str) for e in exclusions):
+        raise ErreurDefinitions(tr("Options de matériau illisibles."))
+    return {"parametres": _parametres(parametres), "exclusions": sorted(set(exclusions)),
+            "nom": str(nom), "actif": bool(actif), "materiau": str(materiau_bib), "loi": str(loi),
             "viscosite": str(viscosite), "rupture": str(rupture), "pieces": sorted({int(p) for p in pieces})}
 
 
@@ -149,9 +170,9 @@ def condition(genre: str, nom: str, pieces=(), selection: str = "", ddl=(False,)
             "ddl": [bool(d) for d in ddl], "vitesse": [str(v).strip() for v in vitesse]}
 
 
-def contact(nom: str, recette: str = "", roles: dict | None = None, actif: bool = True) -> dict:
+def contact(nom: str, recette: str = "", roles: dict | None = None, actif: bool = True, parametres=None) -> dict:
     """Une ligne « contact » : recette de la bibliothèque, pièces par rôle."""
-    return {"nom": str(nom), "actif": bool(actif), "recette": str(recette),
+    return {"parametres": _parametres(parametres), "nom": str(nom), "actif": bool(actif), "recette": str(recette),
             "roles": {str(r): sorted({int(p) for p in v}) for r, v in (roles or {}).items()}}
 
 
@@ -182,20 +203,25 @@ class Definitions:
     references: list[dict] = field(default_factory=list)          # DC10
     rigides: list[dict] = field(default_factory=list)             # DC11
 
+    proprietes: list[dict] = field(default_factory=list)       # DC14
+
     @classmethod
     def de_dict(cls, donnees: dict | None) -> "Definitions":
         """Lu dans le .shm ; ErreurDefinitions si une ligne est abîmée."""
         donnees = donnees or {}
         try:
             return cls(
+                proprietes=[hp.propriete(**p) for p in donnees.get("proprietes", [])],
                 materiaux=[materiau(m["nom"], m.get("materiau", ""), m.get("loi", ""), m.get("pieces", ()),
-                                    m.get("viscosite", ""), m.get("rupture", ""), m.get("actif", True))
+                                    m.get("viscosite", ""), m.get("rupture", ""), m.get("actif", True),
+                                    m.get("parametres"), m.get("exclusions", ()))
                            for m in donnees.get("materiaux", [])],
                 conditions=[condition(c["genre"], c["nom"], c.get("pieces", ()), c.get("selection", ""),
                                       c.get("ddl", (False,) * 6), c.get("vitesse", ("", "", "")),
                                       c.get("actif", True))
                             for c in donnees.get("conditions", [])],
-                contacts=[contact(c["nom"], c.get("recette", ""), c.get("roles", {}), c.get("actif", True))
+                contacts=[contact(c["nom"], c.get("recette", ""), c.get("roles", {}), c.get("actif", True),
+                                  c.get("parametres"))
                           for c in donnees.get("contacts", [])],
                 references=[reference(r["nom"], r.get("mode", COORDONNEES), r.get("xyz", ("0", "0", "0")),
                                       r.get("selection", ""), r.get("actif", True))
@@ -203,30 +229,23 @@ class Definitions:
                 rigides=[rigide(r["nom"], r.get("genre", RBODY), r.get("reference", ""), r.get("selections", ()),
                                 r.get("ddl", (True,) * 6), r.get("actif", True))
                          for r in donnees.get("rigides", [])])
-        except (KeyError, TypeError, ValueError) as erreur:
+        except (KeyError, TypeError, ValueError, hp.ErreurPropriete) as erreur:
             raise ErreurDefinitions(tr("Définitions du modèle abîmées : {erreur}").format(erreur=erreur)) from erreur
 
     def en_dict(self) -> dict:
         """Pour la clé « definitions » du .shm."""
-        return {"materiaux": [materiau(m["nom"], m["materiau"], m["loi"], m["pieces"], m["viscosite"],
-                                       m["rupture"], m["actif"]) for m in self.materiaux],
-                "conditions": [condition(c["genre"], c["nom"], c["pieces"], c["selection"], c["ddl"],
-                                         c["vitesse"], c["actif"]) for c in self.conditions],
-                "contacts": [contact(c["nom"], c["recette"], c["roles"], c["actif"]) for c in self.contacts],
-                "references": [reference(r["nom"], r["mode"], r["xyz"], r["selection"], r["actif"])
-                               for r in self.references],
-                "rigides": [rigide(r["nom"], r["genre"], r["reference"], r["selections"], r["ddl"], r["actif"])
-                            for r in self.rigides]}
+        return {cle: deepcopy(getattr(self, cle)) for cle in
+                ("materiaux", "conditions", "contacts", "references", "rigides", "proprietes")}
 
     def vide(self) -> bool:
         """Aucune ligne."""
-        return not (self.materiaux or self.conditions or self.contacts or self.references or self.rigides)
+        return not (self.proprietes or self.materiaux or self.conditions or self.contacts or self.references or self.rigides)
 
     def nom_libre(self, cle: str, pris=()) -> str:
         """Premier « Matériau n », « Blocage n »… pas encore pris (cle : materiaux, BCS, INIVEL,
         contacts, references, rigides) ; `pris` : autres noms à éviter (sélections, DC10)."""
         autres = {n.lower() for n in pris}
-        pris = {l["nom"] for l in self.materiaux + self.conditions + self.contacts + self.references + self.rigides}
+        pris = {l["nom"] for l in self.proprietes + self.materiaux + self.conditions + self.contacts + self.references + self.rigides}
         numero = 1
         while (tr(NOMS_PAR_DEFAUT[cle]).format(numero=numero) in pris  # LG8-ok : marquer()
                or tr(NOMS_PAR_DEFAUT[cle]).format(numero=numero).lower() in autres):  # LG8-ok
@@ -287,10 +306,11 @@ class Definitions:
 
     # --- DC3 --------------------------------------------------------------------------
 
-    def problemes(self, pieces: set[int] | None = None, selections: list[str] | None = None) -> list[str]:
+    def problemes(self, pieces: set[int] | None = None, selections: list[str] | None = None,
+                  types_par_piece: dict | None = None) -> list[str]:
         """Motifs de refus (DC3), un par ligne fautive ; vide = valide.
         `pieces` : volumes de la géométrie ; `selections` : noms existants."""
-        motifs: list[str] = []
+        motifs = hp.problemes(self.proprietes, pieces, types_par_piece)
         connues = {n.lower() for n in (selections or [])}
         actives_rp = {r["nom"].lower() for r in self.references if r["actif"]}
         cibles = connues | actives_rp                                    # DC10 : même champ
@@ -400,18 +420,6 @@ def _par_titre(modele, famille: str, mot_cle: str = "") -> dict[str, int]:
     return trouves
 
 
-def _options(schema, materiau_bib, noms) -> frozenset[str]:
-    """DC6 : toutes les options que la bibliothèque permet."""
-    from radcoeur import rad_materiaux
-    actives = set()
-    for nom in noms:
-        modele = schema.modeles.get(nom or "")
-        for option in (modele.options if modele is not None else []):
-            if rad_materiaux.option_disponible(materiau_bib, option):
-                actives.add(f"{modele.nom}.{option.nom}")
-    return frozenset(actives)
-
-
 def loi_par_defaut(schema, materiau_bib) -> str:
     """Première loi du type du matériau entièrement renseignée (comme la
     boîte de la page Modèle), ou "" s'il n'y en a aucune."""
@@ -420,6 +428,69 @@ def loi_par_defaut(schema, materiau_bib) -> str:
         if not rad_materiaux.manquants(schema, materiau_bib, loi):
             return loi.nom
     return ""
+
+
+def parametres_materiau(schema, bib, noms, exclusions=()):
+    """DC6, DC15. Même liste de scalaires et options à la saisie et à l'export."""
+    from radcoeur import rad_materiaux
+    disponibles, options = {}, {}
+    inactifs = set()
+    for nom in noms:
+        modele = schema.modeles.get(nom)
+        if modele is None:
+            continue
+        for ligne in modele.lignes:
+            for source in ligne.valeurs.values():
+                if source in schema.parametres:
+                    disponibles[source] = schema.parametres[source]
+        for option in modele.options:
+            cle = f"{nom}.{option.nom}"
+            if rad_materiaux.option_disponible(bib, option):
+                options[cle] = option
+            if cle not in options or cle in exclusions:
+                inactifs.update(option.elements)
+    for cle in inactifs:
+        disponibles.pop(cle, None)
+    return disponibles, options
+
+
+def valeurs_locales(parametres, disponibles, schema=None):
+    """DC15. Refuse les valeurs périmées, non finies ou de type incorrect."""
+    resultat = {}
+    for cle, saisie in parametres.items():
+        spec = disponibles.get(cle)
+        if spec is None or spec.unite != saisie["unite"]:
+            raise ErreurDefinitions(tr("Paramètre ou unité modifié dans la bibliothèque · {cle}").format(cle=cle))
+        try:
+            valeur = nombre(saisie["valeur"])
+        except ValueError as exc:
+            raise ErreurDefinitions(f"{spec.libelle} · {exc}") from exc
+        if spec.type == "entier" and not valeur.is_integer():
+            raise ErreurDefinitions(tr("{nom} attend un entier.").format(nom=spec.libelle))
+        if schema is not None:
+            from radcoeur import rad_materiaux
+            motif = rad_materiaux.controler_valeur(schema, cle, valeur)
+            if motif:
+                raise ErreurDefinitions(motif)
+        resultat[cle] = valeur
+    return resultat
+
+
+def materiau_local(schema, bib, ligne, loi):
+    """Copie des scalaires de l'étude. Les courbes de bibliothèque restent partagées en lecture."""
+    from dataclasses import replace
+    from radcoeur import rad_materiaux
+    noms = (loi, ligne["rupture"], ligne["viscosite"])
+    exclusions = set(ligne.get("exclusions", []))
+    disponibles, options = parametres_materiau(schema, bib, noms, exclusions)
+    if exclusions - options.keys():
+        raise ErreurDefinitions(tr("Option de matériau indisponible · {cles}").format(
+            cles=", ".join(sorted(exclusions - options.keys()))))
+    valeurs = valeurs_locales(ligne.get("parametres", {}), disponibles, schema)
+    copie = dict(bib.valeurs)
+    for cle, valeur in valeurs.items():
+        copie[cle] = rad_materiaux.Valeur(valeur, disponibles[cle].unite)
+    return replace(bib, valeurs=copie), frozenset(options.keys() - exclusions)
 
 
 def composer(modele, definitions: Definitions, noms_inp: dict, ressources) -> tuple[list, list[str]]:
@@ -452,15 +523,16 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources) -> tu
                 ligne=m["nom"], materiau=m["materiau"]))
         loi = m["loi"] or loi_par_defaut(ressources.schema, bib)
         try:
+            bib, options = materiau_local(ressources.schema, bib, m, loi)
             ajout = rad_edition.composer_materiau(
                 modele, attente, ressources.schema, ressources.catalogue, bib, loi,
                 nom_rupture=m["rupture"], nom_viscosite=m["viscosite"],
-                options_actives=_options(ressources.schema, bib, (loi, m["rupture"])))
+                options_actives=options)
             attente = modele.ajouter(attente, ajout)
             for volume in m["pieces"]:
                 attente = modele.ajouter(attente, rad_edition.Changement(
                     piece_rad(volume, m["nom"]), "materiau", ajout.id_materiau))
-        except ErreurRadEdit as erreur:
+        except (ErreurRadEdit, ErreurDefinitions) as erreur:
             raise ErreurDefinitions(f"{m['nom']} : {erreur}") from erreur
         recit.append(tr("{ligne} : /MAT/{loi}/{id} sur {n} pièce(s)").format(
             ligne=m["nom"], loi=ajout.genre, id=ajout.id_materiau, n=len(m["pieces"])))
@@ -484,7 +556,7 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources) -> tu
                 modele, attente, c["genre"], titre=c["nom"], ddl=tuple(c["ddl"]),
                 vitesse=tuple(v.replace(",", ".") for v in c["vitesse"]), **cible)
             attente = modele.ajouter(attente, ajout)
-        except ErreurRadEdit as erreur:
+        except (ErreurRadEdit, ErreurDefinitions) as erreur:
             raise ErreurDefinitions(f"{c['nom']} : {erreur}") from erreur
         carte = "/BCS/" if ajout.genre == BCS else "/INIVEL/TRA/"
         recit.append(f"{c['nom']} : {carte}{ajout.ids_de(ajout.genre)[0]} ({ajout.cible})")
@@ -497,9 +569,10 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources) -> tu
         try:
             ajout = rad_edition.composer_contact(
                 modele, attente, ressources.catalogue, ressources.schema.unites, ressources.reglages.contacts,
-                recette, {r: [piece_rad(v, c["nom"]) for v in vols] for r, vols in c["roles"].items()})
+                recette, {r: [piece_rad(v, c["nom"]) for v in vols] for r, vols in c["roles"].items()},
+                valeurs=valeurs_locales(c.get("parametres", {}), {p.nom: p for p in getattr(recette, "parametres", ())}))
             attente = modele.ajouter(attente, ajout)
-        except ErreurRadEdit as erreur:
+        except (ErreurRadEdit, ErreurDefinitions) as erreur:
             raise ErreurDefinitions(f"{c['nom']} : {erreur}") from erreur
         recit.append(tr("{ligne} : recette « {recette} », /INTER {ids}").format(
             ligne=c["nom"], recette=c["recette"], ids=", ".join(map(str, ajout.ids_de("INTER")))))
@@ -588,6 +661,8 @@ def appliquer(copie: str | Path, definitions: Definitions, noms_inp: dict, resso
     """
     from radcoeur import rad_edition
     from radcoeur.rad_cartes import ErreurRadEdit
+    if any(p["actif"] for p in definitions.proprietes):
+        raise ErreurDefinitions(tr("Utilisez la génération native des deux .rad pour les propriétés solides."))
     copie = Path(copie)
     original = rad_edition.chemin_original(copie)
     if not original.is_file():

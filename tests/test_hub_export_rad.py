@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Génération native Starter + Engine, sans Qt ni Gmsh."""
+"""SimulHub — test_hub_export_rad.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.1 (2026-12-20)
+ER1 Génération native Starter + Engine, sans Qt ni Gmsh."""
 import os
 import subprocess
 import tempfile
@@ -11,8 +13,11 @@ import numpy as np
 
 from mailleur import hub_calcul as ca, hub_export_rad as ex, hub_definitions_cao as dc
 from mailleur import hub_fichier_modele as fm, hub_maillage_cao as mc, hub_lanceur as hl
-from mailleur import hub_geometrie as hg
+from mailleur import hub_geometrie as hg, hub_proprietes as hp
 from vue3d.hub_maillage import lire_rad
+
+
+__version__ = "1.1"
 
 
 def solide(k=4):
@@ -54,6 +59,23 @@ class ExportRad(unittest.TestCase):
     def generer(self, **options):
         options.setdefault("attendus", ex.empreintes(self.c.projet(self.projet)))
         return ex.generer(self.projet, self.m, {2: "Bloc"}, [self.s], self.defs, None, self.c, **options)
+
+    def test_propriete_et_protection_de_la_paire(self):
+        self.m = solide(8)
+        self.defs.proprietes = [hp.propriete("Bloc précis", [2], {"Isolid": 14, "Inpts": 333, "qa": "1,35"})]
+        rendu = self.generer()
+        lignes = rendu.copie.read_text(encoding="latin-1").split("/PROP/SOLID/1\n")[1].splitlines()
+        self.assertEqual(lignes[0], "Bloc precis")
+        self.assertEqual((int(lignes[2][:10]), int(lignes[2][50:60])), (14, 333))
+        self.assertEqual(float(lignes[3][:20]), 1.35)
+        self.assertIn("/RUN/cas/1", rendu.moteur.read_text())
+        avant = ex.empreintes(self.projet)
+        self.m = solide(20)
+        with self.assertRaisesRegex(hp.ErreurPropriete, "BRIC20"):
+            self.generer()
+        self.assertEqual(ex.empreintes(self.projet), avant)
+        self.defs.proprietes[0]["actif"] = False
+        self.assertNotIn("Bloc precis", self.generer().copie.read_text(encoding="latin-1"))
 
     def test_equivalence_inp2rad(self):
         for k in (4, 6, 8, 10, 20):

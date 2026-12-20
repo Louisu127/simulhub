@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Commandes de la vue du préprocesseur. Les filtres de vue ne modifient pas le modèle."""
+"""SimulHub — hub_gui_edition_cao.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.1 (2026-12-20)
+EC1 Les filtres de vue ne modifient pas le modèle.
+EC2 Le menu de la vue délègue les affectations à la branche Modèle.
+"""
 from __future__ import annotations
 
 import numpy as np
@@ -11,6 +15,9 @@ from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_maillage_cao as mc
 from mailleur.hub_calcul import nombre, points_courbe
 from vue3d.hub_edition_cao import AXES, ROLES
+
+
+__version__ = "1.1"
 
 
 class EditionCAO:
@@ -205,7 +212,7 @@ class EditionCAO:
                     or set(s.elements) & set(o.elements_choisis)}
             modifier = menu.addMenu(tr("Modifier"))
             for famille, lignes in ((gd.MATERIAU, b.definitions.materiaux), (gd.CONDITION, b.definitions.conditions),
-                                    (gd.CONTACT, b.definitions.contacts)):
+                                    (gd.PROPRIETE, b.definitions.proprietes), (gd.CONTACT, b.definitions.contacts)):
                 for i, ligne in enumerate(lignes):
                     pieces = set(ligne.get("pieces", []))
                     for role in ligne.get("roles", {}).values():
@@ -220,6 +227,7 @@ class EditionCAO:
             modifier.setEnabled(bool(modifier.actions()))
             if tags:
                 menu.addAction(tr("Matériau sur des pièces"), lambda: b.ajouter_materiau())
+                menu.addAction(tr("Propriété solide"), lambda: b.ajouter_propriete())
                 menu.addAction(tr("Contact entre pièces"), lambda: b.ajouter_contact())
                 menu.addSeparator()
                 menu.addAction(tr("Masquer"), lambda: self.visibilite("masquer", tags))
