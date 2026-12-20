@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — ouvrier_gmsh.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
+VERSION : 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
 ================================================================================
 
 ROLE DU MODULE
@@ -111,7 +111,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 FINESSE_PAR_DEFAUT = 16          # OG4 : éléments par tour de courbure
 CODE_OK, CODE_ECHEC, CODE_SANS_GMSH, CODE_ARGUMENTS = 0, 2, 3, 4
@@ -120,6 +120,28 @@ CODE_OK, CODE_ECHEC, CODE_SANS_GMSH, CODE_ARGUMENTS = 0, 2, 3, 4
 def _dire(genre: str, texte: str = "") -> None:
     """Une ligne du protocole (OG2), vidée tout de suite."""
     print(f"{genre} {texte}".rstrip().replace("\r", " "), flush=True)
+
+
+def signature_occ(gmsh, tag: int, faces) -> str:
+    """Empreinte des caractéristiques OCC, sans tags ni maillage d'affichage."""
+    import hashlib
+    import json
+    import math
+
+    def mesure(dim, numero):
+        occ = gmsh.model.occ
+        valeurs = [occ.getMass(dim, numero), *occ.getCenterOfMass(dim, numero),
+                   *gmsh.model.getBoundingBox(dim, numero),
+                   *occ.getMatrixOfInertia(dim, numero)]
+        if not all(math.isfinite(v) for v in valeurs):
+            raise ValueError("mesure OCC non finie")
+        return [gmsh.model.getType(dim, numero), [round(float(v), 9) for v in valeurs]]
+
+    try:
+        contenu = [mesure(3, tag), sorted(mesure(2, f) for f in faces)]
+        return hashlib.sha256(json.dumps(contenu, separators=(",", ":")).encode()).hexdigest()
+    except Exception:  # noqa: BLE001 — repli conservateur sur la triangulation
+        return ""
 
 
 def lire_cao(gmsh, entree: Path, finesse: int):
@@ -190,7 +212,8 @@ def lire_cao(gmsh, entree: Path, finesse: int):
     for _dim, tag in gmsh.model.getEntities(3):
         bords = gmsh.model.getBoundary([(3, tag)], combined=False, oriented=False)
         liste = tuple(abs(t) for d, t in bords if d == 2)
-        pieces[tag] = PieceCAO(tag, nom_lisible(gmsh.model.getEntityName(3, tag)) or f"Solide {tag}", liste)
+        pieces[tag] = PieceCAO(tag, nom_lisible(gmsh.model.getEntityName(3, tag)) or f"Solide {tag}", liste,
+                                 signature_occ(gmsh, tag, liste))
         for face in liste:
             if face in faces:
                 faces[face].pieces = faces[face].pieces + (tag,)
@@ -346,6 +369,18 @@ def _faces_d_origine(gmsh, tolerance: float, volumes_origine: dict[int, list[int
     return carte
 
 
+def verifier_volumes_importes(gmsh, attendus: dict) -> None:
+    """Refuse le maillage si cet import ne projette plus les mêmes volumes."""
+    actuels = {}
+    for _, tag in gmsh.model.getEntities(3):
+        faces = [abs(t) for d, t in gmsh.model.getBoundary([(3, tag)],
+                 combined=False, oriented=False) if d == 2]
+        actuels[str(tag)] = signature_occ(gmsh, tag, faces)
+    if actuels.keys() != attendus.keys() or any(
+            signature and actuels[tag] != signature for tag, signature in attendus.items()):
+        raise RuntimeError("Les volumes importés ne correspondent plus à la géométrie affichée : relisez la CAO")
+
+
 def mailler_cao(gmsh, entree: Path, reglages: dict):
     """Maillage volumique de la CAO (OG8–OG15) ; rend une
     hub_maillage_cao.MaillageCAO qui ne parle que des numéros de faces et de
@@ -364,6 +399,8 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     gmsh.model.add("simulhub")
     gmsh.model.occ.importShapes(str(entree))
     gmsh.model.occ.synchronize()
+    if "identites_volumes" in reglages:
+        verifier_volumes_importes(gmsh, reglages["identites_volumes"])
     volumes = [t for _d, t in gmsh.model.getEntities(3)]
     if not volumes:
         raise RuntimeError("SANS_VOLUME aucun volume dans ce fichier : le maillage de coques n'est pas encore prévu")

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
+VERSION : 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
 ================================================================================
 
 ROLE DU MODULE
@@ -92,6 +92,11 @@ MF13 (1.5, demande de Louis) Une sélection nommée peut aussi tenir des
     Les clés « points » et « pieces » ne sont écrites que non vides : un
     fichier sans elles reste identique. Format inchangé (1) ; un SimulHub
     plus ancien (avant 7.5, jamais publié avec le mailleur) les perdrait.
+MF14 (2.0) Identités des pièces : le format 2 écrit les UUID dans les
+    sélections, matériaux, conditions et rôles de contact. Les numéros
+    positifs ne sont que la projection courante ; les négatifs sont des
+    références orphelines, gardées pour réparation. Format 1 migré à la
+    lecture CAO, jamais par simple rapprochement de nom.
 MF8 VERSION DU FORMAT : un fichier d'un autre `format` ou d'une
     `version_format` plus récente est refusé à la lecture (ErreurModele),
     jamais lu à moitié. Les clés inconnues sont gardées telles quelles
@@ -110,14 +115,15 @@ from datetime import datetime
 from pathlib import Path
 
 from coeur.hub_langue import tr
+from mailleur import hub_identite_cao as ic
 
-__version__ = "1.5"
+__version__ = "2.0"
 
 NOM_HEXAS = "Hexas"                      # MF9 : nom des sources dans le rapport de recalage
 NOM_LIAISON = "Liaison {numero}"         # MF10 : nom d'une liaison dans le rapport
 
 FORMAT = "simulhub-modele"
-VERSION_FORMAT = 1
+VERSION_FORMAT = 2
 LONGUEUR_NOM_MAX = 80                     # MF5
 # MF7 : tolérance du repère, en fraction de la diagonale de la géométrie.
 TOLERANCE_RELATIVE = 1e-3
@@ -197,6 +203,28 @@ class ModeleSimulHub:
     autres: dict = field(default_factory=dict)          # MF8
     # MF2 : empreinte du fichier .shm tel qu'il a été lu ("" = modèle neuf).
     empreinte_lue: str = ""
+    # MF14 : None = ancien format non encore migré. Le registre associe UUID
+    # et tag courant, positif (ou 0), ou négatif pour une identité orpheline.
+    identites: list[dict] | None = None
+    identites_empreinte: str = ""
+    identites_gmsh: str = ""
+
+    def identite_de_tag(self, tag: int) -> dict | None:
+        """Identité projetée sur un tag, y compris les références orphelines."""
+        return next((p for p in (self.identites or []) if p["tag"] == tag), None)
+
+    def problemes_identites(self) -> list[str]:
+        """Une sélection partiellement orpheline ne peut pas produire de groupe INP."""
+        return [tr("{nom} : pièce « {piece} » non reconnue ; remplacez la sélection.").format(
+                    nom=s.nom, piece=p.nom or p.piece)
+                for s in self.selections for p in s.pieces if p.piece < 0]
+
+    def verifier_cao_chargee(self) -> None:
+        """Refuse une sauvegarde/export si la CAO a changé depuis sa lecture."""
+        if self.identites is not None and self.identites_empreinte:
+            if not self.cao.is_file() or empreinte_fichier(self.cao) != self.identites_empreinte:
+                raise ErreurModele(tr("La CAO a changé depuis sa lecture : relisez-la avant de continuer."))
+
 
     # --- sélections (MF5, MF6) --------------------------------------------------
 
@@ -265,6 +293,7 @@ class ModeleSimulHub:
 
     def noter_cao(self) -> None:
         """Enregistre taille et empreinte de la CAO telle qu'elle est (MF4)."""
+        self.verifier_cao_chargee()
         self.cao_taille = self.cao.stat().st_size
         self.cao_empreinte = empreinte_fichier(self.cao)
 
@@ -279,7 +308,7 @@ class ModeleSimulHub:
             auteur = "SimulHub"
         donnees = dict(self.autres)
         donnees.update({
-            "format": FORMAT, "version_format": VERSION_FORMAT,
+            "format": FORMAT, "version_format": VERSION_FORMAT if self.identites is not None else 1,
             "ecrit_par": auteur, "date": datetime.now().replace(microsecond=0).isoformat(),
             "cao": {"chemin": chemin_relatif(self.cao, self.chemin.parent),
                     "taille": self.cao_taille, "empreinte": self.cao_empreinte},
@@ -287,6 +316,18 @@ class ModeleSimulHub:
             "maillage": self.maillage,
             "definitions": self.definitions,
         })
+        if self.identites is not None:
+            ic.valider_registre(self.identites)
+            par_tag = {p["tag"]: p["id"] for p in self.identites}
+            try:
+                donnees["definitions"] = ic.transformer_definitions(self.definitions, par_tag.__getitem__)
+                for selection in donnees["selections"]:
+                    for p in selection.get("pieces", []):
+                        p["piece"] = par_tag[p["piece"]]
+            except KeyError as erreur:
+                raise ErreurModele(tr("Référence de pièce sans identité : {piece}").format(piece=erreur)) from erreur
+            donnees["identites_cao"] = {"pieces": self.identites, "empreinte": self.identites_empreinte,
+                                       "version_gmsh": self.identites_gmsh}
         return donnees
 
 
@@ -367,7 +408,7 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
     if not isinstance(donnees, dict) or donnees.get("format") != FORMAT:
         raise ErreurModele(tr("{fichier} n'est pas un fichier modèle SimulHub.").format(fichier=chemin.name))
     version = donnees.get("version_format")
-    if not isinstance(version, int) or version > VERSION_FORMAT:
+    if type(version) is not int or version not in (1, VERSION_FORMAT):
         raise ErreurModele(tr("{fichier} vient d'un SimulHub plus récent (format {version}) : mettez SimulHub à jour.").format(
             fichier=chemin.name, version=version))
     try:
@@ -381,6 +422,17 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
                                 maillage=dict(donnees.get("maillage") or {}),
                                 definitions=dict(donnees.get("definitions") or {}),
                                 empreinte_lue="sha1:" + hashlib.sha1(brut).hexdigest())
+        convertir = int
+        if version == 2:
+            registre = donnees["identites_cao"]
+            modele.identites = registre["pieces"]
+            if not isinstance(modele.identites, list):
+                raise ValueError("registre des identités CAO invalide")
+            ic.valider_registre(modele.identites)
+            modele.identites_empreinte = str(registre["empreinte"])
+            modele.identites_gmsh = str(registre["version_gmsh"])
+            convertir = {p["id"]: p["tag"] for p in modele.identites}.__getitem__
+            modele.definitions = ic.transformer_definitions(modele.definitions, convertir)
         for s in donnees.get("selections", []):
             faces = [FaceRetenue(int(f["face"]), str(f.get("genre", "")),
                                  None if f.get("point") is None else tuple(float(v) for v in f["point"]))
@@ -388,14 +440,14 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
             points = [PointRetenu(int(p["sommet"]), None if p.get("point") is None
                                   else tuple(float(v) for v in p["point"]))
                       for p in s.get("points", [])]                  # MF13
-            pieces = [PieceRetenue(int(p["piece"]), str(p.get("nom", ""))) for p in s.get("pieces", [])]
+            pieces = [PieceRetenue(convertir(p["piece"]), str(p.get("nom", ""))) for p in s.get("pieces", [])]
             modele.ajouter_selection(str(s["nom"]), faces, points, pieces)   # MF5 vérifié aussi à la lecture
     except ErreurModele:
         raise
     except (KeyError, TypeError, ValueError) as erreur:
         raise ErreurModele(tr("Fichier modèle abîmé : {fichier} ({erreur})").format(
             fichier=chemin.name, erreur=erreur)) from erreur
-    connues = {"format", "version_format", "ecrit_par", "date", "cao", "selections", "maillage", "definitions"}
+    connues = {"format", "version_format", "ecrit_par", "date", "cao", "selections", "maillage", "definitions", "identites_cao"}
     modele.autres = {k: v for k, v in donnees.items() if k not in connues}
     return modele
 
@@ -405,6 +457,9 @@ def ecrire(modele: ModeleSimulHub) -> Path:
 
     Refuse si le fichier a changé depuis la lecture, ou si un modèle neuf
     écraserait un fichier existant. Met à jour `empreinte_lue`."""
+    modele.verifier_cao_chargee()
+    if modele.identites is not None and modele.cao.is_file():
+        modele.noter_cao()
     chemin = modele.chemin
     if chemin.exists():
         actuelle = empreinte_fichier(chemin)
@@ -438,6 +493,7 @@ class Recalage:
     renumerotees: list[tuple[str, int, int]] = field(default_factory=list)   # (sélection, avant, après)
     perdues: list[tuple[str, int]] = field(default_factory=list)             # (sélection, face)
     remarques: list[str] = field(default_factory=list)                       # MF13 : points et pièces
+    identites_modifiees: bool = False                                       # MF14 : migration / recalage
 
     def vide(self) -> bool:
         """Rien n'a changé."""
@@ -454,6 +510,7 @@ def recaler(modele: ModeleSimulHub, geometrie) -> Recalage:
     mini, maxi = geometrie.boite()
     tolerance = max(float(np.linalg.norm(maxi - mini)) * TOLERANCE_RELATIVE, 1e-9)
     rendu = Recalage()
+    _recaler_identites(modele, geometrie, rendu)
 
     def reconnue(f: FaceRetenue, numero: int) -> bool:
         face = geometrie.faces.get(numero)
@@ -481,7 +538,6 @@ def recaler(modele: ModeleSimulHub, geometrie) -> Recalage:
     for selection in modele.selections:
         selection.faces = recaler_liste(selection.nom, selection.faces)
         selection.points = _recaler_points(selection, geometrie, tolerance, rendu)        # MF13
-        selection.pieces = _recaler_pieces(selection, geometrie, rendu)
     hexas = (modele.maillage or {}).get("hexas") if isinstance(modele.maillage, dict) else None
     if hexas:                                                                # MF9
         try:
@@ -549,23 +605,82 @@ def _recaler_points(selection: SelectionNommee, geometrie, tolerance: float, ren
     return _uniques(gardes, "sommet")
 
 
-def _recaler_pieces(selection: SelectionNommee, geometrie, rendu: Recalage) -> list[PieceRetenue]:
-    """MF13 : une pièce est retrouvée par son numéro si le nom concorde, sinon par son nom."""
-    gardees: list[PieceRetenue] = []
-    for p in selection.pieces:
-        piece = geometrie.pieces.get(p.piece)
-        if piece is not None and (not p.nom or piece.nom == p.nom):
-            gardees.append(PieceRetenue(p.piece, piece.nom))
-            continue
-        meme_nom = [t for t, q in geometrie.pieces.items() if p.nom and q.nom == p.nom]
-        if len(meme_nom) == 1:
-            rendu.remarques.append(tr("{selection} : pièce « {nom} » devenue pièce {apres}").format(
-                selection=selection.nom, nom=p.nom, apres=meme_nom[0]))
-            gardees.append(PieceRetenue(meme_nom[0], p.nom))
-        else:
-            rendu.remarques.append(tr("⚠ {selection} : pièce « {nom} » introuvable, retirée").format(
-                selection=selection.nom, nom=p.nom or p.piece))
-    return _uniques(gardees, "piece")
+def _recaler_identites(modele: ModeleSimulHub, geometrie, rendu: Recalage) -> None:
+    """MF14 : projette toutes les références de pièces en une seule opération.
+
+    Migration v1 : seulement sur CAO inchangée et empreinte connue. Une pièce
+    non reconnue conserve sa définition et reçoit une projection négative.
+    """
+    import uuid
+
+    empreinte = empreinte_fichier(modele.cao) if modele.cao.is_file() else ""
+    empreinte_chargee = getattr(geometrie, "empreinte_source", "")
+    if empreinte_chargee and empreinte != empreinte_chargee:
+        raise ErreurModele(tr("La CAO a changé depuis sa lecture : relisez-la avant de continuer."))
+    anciennes = modele.identites
+    if anciennes is None:
+        actuelles = ic.nouvelles_identites(geometrie)
+        # Sans historique, les anciens tags n'ont de sens que sur le même fichier.
+        fiable = bool(empreinte and modele.cao_empreinte == empreinte)
+        projection = {p["tag"]: p["tag"] for p in actuelles} if fiable else {}
+        anciens = {}
+        # Même fichier, mais nom incohérent dans une sélection : ne pas deviner.
+        for s in modele.selections:
+            for p in s.pieces:
+                anciens[p.piece] = {"id": str(uuid.uuid4()), "tag": p.piece,
+                                     "nom": p.nom, "signature": ""}
+                courant = geometrie.pieces.get(p.piece)
+                if p.nom and (courant is None or courant.nom != p.nom):
+                    projection.pop(p.piece, None)
+        rendu.identites_modifiees = True
+        if modele.empreinte_lue:
+            rendu.remarques.append(tr("Modèle ancien : migration des identités CAO (format 2)."))
+    else:
+        anciens = {p["tag"]: p for p in anciennes}
+        rapport = ic.reconcilier(anciennes, geometrie, tags_fiables=bool(
+            empreinte and empreinte == modele.identites_empreinte
+            and geometrie.version_gmsh == modele.identites_gmsh))
+        actuelles = rapport["identites"] + [dict(p) for p in anciennes if p["tag"] < 0]
+        projection = {p["ancien_tag"]: p["nouveau_tag"] for p in rapport["conservees"]}
+        projection.update({p["tag"]: p["tag"] for p in anciennes if p["tag"] < 0})
+        for p in rapport["conservees"]:
+            if p["ancien_tag"] != p["nouveau_tag"]:
+                rendu.remarques.append(tr("Pièce « {nom} » : volume {avant} devenu {apres}.").format(
+                    nom=p["nom"], avant=p["ancien_tag"], apres=p["nouveau_tag"]))
+        for p in rapport["ambigues"]:
+            rendu.remarques.append(tr("⚠ Correspondance CAO ambiguë : volumes {anciens} -> {nouveaux}.").format(
+                anciens=p["anciens"], nouveaux=p["nouveaux"]))
+
+    def convertir(tag):
+        tag = int(tag)
+        if tag not in projection:
+            ancien = anciens.get(tag, {"id": str(uuid.uuid4()), "tag": tag,
+                                       "nom": str(tag), "signature": ""})
+            orpheline = ic.orpheline(actuelles, ancien)
+            projection[tag] = orpheline["tag"]
+            rendu.remarques.append(tr("⚠ Pièce « {nom} » non reconnue (volume {tag}) : "
+                                     "réaffectation nécessaire.").format(nom=ancien["nom"], tag=tag))
+        return projection[tag]
+
+    # Ne pas remapper en place : les permutations 1 -> 2, 2 -> 1 sont légales.
+    definitions = ic.transformer_definitions(modele.definitions, convertir)
+    selections = [[PieceRetenue(convertir(p.piece), p.nom) for p in s.pieces]
+                  for s in modele.selections]
+    # Les anciennes identités sans référence sont également conservées,
+    # pour que le rapport ne confonde pas une suppression et une réutilisation.
+    if anciennes is not None:
+        for tag in rapport["perdues"]:
+            if tag not in projection:
+                ic.orpheline(actuelles, anciens[tag])
+    ic.valider_registre(actuelles)
+    rendu.identites_modifiees |= (actuelles != anciennes or empreinte != modele.identites_empreinte
+                                  or geometrie.version_gmsh != modele.identites_gmsh)
+    modele.identites = actuelles
+    modele.identites_empreinte = empreinte
+    modele.identites_gmsh = geometrie.version_gmsh
+    modele.definitions = definitions
+    for s, pieces in zip(modele.selections, selections):
+        s.pieces = pieces
 
 
 def point_retenu(geometrie, sommet: int) -> PointRetenu:

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
+VERSION : 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
 ================================================================================
 
@@ -84,7 +84,7 @@ from PySide6.QtWidgets import (
 from coeur.hub_langue import marquer, tr
 from mailleur import hub_definitions_cao as dc
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
@@ -388,7 +388,11 @@ class BrancheModele:
 
     def problemes(self) -> list[str]:
         """Motifs DC3 avec la géométrie et les sélections actuelles."""
-        return self.definitions.problemes(set(self._pieces()), self._noms_selections())
+        problemes = self.definitions.problemes(set(self._pieces()), self._noms_selections())
+        modele = self.onglet.modele
+        if modele is not None:
+            problemes += modele.problemes_identites()
+        return problemes
 
     def _liste(self, genre: str) -> list[dict]:
         return {MATERIAU: self.definitions.materiaux, CONDITION: self.definitions.conditions,
@@ -561,6 +565,17 @@ class BrancheModele:
             item.setData(ROLE, tag)
             item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
             item.setCheckState(Qt.Checked if tag in choisies else Qt.Unchecked)
+            liste.addItem(item)
+        # Garder les références non reconnues cochées même lors d'une
+        # modification sans rapport (nom, loi, vitesse…). L'utilisateur peut
+        # les décocher et sélectionner explicitement le volume correct.
+        for tag in sorted(set(choisies) - set(self._pieces())):
+            identite = self.onglet.modele.identite_de_tag(tag) if self.onglet.modele else None
+            nom = identite["nom"] if identite else str(tag)
+            item = QListWidgetItem(tr("⚠ {nom} (pièce non reconnue)").format(nom=nom))
+            item.setData(ROLE, tag)
+            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+            item.setCheckState(Qt.Checked)
             liste.addItem(item)
         liste.blockSignals(False)
 

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-19 : faces en vis-à-vis, chevauchements, arêtes et axes, GT9–GT10, lots M5 et M6b) ; 1.1 (2026-12-19 : point d'une face et face la plus proche d'un point, GT8, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GT1–GT7)
+VERSION : 1.3 (signature OCC) ; 1.2 (2026-12-19 : faces en vis-à-vis, chevauchements, arêtes et axes, GT9–GT10, lots M5 et M6b) ; 1.1 (2026-12-19 : point d'une face et face la plus proche d'un point, GT8, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GT1–GT7)
 ================================================================================
 
 ROLE DU MODULE
@@ -81,7 +81,7 @@ import numpy as np
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 # Types de face rendus par Gmsh/OpenCASCADE, en mots simples (traduits à
 # l'affichage). Un type absent de la table est montré tel quel.
@@ -103,7 +103,7 @@ def libelle_genre(genre: str) -> str:
     """Type de face en mots simples, traduit (GENRES_FACES)."""
     return tr(GENRES_FACES[genre]) if genre in GENRES_FACES else genre  # LG8-ok
 
-FORMAT = 2                     # GT6 : à augmenter à chaque changement du fichier (2 : GT9)
+FORMAT = 3                     # GT6 : à augmenter à chaque changement du fichier (3 : signature OCC)
 
 
 class ErreurGeometrie(Exception):
@@ -127,6 +127,7 @@ class PieceCAO:
     tag: int
     nom: str = ""
     faces: tuple[int, ...] = ()
+    signature_occ: str = ""    # signature géométrique indépendante de la triangulation
 
 
 @dataclass
@@ -157,6 +158,7 @@ class Geometrie:
     version_gmsh: str = ""
     vis_a_vis: list[tuple[int, int, float]] = field(default_factory=list)          # GT9
     chevauchements: list[tuple[int, int, float]] = field(default_factory=list)     # GT9
+    empreinte_source: str = ""    # renseignée par le lanceur, après vérification du fichier
 
     # --- questions simples -------------------------------------------------------
 
@@ -301,7 +303,7 @@ def ecrire(geometrie: Geometrie, chemin: str | Path) -> Path:
         "version_gmsh": geometrie.version_gmsh,
         "avertissements": list(geometrie.avertissements),
         "faces": [[f.tag, f.genre, list(f.pieces), list(f.aretes), f.nom] for f in geometrie.faces.values()],
-        "pieces": [[p.tag, p.nom, list(p.faces)] for p in geometrie.pieces.values()],
+        "pieces": [[p.tag, p.nom, list(p.faces), p.signature_occ] for p in geometrie.pieces.values()],
         "vis_a_vis": [[int(a), int(b), float(j)] for a, b, j in geometrie.vis_a_vis],            # GT9
         "chevauchements": [[int(a), int(b), float(v)] for a, b, v in geometrie.chevauchements],
     }
@@ -346,8 +348,8 @@ def lire(chemin: str | Path) -> Geometrie:
         avertissements=list(meta.get("avertissements", [])),
         faces={int(t): FaceCAO(int(t), g, tuple(int(p) for p in ps), tuple(int(a) for a in ars), n)
                for t, g, ps, ars, n in meta.get("faces", [])},
-        pieces={int(t): PieceCAO(int(t), n, tuple(int(f) for f in fs))
-                for t, n, fs in meta.get("pieces", [])},
+        pieces={int(t): PieceCAO(int(t), n, tuple(int(f) for f in fs), signature)
+                for t, n, fs, signature in meta.get("pieces", [])},
         vis_a_vis=[(int(a), int(b), float(j)) for a, b, j in meta.get("vis_a_vis", [])],
         chevauchements=[(int(a), int(b), float(v)) for a, b, v in meta.get("chevauchements", [])],
         **tableaux,

@@ -256,7 +256,7 @@ def _avec_sommets(g: Geometrie, decalage_tags: int = 0, nom_piece: str = "Cube",
 
 def test_selection_mixte_ecrite_relue_et_recalee(etude):
     """MF13 : faces, points et pièces gardés dans le .shm ; recalage des points
-    par leurs coordonnées et des pièces par leur nom ; une sélection sans
+    par leurs coordonnées et des pièces par leur identité ; une sélection sans
     point ni pièce s'écrit comme avant (pas de clé vide)."""
     cao, chemin = etude
     g = _avec_sommets(geometrie())
@@ -265,6 +265,7 @@ def test_selection_mixte_ecrite_relue_et_recalee(etude):
                                  [fm.piece_retenue(g, 1)])
     modele.ajouter_selection("Faces seules", [fm.face_retenue(g, 2)])
     assert s.sommets() == [7] and s.volumes() == [1] and s.resume() == "1 face, 1 point, 1 pièce"
+    fm.recaler(modele, g)
     fm.ecrire(modele)
     brut = json.loads(chemin.read_text(encoding="utf-8"))
     assert brut["selections"][0]["points"] == [{"sommet": 7, "point": [10.0, 10.0, 10.0]}]
@@ -278,14 +279,17 @@ def test_selection_mixte_ecrite_relue_et_recalee(etude):
 
 
 def test_recalage_point_et_piece_perdus(etude):
-    """Cas limite MF13 : sommet trop loin, pièce renommée : retirés et dits."""
+    """Cas limite MF14 : sommet retiré, pièce orpheline conservée et signalée."""
     cao, chemin = etude
     g = _avec_sommets(geometrie())
     modele = fm.nouveau(chemin, cao)
     modele.ajouter_selection("A", [], [fm.point_retenu(g, 1)], [fm.piece_retenue(g, 1)])
+    fm.recaler(modele, g)
     autre = _avec_sommets(geometrie(), nom_piece="Autre")
     autre.sommets = autre.sommets + 5.0
     rendu = fm.recaler(modele, autre)
-    assert modele.selection("A").vide()
+    assert modele.selection("A").sommets() == []
+    assert modele.selection("A").volumes()[0] < 0
+    assert modele.problemes_identites()
     assert len([r for r in rendu.remarques if r.startswith("⚠")]) == 2
     assert fm.point_retenu(g, 99).point is None

@@ -4322,6 +4322,10 @@ msgid "{n} pièce(s)"
 msgstr "{n} part(s)"
 
 #: bureau/hub_gui_definitions.py
+msgid "⚠ {nom} (pièce non reconnue)"
+msgstr "⚠ {nom} (unrecognised part)"
+
+#: bureau/hub_gui_definitions.py
 msgid "(par défaut : {loi})"
 msgstr "(default: {loi})"
 
@@ -4937,8 +4941,8 @@ msgid "Images PNG (*.png)"
 msgstr "PNG images (*.png)"
 
 #: bureau/hub_gui_geometrie.py
-msgid "⚠ La CAO a changé depuis l'enregistrement."
-msgstr "⚠ The CAD file has changed since it was saved."
+msgid "Recalage du modèle CAO :"
+msgstr "CAD model reconciliation:"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Choisir :"
@@ -5231,6 +5235,10 @@ msgstr "{nombre} faces: {liste}"
 #: bureau/hub_gui_geometrie.py
 msgid "Raffinement {rang} · {selection}"
 msgstr "Refinement {rang} · {selection}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Pièce non reconnue"
+msgstr "Unrecognised part"
 
 #: bureau/hub_gui_geometrie.py
 msgid "EXTRUSION"
@@ -8510,6 +8518,10 @@ msgid "vide"
 msgstr "empty"
 
 #: mailleur/hub_fichier_modele.py
+msgid "La CAO a changé depuis sa lecture : relisez-la avant de continuer."
+msgstr "The CAD file has changed since it was read: reload it before continuing."
+
+#: mailleur/hub_fichier_modele.py
 msgid "{n} face"
 msgstr "{n} face"
 
@@ -8536,6 +8548,14 @@ msgstr "{n} parts"
 #: mailleur/hub_fichier_modele.py
 msgid "Le nom d'une sélection ne peut pas être vide."
 msgstr "A selection name cannot be empty."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Modèle ancien : migration des identités CAO (format 2)."
+msgstr "Legacy model: migrating CAD identities (format 2)."
+
+#: mailleur/hub_fichier_modele.py
+msgid "{nom} : pièce « {piece} » non reconnue ; remplacez la sélection."
+msgstr "{nom}: unrecognised part “{piece}”; replace the selection."
 
 #: mailleur/hub_fichier_modele.py
 msgid "{fichier} n'est pas un fichier modèle SimulHub."
@@ -8570,12 +8590,12 @@ msgid "⚠ {selection} : point {point} introuvable, retiré"
 msgstr "⚠ {selection}: point {point} not found, removed"
 
 #: mailleur/hub_fichier_modele.py
-msgid "{selection} : pièce « {nom} » devenue pièce {apres}"
-msgstr "{selection}: part “{nom}” became part {apres}"
+msgid "⚠ Correspondance CAO ambiguë : volumes {anciens} -> {nouveaux}."
+msgstr "⚠ Ambiguous CAD match: volumes {anciens} -> {nouveaux}."
 
 #: mailleur/hub_fichier_modele.py
-msgid "⚠ {selection} : pièce « {nom} » introuvable, retirée"
-msgstr "⚠ {selection}: part “{nom}” not found, removed"
+msgid "⚠ Pièce « {nom} » non reconnue (volume {tag}) : réaffectation nécessaire."
+msgstr "⚠ Unrecognised part “{nom}” (volume {tag}): reassignment required."
 
 #: mailleur/hub_fichier_modele.py
 msgid "{fichier} a changé sur le disque depuis son ouverture : rien n'est écrit. Rouvrez-le."
@@ -8588,6 +8608,14 @@ msgstr "{fichier} already exists: nothing written. Open it instead."
 #: mailleur/hub_fichier_modele.py
 msgid "{selection} : point {avant} devenu point {apres}"
 msgstr "{selection}: point {avant} became point {apres}"
+
+#: mailleur/hub_fichier_modele.py
+msgid "Pièce « {nom} » : volume {avant} devenu {apres}."
+msgstr "Part “{nom}”: volume {avant} became {apres}."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Référence de pièce sans identité : {piece}"
+msgstr "Part reference without an identity: {piece}"
 
 #: mailleur/hub_geometrie.py
 msgid "plan"
@@ -8678,12 +8706,20 @@ msgid "Lecture de la géométrie arrêtée à votre demande."
 msgstr "Geometry reading stopped at your request."
 
 #: mailleur/hub_lanceur.py
+msgid "La CAO a changé pendant sa lecture : relisez-la."
+msgstr "The CAD file changed while being read: reload it."
+
+#: mailleur/hub_lanceur.py
 msgid "Conversion arrêtée à votre demande."
 msgstr "Conversion stopped at your request."
 
 #: mailleur/hub_lanceur.py
 msgid "Maillage arrêté à votre demande."
 msgstr "Meshing stopped at your request."
+
+#: mailleur/hub_lanceur.py
+msgid "La CAO a changé pendant le maillage : relisez-la."
+msgstr "The CAD file changed during meshing: reload it."
 
 #: mailleur/hub_lanceur.py
 msgid "code de sortie {code}"
@@ -8808,6 +8844,15 @@ msgstr "Volume {volume}: revolution completed, {copies} copies of {degres:.4g}°
 #: mailleur/hub_maillage_cao.py
 msgid "Face {face} : départ de « {a} » et de « {b} » ; désactivez l'une des deux lignes."
 msgstr "Face {face}: start of \"{a}\" and of \"{b}\"; disable one of the two rows."
+
+#~ msgid "⚠ La CAO a changé depuis l'enregistrement."
+#~ msgstr "⚠ The CAD file has changed since it was saved."
+
+#~ msgid "{selection} : pièce « {nom} » devenue pièce {apres}"
+#~ msgstr "{selection}: part “{nom}” became part {apres}"
+
+#~ msgid "⚠ {selection} : pièce « {nom} » introuvable, retirée"
+#~ msgstr "⚠ {selection}: part “{nom}” not found, removed"
 
 #~ msgid "FACES CHOISIES"
 #~ msgstr "SELECTED FACES"

@@ -69,20 +69,48 @@ s'appuyer sur `radcoeur` et éviter de dupliquer sa connaissance des cartes.
 - Ajouter ensuite pyramides, prismes quadratiques et coques selon les
   capacités réelles de Gmsh et les cartes RADIOSS cibles.
 
-## Premier prototype présent sur cette branche
+## Lot A / début B — implémentation intégrée
 
-`mailleur/hub_identite_cao.py` introduit une première API isolée :
-- signature géométrique de pièce ;
-- création d'un registre UUID ;
-- réconciliation conservatrice ;
-- rapport des pièces conservées, nouvelles, disparues et ambiguës.
+Le format .shm 2 est désormais produit après lecture d'une CAO. Le registre
+`identites_cao` contient les UUID, noms, signatures, tags de projection,
+empreinte du STEP et version Gmsh. Les références dans les sélections de
+volumes, matériaux, conditions et rôles de contact sont des UUID sur disque.
+À la lecture elles sont projetées vers les tags pour rester compatibles avec
+les widgets et le pipeline INP2RAD existants.
 
-Ce prototype n'est pas encore branché au `.shm` ni aux définitions. Sa
-signature basée sur le nom, les types de faces, leur nombre et la boîte
-englobante est un filtre initial, pas une preuve d'identité topologique.
-Il ne traite pas encore les divisions/fusions, ni les modifications
-géométriques mineures. Il faut le valider et faire évoluer sa stratégie avant
-de l'utiliser pour réaffecter des définitions physiques.
+- Une permutation de tags est appliquée simultanément à toutes les références.
+- Une signature OCC combine masse, centre, boîte et inertie du solide et de
+  ses faces, indépendamment de la triangulation. En absence de mesures OCC,
+  repli sur la triangulation canonique, pas sur la seule boîte.
+- Une correspondance exacte et unique conserve l'UUID. Pour un import du même
+  contenu et par la même version Gmsh, une table de signatures identique
+  permet aussi de maintenir les tags des pièces géométriquement identiques.
+- Les pièces non reconnues sont préservées avec un tag négatif (orphelin).
+  Il n'est jamais réutilisé comme tag Gmsh, même si le volume initial est
+  recréé. Les définitions restent éditables et la génération Starter refuse
+  les affectations manquantes ; l'export INP refuse une sélection de volumes
+  partiellement orpheline. Décocher la pièce en défaut et cocher son remplaçant,
+  ou remplacer la sélection nommée, est une réparation explicite.
+- Migration v1 : un ancien tag n'est repris que si l'empreinte du STEP est
+  renseignée et inchangée et le volume existe (le nom d'une pièce retenue
+  doit aussi concorder). Historique des tags antérieurs non récupérable.
+- Le cache géométrique dépend du contenu et de la version Gmsh installée.
+  Une CAO modifiée depuis l'affichage interdit la sauvegarde et l'export ;
+  la relecture invalide le maillage précédent. Le second import avant maillage
+  contrôle aussi les volumes via les signatures OCC disponibles.
+
+La signature OCC est un indice, pas une preuve d'identité topologique.
+Elle peut manquer une modification aux mêmes caractéristiques métriques,
+ou refuser une pièce pourtant équivalente. Pas de reconnaissance automatique
+des fusions, divisions ou déformations ; les pièces non reconnues exigent
+une réaffectation. Les sélections de faces et points, et les liaisons de
+maillage par faces, suivent encore leur ancien mécanisme de repères MF7/MF13.
+Il faudra leur étendre l'identité persistante au prochain lot.
+
+Les tests du registre et de la projection sont indépendants de Qt/Gmsh.
+`python -m unittest discover -s tests -p test_hub_modele_identites.py -v`
+exécute les scénarios d'intégration sans la suite pytest complète. À vérifier
+sur un poste équipé : interface Qt, Gmsh réel et Starter OpenRADIOSS.
 
 ## Critères d'acceptation
 

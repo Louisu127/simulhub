@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Écrire le starter », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Écrire le starter », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -172,7 +172,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
@@ -740,6 +740,8 @@ class OngletGeometrie(QWidget):
 
     def afficher(self, geometrie) -> None:
         """Affiche une géométrie lue (aussi appelé directement par les tests)."""
+        # Une nouvelle lecture invalide tout maillage de l'import précédent.
+        self.maillage = None
         self.geometrie = geometrie
         self.vue.ouvrir_geometrie(geometrie, self.chemin.name)
         self._charger_modele()                                        # GG8, GG9
@@ -925,7 +927,8 @@ class OngletGeometrie(QWidget):
                 nombre=len(self.points_choisis), liste=", ".join(map(str, self.points_choisis))))
         if self.pieces_choisies and self.geometrie is not None:
             lignes.append(tr("Pièce(s) entière(s) : {liste}").format(liste=", ".join(
-                self.geometrie.pieces[p].nom for p in self.pieces_choisies if p in self.geometrie.pieces)))
+                self.geometrie.pieces[p].nom if p in self.geometrie.pieces else tr("Pièce non reconnue")
+                for p in self.pieces_choisies)))
         self.etiquette_faces.setText("\n".join(lignes))
         self.bouton_vider.setEnabled(not self.choix_vide())
 
@@ -946,8 +949,14 @@ class OngletGeometrie(QWidget):
                 return
         if self.modele is None:
             return
-        self._recalage = fm.recaler(self.modele, self.geometrie)
-        if not self._recalage.vide():
+        try:
+            self._recalage = fm.recaler(self.modele, self.geometrie)
+        except (fm.ErreurModele, OSError, ValueError, KeyError, TypeError) as erreur:
+            self.modele_illisible = str(erreur)
+            self.modele = None
+            return
+        if not self._recalage.vide() or (self.chemin_modele.exists()
+                                          and self._recalage.identites_modifiees):
             self._marquer_modifie()
         if self.selection_courante is not None and self.selection_courante not in self.modele.selections:
             self.selection_courante = None
@@ -1713,16 +1722,23 @@ class OngletGeometrie(QWidget):
     def lancer_maillage(self) -> bool:
         """« Mailler » (GG13) : rend False si les réglages sont refusés."""
         from mailleur.hub_maillage_cao import ErreurMaillageCAO
+        from mailleur.hub_fichier_modele import ErreurModele
         if self.geometrie is None or self._en_cours():
             return False
         reglages = self.reglages()
         noms = [s.nom for s in self.modele.selections] if self.modele else []
         try:
+            if self.modele:
+                self.modele.verifier_cao_chargee()
             reglages.valider(noms)
-        except ErreurMaillageCAO as erreur:
+        except (ErreurMaillageCAO, ErreurModele, OSError) as erreur:
             self._dire_etat("⚠ " + str(erreur))
             return False
         donnees = reglages.pour_ouvrier({s.nom: s.numeros() for s in (self.modele.selections if self.modele else [])})
+        # Vérification du second import OCC, dans le processus de maillage.
+        if self.geometrie.empreinte_source:
+            donnees["identites_volumes"] = {
+                str(tag): p.signature_occ for tag, p in self.geometrie.pieces.items() if tag > 0}
         self._signature_lancee = self._signature()
         self.tache_maillage = TacheMaillage(self.chemin, donnees, self)
         self.tache_maillage.avancement.connect(self._dire_etat)
@@ -1774,6 +1790,18 @@ class OngletGeometrie(QWidget):
         `noms` (GG21) : rempli avec les noms Elset / Nset écrits (MC19)."""
         from mailleur import hub_maillage_cao as mc
         if self.maillage is None or self.maillage_perime():
+            return None
+        from mailleur.hub_fichier_modele import ErreurModele
+        if self.modele is None:
+            return None
+        try:
+            self.modele.verifier_cao_chargee()
+        except (ErreurModele, OSError) as erreur:
+            self._avertir(str(erreur))
+            return None
+        problemes = self.modele.problemes_identites()
+        if problemes:
+            self._avertir("\n".join(problemes))
             return None
         noms_pieces = {t: p.nom for t, p in self.geometrie.pieces.items()}
         # GG22, MC20 : faces, coordonnées des points, pièces entières.
@@ -2002,7 +2030,7 @@ def texte_modele(onglet: OngletGeometrie) -> str:
         lignes.append(tr("Fichier modèle {fichier} : enregistré.").format(fichier=nom))
     recalage = getattr(onglet, "_recalage", None)
     if recalage is not None and not recalage.vide():
-        lignes.append(tr("⚠ La CAO a changé depuis l'enregistrement."))
+        lignes.append(tr("Recalage du modèle CAO :"))
         for selection, avant, apres in recalage.renumerotees:
             lignes.append(tr("{selection} : face {avant} devenue face {apres}").format(
                 selection=selection, avant=avant, apres=apres))
@@ -2010,6 +2038,7 @@ def texte_modele(onglet: OngletGeometrie) -> str:
             lignes.append(tr("⚠ {selection} : face {face} introuvable, retirée").format(
                 selection=selection, face=face))
         lignes += recalage.remarques                                   # MF13 : points et pièces
+    lignes += ["⚠ " + p for p in onglet.modele.problemes_identites()]
     return "\n".join(lignes)
 
 

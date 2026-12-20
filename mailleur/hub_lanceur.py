@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_lanceur.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-19 : conversion .inp -> .rad par inp2rad, LM9, onglet Modèle) ; 1.3 (2026-12-19 : étapes assemblage, collage et révolution, lots M5 et M6b) ; 1.2 (2026-12-19 : avertissements de l'ouvrier gardés, LM8, lot M6a) ; 1.1 (2026-12-19 : maillage volumique, LM7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, LM1–LM6)
+VERSION : 1.5 (cache par contenu, contrôle CAO) ; 1.4 (2026-12-19 : conversion .inp -> .rad par inp2rad, LM9, onglet Modèle) ; 1.3 (2026-12-19 : étapes assemblage, collage et révolution, lots M5 et M6b) ; 1.2 (2026-12-19 : avertissements de l'ouvrier gardés, LM8, lot M6a) ; 1.1 (2026-12-19 : maillage volumique, LM7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, LM1–LM6)
 ================================================================================
 
 ROLE DU MODULE
@@ -65,6 +65,7 @@ LM9 (1.4) `convertir_inp` : le .inp écrit par l'onglet CAO est converti par
 from __future__ import annotations
 
 import hashlib
+from importlib.metadata import PackageNotFoundError, version
 import tempfile
 from pathlib import Path
 from typing import Callable
@@ -73,9 +74,10 @@ from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 from coeur.hub_outils import ErreurOutil, Execution, interpreteur_console, lancer_et_suivre
 from mailleur import hub_geometrie
+from mailleur.hub_fichier_modele import empreinte_fichier
 from mailleur.ouvrier_gmsh import CODE_SANS_GMSH, FINESSE_PAR_DEFAUT
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 RACINE = Path(__file__).resolve().parents[1]
 EXTENSIONS_CAO = (".step", ".stp", ".iges", ".igs", ".brep")
@@ -112,11 +114,16 @@ def dossier_cache() -> Path:
     return Path(tempfile.gettempdir()) / "SimulHub" / "geometrie"
 
 
-def chemin_cache(entree: str | Path, finesse: int = FINESSE_PAR_DEFAUT) -> Path:
+def chemin_cache(entree: str | Path, finesse: int = FINESSE_PAR_DEFAUT,
+                 empreinte: str | None = None) -> Path:
     """Fichier de cache de cette version du fichier CAO (LM3)."""
     entree = Path(entree).resolve()
-    etat = entree.stat()
-    cle = f"{entree}|{etat.st_size}|{etat.st_mtime_ns}|{hub_geometrie.FORMAT}|{finesse}"
+    try:
+        version_gmsh = version("gmsh")
+    except PackageNotFoundError:
+        version_gmsh = ""
+    empreinte = empreinte or empreinte_fichier(entree)
+    cle = f"{entree}|{empreinte}|{hub_geometrie.FORMAT}|{finesse}|{version_gmsh}"
     return dossier_cache() / (hashlib.sha1(cle.encode("utf-8")).hexdigest()[:20] + ".npz")
 
 
@@ -140,10 +147,18 @@ def lire_geometrie(entree: str | Path,
     entree = Path(entree)
     if not entree.is_file():
         raise ErreurMailleur(tr("Fichier introuvable : {chemin}").format(chemin=entree))
-    cache = chemin_cache(entree, finesse)
+    empreinte = empreinte_fichier(entree)
+    cache = chemin_cache(entree, finesse, empreinte)
+
+    def lire_verifie():
+        geometrie = hub_geometrie.lire(cache)
+        if empreinte_fichier(entree) != empreinte:
+            raise ErreurMailleur(tr("La CAO a changé pendant sa lecture : relisez-la."))
+        geometrie.empreinte_source = empreinte
+        return geometrie
     if utiliser_cache and cache.is_file():
         try:
-            return hub_geometrie.lire(cache)
+            return lire_verifie()
         except hub_geometrie.ErreurGeometrie:
             pass                                                   # LM3 : refait
     execution = execution or Execution()
@@ -170,8 +185,11 @@ def lire_geometrie(entree: str | Path,
         motif = erreurs[0].partition(" ")[2] if erreurs else tr("code de sortie {code}").format(code=code)
         raise ErreurMailleur(tr("Gmsh n'a pas pu lire {fichier} : {motif}").format(
             fichier=entree.name, motif=motif))
+    if empreinte_fichier(entree) != empreinte:
+        cache.unlink(missing_ok=True)
+        raise ErreurMailleur(tr("La CAO a changé pendant sa lecture : relisez-la."))
     try:
-        return hub_geometrie.lire(cache)
+        return lire_verifie()
     except hub_geometrie.ErreurGeometrie as erreur:
         raise ErreurMailleur(str(erreur)) from erreur
 
@@ -199,6 +217,7 @@ def mailler(entree: str | Path, reglages: dict,
     entree = Path(entree)
     if not entree.is_file():
         raise ErreurMailleur(tr("Fichier introuvable : {chemin}").format(chemin=entree))
+    empreinte = empreinte_fichier(entree)
     dossier = Path(tempfile.mkdtemp(prefix="maillage_", dir=_dossier_temporaire()))
     try:
         fichier_reglages = dossier / "reglages.json"
@@ -231,6 +250,8 @@ def mailler(entree: str | Path, reglages: dict,
             motif = erreurs[0].partition(" ")[2] if erreurs else tr("code de sortie {code}").format(code=code)
             raise ErreurMailleur(tr("Gmsh n'a pas pu mailler {fichier} : {motif}").format(
                 fichier=entree.name, motif=motif))
+        if empreinte_fichier(entree) != empreinte:
+            raise ErreurMailleur(tr("La CAO a changé pendant le maillage : relisez-la."))
         try:
             maillage = hub_maillage_cao.lire(sortie)
         except hub_maillage_cao.ErreurMaillageCAO as erreur:
