@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_definitions_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
+VERSION : 1.3 (2026-12-20, contrôle du catalogue avant composition) ; 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, DC1–DC9)
 ================================================================================
 
@@ -116,7 +116,7 @@ from mailleur import hub_proprietes as hp
 from mailleur.hub_calcul import nombre
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 BCS, INIVEL = "BCS", "INIVEL"
 GENRES_CONDITION = (BCS, INIVEL)
@@ -504,6 +504,12 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources) -> tu
     from radcoeur import rad_edition
     from radcoeur.rad_cartes import ErreurRadEdit
 
+    # RS6 : une bibliothèque importée peut être consultable sans les CFG.
+    if any(ligne["actif"] for ligne in definitions.materiaux + definitions.contacts):
+        if getattr(ressources, "catalogue", None) is None:
+            raise ErreurDefinitions(getattr(ressources, "motif_catalogue", "")
+                                    or getattr(ressources, "motif_materiaux", "")
+                                    or tr("Catalogue des cartes indisponible. Vérifiez cfg_radioss dans rad_config.ini."))
     parts = {p.titre.strip(): n for n, p in modele.pieces.items()}
     grnod = _par_titre(modele, "GRNOD", "/GRNOD/NODE")
 

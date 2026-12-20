@@ -1,5 +1,28 @@
 # Chantier GPT-6 — préprocesseur CAO
 
+## Importer les bibliothèques existantes
+
+1. Dans **Modèle**, ouvrir **Bibliothèques → Matériaux…**. Le menu est
+   disponible même sans étude ouverte. Dans une fiche CAO, **Gérer…** ouvre
+   le même éditeur.
+2. Choisir **Importer…**, sélectionner le fichier `rad_materiaux.json` de
+   l’ancienne installation et vérifier les choix en cas de doublon.
+   Valider puis cliquer sur **Enregistrer** avant de fermer.
+3. Recommencer avec **Bibliothèques → Contacts…** et `rad_contacts.json`.
+   Les entrées deviennent disponibles dans les listes de la CAO. L’import
+   conserve les affectations du modèle.
+4. Par défaut, les fichiers actifs sont dans `outils/RadEdit/`. Si la
+   bibliothèque est déjà à cet emplacement, ouvrir l’éditeur suffit.
+   Les clés `bibliotheque_materiaux` et `bibliotheque_contacts` de la section
+   `[chemins]` permettent aussi de choisir des emplacements partagés.
+
+Sans catalogue CFG, les bibliothèques restent accessibles. Les recettes
+de contact peuvent être importées, exportées et enregistrées sans retoucher
+leurs lignes. Pour les modifier, les valider et générer les cartes qui les
+utilisent, renseigner `cfg_radioss` dans la section `[chemins]` du fichier
+`outils/RadEdit/rad_config_local.ini` avec le chemin du répertoire
+`hm_cfg_files/config/CFG` de l’installation OpenRADIOSS. Relancer SimulHub.
+
 ## Générer un calcul
 
 Dans cette branche, la commande **Générer les deux .rad** écrit directement
@@ -143,6 +166,7 @@ Tests sans interface graphique depuis la racine du dépôt, avec NumPy et le
 convertisseur du dépôt pour la comparaison des connectivités et groupes.
 
 ```text
+python -m unittest discover -s tests -p test_hub_bibliotheques.py -v
 python -m unittest discover -s tests -p test_hub_proprietes.py -v
 python -m unittest discover -s tests -p test_hub_export_rad.py -v
 python -m unittest discover -s tests -p test_hub_modele_identites.py -v

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.4 (2026-12-19 : chantier mailleur, lot M2 — un onglet modifié peut refuser de se fermer, titre suivi, U25) ; 2.3 (2026-12-19 : chantier mailleur, lot M1 — les fichiers CAO
+VERSION : 2.5 (2026-12-20, accès à la barre des fichiers pour PageModele) ; 2.4 (2026-12-19 : chantier mailleur, lot M2 — un onglet modifié peut refuser de se fermer, titre suivi, U25) ; 2.3 (2026-12-19 : chantier mailleur, lot M1 — les fichiers CAO
           (STEP, IGES, BREP) vont aussi à la page Modèle (U21)) ;
           2.2 (2026-12-17 : refonte RF3 — « Ouvrir dans la page Courbes »
           depuis le panneau des courbes (U24)) ;
@@ -236,7 +236,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "2.3"
+__version__ = "2.5"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
@@ -1878,7 +1878,7 @@ class PageVue3D(QWidget):
         self._dossier_depart = dossier_depart or (lambda: None)
         colonne = QVBoxLayout(self)
         colonne.setContentsMargins(16, 14, 16, 12)
-        haut = QHBoxLayout()
+        haut = self.barre_fichiers = QHBoxLayout()
         titre = QLabel(tr(self.TITRE))  # LG8-ok
         titre.setProperty("role", "titre_liste")
         haut.addWidget(titre, 1)

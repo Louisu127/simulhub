@@ -1785,6 +1785,10 @@ msgstr "Duplicate"
 msgid "Supprimer"
 msgstr "Delete"
 
+#: bureau/hub_bib_contacts.py
+msgid "Catalogue CFG absent. Vous pouvez importer, exporter et enregistrer les recettes. Pour les modifier ou les vérifier, configurez cfg_radioss dans rad_config.ini puis redémarrez SimulHub."
+msgstr "CFG catalog unavailable. You can import, export and save recipes. To edit or validate them, configure cfg_radioss in rad_config.ini and restart SimulHub."
+
 #: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
 msgid "Nom :"
 msgstr "Name:"
@@ -1992,6 +1996,10 @@ msgstr "Problems"
 #: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
 msgid "Action"
 msgstr "Action"
+
+#: bureau/hub_bib_contacts.py
+msgid "Non vérifiée"
+msgstr "Not validated"
 
 #: bureau/hub_bib_contacts.py
 msgid "Ajouter un rôle…"
@@ -4318,6 +4326,14 @@ msgid "Répartition (/RBE3)"
 msgstr "Distribution (/RBE3)"
 
 #: bureau/hub_gui_definitions.py
+msgid "Gérer…"
+msgstr "Manage…"
+
+#: bureau/hub_gui_definitions.py
+msgid "Ouvrir la bibliothèque pour importer, exporter ou modifier ses entrées."
+msgstr "Open the library to import, export or edit its entries."
+
+#: bureau/hub_gui_definitions.py
 msgid "MATÉRIAU"
 msgstr "MATERIAL"
 
@@ -4497,6 +4513,10 @@ msgstr "Rigid link"
 msgid "À corriger avant d'écrire :"
 msgstr "To fix before writing:"
 
+#: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
+msgid "Bibliothèques"
+msgstr "Libraries"
+
 #: bureau/hub_gui_definitions.py
 msgid "Paramètres de l’étude"
 msgstr "Study parameters"
@@ -4572,14 +4592,6 @@ msgstr "Engine written: {fichier}"
 #: bureau/hub_gui_definitions.py
 msgid "Ancienne copie sauvegardée : {chemin}"
 msgstr "Previous copy backed up: {chemin}"
-
-#: bureau/hub_gui_definitions.py
-msgid "Bibliothèque indisponible : {motif}"
-msgstr "Library unavailable: {motif}"
-
-#: bureau/hub_gui_definitions.py
-msgid "Bibliothèque de contacts indisponible : {motif}"
-msgstr "Contact library unavailable: {motif}"
 
 #: bureau/hub_gui_definitions.py
 msgid "Le point de référence est le nœud maître ; masse et inerties calculées depuis les nœuds liés (ICOG = 3)."
@@ -5877,6 +5889,14 @@ msgid "Titre (une ligne, latin-1) :"
 msgstr "Title (one line, latin-1):"
 
 #: bureau/hub_gui_modele.py
+msgid "Matériaux…"
+msgstr "Materials…"
+
+#: bureau/hub_gui_modele.py
+msgid "Contacts…"
+msgstr "Contacts…"
+
+#: bureau/hub_gui_modele.py
 msgid "+ Condition"
 msgstr "+ Condition"
 
@@ -5887,18 +5907,6 @@ msgstr "Fixation (/BCS)…"
 #: bureau/hub_gui_modele.py
 msgid "Vitesse initiale (/INIVEL)…"
 msgstr "Initial velocity (/INIVEL)…"
-
-#: bureau/hub_gui_modele.py
-msgid "Bibliothèques"
-msgstr "Libraries"
-
-#: bureau/hub_gui_modele.py
-msgid "Matériaux…"
-msgstr "Materials…"
-
-#: bureau/hub_gui_modele.py
-msgid "Contacts…"
-msgstr "Contacts…"
 
 #: bureau/hub_gui_modele.py
 msgid "Nombre"
@@ -6121,6 +6129,10 @@ msgid "Montrer seulement les pièces qui l'utilisent"
 msgstr "Show only the parts that use it"
 
 #: bureau/hub_gui_modele.py
+msgid "Schéma de matériaux indisponible."
+msgstr "Material schema unavailable."
+
+#: bureau/hub_gui_modele.py
 msgid "Groupe de nœuds « {titre} » (/GRNOD/NODE {numero}, {nombre} nœud(s))"
 msgstr "Node group “{titre}” (/GRNOD/NODE {numero}, {nombre} node(s))"
 
@@ -6151,6 +6163,10 @@ msgstr "{quoi} LIBRARY"
 #: bureau/hub_gui_modele.py
 msgid "Propriété {numero} {nom}"
 msgstr "Property {numero} {nom}"
+
+#: bureau/hub_gui_modele.py
+msgid "Réglages de contacts indisponibles."
+msgstr "Contact settings unavailable."
 
 #: bureau/hub_gui_modele.py
 msgid "{numero} (hors du fichier principal)"
@@ -8954,6 +8970,10 @@ msgid "Option de matériau indisponible · {cles}"
 msgstr "Unavailable material option · {cles}"
 
 #: mailleur/hub_definitions_cao.py
+msgid "Catalogue des cartes indisponible. Vérifiez cfg_radioss dans rad_config.ini."
+msgstr "Card catalog unavailable. Check cfg_radioss in rad_config.ini."
+
+#: mailleur/hub_definitions_cao.py
 msgid "{ligne} : /MAT/{loi}/{id} sur {n} pièce(s)"
 msgstr "{ligne}: /MAT/{loi}/{id} on {n} part(s)"
 
@@ -9660,6 +9680,12 @@ msgstr "{nom}: part {tag} missing from geometry."
 #: mailleur/hub_proprietes.py
 msgid "{nom} : pièce {tag} · {erreur}"
 msgstr "{nom}: part {tag} · {erreur}"
+
+#~ msgid "Bibliothèque indisponible : {motif}"
+#~ msgstr "Library unavailable: {motif}"
+
+#~ msgid "Bibliothèque de contacts indisponible : {motif}"
+#~ msgstr "Contact library unavailable: {motif}"
 
 #~ msgid "Converti dans les unités du starter (/BEGIN : Mg, mm, s). Toutes les options que la bibliothèque permet sont prises."
 #~ msgstr "Converted to the starter units (/BEGIN: Mg, mm, s). Every option the library allows is used."

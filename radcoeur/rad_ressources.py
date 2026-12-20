@@ -1,7 +1,7 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_ressources.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.3 (2026-12-19 : empreinte d'une bibliothèque, RS5) ; 0.2
+VERSION : 0.4 (2026-12-20, bibliothèques indépendantes des CFG) ; 0.3 (2026-12-19 : empreinte d'une bibliothèque, RS5) ; 0.2
           (2026-12-18, lot 6c : bibliothèque de contacts) ; 0.1
           (2026-12-18, lot 6b : matériau de la bibliothèque depuis la page
           Modèle)
@@ -33,8 +33,9 @@ INVARIANTS
       schéma faux, bibliothèque illisible) devient un MOTIF lisible dans
       `Ressources.motif_materiaux` (ou `motif_contacts`, 0.2) : la page Modèle reste utilisable pour
       tout le reste (comme G11 de rad_gui pour RadEdit).
-  RS2 RIEN N'EST ÉCRIT. Ce module ne fait que lire ; la bibliothèque se
-      modifie dans RadEdit Legacy (seul éditeur de bibliothèque à ce jour).
+  RS2 RIEN N'EST ÉCRIT. Seuls les éditeurs partagés enregistrent les fichiers.
+  RS6 L'absence de CFG bloque la composition des cartes. Les bibliothèques
+      restent lisibles et importables à partir de leur schéma JSON.
   RS3 MÊMES CHEMINS QUE RadEdit : le .ini, la bibliothèque et le schéma sont
       ceux que RadEdit utiliserait sur le même poste (rad_config.ini, puis
       les défauts de rad_materiaux), pour que les deux montrent la même
@@ -61,7 +62,7 @@ from pathlib import Path
 from . import rad_config, rad_contacts, rad_materiaux
 from .rad_cartes import ErreurRadEdit, charger_catalogue
 
-__version__ = "0.3"
+__version__ = "0.4"
 
 
 @dataclass
@@ -82,6 +83,7 @@ class Ressources:
     motif_contacts: str = ""
     # Remarques non bloquantes (bibliothèque partiellement lue, .ini local).
     avertissements: list[str] = field(default_factory=list)
+    motif_catalogue: str = ""             # RS6 : distinct d'une liste vide
 
     @property
     def materiaux_disponibles(self) -> bool:
@@ -115,11 +117,9 @@ def charger(chemin_ini: Path | None = None) -> Ressources:
             reglages.cfg_radioss, reglages.version_radioss, reglages.chaine_versions,
             cartes_moteur=reglages.cartes_moteur)
     except ErreurRadEdit as erreur:
-        ressources.motif_materiaux = (
+        ressources.motif_catalogue = (
             f"Catalogue des cartes indisponible : {erreur} (clé cfg_radioss de "
             "rad_config.ini, ou de son fichier local).")
-        ressources.motif_contacts = ressources.motif_materiaux
-        return ressources
 
     ressources.chemin_bibliotheque = (reglages.bibliotheque_materiaux
                                       or rad_materiaux.chemin_bibliotheque_par_defaut())
@@ -129,13 +129,14 @@ def charger(chemin_ini: Path | None = None) -> Ressources:
 def relire_bibliotheque(ressources: Ressources) -> Ressources:
     """Relit le schéma et les bibliothèques, sans relire le catalogue (RS4).
 
-    Rend le même objet, mis à jour. Sans catalogue (motif déjà posé par
-    `charger`), ne fait rien.
+    Rend le même objet, mis à jour. Sans CFG, le motif de composition
+    reste visible après chaque import (RS6).
     """
-    if ressources.reglages is None or ressources.catalogue is None:
+    if ressources.reglages is None:
         return ressources
     ressources.motif_materiaux = ""
     ressources.materiaux = []
+    ressources.contacts = None
     try:
         ressources.schema = rad_materiaux.charger_schema(
             ressources.reglages.lois_materiaux or rad_materiaux.chemin_schema_par_defaut())
@@ -155,6 +156,10 @@ def relire_bibliotheque(ressources: Ressources) -> Ressources:
             "Elle se remplit par « Bibliothèques > Matériaux… » de la page Modèle, ou dans "
             "RadEdit Legacy (menu Carte).")
     _relire_contacts(ressources)
+    if ressources.motif_catalogue:
+        ressources.motif_materiaux = ressources.motif_catalogue
+        if ressources.reglages.contacts is not None:
+            ressources.motif_contacts = ressources.motif_catalogue
     return ressources
 
 

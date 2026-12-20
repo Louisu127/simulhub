@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
+VERSION : 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
 ================================================================================
 
@@ -88,7 +88,7 @@ from mailleur import hub_proprietes as hp
 from coeur.hub_langue import marquer, tr
 from mailleur import hub_definitions_cao as dc, hub_export_rad as export
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
@@ -165,6 +165,35 @@ class BrancheModele(QObject):
             self._ressources = _ressources_partagees()
         return self._ressources
 
+    def ouvrir_bibliotheque(self, cle: str) -> bool:
+        """GM20. La gestion est indépendante de la ligne ou du choix 3D."""
+        from bureau.hub_gui_modele import AtelierModele
+        from coeur.hub_core import ErreurSimulHub
+        try:
+            AtelierModele(self.ressources(), None, self.onglet).gerer(cle)
+        except ErreurSimulHub as erreur:
+            QMessageBox.warning(self.onglet, tr("Bibliothèques"), str(erreur))
+            return False
+        self.actualiser_bibliotheques()
+        return True
+
+    def actualiser_bibliotheques(self):
+        """Actualiser la liste visible sans changer de fiche ni choisir à la place de l'utilisateur."""
+        if self._remplissage or self.courante[0] not in (MATERIAU, CONTACT):
+            return
+        if self.onglet.fiches.currentWidget() not in (self.fiche_materiau, self.fiche_contact):
+            return
+        self.poser_fiche()
+
+    def _avec_bibliotheque(self, choix, cle):
+        ligne = QHBoxLayout()
+        ligne.addWidget(choix, 1)
+        bouton = QPushButton(tr("Gérer…"))
+        bouton.setToolTip(tr("Ouvrir la bibliothèque pour importer, exporter ou modifier ses entrées."))
+        bouton.clicked.connect(lambda: self.ouvrir_bibliotheque(cle))
+        ligne.addWidget(bouton)
+        return ligne
+
     def _materiaux_bib(self) -> list:
         return list(getattr(self.ressources(), "materiaux", None) or [])
 
@@ -196,7 +225,7 @@ class BrancheModele(QObject):
         formulaire.addRow("", self.case_actif_materiau)
         self.choix_materiau = QComboBox()
         self.choix_materiau.currentIndexChanged.connect(self._materiau_bib_change)
-        formulaire.addRow(tr("Bibliothèque"), self.choix_materiau)
+        formulaire.addRow(tr("Bibliothèque"), self._avec_bibliotheque(self.choix_materiau, "materiaux"))
         self.choix_loi = QComboBox()
         self.choix_loi.currentIndexChanged.connect(self._loi_changee)
         formulaire.addRow(tr("Loi"), self.choix_loi)
@@ -275,7 +304,7 @@ class BrancheModele(QObject):
         formulaire.addRow("", self.case_actif_contact)
         self.choix_recette = QComboBox()
         self.choix_recette.currentIndexChanged.connect(self._recette_changee)
-        formulaire.addRow(tr("Recette"), self.choix_recette)
+        formulaire.addRow(tr("Recette"), self._avec_bibliotheque(self.choix_recette, "contacts"))
         self.bouton_contact = QPushButton()
         self.bouton_contact.clicked.connect(self.modifier_parametres)
         disposition.addWidget(self.bouton_contact)
@@ -677,7 +706,7 @@ class BrancheModele(QObject):
         self._poser_lois(m)
         self._cocher_pieces(self.liste_pieces_materiau, m["pieces"])
         self.etiquette_materiau.setText(
-            (tr("Bibliothèque indisponible : {motif}").format(motif=motif) + "\n" if motif else "")
+            (motif + "\n" if motif else "")
             + tr("Les valeurs de l’étude sont converties dans les unités du Starter (Mg, mm, s)."))
 
     def _poser_lois(self, m: dict) -> None:
@@ -810,7 +839,7 @@ class BrancheModele(QObject):
                           c["recette"], vide=tr("(choisir)"))
         self._poser_roles(c)
         self.etiquette_contact.setText(
-            (tr("Bibliothèque de contacts indisponible : {motif}").format(motif=motif) + "\n" if motif else "")
+            (motif + "\n" if motif else "")
             + tr("Choisissez des pièces en 3D puis affectez-les à un rôle. Les retouches manuelles du fichier se font dans RadEdit Legacy."))
 
     def _poser_roles(self, c: dict) -> None:
@@ -1156,6 +1185,10 @@ class BrancheModele(QObject):
     def problemes_export(self):
         problemes = self.problemes()
         o = self.onglet
+        if any(ligne["actif"] for ligne in self.definitions.materiaux + self.definitions.contacts):
+            motif = getattr(self.ressources(), "motif_catalogue", "")
+            if motif:
+                problemes.append(motif)
         if o.modele and o.maillage is not None:
             for selection in o.modele.selections:
                 try:
@@ -1223,7 +1256,7 @@ class BrancheModele(QObject):
 
     def ecrire_starter(self, attendre: bool = False) -> bool:
         """Lance une publication commune Starter et Engine, en arrière-plan."""
-        from copy import deepcopy
+        from copy import copy, deepcopy
         if not self.peut_ecrire():
             return False
         o = self.onglet
@@ -1238,7 +1271,8 @@ class BrancheModele(QObject):
             autoriser = [f for f in attendus if dc.etat_starter(f) == dc.RETOUCHE]
             if any(not self._demander_remplacement(f) for f in autoriser):
                 return False
-            ressources = self.ressources() if (self.definitions.materiaux or self.definitions.contacts) else None
+            # RS4 remplace les listes et le schéma. L'export garde leurs références initiales.
+            ressources = copy(self.ressources()) if (self.definitions.materiaux or self.definitions.contacts) else None
             modele = deepcopy(o.modele)
             parametres = dict(
                 projet=projet, m=o.maillage, pieces={t: p.nom for t, p in self._pieces().items()},

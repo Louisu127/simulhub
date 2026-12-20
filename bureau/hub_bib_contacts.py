@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — bureau/hub_bib_contacts.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : éditeur de la bibliothèque de contacts sorti de
+VERSION : 1.1 (2026-12-20, échanges sans catalogue) ; 1.0 (2026-12-19 : éditeur de la bibliothèque de contacts sorti de
           RadEdit (rad_gui_contacts 0.5), partagé par SimulHub et RadEdit Legacy)
 ================================================================================
 
@@ -81,6 +81,8 @@ BK9 DEUX ÉDITEURS SUR LE MÊME FICHIER. À l'ouverture, la bibliothèque est
 BK10 Textes en français, marqués pour la traduction (hub_langue). Les
     messages qui viennent de radcoeur (motifs de rad_contacts) ne sont pas
     traduits.
+BK11 Sans CFG, importer, exporter et enregistrer conservent les recettes
+    telles quelles. Aucune relecture de la fiche ni validation de carte.
 Décisions de conception (2026-10-27), à ne pas « corriger » sans en
 rediscuter : la recette est supposée bien conçue ; l'insertion crée toujours
 ses propres surfaces.
@@ -117,7 +119,7 @@ from radcoeur.rad_contacts import (
 from radcoeur.rad_unites import lire_begin
 from radcoeur.rad_unites import systeme as systeme_unites
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 def _relire(atelier):
@@ -225,7 +227,7 @@ class LigneEditee:
 class BoiteContacts(QDialog):
     """Crée, modifie et supprime les recettes de la bibliothèque de contacts.
 
-    Voir l'en-tête du module pour l'organisation et les invariants BK1 à BK9.
+    Voir l'en-tête du module pour l'organisation et les invariants BK1 à BK11.
     """
 
     def __init__(self, parent: QWidget, atelier=None):
@@ -258,6 +260,7 @@ class BoiteContacts(QDialog):
                                 (tr("Supprimer"), self.supprimer)):
             bouton = QPushButton(libelle)
             bouton.clicked.connect(action)
+            bouton.setEnabled(self.catalogue is not None)
             gauche.addWidget(bouton)
         # Échange (0.2). `lambda` : clicked transmet un booléen qui serait pris
         # pour le chemin.
@@ -276,6 +279,12 @@ class BoiteContacts(QDialog):
 
         # --- fiche --------------------------------------------------------------
         droite = QVBoxLayout()
+        if self.catalogue is None:
+            note = QLabel(tr("Catalogue CFG absent. Vous pouvez importer, exporter et enregistrer les recettes. "
+                             "Pour les modifier ou les vérifier, configurez cfg_radioss dans rad_config.ini "
+                             "puis redémarrez SimulHub."))
+            note.setWordWrap(True)
+            droite.addWidget(note)
         entete = QFormLayout()
         self.nom = QLineEdit()
         self.nom.setToolTip(tr("Entre dans le titre de chaque carte créée (latin-1, une ligne)."))
@@ -502,7 +511,7 @@ class BoiteContacts(QDialog):
 
     def _activer_fiche(self, actif: bool) -> None:
         for widget in (self.nom, self.categorie, self.description, self.onglets):
-            widget.setEnabled(actif)
+            widget.setEnabled(actif and self.catalogue is not None)
 
     def _noms_de_recettes(self) -> set[str]:
         return {c.nom for c in self.bibliotheque.contacts}
@@ -515,7 +524,7 @@ class BoiteContacts(QDialog):
 
     def nouvelle(self) -> None:
         """Crée une recette vide, avec deux rôles usuels à renommer au besoin."""
-        if self.courant is not None and self.relire():
+        if self.catalogue is None or (self.courant is not None and self.relire()):
             return
         contact = Contact(
             nom=self._nom_libre(tr("Nouveau contact")),
@@ -661,7 +670,7 @@ class BoiteContacts(QDialog):
         try:
             self._vider_lignes()
             self.avertissement_interface.setText("")
-            if interface is None or self.courant is None:
+            if interface is None or self.courant is None or self.catalogue is None:
                 return
             carte = rk.carte_de(self.catalogue, interface.mot_cle)
             if carte is None or carte.famille != "INTER":
@@ -832,7 +841,7 @@ class BoiteContacts(QDialog):
         par défaut illisible laisse la recette intacte et nomme le paramètre.
         """
         contact = self.courant
-        if contact is None:
+        if contact is None or self.catalogue is None:
             return ""
         # Paramètres d'abord : seule source d'erreur de lecture.
         parametres: list[ParametreContact] = []
@@ -1100,7 +1109,7 @@ class BoiteContacts(QDialog):
         """Compose la recette avec une affectation fictive et liste ses problèmes."""
         self.apercu.setPlainText("")
         self.problemes.setText("")
-        if self.courant is None:
+        if self.courant is None or self.catalogue is None:
             self.origine_apercu.setText("")
             return
         motif = self.relire()
@@ -1286,7 +1295,7 @@ class BoiteContacts(QDialog):
         if resultat.ignorees:
             parties.append(tr("{nombre} ignorée(s)").format(nombre=resultat.ignorees))
         en_defaut = [c.nom for c in resultat.contacts if c.nom in importees
-                     and rk.problemes(c, self.catalogue, self.unites)]
+                     and self.catalogue is not None and rk.problemes(c, self.catalogue, self.unites)]
         if en_defaut:
             parties.append(tr("à compléter avant insertion : ") + ", ".join(en_defaut))
         self._signaler("; ".join(parties) + ". " + tr("À enregistrer."), probleme=bool(en_defaut))
@@ -1324,7 +1333,7 @@ class BoiteContacts(QDialog):
         self.empreinte = rad_ressources.empreinte_bibliotheque(self.fenetre.chemin_contacts)
         self.modifie = False
         en_defaut = [c.nom for c in self.bibliotheque.contacts
-                     if rk.problemes(c, self.catalogue, self.unites)]
+                     if self.catalogue is not None and rk.problemes(c, self.catalogue, self.unites)]
         if en_defaut:
             self.etat.setStyleSheet(f"color: {COULEUR_PROBLEME};")
             self.etat.setText(
@@ -1451,8 +1460,10 @@ class BoiteImport(QDialog):
             self.tableau.insertRow(rang)
             self.tableau.setItem(rang, 0, _item(ligne.contact.nom, False))
             self.tableau.setItem(rang, 1, _item(tr(LIBELLES_ETAT.get(ligne.etat, ligne.etat)), False))  # LG8-ok
-            motifs = rk.problemes(ligne.contact, parent.catalogue, parent.unites)
-            cellule = _item(str(len(motifs)) if motifs else tr("aucun"), False)
+            motifs = (rk.problemes(ligne.contact, parent.catalogue, parent.unites)
+                      if parent.catalogue is not None else None)
+            bilan = tr("Non vérifiée") if motifs is None else (str(len(motifs)) if motifs else tr("aucun"))
+            cellule = _item(bilan, False)
             if motifs:
                 cellule.setForeground(Qt.GlobalColor.darkRed)
                 cellule.setToolTip("\n".join(motifs[:15]))
