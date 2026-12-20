@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — atelier Calcul — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1. Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
+VERSION : 1.2 (2026-12-20, force distribuée). Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
 les chargements et les cartes. L'écriture n'utilise aucun widget.
 """
 from __future__ import annotations
@@ -17,8 +17,11 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 from coeur.hub_langue import tr
-from mailleur.hub_calcul import CHARGES, SORTIES, HISTORIQUES, nombre, points_courbe
+from mailleur.hub_force_distribuee import DISTRIBUEE, verifier_repartition
+from mailleur.hub_calcul import GRANDEURS, SORTIES, HISTORIQUES, nombre, points_courbe
 from mailleur.hub_export_rad import sorties
+
+__version__ = "1.2"
 
 ROLE = Qt.UserRole
 
@@ -46,7 +49,9 @@ def valider_dialogue(dialogue, disposition, valider):
 
 
 class Charge(QDialog):
-    def __init__(self, parent, cibles, ligne):
+    """FD1. La courbe de force distribuée conserve la résultante saisie."""
+
+    def __init__(self, parent, cibles, ligne, surfaces=()):
         super().__init__(parent)
         self.setWindowTitle(tr("Chargement temporel"))
         self.resize(490, 430)
@@ -55,12 +60,12 @@ class Charge(QDialog):
         disposition.addLayout(form)
         nom = QLineEdit(ligne["nom"])
         form.addRow(tr("Nom"), nom)
-        genre = QComboBox()
-        for code, texte in CHARGES.items():
+        genre = self.grandeur = QComboBox()
+        for code, texte in GRANDEURS.items():
             genre.addItem(tr(texte), code)  # LG8-ok
         genre.setCurrentIndex(genre.findData(ligne["genre"]))
         form.addRow(tr("Grandeur"), genre)
-        cible = QComboBox()
+        cible = self.cible = QComboBox()
         cible.addItem(tr("(choisir)"), "")
         for n in cibles:
             cible.addItem(n, n)
@@ -70,17 +75,36 @@ class Charge(QDialog):
         axe.addItems(["X", "Y", "Z"])
         axe.setCurrentText(ligne["axe"])
         form.addRow(tr("Axe global"), axe)
-        note = QLabel(tr("La force s’applique à chaque nœud du groupe."))
+        libelle = QLabel(tr("Répartition"))
+        repartition = self.repartition = QComboBox()
+        repartition.addItem(tr("À parts égales entre les nœuds"), "noeuds")
+        repartition.addItem(tr("Selon l’aire des faces"), "aire")
+        repartition.setCurrentIndex(repartition.findData(ligne.get("repartition", "noeuds")))
+        form.addRow(libelle, repartition)
+        note = self.note = QLabel()
         note.setWordWrap(True)
         note.setProperty("role", "note")
         disposition.addWidget(note)
+
         def adapter():
-            pression = genre.currentData() == "PLOAD"
-            axe.setEnabled(not pression)
-            note.setVisible(pression or genre.currentData() == "CLOAD")
-            note.setText(tr("Pression positive selon la normale sortante. Sélection de faces seules.")
-                         if pression else tr("La force s’applique à chaque nœud du groupe."))
+            code = genre.currentData()
+            axe.setEnabled(code != "PLOAD")
+            libelle.setVisible(code == DISTRIBUEE)
+            repartition.setVisible(code == DISTRIBUEE)
+            note.setVisible(code in ("PLOAD", "CLOAD", DISTRIBUEE))
+            if code == "PLOAD":
+                note.setText(tr("Pression positive selon la normale sortante. Sélection de faces seules."))
+            elif code == DISTRIBUEE:
+                if repartition.currentData() == "aire":
+                    note.setText(tr("Force totale en N, pondérée par les aires du maillage initial. "
+                                    "Sélection de faces seules. L’axe reste fixe."))
+                else:
+                    note.setText(tr("Force totale en N, divisée par le nombre de nœuds distincts à la génération."))
+            else:
+                note.setText(tr("La force s’applique à chaque nœud du groupe."))
+
         genre.currentIndexChanged.connect(adapter)
+        repartition.currentIndexChanged.connect(adapter)
         adapter()
         disposition.addWidget(QLabel(tr("Temps (s) et valeur · deux colonnes à coller depuis le tableur")))
         table = zone_texte(ligne["courbe"])
@@ -100,8 +124,15 @@ class Charge(QDialog):
             points_courbe(table.toPlainText())
             if not cible.currentData() or not nom.text().strip() or not genre.currentData():
                 raise ValueError(tr("Renseignez le nom, la grandeur et la cible."))
-            return dict(ligne, nom=nom.text().strip(), genre=genre.currentData(),
-                        selection=cible.currentData(), axe=axe.currentText(), courbe=table.toPlainText())
+            charge = dict(ligne, nom=nom.text().strip(), genre=genre.currentData(),
+                          selection=cible.currentData(), axe=axe.currentText(), courbe=table.toPlainText())
+            if charge["genre"] == DISTRIBUEE:
+                mode = repartition.currentData()
+                verifier_repartition(mode, charge["selection"], surfaces)
+                charge["repartition"] = mode
+            else:
+                charge.pop("repartition", None)
+            return charge
         valider_dialogue(self, disposition, resultat)
 
 
@@ -245,11 +276,11 @@ class AtelierCalcul:
             action = menu.addAction(titre, lambda coche=False, f=famille: self.ajouter(f))
             action.setEnabled(self.o.modele is not None)
 
-    def ajouter(self, famille):
+    def ajouter(self, famille, grandeur="CLOAD"):
         self.cle = (famille, -1)
         self.o.onglets_arbres.setCurrentWidget(self.arbre)
         self.remplir()
-        self.editer(True)
+        self.editer(True, grandeur)
 
     def menu(self, position):
         item = self.arbre.itemAt(position)
@@ -406,6 +437,9 @@ class AtelierCalcul:
             ligne = getattr(self.o.modele.calcul, famille)[i]
             if charge or famille == "suivis":
                 champs = [ligne.get("nom", "/TH/NODE"), ligne["genre"], ligne["selection"]]
+                if charge and ligne["genre"] == DISTRIBUEE:
+                    champs[1] = tr("Force distribuée (N)")
+                    champs.append(tr("Par aire") if ligne.get("repartition") == "aire" else tr("À parts égales"))
                 if charge and ligne["genre"] != "PLOAD":
                     champs.append(ligne["axe"])
                 self.description.setText(" · ".join(champs))
@@ -422,15 +456,17 @@ class AtelierCalcul:
                 self.bloc.setPlainText(ligne["texte"])
         self.o.fiches.setCurrentWidget(self.detail)
 
-    def editer(self, nouveau):
+    def editer(self, nouveau, grandeur="CLOAD"):
         famille, i = self.cle
         c = self.o.modele.calcul
         lignes = getattr(c, famille)
         if famille == "charges":
-            defaut = dict(nom=tr("Chargement {n}").format(n=len(lignes)+1), genre="CLOAD",
+            defaut = dict(nom=tr("Chargement {n}").format(n=len(lignes)+1), genre=grandeur,
                           selection=self.o.selection_courante.nom if self.o.selection_courante else "",
                           axe="Z", courbe="0 0\n" + c.fin + " 0", actif=True)
-            dialogue = Charge(self.o, self.cibles(), defaut if nouveau else lignes[i])
+            surfaces = {s.nom for s in self.o.modele.selections
+                        if s.faces and not s.points and not s.pieces and not s.de_maillage() and not s.a_revoir}
+            dialogue = Charge(self.o, self.cibles(), defaut if nouveau else lignes[i], surfaces)
         elif famille == "suivis":
             defaut = dict(genre="REAC", actif=True,
                           selection=self.o.selection_courante.nom if self.o.selection_courante else "")

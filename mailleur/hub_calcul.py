@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — calcul explicite — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0. Données du .shm et écriture Engine sans Qt.
+VERSION : 1.1 (2026-12-20, force distribuée). Données du .shm et écriture Engine sans Qt.
 Les temps sont exprimés en secondes. Les charges utilisent les noms des
 sélections, jamais les numéros de groupes d'un maillage antérieur.
 """
@@ -12,7 +12,10 @@ from copy import deepcopy
 from dataclasses import dataclass, field, asdict
 
 from coeur.hub_langue import tr, marquer
+from mailleur.hub_force_distribuee import DISTRIBUEE, coefficients, verifier_repartition
 from radcoeur import rad_edition as ed
+
+__version__ = "1.1"
 
 SORTIES = {
     "VECT/DISP": marquer("Déplacement"), "VECT/VEL": marquer("Vitesse"),
@@ -31,6 +34,8 @@ HISTORIQUES = {
 CHARGES = {"GRAV": marquer("Accélération volumique (mm/s²)"), "PLOAD": marquer("Pression (MPa)"),
            "CLOAD": marquer("Force par nœud (N)"), "IMPDISP": marquer("Déplacement imposé (mm)"),
            "IMPVEL": marquer("Vitesse imposée (mm/s)")}
+# CHARGES contient uniquement les familles de cartes natives du Starter.
+GRANDEURS = {**CHARGES, DISTRIBUEE: marquer("Force distribuée (N)")}
 RESERVES = {"BEGIN", "END", "RUN", "INCLUDE", "NODE", "PART", "BRICK", "TETRA4",
             "TETRA10", "BRIC20", "ENDSUB", "SUBMODEL"}
 
@@ -166,12 +171,14 @@ class Calcul:
             try:
                 if c["selection"] not in cibles or not c["selection"]:
                     raise ValueError(tr("Sélection ou point de référence manquant."))
-                if c["genre"] not in CHARGES or c["axe"] not in ("X", "Y", "Z"):
+                if c["genre"] not in GRANDEURS or c["axe"] not in ("X", "Y", "Z"):
                     raise ValueError(tr("Type ou direction incorrecte."))
                 if not c["nom"].strip() or len(c["nom"]) > 100 or not c["nom"].isprintable() or c["nom"].startswith(("/", "#")):
                     raise ValueError(tr("Titre de chargement invalide."))
                 c["nom"].encode("latin-1")
                 points_courbe(c["courbe"])
+                if c["genre"] == DISTRIBUEE:
+                    verifier_repartition(c.get("repartition", "noeuds"), c["selection"], surfaces)
                 if c["genre"] == "PLOAD" and surfaces is not None and c["selection"] not in surfaces:
                     raise ValueError(tr("La pression exige une sélection de faces seules avec un seul côté par segment."))
                 if c["genre"] in ("IMPVEL", "IMPDISP"):
@@ -195,7 +202,7 @@ class Calcul:
                     erreurs.append(f"{i} · {exc}")
         return erreurs
 
-    def completer(self, texte, groupes, surfaces, noeuds):
+    def completer(self, texte, groupes, surfaces, noeuds, aires=None):
         """Résout les /GRNOD après les ajouts matériau, contact et conditions."""
         corps, sep, fin = texte.rpartition("\n/END")
         if not sep or fin.strip():
@@ -203,7 +210,7 @@ class Calcul:
         lignes = []
         # Ne pas recopier tous les nœuds et éléments à chaque recherche d’identifiant.
         entetes = "\n".join(re.findall(r"^/.*", texte, re.MULTILINE))
-        pris = {f: ed.ids_utilises(entetes, f) for f in (*CHARGES, "FUNCT", "TH")}
+        pris = {f: ed.ids_utilises(entetes, f) for f in (*CHARGES, "FUNCT", "TH", "GRNOD")}
         for carte in self.cartes:
             if not carte.get("actif", True) or carte["destination"] != "Starter":
                 continue
@@ -218,20 +225,48 @@ class Calcul:
             pris[famille].update(ids)
             lignes.append(bloc)
         compteurs = {f: max(ids, default=0) for f, ids in pris.items()}
+
+        def suivant(famille):
+            compteurs[famille] += 1
+            if compteurs[famille] > 9999999999:
+                raise ValueError(tr("Identifiant trop grand pour dix colonnes."))
+            return compteurs[famille]
+
+        repartitions = {}
         for c in self.charges:
             if not c.get("actif", True):
                 continue
-            genre = c["genre"]
-            g = groupes[c["selection"]]
-            compteurs["FUNCT"] += 1
-            compteurs[genre] += 1
-            f, numero = compteurs["FUNCT"], compteurs[genre]
-            if max(f, numero, g) > 9999999999:
+            genre, cible = c["genre"], c["selection"]
+            g = groupes[cible]
+            if g > 9999999999:
                 raise ValueError(tr("Identifiant trop grand pour dix colonnes."))
+            f = suivant("FUNCT")
             lignes += [f"/FUNCT/{f}", c["nom"]]
             lignes.extend(reel(t) + reel(y) for t, y in points_courbe(c["courbe"]))
-            lignes += [f"/{genre}/{numero}", c["nom"]]
-            entete = f"{f:10}{c['axe']:>10}{0:10}{0:10}{g:10}"
+            direction = f"{f:10}{c['axe']:>10}{0:10}{0:10}"
+            if genre == DISTRIBUEE:
+                # FD1 : conserver la courbe totale et appliquer le poids dans Fscale_y.
+                mode = c.get("repartition", "noeuds")
+                verifier_repartition(mode, cible, surfaces)
+                cle = cible, mode
+                if cle not in repartitions:
+                    if mode == "aire" and (not aires or not aires.get(cible)):
+                        raise ValueError(tr("Aires de la sélection « {nom} » indisponibles.").format(nom=cible))
+                    parts = coefficients(noeuds[cible], aires[cible] if mode == "aire" else None)
+                    repartitions[cle] = []
+                    for poids, ids in parts:
+                        groupe = g
+                        if len(parts) > 1:
+                            groupe = suivant("GRNOD")
+                            lignes += [f"/GRNOD/NODE/{groupe}", f"Force_{groupe}"]
+                            lignes.extend("".join(f"{n:10}" for n in ids[i:i+10]) for i in range(0, len(ids), 10))
+                        repartitions[cle].append((groupe, poids))
+                for groupe, poids in repartitions[cle]:
+                    lignes += [f"/CLOAD/{suivant('CLOAD')}", c["nom"],
+                               direction + f"{groupe:10}{1:10}" + reel(1) + reel(poids)]
+                continue
+            lignes += [f"/{genre}/{suivant(genre)}", c["nom"]]
+            entete = direction + f"{g:10}"
             if genre == "PLOAD":
                 sid = surfaces[c["selection"]]
                 lignes += [f"{sid:10}{f:10}{0:10}{'':10}{0:10}{1:10}" + reel(1) + reel(1)]

@@ -68,6 +68,41 @@ commande indépendante. Aucun fichier INP n'est nécessaire pour le calcul.
 - Le contrôle préalable couvre une partie des incohérences. La validation
   finale nécessite le Starter et l'Engine du solveur visé.
 
+### Force distribuée
+
+1. Dans la vue 3D, sélectionner la cible puis choisir **Force distribuée…**
+   au clic droit. Si nécessaire, donner un nom à la sélection. On peut aussi
+   passer par **Calcul → Ajouter un chargement → Grandeur → Force distribuée (N)**.
+2. Choisir l’axe global X, Y ou Z et saisir une courbe de **force totale**
+   en newtons en fonction du temps en secondes. Une valeur négative inverse
+   le sens de l’effort. L’axe reste fixe pendant le calcul.
+3. Choisir la répartition puis valider. La légende 3D indique le pic signé
+   de la résultante. Les longueurs des flèches sont symboliques.
+
+**À parts égales entre les nœuds** est le mode par défaut. Une consigne de
+120 N sur quatre nœuds distincts donne 30 N par nœud. Avec **Force par nœud**,
+la même saisie donnerait 480 N au total. Sur un volume, les nœuds intérieurs
+de la sélection participent aussi à la répartition.
+
+**Selon l’aire des faces** convient aux maillages de densité variable.
+Choisir uniquement des faces CAO ayant un seul côté maillé par facette.
+Chaque nœud reçoit une fraction de la force proportionnelle à son aire
+tributaire sur le maillage initial. Les contributions des facettes adjacentes
+s’additionnent aux nœuds communs. Pour approcher les faces courbes, le contour
+inclut les milieux d’arête et chaque segment forme un triangle avec le
+barycentre du contour. Un tiers de l’aire revient à chaque extrémité et le
+dernier tiers est réparti également entre tous les nœuds du contour.
+Pour une action normale à la surface, utiliser **Pression**.
+
+Le projet conserve la cible, la courbe et le mode de répartition. Les poids
+sont recalculés à chaque génération, y compris après remaillage d’une face
+CAO. Une sélection par identifiants de maillage périmée doit être réparée.
+Dans le Starter, une seule courbe `/FUNCT` contient la force totale. Chaque
+groupe de nœuds de même poids reçoit une carte
+[`/CLOAD`](https://help.altair.com/hwsolvers/rad/topics/solvers/rad/cload_starter_r.htm)
+dont le facteur `Fscale_y` applique ce poids. Sur un maillage irrégulier,
+le nombre de cartes peut atteindre le nombre de nœuds ciblés.
+
 ### Préparer une étude dans la vue 3D
 
 - Utiliser **Choisir** pour passer des faces, sommets et pièces de la CAO
@@ -167,6 +202,7 @@ convertisseur du dépôt pour la comparaison des connectivités et groupes.
 
 ```text
 python -m unittest discover -s tests -p test_hub_bibliotheques.py -v
+python -m unittest discover -s tests -p test_hub_force_distribuee.py -v
 python -m unittest discover -s tests -p test_hub_proprietes.py -v
 python -m unittest discover -s tests -p test_hub_export_rad.py -v
 python -m unittest discover -s tests -p test_hub_modele_identites.py -v

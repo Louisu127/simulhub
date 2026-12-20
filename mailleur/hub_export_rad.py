@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2. ER1 Les propriétés sont résolues par pièce avant publication.
+VERSION : 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
 Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
@@ -19,10 +19,11 @@ import numpy as np
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_maillage_cao as mc
 from mailleur.hub_calcul import reel, racine
+from mailleur.hub_force_distribuee import DISTRIBUEE, aires_nodales, contour
 from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 # Rangs Gmsh -> ordre du Starter (composés avec la permutation du convertisseur).
 SOLIDES = {
@@ -59,8 +60,8 @@ def controler(m):
             raise ValueError(tr("Connectivité d’élément invalide."))
 
 
-def base_starter(nom, m, pieces, selections, definitions, liaisons=(), pieces_de_face=None):
-    """Modèle volumique de base et tables de résolution pour les compositeurs."""
+def base_starter(nom, m, pieces, selections, definitions, liaisons=(), pieces_de_face=None, aires=None):
+    """Modèle de base. FD2 : renseigne les aires des seules sélections demandées."""
     controler(m)
     empreinte = m.empreinte() if any(s.de_maillage() for s in selections) else ""
     for s in selections:
@@ -158,12 +159,14 @@ def base_starter(nom, m, pieces, selections, definitions, liaisons=(), pieces_de
                 surfaces.append((mc.nom_abaqus(f"CONTACT_{i}_{cote}", prises), [face]))
     if surfaces:
         index = {int(n): i for i, n in enumerate(m.elements_ids)}
+        ponderees = {sid: n for n, sid in ids_surfaces.items() if aires is not None and n in aires}
         for sid, (titre, faces) in enumerate(surfaces, 1):
             cotes, perdus = mc.faces_d_elements(m, faces, mc._pieces_de(faces, pieces_de_face))
             if perdus or not cotes:
                 raise ValueError(tr("Surface sans élément associé « {nom} ».").format(nom=titre))
             lignes.extend([f"/SURF/SEG/{sid}", titre])
             segments = set()
+            contours = {}
             for numero, cote in cotes:
                 i = index[numero]
                 coins = mc.FACES_ABAQUS[m.elements_types[i]][cote]
@@ -172,9 +175,15 @@ def base_starter(nom, m, pieces, selections, definitions, liaisons=(), pieces_de
                     # Une face partagée des deux côtés ne définit pas un sens de pression unique.
                     ids_surfaces = {n: v for n, v in ids_surfaces.items() if v != sid}
                 segments.add(cle)
+                if sid in ponderees:
+                    ordre_face = contour(m.elements_types[i], coins)
+                    contours.setdefault(len(ordre_face), []).append(m.elements[i, list(ordre_face)])
                 # Inverser le sens Abaqus pour obtenir la normale extérieure.
                 ordre = [coins[0], *reversed(coins[1:])]
                 lignes.append(" " * 10 + entiers(m.noeuds_ids[m.elements[i, ordre]]))
+            if sid in ponderees and ponderees[sid] in ids_surfaces:
+                cible = ponderees[sid]
+                aires[cible] = aires_nodales(m, contours, noeuds_cibles[cible], cible)
     cibles = {n: groupes[t] for n, t in noms["selections"].items()}
     cibles.update({n: groupes[r["nset"]] for n, r in noms["references"].items()})
     return "\n".join([*lignes, "/END", ""]), noms, cibles, ids_surfaces, noeuds_cibles
@@ -242,7 +251,10 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
     if verifier_source:
         verifier_source()
     engine = calcul.engine(projet.stem)
-    base, noms, cibles, surfaces, noeuds = base_starter(projet.stem, m, pieces, selections, definitions, liaisons, pieces_de_face)
+    aires = {c["selection"]: None for c in calcul.charges
+             if c.get("actif", True) and c["genre"] == DISTRIBUEE and c.get("repartition") == "aire"}
+    base, noms, cibles, surfaces, noeuds = base_starter(
+        projet.stem, m, pieces, selections, definitions, liaisons, pieces_de_face, aires)
     erreurs = calcul.problemes(projet.stem, cibles, surfaces)
     if erreurs:
         raise ValueError("\n".join(erreurs))
@@ -273,7 +285,7 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
         original.write_bytes(base.encode("latin-1"))
         modele = ed.ModeleEditable.ouvrir(original)
         attente, rapport = dc.composer(modele, definitions, noms, ressources)
-        texte = calcul.completer(modele.texte_modifie(attente), cibles, surfaces, noeuds)
+        texte = calcul.completer(modele.texte_modifie(attente), cibles, surfaces, noeuds, aires)
         if sans:
             rapport.append(tr("⚠ Matériau provisoire sur les volumes {tags}.").format(tags=sorted(sans)))
         fichiers = {ed.chemin_original(starter): original}
