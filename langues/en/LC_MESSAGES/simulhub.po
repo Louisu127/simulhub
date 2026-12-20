@@ -3062,20 +3062,12 @@ msgid "Historique nodal"
 msgstr "Nodal time history"
 
 #: bureau/hub_gui_calcul.py
-msgid "Carte avancée"
-msgstr "Advanced card"
+msgid "RadEdit Legacy ou fichier de calcul introuvable."
+msgstr "RadEdit Legacy or solver input file not found."
 
 #: bureau/hub_gui_calcul.py
-msgid "Rechercher un mot-clé ou un titre"
-msgstr "Search by keyword or title"
-
-#: bureau/hub_gui_calcul.py
-msgid "Mot-clé complet avec son identifiant éventuel"
-msgstr "Full keyword including its ID if required"
-
-#: bureau/hub_gui_calcul.py
-msgid "Composer le bloc depuis les champs"
-msgstr "Build block from fields"
+msgid "Impossible de démarrer RadEdit Legacy."
+msgstr "Could not start RadEdit Legacy."
 
 #: bureau/hub_gui_calcul.py
 msgid "CALCUL EXPLICITE"
@@ -3130,12 +3122,20 @@ msgid "Générer les deux .rad"
 msgstr "Generate both .rad files"
 
 #: bureau/hub_gui_calcul.py
+msgid "Ouvrir les fichiers sur disque. Les retouches manuelles restent dans le .rad et ne sont pas reprises dans le .shm."
+msgstr "Open the files on disk. Manual edits stay in the .rad file and are not copied back to the .shm project."
+
+#: bureau/hub_gui_calcul.py
 msgid "Durée et sorties"
 msgstr "Duration and outputs"
 
 #: bureau/hub_gui_calcul.py
 msgid "Vérifier et générer"
 msgstr "Check and generate"
+
+#: bureau/hub_gui_calcul.py bureau/hub_gui_edition_cao.py
+msgid "Ajouter un chargement"
+msgstr "Add load"
 
 #: bureau/hub_gui_calcul.py
 msgid "Temps (s) et valeur · deux colonnes à coller depuis le tableur"
@@ -3145,19 +3145,11 @@ msgstr "Time (s) and value · paste two spreadsheet columns"
 msgid "Une série par nœud, dans le repère global."
 msgstr "One series per node in the global frame."
 
-#: bureau/hub_gui_calcul.py
-msgid "Catalogue CFG indisponible"
-msgstr "CFG catalogue unavailable"
-
-#: bureau/hub_gui_calcul.py
-msgid "Bloc à écrire · vérifier les identifiants et les unités"
-msgstr "Output block · check IDs and units"
-
 #: bureau/hub_gui_calcul.py bureau/hub_gui_geometrie.py
 msgid "Calcul"
 msgstr "Analysis"
 
-#: bureau/hub_gui_calcul.py serveur/appli/hub_web_courbes.py
+#: bureau/hub_gui_calcul.py bureau/hub_gui_edition_cao.py serveur/appli/hub_web_courbes.py
 msgid "Modifier"
 msgstr "Edit"
 
@@ -3165,17 +3157,9 @@ msgstr "Edit"
 msgid "Activer / désactiver"
 msgstr "Enable / disable"
 
-#: bureau/hub_gui_calcul.py
-msgid "Ajouter un chargement"
-msgstr "Add load"
-
-#: bureau/hub_gui_calcul.py
+#: bureau/hub_gui_calcul.py bureau/hub_gui_edition_cao.py
 msgid "Ajouter un historique"
 msgstr "Add time history"
-
-#: bureau/hub_gui_calcul.py
-msgid "Ajouter une carte"
-msgstr "Add card"
 
 #: bureau/hub_gui_calcul.py
 msgid "Chargements"
@@ -3186,10 +3170,10 @@ msgid "Historiques nodaux"
 msgstr "Nodal time histories"
 
 #: bureau/hub_gui_calcul.py
-msgid "Cartes avancées"
-msgstr "Advanced cards"
+msgid "Anciennes cartes du projet"
+msgstr "Existing project cards"
 
-#: bureau/hub_gui_calcul.py
+#: bureau/hub_gui_calcul.py bureau/hub_gui_edition_cao.py bureau/hub_gui_geometrie.py
 msgid "Maillage à générer ou à actualiser."
 msgstr "Generate or update the mesh."
 
@@ -3234,12 +3218,16 @@ msgid "Animations désactivées"
 msgstr "Animations disabled"
 
 #: bureau/hub_gui_calcul.py
+msgid "Ouvrir {nom} dans RadEdit Legacy"
+msgstr "Open {nom} in RadEdit Legacy"
+
+#: bureau/hub_gui_calcul.py
 msgid "Appliquer une courbe à une sélection nommée ou à un point de référence."
 msgstr "Apply a curve to a named selection or a reference point."
 
 #: bureau/hub_gui_calcul.py
-msgid "Composer une carte CFG ou saisir un bloc Starter ou Engine."
-msgstr "Build a CFG card or enter a Starter or Engine block."
+msgid "Blocs conservés en lecture seule. Pour modifier le fichier généré, ouvrir RadEdit Legacy."
+msgstr "Read-only blocks. To edit the generated file, open RadEdit Legacy."
 
 #: bureau/hub_gui_calcul.py
 msgid "Supprimer cette ligne ?"
@@ -3248,10 +3236,6 @@ msgstr "Delete this row?"
 #: bureau/hub_gui_calcul.py
 msgid "{n} points · de {debut} à {fin} s"
 msgstr "{n} points · from {debut} to {fin} s"
-
-#: bureau/hub_gui_calcul.py
-msgid "Ligne {i}"
-msgstr "Row {i}"
 
 #: bureau/hub_gui_calcul.py
 msgid "Intervalle ANIM · {pas} s"
@@ -4454,14 +4438,26 @@ msgid "VITESSE INITIALE (/INIVEL/TRA)"
 msgstr "INITIAL VELOCITY (/INIVEL/TRA)"
 
 #: bureau/hub_gui_definitions.py
-msgid "Paramètres par défaut de la recette ; à régler ensuite dans la page Modèle du .rad."
-msgstr "Default parameters of the recipe; adjust them afterwards in the Model page of the .rad."
+msgid "Choisissez des pièces en 3D puis affectez-les à un rôle. Les retouches manuelles du fichier se font dans RadEdit Legacy."
+msgstr "Select parts in 3D and assign them to a role. Use RadEdit Legacy to edit the file manually."
+
+#: bureau/hub_gui_definitions.py
+msgid "Affecter les pièces sélectionnées"
+msgstr "Assign selected parts"
+
+#: bureau/hub_gui_definitions.py
+msgid "Remplacer les pièces de ce rôle par celles choisies dans la vue."
+msgstr "Replace the parts in this role with the ones selected in the view."
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
+msgid "Choisissez une pièce, une face ou une entité de maillage."
+msgstr "Select a part, a face or a mesh entity."
 
 #: bureau/hub_gui_definitions.py
 msgid "Les sélections cochées forment un seul groupe de nœuds."
 msgstr "The checked selections form a single node group."
 
-#: bureau/hub_gui_definitions.py
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
 msgid "Matériau sur des pièces"
 msgstr "Material on parts"
 
@@ -4469,11 +4465,11 @@ msgstr "Material on parts"
 msgid "Blocage (condition aux limites)"
 msgstr "Fixed (boundary condition)"
 
-#: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py bureau/hub_gui_modele.py
 msgid "Vitesse initiale"
 msgstr "Initial velocity"
 
-#: bureau/hub_gui_definitions.py
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
 msgid "Contact entre pièces"
 msgstr "Contact between parts"
 
@@ -4576,6 +4572,94 @@ msgstr "The reference point is the independent node; the checked DOFs of the lin
 #: bureau/hub_gui_definitions.py
 msgid "Le point de référence est le nœud dépendant : il suit la moyenne pondérée des nœuds liés (translations de ces nœuds seulement, poids 1)."
 msgstr "The reference point is the dependent node: it follows the weighted average of the linked nodes (translations of these nodes only, weight 1)."
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Par numéro…"
+msgstr "By ID…"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Sans coupe"
+msgstr "No section"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Inverser"
+msgstr "Reverse"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Numéros séparés par des espaces ou des virgules"
+msgstr "IDs separated by spaces or commas"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Tout afficher"
+msgstr "Show all"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "cyan"
+msgstr "cyan"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "orange"
+msgstr "orange"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "vert"
+msgstr "green"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "violet"
+msgstr "purple"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Masquer"
+msgstr "Hide"
+
+#: bureau/hub_gui_edition_cao.py bureau/hub_gui_modele.py
+msgid "Isoler"
+msgstr "Isolate"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Générez le maillage pour choisir ses entités."
+msgstr "Generate the mesh to select its entities."
+
+#: bureau/hub_gui_edition_cao.py bureau/hub_gui_geometrie.py
+msgid "Nommer le choix…"
+msgstr "Name the selection…"
+
+#: bureau/hub_gui_edition_cao.py bureau/hub_gui_geometrie.py
+msgid "Vider le choix"
+msgstr "Clear selection"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "La normale de pression requiert une sélection de faces maillées."
+msgstr "The pressure normal requires a selection of meshed faces."
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Ctrl pour ajouter ou retirer. La coupe conserve les éléments dont le centre est visible."
+msgstr "Ctrl to add or remove. The section keeps elements whose centers are visible."
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Vérifiez les numéros dans le maillage courant."
+msgstr "Check IDs against the current mesh."
+
+#: bureau/hub_gui_edition_cao.py bureau/hub_gui_modele.py
+msgid "Blocage"
+msgstr "Fixation"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Coupe {axe}"
+msgstr "Section {axe}"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Remplacer « {nom} »"
+msgstr "Replace “{nom}”"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "{nom} · pic {v} à {t} s · longueur symbolique"
+msgstr "{nom} · peak {v} at {t} s · symbolic length"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "X rouge, Y vert, Z bleu"
+msgstr "X red, Y green, Z blue"
 
 #: bureau/hub_gui_etude.py
 msgid "Mo"
@@ -4872,6 +4956,18 @@ msgstr "Writes the SimulHub model file (Ctrl+S)."
 msgid "+ Ajouter"
 msgstr "+ Add"
 
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Recadrer"
+msgstr "Reset view"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Vues"
+msgstr "Views"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Capture PNG…"
+msgstr "PNG screenshot…"
+
 #: bureau/hub_gui_geometrie.py
 msgid "Ce que le clic dans la vue choisit (Ctrl : ajouter ou retirer)."
 msgstr "What a click in the view chooses (Ctrl: add or remove)."
@@ -4891,18 +4987,6 @@ msgstr "Mesh"
 #: bureau/hub_gui_geometrie.py
 msgid "Dessiner le maillage en fil de fer, quand il existe."
 msgstr "Draw the mesh as a wireframe, when there is one."
-
-#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Recadrer"
-msgstr "Reset view"
-
-#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Vues"
-msgstr "Views"
-
-#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Capture PNG…"
-msgstr "PNG screenshot…"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Lecture de la géométrie…"
@@ -4929,16 +5013,8 @@ msgid "CHOIX"
 msgstr "CHOICE"
 
 #: bureau/hub_gui_geometrie.py
-msgid "Vider le choix"
-msgstr "Clear selection"
-
-#: bureau/hub_gui_geometrie.py
 msgid "SÉLECTIONS NOMMÉES"
 msgstr "NAMED SELECTIONS"
-
-#: bureau/hub_gui_geometrie.py
-msgid "Nommer le choix…"
-msgstr "Name the selection…"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Crée une sélection nommée avec le choix (faces, points, pièces)."
@@ -5177,6 +5253,14 @@ msgid "Points"
 msgstr "Points"
 
 #: bureau/hub_gui_geometrie.py
+msgid "Nœuds"
+msgstr "Nodes"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_vue3d.py
+msgid "Éléments"
+msgstr "Elements"
+
+#: bureau/hub_gui_geometrie.py
 msgid "Jeu"
 msgstr "Gap"
 
@@ -5204,9 +5288,13 @@ msgstr "Two surfaces CONTACT_n_A / _B in the .rad and .inp files. Define the con
 msgid "Pas de liaison : pièces indépendantes."
 msgstr "No link: independent parts."
 
+#: bureau/hub_gui_geometrie.py mailleur/hub_maillage_cao.py
+msgid "Identifiant absent du maillage courant."
+msgstr "ID missing from the current mesh."
+
 #: bureau/hub_gui_geometrie.py
-msgid "Rien de choisi. Cliquez dans la vue (mode Faces, Points ou Pièces) ou dans l'arbre."
-msgstr "Nothing chosen. Click in the view (Faces, Points or Parts mode) or in the tree."
+msgid "Rien de choisi. Cliquez dans la vue ou dans l'arbre."
+msgstr "Nothing selected. Click in the view or in the tree."
 
 #: bureau/hub_gui_geometrie.py
 msgid "Nommer le choix"
@@ -5367,6 +5455,10 @@ msgstr "Read by Gmsh {version}"
 #: bureau/hub_gui_geometrie.py
 msgid "⚠ Faces non affichables (triangulation échouée) : {liste}"
 msgstr "⚠ Faces that cannot be displayed (triangulation failed): {liste}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Choix dans le maillage · {n} nœud(s) et {e} élément(s)"
+msgstr "Mesh selection · {n} node(s) and {e} element(s)"
 
 #: bureau/hub_gui_geometrie.py
 msgid "{nombre} point(s) CAO : {liste}"
@@ -5668,10 +5760,6 @@ msgstr "SELECTION"
 msgid "Effacer la sélection"
 msgstr "Clear selection"
 
-#: bureau/hub_gui_modele.py
-msgid "Isoler"
-msgstr "Isolate"
-
 #: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Tout montrer"
 msgstr "Show all"
@@ -5855,10 +5943,6 @@ msgstr "{noeuds} nodes, {elements} elements"
 #: bureau/hub_gui_modele.py
 msgid "Aucune interface ne cite ces groupes (lecture simple)."
 msgstr "No interface refers to these groups (simple reading)."
-
-#: bureau/hub_gui_modele.py
-msgid "Blocage"
-msgstr "Fixation"
 
 #: bureau/hub_gui_modele.py
 msgid "Pièce {piece} : {quoi} {ancien} → {nouveau}"
@@ -6763,10 +6847,6 @@ msgstr "Keep the other side"
 #: bureau/hub_gui_vue3d.py
 msgid "Inverse le côté du modèle conservé par la coupe."
 msgstr "Flips the side of the model kept by the clip."
-
-#: bureau/hub_gui_vue3d.py
-msgid "Éléments"
-msgstr "Elements"
 
 #: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
 msgid "Masquer les éléments érodés"
@@ -9010,6 +9090,22 @@ msgid "{n} pièces"
 msgstr "{n} parts"
 
 #: mailleur/hub_fichier_modele.py
+msgid "{n} nœud"
+msgstr "{n} node"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} nœuds"
+msgstr "{n} nodes"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} élément"
+msgstr "{n} element"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} éléments"
+msgstr "{n} elements"
+
+#: mailleur/hub_fichier_modele.py
 msgid "Le nom d'une sélection ne peut pas être vide."
 msgstr "A selection name cannot be empty."
 
@@ -9030,6 +9126,10 @@ msgid "Contrôle après écriture échoué : {fichier}"
 msgstr "Check after writing failed: {fichier}"
 
 #: mailleur/hub_fichier_modele.py
+msgid "Maillage différent pour « {nom} ». Remplacez cette sélection."
+msgstr "Mesh changed for “{nom}”. Replace this selection."
+
+#: mailleur/hub_fichier_modele.py
 msgid "{nom} : pièce « {piece} » non reconnue ; remplacez la sélection."
 msgstr "{nom}: unrecognised part “{piece}”; replace the selection."
 
@@ -9044,6 +9144,10 @@ msgstr "A selection is already named “{nom}”."
 #: mailleur/hub_fichier_modele.py
 msgid "Fichier modèle illisible : {fichier} ({erreur})"
 msgstr "Unreadable model file: {fichier} ({erreur})"
+
+#: mailleur/hub_fichier_modele.py
+msgid "Identifiants de maillage invalides."
+msgstr "Invalid mesh IDs."
 
 #: mailleur/hub_fichier_modele.py
 msgid "Fichier modèle abîmé : {fichier} ({erreur})"
@@ -9308,6 +9412,42 @@ msgstr "Volume {volume}: revolution completed, {copies} copies of {degres:.4g}°
 #: mailleur/hub_maillage_cao.py
 msgid "Face {face} : départ de « {a} » et de « {b} » ; désactivez l'une des deux lignes."
 msgstr "Face {face}: start of \"{a}\" and of \"{b}\"; disable one of the two rows."
+
+#~ msgid "Paramètres par défaut de la recette ; à régler ensuite dans la page Modèle du .rad."
+#~ msgstr "Default parameters of the recipe; adjust them afterwards in the Model page of the .rad."
+
+#~ msgid "Rien de choisi. Cliquez dans la vue (mode Faces, Points ou Pièces) ou dans l'arbre."
+#~ msgstr "Nothing chosen. Click in the view (Faces, Points or Parts mode) or in the tree."
+
+#~ msgid "Carte avancée"
+#~ msgstr "Advanced card"
+
+#~ msgid "Rechercher un mot-clé ou un titre"
+#~ msgstr "Search by keyword or title"
+
+#~ msgid "Mot-clé complet avec son identifiant éventuel"
+#~ msgstr "Full keyword including its ID if required"
+
+#~ msgid "Composer le bloc depuis les champs"
+#~ msgstr "Build block from fields"
+
+#~ msgid "Catalogue CFG indisponible"
+#~ msgstr "CFG catalogue unavailable"
+
+#~ msgid "Bloc à écrire · vérifier les identifiants et les unités"
+#~ msgstr "Output block · check IDs and units"
+
+#~ msgid "Ajouter une carte"
+#~ msgstr "Add card"
+
+#~ msgid "Cartes avancées"
+#~ msgstr "Advanced cards"
+
+#~ msgid "Composer une carte CFG ou saisir un bloc Starter ou Engine."
+#~ msgstr "Build a CFG card or enter a Starter or Engine block."
+
+#~ msgid "Ligne {i}"
+#~ msgstr "Row {i}"
 
 #~ msgid "Deux surfaces CONTACT_n_A / _B dans le .inp, à relier dans la page Modèle."
 #~ msgstr "Two surfaces CONTACT_n_A / _B in the .inp, to be linked in the Model page."

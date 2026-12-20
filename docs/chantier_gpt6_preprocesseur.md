@@ -42,12 +42,57 @@ commande indépendante. Aucun fichier INP n'est nécessaire pour le calcul.
   IMPDISP des mm et IMPVEL des mm/s.
 - Les demandes TH/NODE écrivent un numéro de nœud par ligne, y compris pour
   les réactions. Aucune somme automatique des réactions n'est calculée.
-- Les cartes avancées peuvent être saisies ou préparées avec le catalogue CFG.
-  Vérifier la destination, les variantes, les unités et les identifiants
-  numériques, notamment après un remaillage. Les références saisies à la
-  main ne sont pas recalées. Le contrôle préalable couvre une partie des
-  incohérences, sans vérifier toute la syntaxe ou la validité physique.
-  La validation finale nécessite le Starter et l'Engine du solveur visé.
+- Le contrôle préalable couvre une partie des incohérences. La validation
+  finale nécessite le Starter et l'Engine du solveur visé.
+
+### Préparer une étude dans la vue 3D
+
+- Utiliser **Choisir** pour passer des faces, sommets et pièces de la CAO
+  aux **Nœuds** et **Éléments** du maillage. Ctrl ajoute ou retire une entité.
+  **Par numéro** accepte une liste d'identifiants séparés par des espaces ou
+  des virgules. Le clic vise les entités visibles. Le clic droit ouvre les
+  commandes locales après relâchement sans glisser.
+- Nommer la sélection ou utiliser le clic droit pour créer un blocage, une
+  vitesse initiale, un chargement ou un historique. Si le choix ne correspond
+  à aucune sélection existante, lui donner un nom. Le sous-menu **Modifier**
+  retrouve les définitions associées. Vérifier la cible dans la fiche.
+- Les éléments choisis alimentent un groupe `/GRBRIC/BRIC`. Le groupe
+  `/GRNOD/NODE` réunit leurs nœuds et les autres nœuds choisis, sans
+  doublons. Une pression nécessite uniquement des faces de CAO.
+- **Masquer**, **Isoler** et **Tout afficher** agissent sur les pièces.
+  La coupe X, Y ou Z est une coupe plane en mode CAO. En mode maillage,
+  le filtre conserve les éléments entiers du côté choisi selon leur centre.
+  La position du curseur est relative à la boîte du modèle. La visibilité
+  et la coupe n'excluent aucune pièce du calcul.
+- Dans la fiche d'un contact, choisir les pièces dans la vue et cliquer
+  sur **Affecter les pièces sélectionnées** sous le rôle voulu. La liste de
+  ce rôle est remplacée. Les couleurs représentent les rôles de la recette
+  sur les pièces concernées. Les paires de faces A et B de l'arbre Maillage
+  se visualisent séparément. Ces couleurs ne mesurent pas la pénétration.
+- Sélectionner une condition ou un chargement dans l'arbre pour afficher
+  ses symboles. Les butées indiquent les translations bloquées, les rotations
+  sont énumérées dans la légende. Les flèches représentent le sens au pic
+  absolu de la courbe. Leur longueur est symbolique. L'affichage échantillonne
+  jusqu'à 48 positions, indépendamment du nombre de nœuds exportés.
+- Les choix par identifiant de maillage portent une empreinte des coordonnées,
+  numéros, types, connectivités et affectations de pièces. Si elle change,
+  remplacer explicitement la sélection par le nouveau choix avant de générer.
+  Pour un projet dont le maillage évolue, privilégier les sélections CAO.
+
+### Édition manuelle dans RadEdit Legacy
+
+Dans **Calcul → Vérifier et générer**, les boutons **Ouvrir Starter dans
+RadEdit Legacy** et **Ouvrir Engine dans RadEdit Legacy** ouvrent le fichier
+sur disque avec `outils/RadEdit/rad_gui.py`. Ils deviennent disponibles
+dès que le fichier correspondant existe. Enregistrer les retouches dans
+RadEdit. Elles restent dans le fichier concerné. Le préprocesseur ne les
+réimporte pas dans le projet. Une nouvelle génération repart du modèle
+SimulHub et demande confirmation avant de remplacer un fichier retouché.
+
+Les blocs avancés des anciens projets sont conservés dans le fichier
+`.shm`. On peut les consulter, les désactiver ou les retirer. Les blocs
+actifs sont encore exportés. Contrôler leurs références numériques après
+un changement de maillage. Toute nouvelle saisie manuelle passe par Legacy.
 
 ### Architecture et contrôles
 
@@ -71,6 +116,7 @@ convertisseur du dépôt pour la comparaison des connectivités et groupes.
 ```text
 python -m unittest discover -s tests -p test_hub_export_rad.py -v
 python -m unittest discover -s tests -p test_hub_modele_identites.py -v
+python -m unittest discover -s tests -p test_hub_edition_cao.py -v
 ```
 
 ## Principes de conception
@@ -167,7 +213,8 @@ maillage par faces, suivent encore leur ancien mécanisme de repères MF7/MF13.
 Il faudra leur étendre l'identité persistante au prochain lot.
 
 Les tests du registre et de la projection sont indépendants de Qt/Gmsh.
-`python -m unittest discover -s tests -p test_hub_modele_identites.py -v`
+`python -m unittest discover -s tests -p test_hub_modele_identites.py -v
+python -m unittest discover -s tests -p test_hub_edition_cao.py -v`
 exécute les scénarios d'intégration sans la suite pytest complète. À vérifier
 sur un poste équipé : interface Qt, Gmsh réel et Starter OpenRADIOSS.
 

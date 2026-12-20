@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -172,7 +172,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.9"
+__version__ = "1.10"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
@@ -270,7 +270,9 @@ class OngletGeometrie(QWidget):
         self.faces_choisies: list[int] = []     # dans l'ordre des clics
         self.points_choisis: list[int] = []     # GG22 : sommets CAO
         self.pieces_choisies: list[int] = []    # GG22 : volumes
-        self.mode_choix = "faces"               # GG22 : faces, points, pieces
+        self.noeuds_choisis, self.elements_choisis = [], []
+        self.empreinte_maillage = ""
+        self.mode_choix = "faces"               # CAO ou maillage
         # GG8 : fichier modèle (à côté de la CAO si la page n'en donne pas).
         self.chemin_modele = Path(chemin_modele) if chemin_modele else self.chemin.with_suffix(".shm")
         self.modele = None                      # ModeleSimulHub, à la 1re géométrie
@@ -344,25 +346,7 @@ class OngletGeometrie(QWidget):
         self.menu_ajouter.aboutToShow.connect(self._remplir_menu_ajouter)
         self.bouton_ajouter.setMenu(self.menu_ajouter)
         barre.addWidget(self.bouton_ajouter)
-        barre.addSpacing(12)
-        barre.addWidget(QLabel(tr("Choisir :")))
-        self.choix_mode = QComboBox()                                          # GG22
-        for mode, libelle in (("faces", tr("Faces")), ("points", tr("Points")), ("pieces", tr("Pièces"))):
-            self.choix_mode.addItem(libelle, mode)
-        self.choix_mode.setToolTip(tr("Ce que le clic dans la vue choisit (Ctrl : ajouter ou retirer)."))
-        self.choix_mode.currentIndexChanged.connect(self._mode_change)
-        barre.addWidget(self.choix_mode)
         barre.addStretch(1)
-        self.case_aretes = QCheckBox(tr("Arêtes"))
-        self.case_aretes.setChecked(True)
-        self.case_aretes.setToolTip(tr("Dessiner les arêtes de la CAO."))
-        self.case_aretes.toggled.connect(self._aretes_choisies)
-        barre.addWidget(self.case_aretes)
-        self.case_maillage = QCheckBox(tr("Maillage"))
-        self.case_maillage.setChecked(True)
-        self.case_maillage.setToolTip(tr("Dessiner le maillage en fil de fer, quand il existe."))
-        self.case_maillage.toggled.connect(self._maillage_affiche)
-        barre.addWidget(self.case_maillage)
         bouton_recadrer = QPushButton(tr("Recadrer"))
         bouton_recadrer.clicked.connect(self.recadrer)
         barre.addWidget(bouton_recadrer)
@@ -377,6 +361,29 @@ class OngletGeometrie(QWidget):
         self.bouton_png = QPushButton(tr("Capture PNG…"))
         self.bouton_png.clicked.connect(self.exporter_png)
         barre.addWidget(self.bouton_png)
+        colonne.addLayout(barre)
+        barre = QHBoxLayout()
+        barre.addWidget(QLabel(tr("Choisir :")))
+        self.choix_mode = QComboBox()                                          # GG22
+        for mode, libelle in (("faces", tr("Faces")), ("points", tr("Points")), ("pieces", tr("Pièces")),
+                              ("noeuds", tr("Nœuds")), ("elements", tr("Éléments"))):
+            self.choix_mode.addItem(libelle, mode)
+        self.choix_mode.setToolTip(tr("Ce que le clic dans la vue choisit (Ctrl : ajouter ou retirer)."))
+        self.choix_mode.currentIndexChanged.connect(self._mode_change)
+        barre.addWidget(self.choix_mode)
+        from bureau.hub_gui_edition_cao import EditionCAO
+        self.edition = EditionCAO(self, barre)
+        barre.addStretch(1)
+        self.case_aretes = QCheckBox(tr("Arêtes"))
+        self.case_aretes.setChecked(True)
+        self.case_aretes.setToolTip(tr("Dessiner les arêtes de la CAO."))
+        self.case_aretes.toggled.connect(self._aretes_choisies)
+        barre.addWidget(self.case_aretes)
+        self.case_maillage = QCheckBox(tr("Maillage"))
+        self.case_maillage.setChecked(True)
+        self.case_maillage.setToolTip(tr("Dessiner le maillage en fil de fer, quand il existe."))
+        self.case_maillage.toggled.connect(self._maillage_affiche)
+        barre.addWidget(self.case_maillage)
         colonne.addLayout(barre)
 
         # Centre : attente (GG2) ou vue.
@@ -399,7 +406,7 @@ class OngletGeometrie(QWidget):
         self.pile.addWidget(attente)
 
         separateur = QSplitter(Qt.Horizontal)
-        # GG19 : trois onglets d'arbre, comme PrePoMax.
+        # GG19 : quatre onglets d'arbre, comme PrePoMax.
         self.onglets_arbres = QTabWidget()
         self.arbre = QTreeWidget()
         self.arbre.setHeaderLabels([tr("Géométrie"), tr("Faces")])
@@ -457,6 +464,7 @@ class OngletGeometrie(QWidget):
         self.etiquette_etat = QLabel()
         self.etiquette_etat.setProperty("role", "note")
         self.etiquette_etat.setContentsMargins(8, 2, 8, 2)
+        colonne.addWidget(self.edition.legende)
         colonne.addWidget(self.etiquette_etat)
         self._maj_faces()
         self._maj_modele()
@@ -744,6 +752,8 @@ class OngletGeometrie(QWidget):
         """Affiche une géométrie lue (aussi appelé directement par les tests)."""
         # Une nouvelle lecture invalide tout maillage de l'import précédent.
         self.maillage = None
+        self.empreinte_maillage = ""
+        self.noeuds_choisis, self.elements_choisis = [], []
         self.geometrie = geometrie
         self.vue.ouvrir_geometrie(geometrie, self.chemin.name)
         self._charger_modele()                                        # GG8, GG9
@@ -753,6 +763,7 @@ class OngletGeometrie(QWidget):
         self._remplir_arbre_maillage()                                # GG19
         self.branche_modele.charger()                                 # GG21
         self.atelier_calcul.charger()
+        self.edition.mode()
         self.vue.montrer_sommets(self.mode_choix == "points")         # GG22
         self._maj_geometrie()
         self._maj_modele()
@@ -799,7 +810,7 @@ class OngletGeometrie(QWidget):
         self._ligne_selections.takeChildren()
         for selection in (self.modele.selections if self.modele else []):
             enfant = QTreeWidgetItem([selection.nom, str(len(selection.faces) + len(selection.points)
-                                                         + len(selection.pieces))])
+                                                         + len(selection.pieces) + len(selection.noeuds) + len(selection.elements))])
             enfant.setToolTip(0, f"{selection.nom} : {selection.resume()}")
             enfant.setData(0, ROLE, (SELECTION, selection.nom))
             self._ligne_selections.addChild(enfant)
@@ -813,6 +824,8 @@ class OngletGeometrie(QWidget):
         donnees = ligne.data(0, ROLE)
         if colonne == 0 and donnees and donnees[0] == PIECE:
             self.vue.montrer_piece(donnees[1], ligne.checkState(0) == Qt.Checked)
+            self.vue.effacer_symboles()
+            self.edition.legende.clear()
             self.vue.mettre_a_jour()
             self.zone.rendre()
 
@@ -823,23 +836,36 @@ class OngletGeometrie(QWidget):
                 if l.data(0, ROLE) and l.data(0, ROLE)[0] == SELECTION]
         selections = [self.modele.selection(n) for n in noms] if self.modele else []
         self.selection_courante = selections[0] if len(selections) == 1 else None
+        self.noeuds_choisis, self.elements_choisis = [], []
         points, pieces_sel = [], []
         for selection in selections:                            # GG10 : ses faces (GG22 : points, pièces)
+            if selection.de_maillage() and selection.empreinte_maillage == self.empreinte_maillage:
+                self.noeuds_choisis.extend(selection.noeuds)
+                self.elements_choisis.extend(selection.elements)
             faces += [f for f in selection.numeros() if f not in faces]
             points += [p for p in selection.sommets() if p not in points]
             pieces_sel += [p for p in selection.volumes() if p not in pieces_sel]
+        self.noeuds_choisis = sorted(set(self.noeuds_choisis))
+        self.elements_choisis = sorted(set(self.elements_choisis))
         self.points_choisis, self.pieces_choisies = points, pieces_sel
         pieces = [l.data(0, ROLE)[1] for l in self.arbre.selectedItems()
                   if l.data(0, ROLE) and l.data(0, ROLE)[0] == PIECE]
         for tag in pieces:                                      # une pièce = toutes ses faces
             faces += [f for f in self.geometrie.pieces[tag].faces if f not in faces]
         self._appliquer_choix(faces, depuis_arbre=True)
+        for selection in selections:
+            try:
+                selection.verifier_maillage(self.empreinte_maillage)
+            except ValueError as exc:
+                self.edition.legende.setText(str(exc))
+                break
 
     # --- choix des faces (GG4, GG5) ---------------------------------------------------
 
     def choisir_faces(self, faces) -> None:
         """Remplace TOUT le choix par `faces` (numéros CAO ; GG22 : ni point ni pièce)."""
         self.points_choisis, self.pieces_choisies = [], []
+        self.noeuds_choisis, self.elements_choisis = [], []
         self._appliquer_choix(list(faces))
 
     def vider_choix(self) -> None:
@@ -848,7 +874,31 @@ class OngletGeometrie(QWidget):
 
     def choix_vide(self) -> bool:
         """Ni face, ni point, ni pièce choisis (GG22)."""
-        return not (self.faces_choisies or self.points_choisis or self.pieces_choisies)
+        return not (self.faces_choisies or self.points_choisis or self.pieces_choisies
+                    or self.noeuds_choisis or self.elements_choisis)
+
+    def choisir_entites(self, mode, ids, ajouter=False):
+        import numpy as np
+        m = self.maillage
+        if mode not in ("noeuds", "elements") or m is None or self.maillage_perime():
+            raise ValueError(tr("Maillage à générer ou à actualiser."))
+        table = m.noeuds_ids if mode == "noeuds" else m.elements_ids
+        if not ids or not np.isin(ids, table).all():
+            raise ValueError(tr("Identifiant absent du maillage courant."))
+        if not ajouter:
+            self.points_choisis, self.pieces_choisies = [], []
+            self.noeuds_choisis, self.elements_choisis = [], []
+        actuel = self.noeuds_choisis if mode == "noeuds" else self.elements_choisis
+        actuel[:] = sorted(set(actuel).symmetric_difference(map(int, ids)))
+        self._appliquer_choix(self.faces_choisies if ajouter else [])
+
+    def montrer_selection(self, s):
+        self.noeuds_choisis, self.elements_choisis = [], []
+        self.points_choisis = s.sommets()
+        self.pieces_choisies = s.volumes()
+        if s.de_maillage() and s.empreinte_maillage == self.empreinte_maillage:
+            self.noeuds_choisis, self.elements_choisis = list(s.noeuds), list(s.elements)
+        self._appliquer_choix(s.numeros())
 
     def choisir_points(self, sommets, ajouter: bool = False) -> None:
         """Choisit des sommets CAO (GG22) ; `ajouter` : bascule chacun dans le choix actuel."""
@@ -880,6 +930,7 @@ class OngletGeometrie(QWidget):
     def _mode_change(self, *_args) -> None:
         self.mode_choix = self.choix_mode.currentData()
         if self.geometrie is not None:
+            self.edition.mode()
             self.vue.montrer_sommets(self.mode_choix == "points")              # VG10
             self.zone.rendre()
 
@@ -899,7 +950,12 @@ class OngletGeometrie(QWidget):
         faces_pieces = [f for p in self.pieces_choisies if p in (self.geometrie.pieces if self.geometrie else {})
                         for f in self.geometrie.pieces[p].faces]                       # GG22
         self.vue.montrer_faces(self.faces_choisies + [f for f in faces_pieces if f not in self.faces_choisies])
+        self.edition.legende.clear()
+        if self.noeuds_choisis or self.elements_choisis:
+            self.edition.legende.setText(tr("Choix dans le maillage · {n} nœud(s) et {e} élément(s)").format(
+                n=len(self.noeuds_choisis), e=len(self.elements_choisis)))
         self.vue.montrer_points(self.points_choisis)
+        self.vue.montrer_entites(self.noeuds_choisis, self.elements_choisis)
         self.vue.designer(self.faces_choisies[-1] if self.faces_choisies else None)
         if not depuis_arbre:
             self.arbre.blockSignals(True)
@@ -918,7 +974,7 @@ class OngletGeometrie(QWidget):
         from vue3d.hub_vue_geometrie import texte_face
         lignes = []
         if self.choix_vide():
-            lignes.append(tr("Rien de choisi. Cliquez dans la vue (mode Faces, Points ou Pièces) "
+            lignes.append(tr("Rien de choisi. Cliquez dans la vue "
                              "ou dans l'arbre."))
         elif len(self.faces_choisies) == 1:
             lignes.append(texte_face(self.geometrie, self.faces_choisies[0]))
@@ -932,6 +988,9 @@ class OngletGeometrie(QWidget):
             lignes.append(tr("Pièce(s) entière(s) : {liste}").format(liste=", ".join(
                 self.geometrie.pieces[p].nom if p in self.geometrie.pieces else tr("Pièce non reconnue")
                 for p in self.pieces_choisies)))
+        for titre, ids in ((tr("Nœuds"), self.noeuds_choisis), (tr("Éléments"), self.elements_choisis)):
+            if ids:
+                lignes.append(f"{titre} ({len(ids)}) · " + ", ".join(map(str, ids[:20])) + ("…" if len(ids) > 20 else ""))
         self.etiquette_faces.setText("\n".join(lignes))
         self.bouton_vider.setEnabled(not self.choix_vide())
 
@@ -1000,6 +1059,7 @@ class OngletGeometrie(QWidget):
         except ErreurModele as erreur:
             self._avertir(str(erreur))
             return None
+        selection.definir_maillage(self.noeuds_choisis, self.elements_choisis, self.empreinte_maillage)
         self.selection_courante = selection
         self._apres_changement()
         return selection
@@ -1010,6 +1070,7 @@ class OngletGeometrie(QWidget):
             return
         self.modele.remplacer_faces(self.selection_courante, self._faces_retenues(), self._points_retenus(),
                                     self._pieces_retenues())
+        self.selection_courante.definir_maillage(self.noeuds_choisis, self.elements_choisis, self.empreinte_maillage)
         self._apres_changement()
 
     def renommer_selection(self, nom: str | None = None) -> bool:
@@ -1320,6 +1381,8 @@ class OngletGeometrie(QWidget):
         faces = self._faces_de_ligne(cle)
         if faces or cle[0] in (BALAYAGE, RAFFINEMENT, LIAISON, PIECE):
             self.choisir_faces(faces)
+            if cle[0] == LIAISON and len(faces) == 2:
+                self.edition.roles({"A": [faces[0]], "B": [faces[1]]})
         arete = self._balayages[cle[1]].get("_arete") if cle[0] == BALAYAGE and cle[1] < len(self._balayages) else None
         self.vue.montrer_arete(arete)
         self.zone.rendre()
@@ -1776,9 +1839,14 @@ class OngletGeometrie(QWidget):
         """Garde et montre un maillage (aussi appelé directement par les tests)."""
         self.maillage = maillage
         self._volumes_mailles = set(maillage.elements_pieces.tolist())
+        self.noeuds_choisis, self.elements_choisis = [], []
+        self.empreinte_maillage = maillage.empreinte()
         self._signature_maillage = signature or self._signature()
         self._message_ecriture = ""
+        self.vue.effacer_symboles()
         self.vue.montrer_maillage(maillage if self.case_maillage.isChecked() else None)
+        self.edition.mode()
+        self._maj_faces()
         self.zone.rendre()
         self._remplir_arbre_maillage()
         self._maj_maillage()
@@ -1786,7 +1854,11 @@ class OngletGeometrie(QWidget):
             self._maj_fiche_balayage()
 
     def _maillage_affiche(self, coche: bool) -> None:
+        if not coche and self.mode_choix in ("elements", "noeuds"):
+            self.choix_mode.setCurrentIndex(0)
         self.vue.montrer_maillage(self.maillage if coche else None)
+        self.vue.mode_maillage(self.mode_choix in ("elements", "noeuds"))
+        self.vue.montrer_entites(self.noeuds_choisis, self.elements_choisis)
         self.zone.rendre()
 
     def maillage_perime(self) -> bool:
@@ -1813,12 +1885,14 @@ class OngletGeometrie(QWidget):
             return None
         noms_pieces = {t: p.nom for t, p in self.geometrie.pieces.items()}
         # GG22, MC20 : faces, coordonnées des points, pièces entières.
-        selections = [(s.nom, s.numeros(), [p.point for p in s.points if p.point is not None], s.volumes())
-                      for s in (self.modele.selections if self.modele else [])]
-        try:                                                                       # GG21 : DC10, DC11
+        selections = [(s.nom, *s.cibles()) for s in self.modele.selections]
+        try:
+            for selection in self.modele.selections:
+                selection.verifier_maillage(self.empreinte_maillage)
+                self.maillage.noeuds_de_selection(*selection.cibles())
             references, rigides = self.branche_modele.pour_inp(
-                {nom.lower(): (f, pts, pcs) for nom, f, pts, pcs in selections}, self.maillage)
-        except ErreurSimulHub as erreur:
+                {s.nom.lower(): s.cibles() for s in self.modele.selections}, self.maillage)
+        except (ErreurSimulHub, ValueError) as erreur:
             self._avertir(str(erreur))
             return None
         liaisons = [(l["genre"], int(l["a"]["face"]), int(l["b"]["face"]))
@@ -1912,6 +1986,8 @@ class OngletGeometrie(QWidget):
             return
         for evenement, geste in (("LeftButtonPressEvent", self._clic_appuye),
                                  ("LeftButtonReleaseEvent", self._clic_relache),
+                                 ("RightButtonPressEvent", self.edition.appuyer),
+                                 ("RightButtonReleaseEvent", self.edition.relacher),
                                  ("MouseMoveEvent", self._souris_bouge)):
             numero = interacteur.AddObserver(evenement, geste)
             interacteur.GetCommand(numero).PassiveObserverOn()
@@ -1935,6 +2011,16 @@ class OngletGeometrie(QWidget):
             arete = self.vue.arete_sous(x, y)
             if arete is not None:
                 self.choisir_axe(arete)
+            return None
+        if self.mode_choix in ("noeuds", "elements"):
+            touche = self.vue.entite_sous(x, y, self.mode_choix == "noeuds")
+            if touche is not None:
+                try:
+                    self.choisir_entites(self.mode_choix, [touche[0]], ajouter)
+                except ValueError as exc:
+                    self.edition.legende.setText(str(exc))
+                    return None
+                return touche[0]
             return None
         if self.mode_choix == "points":                                      # GG22
             sommet = self.vue.sommet_sous(x, y)
@@ -1962,6 +2048,8 @@ class OngletGeometrie(QWidget):
 
     def _survoler(self) -> None:
         if self._survol_en_attente is None:
+            return
+        if self.mode_choix in ("noeuds", "elements"):
             return
         x, y = self._survol_en_attente
         touche = self.vue.face_sous(x, y)

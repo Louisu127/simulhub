@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.1 (calcul et sélections à réparer) ; 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
+VERSION : 2.2 (sélections liées au maillage) ; 2.1 (calcul et sélections à réparer) ; 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
 ================================================================================
 
 ROLE DU MODULE
@@ -118,7 +118,7 @@ from coeur.hub_langue import tr
 from mailleur import hub_identite_cao as ic
 from mailleur.hub_calcul import Calcul
 
-__version__ = "2.1"
+__version__ = "2.2"
 
 NOM_HEXAS = "Hexas"                      # MF9 : nom des sources dans le rapport de recalage
 NOM_LIAISON = "Liaison {numero}"         # MF10 : nom d'une liaison dans le rapport
@@ -164,6 +164,24 @@ class SelectionNommee:
     points: list[PointRetenu] = field(default_factory=list)
     pieces: list[PieceRetenue] = field(default_factory=list)
     a_revoir: bool = False
+    noeuds: list[int] = field(default_factory=list)
+    elements: list[int] = field(default_factory=list)
+    empreinte_maillage: str = ""
+
+    def de_maillage(self):
+        return bool(self.noeuds or self.elements)
+
+    def definir_maillage(self, noeuds, elements, empreinte):
+        self.noeuds, self.elements = sorted(set(noeuds)), sorted(set(elements))
+        self.empreinte_maillage = empreinte if self.de_maillage() else ""
+
+    def verifier_maillage(self, empreinte):
+        if self.de_maillage() and (not empreinte or self.empreinte_maillage != empreinte):
+            raise ValueError(tr("Maillage différent pour « {nom} ». Remplacez cette sélection.").format(nom=self.nom))
+
+    def cibles(self):
+        return (self.numeros(), [p.point for p in self.points if p.point is not None],
+                self.volumes(), self.noeuds, self.elements)
 
     def numeros(self) -> list[int]:
         """Numéros CAO des faces, dans l'ordre."""
@@ -179,14 +197,16 @@ class SelectionNommee:
 
     def vide(self) -> bool:
         """Ni face, ni point, ni pièce."""
-        return not (self.faces or self.points or self.pieces)
+        return not (self.faces or self.points or self.pieces or self.de_maillage())
 
     def resume(self) -> str:
         """« 3 faces, 1 point, 2 pièces » (sans les zéros)."""
         morceaux = []
         for n, un, plusieurs in ((len(self.faces), tr("{n} face"), tr("{n} faces")),
                                  (len(self.points), tr("{n} point"), tr("{n} points")),
-                                 (len(self.pieces), tr("{n} pièce"), tr("{n} pièces"))):
+                                 (len(self.pieces), tr("{n} pièce"), tr("{n} pièces")),
+                                 (len(self.noeuds), tr("{n} nœud"), tr("{n} nœuds")),
+                                 (len(self.elements), tr("{n} élément"), tr("{n} éléments"))):
             if n:
                 morceaux.append((un if n == 1 else plusieurs).format(n=n))
         return ", ".join(morceaux) or tr("vide")
@@ -281,6 +301,7 @@ class ModeleSimulHub:
                         pieces=None) -> None:
         """Remplace les faces d'une sélection (MF6) et, s'ils sont donnés, ses points et ses pièces (MF13)."""
         selection.a_revoir = False
+        selection.definir_maillage([], [], "")
         selection.faces = _sans_doublon(faces)
         if points is not None:
             selection.points = _uniques(points, "sommet")
@@ -354,6 +375,8 @@ def _selection_en_dict(s: SelectionNommee) -> dict:
     """Une sélection pour le JSON (MF13 : points et pièces seulement s'il y en a)."""
     donnees = {"nom": s.nom, "faces": [{"face": f.face, "genre": f.genre, "point": _arrondi(f.point)}
                                        for f in s.faces]}
+    if s.de_maillage():
+        donnees.update(noeuds=s.noeuds, elements=s.elements, empreinte_maillage=s.empreinte_maillage)
     if s.a_revoir:
         donnees["a_revoir"] = True
     if s.points:
@@ -461,6 +484,11 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
             pieces = [PieceRetenue(convertir(p["piece"]), str(p.get("nom", ""))) for p in s.get("pieces", [])]
             selection = modele.ajouter_selection(str(s["nom"]), faces, points, pieces)
             selection.a_revoir = bool(s.get("a_revoir", False))
+            for cle in ("noeuds", "elements"):
+                ids = s.get(cle, [])
+                if not isinstance(ids, list) or any(type(i) is not int or i <= 0 for i in ids):
+                    raise ValueError(tr("Identifiants de maillage invalides."))
+            selection.definir_maillage(s.get("noeuds", []), s.get("elements", []), str(s.get("empreinte_maillage", "")))
     except ErreurModele:
         raise
     except (KeyError, TypeError, ValueError) as erreur:

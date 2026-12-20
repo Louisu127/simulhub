@@ -1,23 +1,24 @@
 # -*- coding: utf-8 -*-
 """SimulHub — atelier Calcul — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
+VERSION : 1.1. Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
 les chargements et les cartes. L'écriture n'utilise aucun widget.
 """
 from __future__ import annotations
 
 from copy import deepcopy
-from PySide6.QtCore import Qt
+from pathlib import Path
+import sys
+from PySide6.QtCore import Qt, QProcess
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
     QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPlainTextEdit,
-    QPushButton, QScrollArea, QSpinBox, QSplitter, QTreeWidget, QTreeWidgetItem,
+    QPushButton, QSpinBox, QTreeWidget, QTreeWidgetItem,
     QVBoxLayout, QWidget,
 )
 from coeur.hub_langue import tr
-from mailleur.hub_calcul import CHARGES, SORTIES, HISTORIQUES, nombre, points_courbe, verifier_bloc
+from mailleur.hub_calcul import CHARGES, SORTIES, HISTORIQUES, nombre, points_courbe
 from mailleur.hub_export_rad import sorties
-from radcoeur import rad_insertion as ri
 
 ROLE = Qt.UserRole
 
@@ -36,7 +37,7 @@ def valider_dialogue(dialogue, disposition, valider):
     def accepter():
         try:
             dialogue.resultat = valider()
-        except (ValueError, ri.ErreurInsertion) as exc:
+        except ValueError as exc:
             QMessageBox.warning(dialogue, dialogue.windowTitle(), str(exc))
             return
         dialogue.accept()
@@ -130,101 +131,14 @@ class Suivi(QDialog):
         valider_dialogue(self, disposition, resultat)
 
 
-class Carte(QDialog):
-    """Les champs CFG alimentent le bloc modifiable. Seul le texte visible est inséré."""
-    def __init__(self, parent, catalogue, ligne):
-        super().__init__(parent)
-        self.setWindowTitle(tr("Carte avancée"))
-        self.resize(850, 580)
-        disposition = QVBoxLayout(self)
-        partage = QSplitter()
-        disposition.addWidget(partage)
-        gauche = QWidget()
-        colonne = QVBoxLayout(gauche)
-        filtre = QLineEdit()
-        filtre.setPlaceholderText(tr("Rechercher un mot-clé ou un titre"))
-        colonne.addWidget(filtre)
-        liste = QListWidget()
-        colonne.addWidget(liste)
-        partage.addWidget(gauche)
-        cartes = sorted(getattr(catalogue, "cartes", {}).values(), key=lambda c: (c.famille, c.cle))
-        for i, c in enumerate(cartes):
-            item = QListWidgetItem(f"{c.famille} · {', '.join(c.alias) or c.cle}\n{c.titre}")
-            item.setData(ROLE, i)
-            liste.addItem(item)
-        if not cartes:
-            filtre.setEnabled(False)
-            liste.addItem(tr("Catalogue CFG indisponible"))
-            liste.setEnabled(False)
-        def filtrer(s):
-            for i in range(liste.count()):
-                item = liste.item(i)
-                item.setHidden(s.casefold() not in item.text().casefold())
-        filtre.textChanged.connect(filtrer)
-        droite = QWidget()
-        zone = QVBoxLayout(droite)
-        partage.addWidget(droite)
-        partage.setSizes([280, 540])
-        destination = QComboBox()
-        destination.addItems(["Starter", "Engine"])
-        destination.setCurrentText(ligne["destination"])
-        zone.addWidget(destination)
-        mot = QLineEdit()
-        mot.setPlaceholderText(tr("Mot-clé complet avec son identifiant éventuel"))
-        zone.addWidget(mot)
-        avis = QLabel()
-        avis.setWordWrap(True)
-        zone.addWidget(avis)
-        defilement = QScrollArea()
-        defilement.setWidgetResizable(True)
-        zone.addWidget(defilement, 1)
-        champs = []
-        def proposer(item):
-            c = cartes[item.data(ROLE)]
-            lignes, alerte = ri.sequence_proposee(c)
-            avis.setText(alerte or c.titre)
-            alias = (c.alias or (c.cle,))[0].strip("/")
-            if c.famille in {"PROP", "MAT", "INTER", "FAIL", "VISC"} and "/" not in alias:
-                alias = c.famille + "/" + alias
-            mot.setText("/" + alias)
-            fiche = QWidget()
-            forme = QFormLayout(fiche)
-            champs.clear()
-            for i, l in enumerate(lignes, 1):
-                cocher = QCheckBox(tr("Ligne {i}").format(i=i))
-                cocher.setChecked(True)
-                forme.addRow(cocher)
-                valeurs = []
-                for titre, champ in zip(l.etiquettes, l.gabarit.champs):
-                    valeur = QLineEdit()
-                    valeur.setPlaceholderText(f"{champ.type} · {champ.largeur}")
-                    forme.addRow(titre, valeur)
-                    valeurs.append(valeur)
-                champs.append((cocher, l.gabarit, valeurs))
-            defilement.setWidget(fiche)
-        liste.itemClicked.connect(proposer)
-        inserer = QPushButton(tr("Composer le bloc depuis les champs"))
-        zone.addWidget(inserer)
-        zone.addWidget(QLabel(tr("Bloc à écrire · vérifier les identifiants et les unités")))
-        texte = zone_texte(ligne["texte"])
-        zone.addWidget(texte, 1)
-        def composer():
-            try:
-                lignes = [ri.LigneProposee(g, tuple(v.text() for v in valeurs))
-                          for case, g, valeurs in champs if case.isChecked()]
-                bloc = ri.composer(mot.text().strip(), lignes)
-                verifier_bloc(bloc, destination.currentText())
-            except (ri.ErreurInsertion, ValueError) as exc:
-                QMessageBox.warning(self, self.windowTitle(), str(exc))
-                return
-            texte.selectAll()
-            texte.insertPlainText(bloc)
-        inserer.clicked.connect(composer)
-        def resultat():
-            bloc = texte.toPlainText().rstrip("\n")
-            verifier_bloc(bloc, destination.currentText())
-            return dict(ligne, texte=bloc, destination=destination.currentText())
-        valider_dialogue(self, disposition, resultat)
+def ouvrir_radedit(fichier):
+    """Même point d’entrée et même interpréteur que l’outil radedit de SimulHub."""
+    script = Path(__file__).resolve().parents[1] / "outils" / "RadEdit" / "rad_gui.py"
+    if not script.is_file() or not fichier.is_file():
+        raise OSError(tr("RadEdit Legacy ou fichier de calcul introuvable."))
+    resultat = QProcess.startDetached(sys.executable, [str(script), str(fichier.resolve())], str(script.parent))
+    if not (resultat[0] if isinstance(resultat, tuple) else resultat):
+        raise OSError(tr("Impossible de démarrer RadEdit Legacy."))
 
 
 class AtelierCalcul:
@@ -307,12 +221,27 @@ class AtelierCalcul:
         self.generer.clicked.connect(lambda: self.branche.ecrire_starter())
         d.addWidget(self.generer)
         self.rapport = onglet._texte(d, note=True)
+        onglet._surtitre(d, "RADEDIT LEGACY")
+        onglet._texte(d, note=True).setText(tr(
+            "Ouvrir les fichiers sur disque. Les retouches manuelles restent dans le .rad et ne sont pas reprises dans le .shm."))
+        self.legacy = []
+        for i, nom in enumerate(("Starter", "Engine")):
+            bouton = QPushButton(tr("Ouvrir {nom} dans RadEdit Legacy").format(nom=nom))
+            bouton.clicked.connect(lambda coche=False, rang=i: self.ouvrir_fichier(rang))
+            self.legacy.append(bouton)
+            d.addWidget(bouton)
         d.addStretch()
+
+    def ouvrir_fichier(self, rang):
+        try:
+            projet = self.o.modele.calcul.projet(self.o.chemin_maillage)
+            ouvrir_radedit(sorties(projet)[rang])
+        except (ValueError, OSError) as exc:
+            QMessageBox.warning(self.o, "RadEdit Legacy", str(exc))
 
     def actions_ajouter(self, menu):
         for famille, titre in (("charges", tr("Ajouter un chargement")),
-                               ("suivis", tr("Ajouter un historique")),
-                               ("cartes", tr("Ajouter une carte"))):
+                               ("suivis", tr("Ajouter un historique"))):
             action = menu.addAction(titre, lambda coche=False, f=famille: self.ajouter(f))
             action.setEnabled(self.o.modele is not None)
 
@@ -328,7 +257,8 @@ class AtelierCalcul:
         if item and item.data(0, ROLE)[1] >= 0:
             self.arbre.setCurrentItem(item)
             for bouton in self.actions:
-                menu.addAction(bouton.text(), bouton.click)
+                if not bouton.isHidden():
+                    menu.addAction(bouton.text(), bouton.click)
         else:
             self.actions_ajouter(menu)
         menu.exec(self.arbre.viewport().mapToGlobal(position))
@@ -368,8 +298,10 @@ class AtelierCalcul:
             return item
         ajouter(self.arbre, ("engine", -1), tr("Durée et sorties"), "Engine")
         for famille, nom in (("charges", tr("Chargements")), ("suivis", tr("Historiques nodaux")),
-                             ("cartes", tr("Cartes avancées"))):
+                             ("cartes", tr("Anciennes cartes du projet"))):
             lignes = getattr(calc, famille)
+            if famille == "cartes" and not lignes:
+                continue
             parent = ajouter(self.arbre, (famille, -1), nom, str(len(lignes)))
             for i, ligne in enumerate(lignes):
                 if famille == "charges":
@@ -416,8 +348,13 @@ class AtelierCalcul:
                                else tr("Animations désactivées"))
         except (ValueError, ZeroDivisionError) as exc:
             self.temps.setText(str(exc))
+        for bouton in self.legacy:
+            bouton.setEnabled(False)
         try:
             projet = c.projet(self.o.chemin_maillage)
+            for bouton, fichier in zip(self.legacy, sorties(projet)):
+                bouton.setEnabled(fichier.is_file() and self.branche.tache is None)
+                bouton.setToolTip(str(fichier))
             self.fichiers.setText("\n".join(f.name for f in sorties(projet)))
         except ValueError:
             self.fichiers.clear()
@@ -440,7 +377,7 @@ class AtelierCalcul:
 
     def ouvrir(self, item, *_):
         self.choisir(item)
-        if self.cle[0] in ("charges", "suivis", "cartes"):
+        if self.cle[0] in ("charges", "suivis"):
             self.editer(self.cle[1] < 0)
 
     def afficher(self):
@@ -453,17 +390,18 @@ class AtelierCalcul:
             return
         charge = famille == "charges"
         self.titre.setText(tr("CHARGEMENTS") if charge else tr("CARTES AVANCÉES"))
-        self.ajout.setText(tr("Ajouter un chargement") if charge else tr("Ajouter une carte"))
+        self.ajout.setVisible(famille != "cartes")
+        self.ajout.setText(tr("Ajouter un chargement"))
         if famille == "suivis":
             self.titre.setText(tr("Historiques nodaux").upper())
             self.ajout.setText(tr("Ajouter un historique"))
-        for bouton in self.actions:
-            bouton.setVisible(i >= 0)
+        for rang, bouton in enumerate(self.actions):
+            bouton.setVisible(i >= 0 and (famille != "cartes" or rang >= 2))
         self.bloc.setVisible(i >= 0 and famille != "suivis")
         if i < 0:
             self.description.setText(tr("Une série par nœud, dans le repère global.") if famille == "suivis" else
                                      tr("Appliquer une courbe à une sélection nommée ou à un point de référence.")
-                                     if charge else tr("Composer une carte CFG ou saisir un bloc Starter ou Engine."))
+                                     if charge else tr("Blocs conservés en lecture seule. Pour modifier le fichier généré, ouvrir RadEdit Legacy."))
         else:
             ligne = getattr(self.o.modele.calcul, famille)[i]
             if charge or famille == "suivis":
@@ -473,13 +411,12 @@ class AtelierCalcul:
                 self.description.setText(" · ".join(champs))
                 self.bloc.setPlainText(ligne.get("courbe", ""))
                 s = self.o.modele.selection(ligne["selection"])
-                faces = s.numeros() if s else []
                 if s:
-                    faces.extend(f for p in s.volumes() if p in self.o.geometrie.pieces
-                                 for f in self.o.geometrie.pieces[p].faces)
-                self.o.choisir_faces(faces)
-                if s and s.points:
-                    self.o.choisir_points(s.sommets(), ajouter=True)
+                    self.o.montrer_selection(s)
+                else:
+                    self.o.choisir_faces([])
+                if charge:
+                    self.o.edition.physique(ligne, s)
             else:
                 self.description.setText(ligne["destination"])
                 self.bloc.setPlainText(ligne["texte"])
@@ -499,9 +436,7 @@ class AtelierCalcul:
                           selection=self.o.selection_courante.nom if self.o.selection_courante else "")
             dialogue = Suivi(self.o, self.cibles(), defaut if nouveau else lignes[i])
         else:
-            defaut = dict(destination="Starter", texte="", actif=True)
-            dialogue = Carte(self.o, getattr(self.branche.ressources(), "catalogue", None),
-                             defaut if nouveau else lignes[i])
+            return
         if dialogue.exec():
             if nouveau:
                 self.cle = famille, len(lignes)

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_vue_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-20 : points CAO montrés et choisis, références, VG10) ; 1.3 (2026-12-19 : arête sous le clic et arête montrée, VG9, lot M6b) ; 1.2 (2026-12-19 : quadrangles de peau des hexas, VG8, lot M6a) ; 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
+VERSION : 1.5 (coupe et édition volumique) ; 1.4 (2026-12-20 : points CAO montrés et choisis, références, VG10) ; 1.3 (2026-12-19 : arête sous le clic et arête montrée, VG9, lot M6b) ; 1.2 (2026-12-19 : quadrangles de peau des hexas, VG8, lot M6a) ; 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
 ================================================================================
 
 ROLE DU MODULE
@@ -73,9 +73,10 @@ from vtkmodules.vtkRenderingCore import vtkActor, vtkCellPicker, vtkPolyDataMapp
 
 from coeur.hub_langue import tr
 from mailleur.hub_geometrie import Geometrie, libelle_genre
+from vue3d.hub_edition_cao import ROLES, Volumes, symboles
 from vue3d.hub_vue3d import COULEURS_PIECES, Vue3D
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 FACE_ID = "Face_ID"                       # VG3
 COULEUR_ARETES_CAO = (0.08, 0.08, 0.08)
@@ -170,6 +171,11 @@ class VueGeometrie(Vue3D):
         self.selection: dict | None = None
         self._points: vtkPoints | None = None
         self._acteurs_choix: dict[str, vtkActor] = {}
+        self.mode_volume = False
+        self.volumes = None
+        self._choix_volume = ([], [])
+        self._roles = []
+        self._faces_montrees = []
         self._acteurs_maillage: dict[int, vtkActor] = {}         # VG7 : par pièce
 
     # --- ouverture --------------------------------------------------------------
@@ -208,6 +214,8 @@ class VueGeometrie(Vue3D):
         for acteur in self._acteurs_choix.values():
             self.renderer.RemoveActor(acteur)
         self._acteurs_choix = {}
+        self._faces_montrees = []
+        self._roles = []
         self.montrer_maillage(None)
         self.selection = None
 
@@ -228,13 +236,81 @@ class VueGeometrie(Vue3D):
     def mettre_a_jour(self) -> None:
         """Applique les réglages aux acteurs (aucun recalcul, VG6)."""
         for piece in self.pieces_cao.values():
-            piece.acteur.SetVisibility(piece.visible)
-            piece.acteur_aretes.SetVisibility(piece.visible and self.aretes)
+            piece.acteur.SetVisibility(piece.visible and not self.mode_volume)
+            piece.acteur_aretes.SetVisibility(piece.visible and self.aretes and not self.mode_volume)
         for tag, acteur in self._acteurs_maillage.items():        # VG7
             piece = self.pieces_cao.get(tag)
-            acteur.SetVisibility(piece is None or piece.visible)
+            acteur.SetVisibility(not self.mode_volume and (piece is None or piece.visible))
+        if self.volumes:
+            self.volumes.actualiser(self.mode_volume)
+            self.volumes.montrer(*self._choix_volume)
+        self._actualiser_surfaces()
+        self._decouper()
         self.placer_reperes()
         self._incruster()
+
+    def _bornes(self):
+        if self.geometrie is None:
+            return [0.] * 6
+        mini, maxi = self.geometrie.boite()
+        return [v for paire in zip(mini, maxi) for v in paire]
+
+    def _couper_acteur(self, acteur, plan):
+        mapper = acteur.GetMapper()
+        mapper.RemoveAllClippingPlanes()
+        if plan is not None:
+            mapper.AddClippingPlane(plan)
+
+    def _decouper(self):
+        plan = self._plan()
+        for p in self.pieces_cao.values():
+            self._couper_acteur(p.acteur, plan)
+            self._couper_acteur(p.acteur_aretes, plan)
+        for a in self._acteurs_maillage.values():
+            self._couper_acteur(a, plan)
+        for cle, a in self._acteurs_choix.items():
+            self._couper_acteur(a, None if self.mode_volume and cle == "noeuds" else plan)
+
+    def mode_maillage(self, actif):
+        self.mode_volume = bool(actif and self.volumes)
+        self.mettre_a_jour()
+
+    def montrer_entites(self, noeuds, elements):
+        self._choix_volume = (list(noeuds), list(elements))
+        if self.volumes:
+            self.volumes.montrer(*self._choix_volume)
+            self._decouper()
+
+    def entite_sous(self, x, y, noeud):
+        if self.volumes and self.mode_volume:
+            return self.volumes.sous(x, y, noeud)
+        return None
+
+    def effacer_symboles(self):
+        self._roles = []
+        for cle in list(self._acteurs_choix):
+            if cle.startswith(("role_", "symbole_")):
+                self.renderer.RemoveActor(self._acteurs_choix.pop(cle))
+
+    def ajouter_symboles(self, points, directions, couleur, blocage=False):
+        if not len(points):
+            return
+        mini, maxi = self.geometrie.boite()
+        taille = max(float(np.linalg.norm(maxi - mini)) * .07, 1.e-10)
+        acteur = symboles(points, directions, taille, couleur, blocage)
+        self._couper_acteur(acteur, self._plan())
+        self.renderer.AddActor(acteur)
+        self._acteurs_choix[f"symbole_{len(self._acteurs_choix)}"] = acteur
+
+    def montrer_roles(self, roles):
+        self.effacer_symboles()
+        self._roles = roles
+        self._actualiser_surfaces()
+
+    def _actualiser_surfaces(self):
+        self._dessiner("choix", [] if self._roles else self._faces_montrees, COULEUR_CHOIX, .95)
+        for i, faces in enumerate(self._roles):
+            self._dessiner(f"role_{i}", faces, ROLES[i % len(ROLES)], .85)
 
     def _incruster(self) -> None:
         if self.barre is not None:
@@ -303,6 +379,7 @@ class VueGeometrie(Vue3D):
         acteur.GetProperty().LightingOff()
         self.renderer.AddActor(acteur)
         self._acteurs_choix["arete"] = acteur
+        self._couper_acteur(acteur, self._plan())
 
     def designer(self, face: int | None, position=None) -> dict | None:
         """Garde la face désignée (repère) ; None efface. Rend la sélection."""
@@ -368,6 +445,7 @@ class VueGeometrie(Vue3D):
         propriete.LightingOff()
         self.renderer.AddActor(acteur)
         self._acteurs_choix[cle] = acteur
+        self._couper_acteur(acteur, self._plan())
 
     def coordonnees_sommets(self, tags) -> np.ndarray:
         """Coordonnées des sommets `tags` (inconnus ignorés)."""
@@ -394,7 +472,9 @@ class VueGeometrie(Vue3D):
 
     def montrer_faces(self, tags) -> None:
         """Dessine les faces `tags` par-dessus leur pièce ; vide : efface."""
-        self._dessiner("choix", tags, COULEUR_CHOIX, 0.95)
+        self.effacer_symboles()
+        self._faces_montrees = list(tags)
+        self._actualiser_surfaces()
 
     def montrer_survol(self, tag: int | None) -> None:
         """Dessine la face survolée ; None : efface."""
@@ -406,7 +486,11 @@ class VueGeometrie(Vue3D):
             self.renderer.RemoveActor(ancien)
         if self.geometrie is None or self._points is None:
             return
-        rangs = self.geometrie.triangles_de_faces(list(tags))
+        tags = [f for f in tags if f in self.geometrie.faces and
+                any(t in self.pieces_cao and self.pieces_cao[t].visible for t in self.geometrie.faces[f].pieces)]
+        if not tags:
+            return
+        rangs = self.geometrie.triangles_de_faces(tags)
         if not len(rangs):
             return
         mapper = vtkPolyDataMapper()
@@ -421,16 +505,23 @@ class VueGeometrie(Vue3D):
         acteur.GetProperty().SetOpacity(opacite)
         self.renderer.AddActor(acteur)
         self._acteurs_choix[cle] = acteur
+        self._couper_acteur(acteur, self._plan())
 
     # --- maillage (VG7) ----------------------------------------------------------------
 
     def montrer_maillage(self, maillage) -> None:
         """Arêtes du maillage (hub_maillage_cao.MaillageCAO) en fil de fer,
         une couche par pièce ; None efface."""
+        if self.volumes:
+            self.volumes.vider()
+        self.volumes = Volumes(self, maillage) if maillage is not None else None
+        self.mode_volume = False
+        self._choix_volume = ([], [])
         for acteur in self._acteurs_maillage.values():
             self.renderer.RemoveActor(acteur)
         self._acteurs_maillage = {}
         if maillage is None or not len(maillage.peau):
+            self.mettre_a_jour()
             return
         points = vtkPoints()
         points.SetData(numpy_support.numpy_to_vtk(np.ascontiguousarray(maillage.noeuds, dtype=float), deep=True))

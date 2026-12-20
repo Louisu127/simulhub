@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-20 : sélections de points et de pièces, points de référence et groupes des liaisons rigides, MC20–MC21) ; 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
+VERSION : 1.7 (empreinte et résolution des entités du maillage) ; 1.6 (2026-12-20 : sélections de points et de pièces, points de référence et groupes des liaisons rigides, MC20–MC21) ; 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
 ================================================================================
 
 ROLE DU MODULE
@@ -158,7 +158,7 @@ import numpy as np
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 FORMAT = 2                                           # 2 : éléments mélangés, peau à 4 colonnes (MC13, MC14)
 SEUIL_QUALITE = 0.1                                  # MC5
@@ -431,11 +431,32 @@ class MaillageCAO:
         rang = int(np.argmin(distances))
         return rang, float(distances[rang])
 
-    def noeuds_de_selection(self, faces=(), points=(), pieces=()) -> tuple[np.ndarray, list[int], list[int]]:
+    def empreinte(self):
+        """Identité stricte du maillage, indépendante de la largeur des entiers NumPy."""
+        import hashlib
+        h = hashlib.sha256()
+        for tableau in (self.noeuds_ids, self.noeuds, self.elements_ids, self.elements,
+                        self.elements_types, self.elements_pieces):
+            a = np.ascontiguousarray(tableau, dtype="<f8" if tableau is self.noeuds else "<i8")
+            h.update(str(a.shape).encode("ascii"))
+            h.update(a.tobytes() if not a.size else memoryview(a).cast("B"))
+        return h.hexdigest()
+
+    def noeuds_de_selection(self, faces=(), points=(), pieces=(), noeuds=(), elements=()) -> tuple[np.ndarray, list[int], list[int]]:
         """(rangs des nœuds, faces sans nœud, rangs des points sans nœud) — MC9, MC20.
         `points` : coordonnées des sommets ; `pieces` : numéros de volume."""
         rangs, vides = self.noeuds_de_faces(faces) if len(faces) else (np.zeros(0, dtype=np.int64), [])
         morceaux = [rangs]
+        for ids, table in ((noeuds, self.noeuds_ids), (elements, self.elements_ids)):
+            if not len(ids):
+                continue
+            indices = np.flatnonzero(np.isin(table, ids))
+            if len(indices) != len(set(ids)):
+                raise ValueError(tr("Identifiant absent du maillage courant."))
+            if table is self.elements_ids:
+                connectivite = self.elements[indices]
+                indices = connectivite[connectivite >= 0]
+            morceaux.append(indices)
         perdus = []
         if len(points):
             diagonale = float(np.linalg.norm(self.noeuds.max(axis=0) - self.noeuds.min(axis=0))) if len(self.noeuds) else 0.0
@@ -647,7 +668,7 @@ def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
         nom, faces = entree[0], entree[1]
         points = entree[2] if len(entree) > 2 else ()
         pieces = entree[3] if len(entree) > 3 else ()
-        rangs, vides, perdus = maillage.noeuds_de_selection(faces, points, pieces)          # MC9, MC20
+        rangs, vides, perdus = maillage.noeuds_de_selection(faces, points, pieces, *entree[4:])
         rangs_selections[nom.lower()] = rangs
         if vides:
             remarques.append(tr("« {nom} » : face(s) sans nœud {faces}").format(

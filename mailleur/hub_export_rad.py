@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0. Maillage Gmsh en mémoire -> Starter et Engine.
+VERSION : 1.1. Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
 reste disponible pour la page Modèle, suivant la convention de radcoeur.
@@ -68,13 +68,14 @@ def controler(m):
 def base_starter(nom, m, pieces, selections, definitions, liaisons=(), pieces_de_face=None):
     """Modèle volumique de base et tables de résolution pour les compositeurs."""
     controler(m)
+    empreinte = m.empreinte() if any(s.de_maillage() for s in selections) else ""
     for s in selections:
+        s.verifier_maillage(empreinte)
         if s.a_revoir:
             raise ValueError(tr("Sélection « {nom} » à refaire après perte de faces ou de points.").format(nom=s.nom))
     noms = {cle: {} for cle in ("pieces", "selections", "references", "rigides")}
     prises = set()
-    donnees = {s.nom.lower(): (s.numeros(), [p.point for p in s.points if p.point is not None],
-                               s.volumes()) for s in selections}
+    donnees = {s.nom.lower(): s.cibles() for s in selections}
     references, rigides = dc.pour_inp(definitions, donnees, m)
     unites = f"{'Mg':>20}{'mm':>20}{'s':>20}"
     lignes = ["#RADIOSS STARTER", "/BEGIN", racine(nom), entiers([2025, 0]), unites, unites,
@@ -131,9 +132,12 @@ def base_starter(nom, m, pieces, selections, definitions, liaisons=(), pieces_de
         noeuds_cibles[s.nom] = m.noeuds_ids[indices]
         titre = groupe(s.nom, noeuds_cibles[s.nom])
         noms["selections"][s.nom] = titre
+        if s.elements:
+            lignes.extend([f"/GRBRIC/BRIC/{groupes[titre]}", titre])
+            lignes.extend(entiers(s.elements[i:i+10]) for i in range(0, len(s.elements), 10))
         if s.faces:
             surfaces.append((titre, s.numeros()))
-            if not s.points and not s.pieces:
+            if not s.points and not s.pieces and not s.de_maillage():
                 ids_surfaces[s.nom] = len(surfaces)
     for i, (n, _) in enumerate(references, premier):
         noeuds_cibles[n] = [i]

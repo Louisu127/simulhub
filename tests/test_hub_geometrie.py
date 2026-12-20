@@ -1228,3 +1228,90 @@ def test_onglet_points_pieces_reference_et_liaison(fabrique, etude_cao):
     texte = branche.copie_starter().read_text(encoding="latin-1")
     assert "/RBE3/1" in texte and "/BCS/1" in texte and "Moyeu" in texte
     onglet.fermer()
+
+
+def test_edition_volumique_et_radedit(fabrique, etude_cao, monkeypatch):
+    """Sélection, blocage et historique, puis ouverture des deux entrées dans Legacy."""
+    from test_hub_maillage_cao import maillage
+    from bureau import hub_gui_calcul as gc
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    from mailleur import hub_definitions_cao as dc, hub_fichier_modele as fm
+    from types import SimpleNamespace
+    cao, chemin = etude_cao
+    o = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin,
+                        ressources_modele=SimpleNamespace(materiaux=[], contacts=None))
+    o.afficher(geometrie_deux_cubes())
+    a = o.atelier_calcul
+    assert not any(b.isEnabled() for b in a.legacy)
+    o.recevoir_maillage(maillage())
+    o.choix_mode.setCurrentIndex(o.choix_mode.findData("elements"))
+    o.choisir_entites("elements", [101])
+    o.choisir_entites("elements", [102], ajouter=True)
+    assert o.elements_choisis == [101, 102]
+    o.choisir_entites("elements", [102], ajouter=True)
+    s = o.nommer_choix("Appui")
+    assert s.elements == [101] and s.noeuds == []
+    o.edition.sur_choix(dc.BCS)
+    assert o.branche_modele.definitions.conditions[0]["selection"] == "Appui"
+    assert len([c for c in o.vue._acteurs_choix if c.startswith("symbole_")]) == 3
+    o.edition.visibilite("isoler", {1})
+    assert not o.vue.pieces_cao[2].visible
+    o.edition.visibilite("tout")
+    assert o.vue.pieces_cao[2].visible
+    o.choix_mode.setCurrentIndex(o.choix_mode.findData("noeuds"))
+    o.choisir_entites("noeuds", [5])
+    o.nommer_choix("Mesure")
+    o.modele.calcul.suivis.append(dict(genre="D", selection="Mesure"))
+    o.modele.calcul.charges.append(dict(nom="Force", selection="Mesure", genre="CLOAD",
+                                         axe="X", courbe="0 0\n0,001 -20"))
+    o.modele.calcul.provisoire = True
+    a.cle = ("charges", 0)
+    o.onglets_arbres.setCurrentWidget(a.arbre)
+    assert o.noeuds_choisis == [5]
+    assert len([c for c in o.vue._acteurs_choix if c.startswith("symbole_")]) == 1
+    assert o.enregistrer() == chemin
+    assert fm.lire(chemin).selection("Mesure").noeuds == [5]
+    assert o.branche_modele.ecrire_starter(attendre=True)
+    assert all(b.isEnabled() for b in a.legacy), o.branche_modele.dernier_rapport
+    appels = []
+    def lancer(python, arguments, dossier):
+        appels.append(arguments)
+        return True, 123
+    monkeypatch.setattr(gc, "QProcess", SimpleNamespace(startDetached=lancer))
+    for bouton in a.legacy:
+        bouton.click()
+    assert [Path(args[1]).name for args in appels] == ["deux_cubes_0000.rad", "deux_cubes_0001.rad"]
+    assert all(Path(args[0]).name == "rad_gui.py" for args in appels)
+    assert "/TH/NODE/" in Path(appels[0][1]).read_text(encoding="latin-1")
+    o.fermer()
+
+
+def test_roles_et_menu_de_la_vue(fabrique, etude_cao, monkeypatch):
+    from types import SimpleNamespace
+    from bureau import hub_gui_edition_cao as edition
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    from PySide6.QtWidgets import QMenu
+    cao, chemin = etude_cao
+    recette = SimpleNamespace(nom="Contact", roles=[SimpleNamespace(nom=n, libelle=n) for n in ("A", "B")])
+    ressources = SimpleNamespace(materiaux=[], contacts=SimpleNamespace(contacts=[recette]))
+    o = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin,
+                        ressources_modele=ressources)
+    o.afficher(geometrie_deux_cubes())
+    b = o.branche_modele
+    b.ajouter_contact()
+    o.choisir_pieces([1])
+    b.affecter_role("A")
+    o.choisir_faces([7])
+    b.affecter_role("B")
+    assert b.definitions.contacts[0]["roles"] == {"A": [1], "B": [2]}
+    assert {"role_0", "role_1"} <= set(o.vue._acteurs_choix)
+    class MenuEssai(QMenu):
+        def exec(self, pos):
+            actions = {a.text(): a for a in self.actions()}
+            assert actions["Modifier"].isEnabled()
+            actions["Isoler"].trigger()
+    monkeypatch.setattr(edition, "QMenu", MenuEssai)
+    o.choisir_faces([7])
+    o.edition.menu(-10, -10, None)
+    assert not o.vue.pieces_cao[1].visible and o.vue.pieces_cao[2].visible
+    o.fermer()

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
+VERSION : 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
 ================================================================================
 
@@ -84,7 +84,7 @@ from PySide6.QtWidgets import (
 from coeur.hub_langue import marquer, tr
 from mailleur import hub_definitions_cao as dc, hub_export_rad as export
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
@@ -392,7 +392,7 @@ class BrancheModele(QObject):
             if getattr(self, "erreur_lecture", ""):
                 problemes.append(self.erreur_lecture)
             cibles = self._noms_selections() + [r["nom"] for r in self.definitions.references if r["actif"]]
-            surfaces = {s.nom for s in modele.selections if s.faces and not s.points and not s.pieces}
+            surfaces = {s.nom for s in modele.selections if s.faces and not s.points and not s.pieces and not s.de_maillage()}
             problemes += modele.calcul.problemes(self.onglet.chemin_maillage.stem, cibles, surfaces)
         return problemes
 
@@ -542,7 +542,19 @@ class BrancheModele(QObject):
         """GD7, seulement quand l'onglet Modèle est devant."""
         if self.onglet.geometrie is None or self.onglet.onglets_arbres.currentWidget() is not self.arbre:
             return
-        self.onglet.choisir_faces(self._faces())
+        o = self.onglet
+        ligne = self.ligne(self.courante)
+        genre = self.courante[0]
+        s = o.modele.selection(ligne["selection"]) if ligne and genre == CONDITION and o.modele else None
+        if s:
+            o.montrer_selection(s)
+        else:
+            o.choisir_faces(self._faces())
+        if genre == CONDITION and ligne:
+            o.edition.physique(ligne, s)
+        if genre == CONTACT and ligne and ligne["actif"]:
+            o.edition.roles({role: [f for t in tags if t in self._pieces() for f in self._pieces()[t].faces]
+                             for role, tags in ligne["roles"].items()})
         self.montrer_references()
 
     def montrer_references(self) -> None:
@@ -736,7 +748,7 @@ class BrancheModele(QObject):
         self._poser_roles(c)
         self.etiquette_contact.setText(
             (tr("Bibliothèque de contacts indisponible : {motif}").format(motif=motif) + "\n" if motif else "")
-            + tr("Paramètres par défaut de la recette ; à régler ensuite dans la page Modèle du .rad."))
+            + tr("Choisissez des pièces en 3D puis affectez-les à un rôle. Les retouches manuelles du fichier se font dans RadEdit Legacy."))
 
     def _poser_roles(self, c: dict) -> None:
         while self.zone_roles.count():
@@ -750,11 +762,23 @@ class BrancheModele(QObject):
             etiquette = QLabel(role.libelle)
             etiquette.setProperty("role", "surtitre")
             self.zone_roles.addWidget(etiquette)
+            prendre = QPushButton(tr("Affecter les pièces sélectionnées"))
+            prendre.setToolTip(tr("Remplacer les pièces de ce rôle par celles choisies dans la vue."))
+            prendre.clicked.connect(lambda coche=False, nom=role.nom: self.affecter_role(nom))
+            self.zone_roles.addWidget(prendre)
             liste = self._liste_pieces()
             self._cocher_pieces(liste, c["roles"].get(role.nom, []))
             liste.itemChanged.connect(self._fiche_contact_changee)
             self.zone_roles.addWidget(liste)
             self.listes_roles[role.nom] = liste
+
+    def affecter_role(self, nom):
+        tags = self.onglet.edition.pieces()
+        if not tags:
+            self.onglet.edition.legende.setText(tr("Choisissez une pièce, une face ou une entité de maillage."))
+            return
+        self._cocher_pieces(self.listes_roles[nom], sorted(tags))
+        self._fiche_contact_changee()
 
     def _recette_changee(self, *_args) -> None:
         if self._remplissage:
@@ -914,8 +938,7 @@ class BrancheModele(QObject):
         geometrie = self.onglet.geometrie
         if geometrie is None:
             return []
-        faces = set(self.onglet.faces_choisies)
-        return sorted(t for t, p in geometrie.pieces.items() if faces & set(p.faces))
+        return sorted(self.onglet.edition.pieces())
 
     def _apres_ajout(self, genre: str, rang: int) -> None:
         self.courante = (genre, rang)
@@ -1058,6 +1081,12 @@ class BrancheModele(QObject):
     def problemes_export(self):
         problemes = self.problemes()
         o = self.onglet
+        if o.modele and o.maillage is not None:
+            for selection in o.modele.selections:
+                try:
+                    selection.verifier_maillage(o.empreinte_maillage)
+                except ValueError as exc:
+                    problemes.append(str(exc))
         if o.modele and o.maillage is not None and not o.modele.calcul.provisoire:
             sans = o._volumes_mailles - {
                 p for mat in self.definitions.materiaux if mat["actif"] for p in mat["pieces"]}
