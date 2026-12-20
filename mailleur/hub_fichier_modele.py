@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
+VERSION : 2.1 (calcul et sélections à réparer) ; 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
 ================================================================================
 
 ROLE DU MODULE
@@ -116,8 +116,9 @@ from pathlib import Path
 
 from coeur.hub_langue import tr
 from mailleur import hub_identite_cao as ic
+from mailleur.hub_calcul import Calcul
 
-__version__ = "2.0"
+__version__ = "2.1"
 
 NOM_HEXAS = "Hexas"                      # MF9 : nom des sources dans le rapport de recalage
 NOM_LIAISON = "Liaison {numero}"         # MF10 : nom d'une liaison dans le rapport
@@ -162,6 +163,7 @@ class SelectionNommee:
     faces: list[FaceRetenue] = field(default_factory=list)
     points: list[PointRetenu] = field(default_factory=list)
     pieces: list[PieceRetenue] = field(default_factory=list)
+    a_revoir: bool = False
 
     def numeros(self) -> list[int]:
         """Numéros CAO des faces, dans l'ordre."""
@@ -208,6 +210,13 @@ class ModeleSimulHub:
     identites: list[dict] | None = None
     identites_empreinte: str = ""
     identites_gmsh: str = ""
+    calcul: Calcul = field(default_factory=Calcul)
+
+    def renommer_cible(self, ancien, nouveau):
+        """Les chargements suivent les sélections et points de référence."""
+        for c in self.calcul.charges + self.calcul.suivis:
+            if c["selection"].lower() == ancien.lower():
+                c["selection"] = nouveau
 
     def identite_de_tag(self, tag: int) -> dict | None:
         """Identité projetée sur un tag, y compris les références orphelines."""
@@ -215,7 +224,8 @@ class ModeleSimulHub:
 
     def problemes_identites(self) -> list[str]:
         """Une sélection partiellement orpheline ne peut pas produire de groupe INP."""
-        return [tr("{nom} : pièce « {piece} » non reconnue ; remplacez la sélection.").format(
+        return [tr("Sélection « {nom} » à refaire après perte de faces ou de points.").format(nom=s.nom)
+                for s in self.selections if s.a_revoir] + [tr("{nom} : pièce « {piece} » non reconnue ; remplacez la sélection.").format(
                     nom=s.nom, piece=p.nom or p.piece)
                 for s in self.selections for p in s.pieces if p.piece < 0]
 
@@ -263,11 +273,14 @@ class ModeleSimulHub:
 
     def renommer(self, selection: SelectionNommee, nom: str) -> None:
         """Renomme (MF5)."""
-        selection.nom = self.verifier_nom(nom, sauf=selection)
+        nouveau = self.verifier_nom(nom, sauf=selection)
+        self.renommer_cible(selection.nom, nouveau)
+        selection.nom = nouveau
 
     def remplacer_faces(self, selection: SelectionNommee, faces: list[FaceRetenue], points=None,
                         pieces=None) -> None:
         """Remplace les faces d'une sélection (MF6) et, s'ils sont donnés, ses points et ses pièces (MF13)."""
+        selection.a_revoir = False
         selection.faces = _sans_doublon(faces)
         if points is not None:
             selection.points = _uniques(points, "sommet")
@@ -276,6 +289,7 @@ class ModeleSimulHub:
 
     def supprimer(self, selection: SelectionNommee) -> None:
         """Retire la sélection."""
+        self.renommer_cible(selection.nom, "")
         self.selections = [s for s in self.selections if s is not selection]
 
     # --- CAO (MF4) ---------------------------------------------------------------
@@ -315,6 +329,7 @@ class ModeleSimulHub:
             "selections": [_selection_en_dict(s) for s in self.selections],
             "maillage": self.maillage,
             "definitions": self.definitions,
+            "calcul": self.calcul.en_dict(),
         })
         if self.identites is not None:
             ic.valider_registre(self.identites)
@@ -339,6 +354,8 @@ def _selection_en_dict(s: SelectionNommee) -> dict:
     """Une sélection pour le JSON (MF13 : points et pièces seulement s'il y en a)."""
     donnees = {"nom": s.nom, "faces": [{"face": f.face, "genre": f.genre, "point": _arrondi(f.point)}
                                        for f in s.faces]}
+    if s.a_revoir:
+        donnees["a_revoir"] = True
     if s.points:
         donnees["points"] = [{"sommet": p.sommet, "point": _arrondi(p.point)} for p in s.points]
     if s.pieces:
@@ -421,6 +438,7 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
                                 cao_empreinte=str(cao.get("empreinte", "")),
                                 maillage=dict(donnees.get("maillage") or {}),
                                 definitions=dict(donnees.get("definitions") or {}),
+                                calcul=Calcul.lire(donnees.get("calcul", {})),
                                 empreinte_lue="sha1:" + hashlib.sha1(brut).hexdigest())
         convertir = int
         if version == 2:
@@ -441,13 +459,14 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
                                   else tuple(float(v) for v in p["point"]))
                       for p in s.get("points", [])]                  # MF13
             pieces = [PieceRetenue(convertir(p["piece"]), str(p.get("nom", ""))) for p in s.get("pieces", [])]
-            modele.ajouter_selection(str(s["nom"]), faces, points, pieces)   # MF5 vérifié aussi à la lecture
+            selection = modele.ajouter_selection(str(s["nom"]), faces, points, pieces)
+            selection.a_revoir = bool(s.get("a_revoir", False))
     except ErreurModele:
         raise
     except (KeyError, TypeError, ValueError) as erreur:
         raise ErreurModele(tr("Fichier modèle abîmé : {fichier} ({erreur})").format(
             fichier=chemin.name, erreur=erreur)) from erreur
-    connues = {"format", "version_format", "ecrit_par", "date", "cao", "selections", "maillage", "definitions", "identites_cao"}
+    connues = {"format", "version_format", "ecrit_par", "date", "cao", "selections", "maillage", "definitions", "identites_cao", "calcul"}
     modele.autres = {k: v for k, v in donnees.items() if k not in connues}
     return modele
 
@@ -536,8 +555,10 @@ def recaler(modele: ModeleSimulHub, geometrie) -> Recalage:
         return _sans_doublon(gardees)
 
     for selection in modele.selections:
+        taille = len(selection.faces) + len(selection.points)
         selection.faces = recaler_liste(selection.nom, selection.faces)
         selection.points = _recaler_points(selection, geometrie, tolerance, rendu)        # MF13
+        selection.a_revoir |= len(selection.faces) + len(selection.points) != taille
     hexas = (modele.maillage or {}).get("hexas") if isinstance(modele.maillage, dict) else None
     if hexas:                                                                # MF9
         try:

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
+VERSION : 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
 ================================================================================
 
@@ -11,8 +11,8 @@ ROLE DU MODULE
 L'onglet d'arbre « Modèle » de l'onglet CAO (bureau/hub_gui_geometrie) :
 matériaux, conditions aux limites, conditions initiales et contacts POSÉS
 SUR LA CAO (pièces, sélections nommées), rangés dans le fichier modèle .shm
-(choix de Louis du 2026-12-19), puis « Écrire le starter » : .inp, inp2rad,
-et ces définitions ajoutées au .rad.
+(choix de Louis du 2026-12-19), puis « Générer les deux .rad » à partir
+du maillage en mémoire et des définitions.
 
     Modèle (arbre)                 fiche à droite
     Pièces                         MATÉRIAU : nom, actif, matériau de la
@@ -29,7 +29,7 @@ et ces définitions ajoutées au .rad.
 PLACE DANS L'ARCHITECTURE
 -------------------------
     mailleur/hub_definitions_cao.py   données, validation, application (DC1–DC9)
-    mailleur/hub_lanceur.py           convertir_inp (inp2rad, LM9)
+    mailleur/hub_export_rad.py        generer (Starter et Engine)
     bureau/hub_gui_definitions.py     CE MODULE : arbre, fiches, tâche de fond
     bureau/hub_gui_geometrie.py       l'onglet CAO qui crée cette branche (GG21)
 
@@ -43,13 +43,13 @@ GD2 Une fiche s'applique tout de suite (GG20) ; clic droit : Désactiver /
     Activer, Dupliquer (copie désactivée pour un matériau, DC3), Supprimer ;
     sur une branche : les « Nouveau … ».
 GD3 Les problèmes de validation (DC3) sont dits sur la ligne (⚠ + bulle)
-    et dans la fiche Starter ; « Écrire le starter » est refusé tant qu'il
+    et dans la fiche Starter ; « Générer les deux .rad » est refusé tant qu'il
     en reste, avec la liste.
 GD4 RESSOURCES (catalogue, bibliothèques de RadEdit) lues une fois à la
     première fiche qui en a besoin (GM11 de hub_gui_modele) ; un motif
     d'indisponibilité est montré dans la fiche, jamais une exception.
-GD5 « Écrire le starter » : maillage à jour exigé (GG14) ; le .inp est
-    écrit (noms MC19), puis inp2rad et l'application tournent dans un fil
+GD5 « Générer les deux .rad » : maillage à jour exigé (GG14) ; la génération
+    native et la publication des deux fichiers tournent dans un fil
     (TacheStarter) : l'interface ne se fige pas.
 GD6 DC8 : une copie de travail RETOUCHÉE depuis la dernière écriture par
     SimulHub n'est remplacée qu'après une question (Remplacer / Annuler) ;
@@ -73,7 +73,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QThread, Qt, Signal
+from PySide6.QtCore import QObject, QThread, Qt, Slot
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
@@ -82,9 +82,9 @@ from PySide6.QtWidgets import (
 )
 
 from coeur.hub_langue import marquer, tr
-from mailleur import hub_definitions_cao as dc
+from mailleur import hub_definitions_cao as dc, hub_export_rad as export
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
@@ -101,34 +101,30 @@ DDL = ("Tx", "Ty", "Tz", "Wx", "Wy", "Wz")
 
 
 class TacheStarter(QThread):
-    """inp2rad puis application des définitions, dans un fil (GD5)."""
+    """Les widgets restent dans le fil principal. Un seul instantané pour la paire."""
 
-    fini = Signal(object, str)        # (Application ou None, message d'erreur)
-    ligne = Signal(str)
-
-    def __init__(self, inp: Path, definitions, noms: dict, ressources, parent=None) -> None:
+    def __init__(self, parametres, parent):
         super().__init__(parent)
-        self.inp, self.definitions, self.noms, self.ressources = inp, definitions, noms, ressources
+        self.parametres = parametres
+        self.rendu, self.message = None, ""
 
-    def run(self) -> None:  # noqa: D401 — nom imposé par Qt
-        from mailleur import hub_lanceur
+    def run(self):
         try:
-            copie, _code = hub_lanceur.convertir_inp(self.inp, self.ligne.emit)
-            rendu = dc.appliquer(copie, self.definitions, self.noms, self.ressources)
-            rendu.copie = copie
-        except (hub_lanceur.ErreurMailleur, dc.ErreurDefinitions) as erreur:
-            self.fini.emit(None, str(erreur))
-            return
-        self.fini.emit(rendu, "")
+            self.rendu = export.generer(**self.parametres)
+        except Exception as erreur:  # la frontière du fil doit toujours rendre la main
+            self.message = str(erreur)
+        finally:
+            self.parametres.clear()
 
 
-class BrancheModele:
+class BrancheModele(QObject):
     """Arbre « Modèle » et ses fiches, posés dans l'onglet CAO `onglet` (GD1–GD8).
 
     `ressources` : rad_ressources.Ressources (tests) ; None = lues au besoin (GD4).
     """
 
     def __init__(self, onglet, ressources=None) -> None:
+        super().__init__(onglet)
         self.onglet = onglet
         self._ressources = ressources
         self.definitions = dc.Definitions()
@@ -349,8 +345,8 @@ class BrancheModele:
     def _construire_fiche_starter(self) -> QWidget:
         fiche, disposition, _formulaire = self._fiche(tr("STARTER"))
         self.etiquette_starter = self.onglet._texte(disposition)
-        self.bouton_starter_fiche = QPushButton(tr("Écrire le starter"))
-        self.bouton_starter_fiche.clicked.connect(self.ecrire_starter)
+        self.bouton_starter_fiche = QPushButton(tr("Générer les deux .rad"))
+        self.bouton_starter_fiche.clicked.connect(lambda: self.ecrire_starter())
         disposition.addWidget(self.bouton_starter_fiche)
         self.etiquette_rapport = self.onglet._texte(disposition, note=True)
         disposition.addStretch(1)
@@ -364,9 +360,10 @@ class BrancheModele:
         modele = self.onglet.modele
         try:
             self.definitions = dc.Definitions.de_dict(modele.definitions if modele is not None else None)
+            self.erreur_lecture = ""
         except dc.ErreurDefinitions as erreur:
             self.definitions = dc.Definitions()
-            self.dernier_rapport = str(erreur)
+            self.erreur_lecture = self.dernier_rapport = str(erreur)
         self.remplir()
 
     def _ranger(self) -> None:
@@ -392,6 +389,11 @@ class BrancheModele:
         modele = self.onglet.modele
         if modele is not None:
             problemes += modele.problemes_identites()
+            if getattr(self, "erreur_lecture", ""):
+                problemes.append(self.erreur_lecture)
+            cibles = self._noms_selections() + [r["nom"] for r in self.definitions.references if r["actif"]]
+            surfaces = {s.nom for s in modele.selections if s.faces and not s.points and not s.pieces}
+            problemes += modele.calcul.problemes(self.onglet.chemin_maillage.stem, cibles, surfaces)
         return problemes
 
     def _liste(self, genre: str) -> list[dict]:
@@ -703,7 +705,7 @@ class BrancheModele:
         self.bloc_ddl.setVisible(c["genre"] == dc.BCS)
         self.bloc_vitesse.setVisible(c["genre"] == dc.INIVEL)
         self.etiquette_condition.setText(
-            tr("Sur une sélection : les nœuds de ses faces (/GRNOD/NODE écrit par inp2rad). Sur des pièces : "
+            tr("Sur une sélection : ses nœuds (/GRNOD/NODE). Sur des pièces : "
                "tous leurs nœuds (/GRNOD/PART).") + "\n"
             + (tr("Vitesse dans les unités du starter (mm/s), écrite telle quelle.")
                if c["genre"] == dc.INIVEL else ""))
@@ -799,7 +801,7 @@ class BrancheModele:
         self.bouton_point_choisi.setEnabled(not centre and bool(self.onglet.points_choisis))
         self.choix_selection_reference.setEnabled(centre)
         self.etiquette_reference.setText(
-            tr("Écrit comme un nœud du .inp, dans son propre groupe. Au centre d'une sélection : centre de la "
+            tr("Écrit comme un nœud du Starter, dans son propre groupe. Au centre d'une sélection : centre de la "
                "boîte englobant ses nœuds, recalculé à chaque écriture. Seul, sans liaison ni condition, "
                "il n'a pas de masse."))
 
@@ -815,6 +817,7 @@ class BrancheModele:
                  xyz=[champ.text().strip() for champ in self.champs_xyz],
                  selection=(self.choix_selection_reference.currentData() or "") if centre else "")
         if nouveau != ancien:                                   # les liaisons et conditions suivent
+            self.onglet.modele.renommer_cible(ancien, nouveau)
             for ligne in self.definitions.rigides:
                 if ligne["reference"].lower() == ancien.lower():
                     ligne["reference"] = nouveau
@@ -1021,6 +1024,8 @@ class BrancheModele:
     def supprimer(self, cle) -> None:
         """Retire une ligne."""
         genre, rang = cle
+        if genre == REFERENCE:
+            self.onglet.modele.renommer_cible(self._liste(genre)[rang]["nom"], "")
         del self._liste(genre)[rang]
         self.courante = (BRANCHE, "pieces")
         self._ranger()
@@ -1041,25 +1046,51 @@ class BrancheModele:
     # --- starter (GD3, GD5, GD6) -------------------------------------------------------------
 
     def copie_starter(self) -> Path:
-        """La copie de travail que « Écrire le starter » produit : <inp>_0000.rad."""
+        """La copie de travail que « Générer les deux .rad » produit : <inp>_0000.rad."""
         inp = self.onglet.chemin_maillage
-        return inp.with_name(inp.stem + "_0000.rad")
+        if self.onglet.modele:
+            try:
+                inp = self.onglet.modele.calcul.projet(inp)
+            except ValueError:
+                pass  # Le bilan signale le nom invalide et interdit la génération.
+        return export.sorties(inp)[0]
+
+    def problemes_export(self):
+        problemes = self.problemes()
+        o = self.onglet
+        if o.modele and o.maillage is not None and not o.modele.calcul.provisoire:
+            sans = o._volumes_mailles - {
+                p for mat in self.definitions.materiaux if mat["actif"] for p in mat["pieces"]}
+            if sans:
+                problemes.append(tr("Volumes sans matériau actif : {tags}.").format(tags=sorted(sans)))
+        return problemes
 
     def _maj_starter(self) -> None:
         """Fiche Starter et bouton de la barre (GD3)."""
         copie = self.copie_starter()
-        etat = dc.etat_starter(copie)
+        # Cache d’affichage seulement. L’écriture recontrôle les deux contenus.
+        def signature(f):
+            try:
+                st = f.stat()
+                return st.st_mtime_ns, st.st_size
+            except FileNotFoundError:
+                return None
+        cle = copie, signature(copie), signature(dc.fichier_empreinte(copie))
+        if getattr(self, "_cle_etat", None) != cle:
+            self._etat_copie = dc.etat_starter(copie)
+            self._cle_etat = cle
+        etat = self._etat_copie
         lignes = [tr("Starter : {fichier}").format(fichier=copie.name),
                   {dc.ABSENT: tr("pas encore écrit"), dc.GENERE: tr("tel que SimulHub l'a écrit"),
                    dc.RETOUCHE: tr("retouché depuis (à la main ou dans la page Modèle du .rad) : il sera "
                                    "sauvegardé dans _radedit/ puis remplacé, après confirmation")}[etat]]
-        problemes = self.problemes()
+        problemes = self.problemes_export()
         if problemes:
             lignes.append(tr("À corriger avant d'écrire :"))
             lignes += ["⚠ " + p for p in problemes]
         en_cours = self.tache is not None and self.tache.isRunning()
         if en_cours:
-            lignes.append(tr("Conversion par inp2rad en cours…"))
+            lignes.append(tr("Génération du Starter et de l’Engine…"))
         self.etiquette_starter.setText("\n".join(lignes))
         self.etiquette_rapport.setText(self.dernier_rapport)
         pret = self.peut_ecrire()
@@ -1067,6 +1098,8 @@ class BrancheModele:
         bouton = getattr(self.onglet, "bouton_starter", None)
         if bouton is not None:
             bouton.setEnabled(pret)
+        if hasattr(self.onglet, "atelier_calcul"):
+            self.onglet.atelier_calcul.actualiser()
 
     def peut_ecrire(self) -> bool:
         """Maillage à jour, rien en cours (GD5)."""
@@ -1077,7 +1110,7 @@ class BrancheModele:
     def _demander_remplacement(self, copie: Path) -> bool:
         """GD6 : boîte Remplacer / Annuler (remplacée dans les tests)."""
         reponse = QMessageBox.question(
-            self.onglet, tr("Starter retouché"),
+            self.onglet, tr("Fichier .rad retouché"),
             tr("{fichier} a été modifié depuis la dernière écriture par SimulHub (à la main ou dans la "
                "page Modèle du .rad). Le .shm fait foi : il sera sauvegardé dans _radedit/ puis refait "
                "depuis la CAO. Continuer ?").format(fichier=copie.name),
@@ -1085,30 +1118,42 @@ class BrancheModele:
         return reponse == QMessageBox.Yes
 
     def ecrire_starter(self, attendre: bool = False) -> bool:
-        """« Écrire le starter » (GD5, GD6). Rend True si la tâche est lancée.
-        `attendre` (tests) : attend la fin du fil."""
+        """Lance une publication commune Starter et Engine, en arrière-plan."""
+        from copy import deepcopy
         if not self.peut_ecrire():
             return False
-        problemes = self.problemes()
+        o = self.onglet
+        problemes = self.problemes_export()
         if problemes:
-            self.dernier_rapport = "\n".join(["⚠ " + p for p in problemes])
-            self.choisir((STARTER, 0))
-            self._maj_starter()
+            self.dernier_rapport = ""
+            self.bilan_calcul()
             return False
-        copie = self.copie_starter()
-        if dc.etat_starter(copie) == dc.RETOUCHE and not self._demander_remplacement(copie):
+        projet = o.modele.calcul.projet(o.chemin_maillage.resolve())
+        try:
+            attendus = export.empreintes(projet)
+            autoriser = [f for f in attendus if dc.etat_starter(f) == dc.RETOUCHE]
+            if any(not self._demander_remplacement(f) for f in autoriser):
+                return False
+            ressources = self.ressources() if (self.definitions.materiaux or self.definitions.contacts) else None
+            modele = deepcopy(o.modele)
+            parametres = dict(
+                projet=projet, m=o.maillage, pieces={t: p.nom for t, p in self._pieces().items()},
+                selections=modele.selections, definitions=deepcopy(self.definitions), ressources=ressources,
+                calcul=modele.calcul, attendus=attendus, autoriser=autoriser,
+                liaisons=[(l["genre"], int(l["a"]["face"]), int(l["b"]["face"]))
+                          for l in o._liaisons if l["actif"]],
+                pieces_de_face={t: f.pieces for t, f in o.geometrie.faces.items()},
+                verifier_source=modele.verifier_cao_chargee)
+        except (OSError, ValueError, dc.ErreurDefinitions) as exc:
+            self.dernier_rapport = str(exc)
+            self.bilan_calcul()
             return False
-        ressources = self.ressources() if (self.definitions.materiaux or self.definitions.contacts) else None
-        noms: dict = {}
-        inp = self.onglet.ecrire_inp(noms=noms)
-        if inp is None:
-            return False
-        self.tache = TacheStarter(inp, dc.Definitions.de_dict(self.definitions.en_dict()), noms, ressources,
-                                  self.onglet)
-        self.tache.fini.connect(self._starter_fini)
+        self.tache = TacheStarter(parametres, o)
+        self.tache.finished.connect(self._starter_fini)
         self.dernier_rapport = ""
+        self.onglet.setEnabled(False)
         self.tache.start()
-        self.onglet._dire_etat(tr("Conversion par inp2rad en cours…"))
+        self.onglet._dire_etat(tr("Génération du Starter et de l’Engine…"))
         self._maj_starter()
         if attendre:
             self.tache.wait()
@@ -1116,14 +1161,25 @@ class BrancheModele:
             QApplication.processEvents()
         return True
 
-    def _starter_fini(self, rendu, message: str) -> None:
+    def bilan_calcul(self):
+        atelier = self.onglet.atelier_calcul
+        atelier.cle = ("export", -1)
+        self.onglet.onglets_arbres.setCurrentWidget(atelier.arbre)
+        atelier.remplir()
+
+    @Slot()
+    def _starter_fini(self) -> None:
+        rendu, message = self.tache.rendu, self.tache.message
+        self.tache.deleteLater()
+        self.tache = None
+        self.onglet.setEnabled(True)
         if rendu is None:
-            self.dernier_rapport = tr("Starter non écrit : {motif}").format(motif=message)
+            self.dernier_rapport = tr("Échec de la génération : {motif}").format(motif=message)
         else:
-            lignes = [tr("Starter écrit : {fichier}").format(fichier=rendu.copie.name)] + rendu.lignes
-            if rendu.sauvegarde is not None:
-                lignes.append(tr("Ancienne copie sauvegardée : {chemin}").format(chemin=rendu.sauvegarde))
+            lignes = [tr("Starter écrit : {fichier}").format(fichier=rendu.copie.name),
+                      tr("Engine écrit : {fichier}").format(fichier=rendu.moteur.name)] + rendu.lignes
+            for sauvegarde in rendu.sauvegardes:
+                lignes.append(tr("Ancienne copie sauvegardée : {chemin}").format(chemin=sauvegarde))
             self.dernier_rapport = "\n".join(lignes)
         self.onglet._maj_maillage()
-        self.choisir((STARTER, 0))
-        self._maj_starter()
+        self.bilan_calcul()

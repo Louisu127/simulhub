@@ -1,18 +1,77 @@
 # Chantier GPT-6 — préprocesseur CAO
 
-## Intention
+## Générer un calcul
 
-Cette branche est une proposition indépendante, issue de l'audit de
-`chantier-mailleur`. Elle conserve le pipeline existant :
+Dans cette branche, la commande **Générer les deux .rad** écrit directement
+les fichiers depuis le maillage Gmsh en mémoire. L'export Abaqus reste une
+commande indépendante. Aucun fichier INP n'est nécessaire pour le calcul.
+
+1. Ouvrir le STEP, préparer les sélections nommées et régler le maillage.
+2. Dans **Modèle**, affecter les matériaux de la bibliothèque, définir
+   les conditions, les références, les liaisons et les contacts nécessaires.
+3. Dans **Calcul**, choisir un nom court ASCII sans espace, ou laisser le champ
+   vide pour reprendre le nom du maillage. Régler la durée, les sorties ANIM
+   et la période des historiques. Ajouter les chargements et les suivis.
+4. Enregistrer le projet avec Ctrl+S pour conserver les choix dans le fichier
+   de travail `.shm`. Mailler ou actualiser un maillage périmé.
+5. Ouvrir **Calcul → Vérifier et générer**, puis générer. Pour un calcul nommé
+   `flexion`, les deux entrées du solveur dans le dossier du maillage sont
+   `flexion_0000.rad` (Starter, modèle) et `flexion_0001.rad` (Engine,
+   pilotage du calcul). L'export ne lance aucun exécutable de calcul.
+
+### Conventions et limites
+
+- Format Starter 2025, unités Mg, mm et s. Les forces sont en N, les pressions
+  en MPa. Les cinq solides traités sont les tétraèdres à 4 et 10 nœuds, le
+  prisme à 6 nœuds écrit comme BRICK dégénéré et les hexaèdres à 8 et 20
+  nœuds. Les propriétés SOLID sont générées avec les réglages de référence
+  du convertisseur. Isoler les BRIC20 dans leurs propres volumes.
+- Le matériau élastique provisoire du Starter de base est réservé aux essais.
+  Par défaut, toute pièce maillée doit avoir une affectation active. Les
+  options de lois, de rupture et de contact dépendent des bibliothèques
+  installées. Une paire de faces de maillage crée deux surfaces. La définition
+  de l'interface de contact reste une opération distincte.
+- Un seul run explicite. Par défaut, durée 0,001 s, 100 intervalles ANIM et
+  période TH de 0,000001 s. Décocher toutes les sorties ANIM pour les couper.
+  Vider la période TH pour désactiver les historiques sans demande active.
+- Coller deux colonnes temps et valeur, séparées par une tabulation, un espace
+  ou un point-virgule. Les temps doivent croître strictement. Le séparateur
+  décimal peut être un point ou une virgule. CLOAD applique la valeur à
+  **chaque nœud**. PLOAD agit suivant la normale extérieure pour une valeur
+  positive sur une sélection de faces orientées. GRAV utilise des mm/s²,
+  IMPDISP des mm et IMPVEL des mm/s.
+- Les demandes TH/NODE écrivent un numéro de nœud par ligne, y compris pour
+  les réactions. Aucune somme automatique des réactions n'est calculée.
+- Les cartes avancées peuvent être saisies ou préparées avec le catalogue CFG.
+  Vérifier la destination, les variantes, les unités et les identifiants
+  numériques, notamment après un remaillage. Les références saisies à la
+  main ne sont pas recalées. Le contrôle préalable couvre une partie des
+  incohérences, sans vérifier toute la syntaxe ou la validité physique.
+  La validation finale nécessite le Starter et l'Engine du solveur visé.
+
+### Architecture et contrôles
+
+`mailleur/hub_calcul.py` conserve le paramétrage indépendant de Qt.
+`mailleur/hub_export_rad.py` écrit le maillage, résout les groupes et compose
+le Starter avec `radcoeur`. Les fichiers sont préparés dans un répertoire
+temporaire. L'original de base et les empreintes restent dans `_inp2rad/`
+pour la compatibilité avec la page Modèle. Une retouche externe exige une
+confirmation et les copies précédentes remplacées vont dans `_radedit/`.
+Une erreur de remplacement déclenche une restauration des fichiers déjà
+écrits. Ce mécanisme ne protège pas contre une coupure du système.
+
+Les chargements et suivis conservent les noms des sélections et références
+dans la clé facultative `calcul` du projet. Les renommages mettent les liens
+à jour. Une suppression invalide la cible. Une sélection qui perd des faces
+ou des points lors du recalage doit être réparée explicitement.
+
+Tests sans interface graphique depuis la racine du dépôt, avec NumPy et le
+convertisseur du dépôt pour la comparaison des connectivités et groupes.
 
 ```text
-STEP -> Gmsh -> INP -> inp2rad -> Starter initial
-                                      |
-.shm (source de vérité) -> définitions métier -> Starter final + Engine
+python -m unittest discover -s tests -p test_hub_export_rad.py -v
+python -m unittest discover -s tests -p test_hub_modele_identites.py -v
 ```
-
-Aucune réécriture du convertisseur INP2RAD n'est prévue. Le travail doit
-s'appuyer sur `radcoeur` et éviter de dupliquer sa connaissance des cartes.
 
 ## Principes de conception
 
@@ -24,7 +83,7 @@ s'appuyer sur `radcoeur` et éviter de dupliquer sa connaissance des cartes.
 5. Les cartes génériques sont décrites par les fichiers CFG OpenRADIOSS ;
    les objets métier complexes utilisent des compositeurs spécialisés.
 6. La génération du Starter et de l'Engine doit être déterministe et
-   reproductible depuis le seul contenu du `.shm`.
+   reproductible à CAO, maillage, bibliothèques et paramètres identiques.
 
 ## Lots proposés
 
@@ -76,7 +135,7 @@ Le format .shm 2 est désormais produit après lecture d'une CAO. Le registre
 empreinte du STEP et version Gmsh. Les références dans les sélections de
 volumes, matériaux, conditions et rôles de contact sont des UUID sur disque.
 À la lecture elles sont projetées vers les tags pour rester compatibles avec
-les widgets et le pipeline INP2RAD existants.
+les widgets et les exports natif et Abaqus.
 
 - Une permutation de tags est appliquée simultanément à toutes les références.
 - Une signature OCC combine masse, centre, boîte et inertie du solide et de

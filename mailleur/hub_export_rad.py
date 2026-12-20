@@ -1,0 +1,292 @@
+# -*- coding: utf-8 -*-
+"""SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.0. Maillage Gmsh en mémoire -> Starter et Engine.
+Les deux documents sont construits hors des cibles. Publication avec contrôle
+des versions et restauration en cas d'erreur d'écriture. L'original de base
+reste disponible pour la page Modèle, suivant la convention de radcoeur.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import os
+import shutil
+import tempfile
+from pathlib import Path
+
+import numpy as np
+
+from coeur.hub_langue import tr
+from mailleur import hub_definitions_cao as dc, hub_maillage_cao as mc
+from mailleur.hub_calcul import reel, racine
+from radcoeur import rad_edition as ed
+
+# Rangs Gmsh -> ordre du Starter (composés avec la permutation du convertisseur).
+SOLIDES = {
+    4: ("TETRA4", [0, 2, 1, 3]),
+    6: ("BRICK", [0, 1, 2, 2, 3, 4, 5, 5]),
+    8: ("BRICK", list(range(8))),
+    10: ("TETRA10", [0, 2, 1, 3, 6, 5, 4, 7, 8, 9]),
+    20: ("BRIC20", [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 9, 10, 12, 14, 15, 16, 18, 19, 17]),
+}
+
+
+def entiers(ids):
+    return "".join(f"{int(i):10d}" for i in ids)
+
+
+def propriete(pid, titre, quadratique):
+    """Propriétés solides de référence de SimulHub, format Starter 2025."""
+    options = (16, -1, "", 0, 0, 333, 0, -1) if quadratique else (24, -1, "", -1, 2, 0, 3, -1)
+    return [f"/PROP/SOLID/{pid}", titre,
+            "#   Isolid    Ismstr               Icpre  Itetra10     Inpts   Itetra4    Iframe                  dn",
+            "".join(f"{v:>10}" for v in options) + reel(.1),
+            "".join(map(reel, (1.1, .05, 0, 0, 0))),
+            "".join(map(reel, (0, .01, 100, 100, .01))), f"{int(not quadratique):30}"]
+
+
+def controler(m):
+    """Refuse les connectivités invalides avant tout accès par indice."""
+    for ids in (m.noeuds_ids, m.elements_ids):
+        if (not len(ids) or ids.dtype.kind not in "iu" or ids.min() <= 0 or ids.max() > 9999999999
+                or len(np.unique(ids)) != len(ids)):
+            raise ValueError(tr("Numéros de nœuds ou éléments absents, invalides ou dupliqués."))
+    if (m.noeuds.shape != (len(m.noeuds_ids), 3) or not np.isfinite(m.noeuds).all()
+            or len(m.elements_ids) != len(m.elements) or len(m.elements_types) != len(m.elements)
+            or len(m.elements_pieces) != len(m.elements) or m.elements_pieces.min() <= 0):
+        raise ValueError(tr("Maillage incohérent."))
+    if len(m.qualites) and (len(m.qualites) != len(m.elements) or not np.isfinite(m.qualites).all()
+                            or (m.qualites <= 0).any()):
+        raise ValueError(tr("Qualité minSICN invalide ou non positive. Vérifiez le maillage."))
+    for k in np.unique(m.elements_types):
+        if k not in SOLIDES or k > m.elements.shape[1]:
+            raise ValueError(tr("Type de solide non pris en charge ({k} nœuds).").format(k=k))
+        t = m.elements[m.elements_types == k, :k]
+        if (t.min() < 0 or t.max() >= len(m.noeuds_ids) or (np.diff(np.sort(t), axis=1) == 0).any()):
+            raise ValueError(tr("Connectivité d’élément invalide."))
+
+
+def base_starter(nom, m, pieces, selections, definitions, liaisons=(), pieces_de_face=None):
+    """Modèle volumique de base et tables de résolution pour les compositeurs."""
+    controler(m)
+    for s in selections:
+        if s.a_revoir:
+            raise ValueError(tr("Sélection « {nom} » à refaire après perte de faces ou de points.").format(nom=s.nom))
+    noms = {cle: {} for cle in ("pieces", "selections", "references", "rigides")}
+    prises = set()
+    donnees = {s.nom.lower(): (s.numeros(), [p.point for p in s.points if p.point is not None],
+                               s.volumes()) for s in selections}
+    references, rigides = dc.pour_inp(definitions, donnees, m)
+    unites = f"{'Mg':>20}{'mm':>20}{'s':>20}"
+    lignes = ["#RADIOSS STARTER", "/BEGIN", racine(nom), entiers([2025, 0]), unites, unites,
+              "/MAT/ELAST/1", mc.MATERIAU_PROVISOIRE, reel(7.85e-9) + reel(0), reel(210000) + reel(.3)]
+    pids = {}
+    for pid, tag in enumerate(sorted(set(m.elements_pieces.tolist())), 1):
+        types = set(m.elements_types[m.elements_pieces == tag].tolist())
+        if 20 in types and len(types) != 1:
+            raise ValueError(tr("Volume {tag} : séparez les BRIC20 des autres solides.").format(tag=tag))
+        titre = mc.nom_abaqus(pieces[tag][:85], prises)
+        noms["pieces"][tag] = titre
+        pids[tag] = pid
+        lignes.extend([f"/PART/{pid}", titre, entiers([pid, 1, 0])])
+        lignes.extend(propriete(pid, titre, 20 in types))
+    lignes.append("/NODE")
+    for i, xyz in zip(m.noeuds_ids, m.noeuds):
+        lignes.append(f"{i:10}" + "".join(map(reel, xyz)))
+    premier = int(m.noeuds_ids.max()) + 1
+    if premier + len(references) > 10**10:
+        raise ValueError(tr("Identifiant trop grand pour dix colonnes."))
+    for i, (_, xyz) in enumerate(references, premier):
+        lignes.append(f"{i:10}" + "".join(map(reel, xyz)))
+    for tag, pid in pids.items():
+        dans = m.elements_pieces == tag
+        for k in np.unique(m.elements_types[dans]):
+            mot, ordre = SOLIDES[k]
+            lignes.append(f"/{mot}/{pid}")
+            for i in np.flatnonzero(dans & (m.elements_types == k)):
+                numero = f"{m.elements_ids[i]:10}"
+                noeuds = m.noeuds_ids[m.elements[i, ordre]]
+                if k == 10:
+                    lignes.extend([numero, entiers(noeuds)])
+                elif k == 20:
+                    lignes.extend([numero + entiers(noeuds[:8]), entiers(noeuds[8:16]), entiers(noeuds[16:])])
+                else:
+                    lignes.append(numero + entiers(noeuds))
+
+    groupes, rangs, surfaces, noeuds_cibles, ids_surfaces = {}, {}, [], {}, {}
+    def groupe(n, numeros):
+        titre = mc.nom_abaqus(n[:85], prises)
+        gid = len(groupes) + 1
+        groupes[titre] = gid
+        lignes.extend([f"/GRNOD/NODE/{gid}", titre])
+        lignes.extend(entiers(numeros[i:i+10]) for i in range(0, len(numeros), 10))
+        return titre
+
+    for s in selections:
+        indices, vides, perdus = m.noeuds_de_selection(*donnees[s.nom.lower()])
+        if vides or perdus or len(donnees[s.nom.lower()][1]) != len(s.points) or set(s.volumes()) - pids.keys():
+            raise ValueError(tr("Sélection incomplète dans le maillage « {nom} ».").format(nom=s.nom))
+        if not len(indices):
+            continue
+        rangs[s.nom.lower()] = indices
+        noeuds_cibles[s.nom] = m.noeuds_ids[indices]
+        titre = groupe(s.nom, noeuds_cibles[s.nom])
+        noms["selections"][s.nom] = titre
+        if s.faces:
+            surfaces.append((titre, s.numeros()))
+            if not s.points and not s.pieces:
+                ids_surfaces[s.nom] = len(surfaces)
+    for i, (n, _) in enumerate(references, premier):
+        noeuds_cibles[n] = [i]
+        noms["references"][n] = {"noeud": i, "nset": groupe(n, [i])}
+    for n, cites in rigides:
+        if not cites or any(s.lower() not in rangs for s in cites):
+            raise ValueError(tr("Sélection incomplète dans le maillage « {nom} ».").format(nom=n))
+        indices = np.unique(np.concatenate([rangs[s.lower()] for s in cites]))
+        noms["rigides"][n] = groupe(n, m.noeuds_ids[indices])
+    for i, (genre, a, b) in enumerate(liaisons, 1):
+        if genre == "collee":
+            if not len(np.intersect1d(m.noeuds_de_faces([a])[0], m.noeuds_de_faces([b])[0])):
+                raise ValueError(tr("Liaison {i} sans nœud commun.").format(i=i))
+        else:
+            for cote, face in (("A", a), ("B", b)):
+                surfaces.append((mc.nom_abaqus(f"CONTACT_{i}_{cote}", prises), [face]))
+    if surfaces:
+        index = {int(n): i for i, n in enumerate(m.elements_ids)}
+        for sid, (titre, faces) in enumerate(surfaces, 1):
+            cotes, perdus = mc.faces_d_elements(m, faces, mc._pieces_de(faces, pieces_de_face))
+            if perdus or not cotes:
+                raise ValueError(tr("Surface sans élément associé « {nom} ».").format(nom=titre))
+            lignes.extend([f"/SURF/SEG/{sid}", titre])
+            segments = set()
+            for numero, cote in cotes:
+                i = index[numero]
+                coins = mc.FACES_ABAQUS[m.elements_types[i]][cote]
+                cle = tuple(sorted(m.elements[i, list(coins)]))
+                if cle in segments:
+                    # Une face partagée des deux côtés ne définit pas un sens de pression unique.
+                    ids_surfaces = {n: v for n, v in ids_surfaces.items() if v != sid}
+                segments.add(cle)
+                # Inverser le sens Abaqus pour obtenir la normale extérieure.
+                ordre = [coins[0], *reversed(coins[1:])]
+                lignes.append(" " * 10 + entiers(m.noeuds_ids[m.elements[i, ordre]]))
+    cibles = {n: groupes[t] for n, t in noms["selections"].items()}
+    cibles.update({n: groupes[r["nset"]] for n, r in noms["references"].items()})
+    return "\n".join([*lignes, "/END", ""]), noms, cibles, ids_surfaces, noeuds_cibles
+
+
+def sorties(projet):
+    return tuple(projet.with_name(projet.stem + suffixe) for suffixe in ("_0000.rad", "_0001.rad"))
+
+
+def empreintes(projet):
+    return {f: dc._empreinte(f) if f.exists() else None for f in sorties(projet)}
+
+
+def publier(dossier, fichiers, attendus):
+    """Prépare les sauvegardes avant de remplacer les fichiers sur le même volume."""
+    anciennes, ecrits, sauvegardes = {}, [], []
+    for i, cible in enumerate(fichiers):
+        cible.parent.mkdir(parents=True, exist_ok=True)
+        if cible.exists():
+            ancienne = dossier / f"avant-{i}"
+            shutil.copy2(cible, ancienne)
+            anciennes[cible] = ancienne
+    for cible, attendu in attendus.items():
+        if (dc._empreinte(cible) if cible.exists() else None) != attendu:
+            raise ValueError(tr("Fichier modifié pendant la génération « {nom} ».").format(nom=cible.name))
+        if attendu and attendu != dc._empreinte(fichiers[cible]):
+            racine_copie = cible.parent / "_radedit"
+            racine_copie.mkdir(exist_ok=True)
+            sauvegarde = Path(tempfile.mkdtemp(prefix="avant_", dir=racine_copie)) / cible.name
+            shutil.copy2(anciennes[cible], sauvegarde)
+            sauvegardes.append(sauvegarde)
+    try:
+        for cible, source in fichiers.items():
+            os.replace(source, cible)
+            ecrits.append(cible)
+    except OSError:
+        for cible in reversed(ecrits):
+            if cible in anciennes:
+                os.replace(anciennes[cible], cible)
+            else:
+                cible.unlink(missing_ok=True)
+        raise
+    return sauvegardes
+
+
+def generer(projet, m, pieces, selections, definitions, ressources, calcul, attendus,
+            liaisons=(), pieces_de_face=None, verifier_source=None, autoriser=()):
+    """Génère les deux .rad depuis le même instantané. Aucun .inp nécessaire."""
+    projet = calcul.projet(Path(projet).resolve())
+    starter, moteur = sorties(projet)
+    if set(attendus) != {starter, moteur}:
+        raise ValueError(tr("Chemins de sortie incohérents."))
+    for f in attendus:
+        if f not in autoriser and dc.etat_starter(f) == dc.RETOUCHE:
+            raise ValueError(tr("Remplacement non confirmé pour {nom}.").format(nom=f.name))
+    noms_selections = [s.nom for s in selections]
+    actifs = [r["nom"] for r in definitions.references if r["actif"]]
+    erreurs = definitions.problemes(set(pieces), noms_selections)
+    erreurs += calcul.problemes(projet.stem, noms_selections + actifs)
+    sans = set(m.elements_pieces.tolist()) - {p for mat in definitions.materiaux if mat["actif"] for p in mat["pieces"]}
+    if sans and not calcul.provisoire:
+        erreurs.append(tr("Volumes sans matériau actif : {tags}.").format(tags=sorted(sans)))
+    if erreurs:
+        raise ValueError("\n".join(erreurs))
+    if verifier_source:
+        verifier_source()
+    engine = calcul.engine(projet.stem)
+    base, noms, cibles, surfaces, noeuds = base_starter(projet.stem, m, pieces, selections, definitions, liaisons, pieces_de_face)
+    erreurs = calcul.problemes(projet.stem, cibles, surfaces)
+    if erreurs:
+        raise ValueError("\n".join(erreurs))
+    # Les mouvements de deux groupes différents peuvent partager des nœuds.
+    imposes = {axe: set() for axe in "XYZ"}
+    for condition in definitions.conditions:
+        if condition["actif"] and condition["genre"] == dc.BCS:
+            if condition["selection"]:
+                n = next((n for nom, n in noeuds.items() if nom.lower() == condition["selection"].lower()), None)
+                if n is None:
+                    raise ValueError(tr("Sélection incomplète dans le maillage « {nom} ».").format(nom=condition["selection"]))
+            else:
+                n = m.noeuds_ids[m.noeuds_de_selection(pieces=condition["pieces"])[0]]
+            for axe, bloque in zip("XYZ", condition["ddl"]):
+                if bloque:
+                    imposes[axe].update(n)
+    for charge in calcul.charges:
+        if charge.get("actif", True) and charge["genre"] in ("IMPDISP", "IMPVEL"):
+            blocages = imposes[charge["axe"]]
+            cible = noeuds[charge["selection"]]
+            if not blocages.isdisjoint(cible):
+                raise ValueError(tr("Mouvement incompatible avec un autre blocage « {nom} ».").format(nom=charge["nom"]))
+            blocages.update(cible)
+    projet.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=projet.parent, prefix=".simulhub-") as tmp:
+        dossier = Path(tmp)
+        original = dossier / "base.rad"
+        original.write_bytes(base.encode("latin-1"))
+        modele = ed.ModeleEditable.ouvrir(original)
+        attente, rapport = dc.composer(modele, definitions, noms, ressources)
+        texte = calcul.completer(modele.texte_modifie(attente), cibles, surfaces, noeuds)
+        if sans:
+            rapport.append(tr("⚠ Matériau provisoire sur les volumes {tags}.").format(tags=sorted(sans)))
+        fichiers = {ed.chemin_original(starter): original}
+        for cible, contenu in ((starter, texte), (moteur, engine)):
+            source = dossier / cible.name
+            source.write_bytes(contenu.encode("latin-1"))
+            marque = dossier / (cible.name + ".simulhub")
+            marque.write_text(dc._empreinte(source), encoding="ascii")
+            fichiers[dc.fichier_empreinte(cible)] = marque
+            fichiers[cible] = source
+        if verifier_source:
+            verifier_source()
+        copies = publier(dossier, fichiers, attendus)
+    return Resultat(starter, moteur, rapport, copies)
+
+
+@dataclass
+class Resultat:
+    copie: Path
+    moteur: Path
+    lignes: list
+    sauvegardes: list

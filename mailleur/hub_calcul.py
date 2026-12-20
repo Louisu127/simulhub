@@ -1,0 +1,257 @@
+# -*- coding: utf-8 -*-
+"""SimulHub — calcul explicite — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.0. Données du .shm et écriture Engine sans Qt.
+Les temps sont exprimés en secondes. Les charges utilisent les noms des
+sélections, jamais les numéros de groupes d'un maillage antérieur.
+"""
+from __future__ import annotations
+
+import math
+import re
+from copy import deepcopy
+from dataclasses import dataclass, field, asdict
+
+from coeur.hub_langue import tr, marquer
+from radcoeur import rad_edition as ed
+
+SORTIES = {
+    "VECT/DISP": marquer("Déplacement"), "VECT/VEL": marquer("Vitesse"),
+    "VECT/ACC": marquer("Accélération"), "VECT/FREAC": marquer("Réaction aux appuis"),
+    "VECT/CONT": marquer("Force de contact"), "VECT/PCONT": marquer("Pression de contact"),
+    "BRICK/TENS/STRESS": marquer("Tenseur des contraintes"),
+    "ELEM/VONM": marquer("Contrainte de von Mises"), "ELEM/EPSP": marquer("Déformation plastique"),
+    "ELEM/ENER": marquer("Énergie"), "ELEM/HOURG": marquer("Énergie de hourglass"),
+    "ELEM/DT": marquer("Pas de temps élémentaire"), "NODA/DT": marquer("Pas de temps nodal"),
+    "NODA/DMAS": marquer("Masse ajoutée"),
+}
+HISTORIQUES = {
+    "D": marquer("Déplacements"), "V": marquer("Vitesses"), "A": marquer("Accélérations"),
+    "REAC": marquer("Réactions aux appuis"), "MOM": marquer("Moments de réaction"),
+}
+CHARGES = {"GRAV": marquer("Accélération volumique (mm/s²)"), "PLOAD": marquer("Pression (MPa)"),
+           "CLOAD": marquer("Force par nœud (N)"), "IMPDISP": marquer("Déplacement imposé (mm)"),
+           "IMPVEL": marquer("Vitesse imposée (mm/s)")}
+RESERVES = {"BEGIN", "END", "RUN", "INCLUDE", "NODE", "PART", "BRICK", "TETRA4",
+            "TETRA10", "BRIC20", "ENDSUB", "SUBMODEL"}
+
+
+def nombre(valeur):
+    """Nombre fini, virgule française et notation scientifique admises."""
+    s = str(valeur).strip().replace(",", ".")
+    if not re.fullmatch(r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", s):
+        raise ValueError(tr("Nombre invalide « {v} ».").format(v=valeur))
+    x = float(s)
+    if not math.isfinite(x):
+        raise ValueError(tr("Nombre invalide « {v} ».").format(v=valeur))
+    return x
+
+
+def reel(x):
+    """Champ réel Starter de vingt colonnes."""
+    x = nombre(x)
+    for n in range(16, 11, -1):
+        texte = format(x, f".{n}g")
+        if len(texte) <= 20:
+            return texte.rjust(20)
+    raise ValueError(str(x))
+
+
+def racine(nom):
+    if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}", nom):
+        raise ValueError(tr("Nom du calcul invalide. Utilisez 1 à 80 caractères ASCII, sans espace ni chemin."))
+    return nom
+
+
+def points_courbe(texte):
+    """Tableau temps/valeur que l'on peut coller depuis un tableur."""
+    points = []
+    for i, ligne in enumerate(texte.splitlines(), 1):
+        if not ligne.strip():
+            continue
+        champs = ligne.replace(";", " ").split()
+        if len(champs) != 2:
+            raise ValueError(tr("Ligne {i} de la courbe, deux colonnes attendues.").format(i=i))
+        t, y = map(nombre, champs)
+        if t < 0 or (points and t <= points[-1][0]):
+            raise ValueError(tr("Ligne {i}, temps négatif ou non croissant.").format(i=i))
+        points.append((t, y))
+    if len(points) < 2:
+        raise ValueError(tr("Deux points au moins sont nécessaires."))
+    return points
+
+
+def verifier_bloc(texte, destination):
+    """Un bloc manuel autonome. Le modèle garde la main sur le maillage et /RUN."""
+    lignes = texte.rstrip("\n").splitlines()
+    if not lignes or not re.fullmatch(r"/[A-Za-z][A-Za-z0-9_+./-]*", lignes[0]):
+        raise ValueError(tr("La première ligne doit être un mot-clé /RAD."))
+    mot = lignes[0].upper().split("/")[1]
+    if (mot in RESERVES or any(l.lstrip().upper().startswith(("/", "#INCLUDE", "#ENDDATA")) for l in lignes[1:])
+            or any(not l.isascii() or "\t" in l or "\x00" in l for l in lignes)):
+        raise ValueError(tr("Carte réservée ou contenu invalide. Une carte ASCII à la fois."))
+    if destination not in ("Starter", "Engine"):
+        raise ValueError(destination)
+    if destination == "Engine" and (mot in {"PRINT", "TFILE", "ANIM"} or lignes[0].upper() == "/TH/TITLE"):
+        raise ValueError(tr("Cette sortie est déjà pilotée par la fiche Engine."))
+    return lignes[0].upper()
+
+
+@dataclass
+class Calcul:
+    fin: str = "0.001"
+    intervalles: int = 100
+    historique: str = "1e-6"
+    sorties: list = field(default_factory=lambda: ["VECT/DISP", "VECT/VEL", "ELEM/VONM", "ELEM/EPSP"])
+    charges: list = field(default_factory=list)
+    cartes: list = field(default_factory=list)
+    provisoire: bool = False
+    bilan_pieces: bool = False
+    suivis: list = field(default_factory=list)
+    nom: str = ""
+
+    def projet(self, chemin):
+        """Le dossier est imposé par l’étude. Seul le préfixe est personnalisable."""
+        return chemin.with_name(racine(self.nom or chemin.stem) + chemin.suffix)
+
+    @classmethod
+    def lire(cls, donnees):
+        obj = cls(**deepcopy(donnees))
+        if (type(obj.intervalles) is not int or type(obj.provisoire) is not bool or type(obj.bilan_pieces) is not bool
+                or not isinstance(obj.sorties, list) or not all(isinstance(s, str) for s in obj.sorties)
+                or not isinstance(obj.nom, str) or not isinstance(obj.fin, str) or not isinstance(obj.historique, str)):
+            raise ValueError(tr("Paramètres Engine illisibles."))
+        for lignes, cles in ((obj.suivis, ("selection", "genre")), (obj.charges, ("nom", "genre", "axe", "selection", "courbe")),
+                             (obj.cartes, ("destination", "texte"))):
+            if not isinstance(lignes, list) or any(
+                    not isinstance(l, dict) or type(l.get("actif", True)) is not bool
+                    or any(not isinstance(l.get(k), str) for k in cles) for l in lignes):
+                raise ValueError(tr("Chargements ou cartes illisibles."))
+        return obj
+
+    def en_dict(self):
+        return asdict(self)
+
+    def engine(self, nom):
+        """Une phase explicite, sorties facultatives, aucune modification de masse implicite."""
+        fin = nombre(self.fin)
+        if fin <= 0 or not 1 <= self.intervalles <= 1000000 or fin / self.intervalles == 0:
+            raise ValueError(tr("Durée positive et 1 à 1 000 000 intervalles attendus."))
+        if set(self.sorties) - SORTIES.keys():
+            raise ValueError(tr("Sortie d’animation inconnue."))
+        lignes = ["#RADIOSS ENGINE", "/PRINT/-100/50", f"/RUN/{racine(self.nom or nom)}/1", f"{fin:.16g}"]
+        if self.sorties:
+            lignes += ["/ANIM/DT", f"0 {fin / self.intervalles:.16g}"]
+            lignes += ["/ANIM/" + cle for cle in SORTIES if cle in self.sorties]
+        if self.historique.strip():
+            pas = nombre(self.historique)
+            if not 0 < pas <= fin:
+                raise ValueError(tr("L’intervalle TH doit être positif et inférieur ou égal à la durée."))
+            lignes += ["/TFILE/4", f"{pas:.16g}", "/TH/TITLE"]
+        for carte in self.cartes:
+            if carte.get("actif", True) and carte["destination"] == "Engine":
+                verifier_bloc(carte["texte"], "Engine")
+                lignes.append(carte["texte"].rstrip("\n"))
+        return "\n".join(lignes) + "\n"
+
+    def problemes(self, nom, cibles, surfaces=None):
+        erreurs = []
+        try:
+            self.engine(nom)
+        except ValueError as exc:
+            erreurs.append(str(exc))
+        vus = set()
+        for c in self.charges:
+            if not c.get("actif", True):
+                continue
+            try:
+                if c["selection"] not in cibles or not c["selection"]:
+                    raise ValueError(tr("Sélection ou point de référence manquant."))
+                if c["genre"] not in CHARGES or c["axe"] not in ("X", "Y", "Z"):
+                    raise ValueError(tr("Type ou direction incorrecte."))
+                if not c["nom"].strip() or len(c["nom"]) > 100 or not c["nom"].isprintable() or c["nom"].startswith(("/", "#")):
+                    raise ValueError(tr("Titre de chargement invalide."))
+                c["nom"].encode("latin-1")
+                points_courbe(c["courbe"])
+                if c["genre"] == "PLOAD" and surfaces is not None and c["selection"] not in surfaces:
+                    raise ValueError(tr("La pression exige une sélection de faces seules avec un seul côté par segment."))
+                if c["genre"] in ("IMPVEL", "IMPDISP"):
+                    cle = (c["selection"], c["axe"])
+                    if cle in vus:
+                        raise ValueError(tr("Mouvement déjà imposé sur cet axe."))
+                    vus.add(cle)
+            except ValueError as exc:
+                erreurs.append(f"{c['nom']} · {exc}")
+        suivis = [s for s in self.suivis if s.get("actif", True)]
+        if (suivis or self.bilan_pieces) and not self.historique.strip():
+            erreurs.append(tr("Renseignez l’intervalle TH pour les historiques."))
+        for s in suivis:
+            if s["genre"] not in HISTORIQUES or s["selection"] not in cibles:
+                erreurs.append(tr("Historique sans cible ou grandeur valide."))
+        for i, carte in enumerate(self.cartes, 1):
+            if carte.get("actif", True):
+                try:
+                    verifier_bloc(carte["texte"], carte["destination"])
+                except ValueError as exc:
+                    erreurs.append(f"{i} · {exc}")
+        return erreurs
+
+    def completer(self, texte, groupes, surfaces, noeuds):
+        """Résout les /GRNOD après les ajouts matériau, contact et conditions."""
+        corps, sep, fin = texte.rpartition("\n/END")
+        if not sep or fin.strip():
+            raise ValueError(tr("Fin de Starter invalide."))
+        lignes = []
+        # Ne pas recopier tous les nœuds et éléments à chaque recherche d’identifiant.
+        entetes = "\n".join(re.findall(r"^/.*", texte, re.MULTILINE))
+        pris = {f: ed.ids_utilises(entetes, f) for f in (*CHARGES, "FUNCT", "TH")}
+        for carte in self.cartes:
+            if not carte.get("actif", True) or carte["destination"] != "Starter":
+                continue
+            bloc = carte["texte"].rstrip("\n")
+            mot = verifier_bloc(bloc, "Starter")
+            famille = mot.split("/")[1]
+            if famille not in pris:
+                pris[famille] = ed.ids_utilises(entetes, famille)
+            ids = ed.ids_utilises(bloc, famille)
+            if ids & pris[famille]:
+                raise ValueError(tr("Identifiant déjà utilisé dans {mot}.").format(mot=mot))
+            pris[famille].update(ids)
+            lignes.append(bloc)
+        compteurs = {f: max(ids, default=0) for f, ids in pris.items()}
+        for c in self.charges:
+            if not c.get("actif", True):
+                continue
+            genre = c["genre"]
+            g = groupes[c["selection"]]
+            compteurs["FUNCT"] += 1
+            compteurs[genre] += 1
+            f, numero = compteurs["FUNCT"], compteurs[genre]
+            if max(f, numero, g) > 9999999999:
+                raise ValueError(tr("Identifiant trop grand pour dix colonnes."))
+            lignes += [f"/FUNCT/{f}", c["nom"]]
+            lignes.extend(reel(t) + reel(y) for t, y in points_courbe(c["courbe"]))
+            lignes += [f"/{genre}/{numero}", c["nom"]]
+            entete = f"{f:10}{c['axe']:>10}{0:10}{0:10}{g:10}"
+            if genre == "PLOAD":
+                sid = surfaces[c["selection"]]
+                lignes += [f"{sid:10}{f:10}{0:10}{'':10}{0:10}{1:10}" + reel(1) + reel(1)]
+            elif genre == "GRAV":
+                lignes += [entete + " " * 10 + reel(1) + reel(1)]
+            elif genre == "CLOAD":
+                lignes += [entete + f"{1:10}" + reel(1) + reel(1)]
+            else:
+                lignes += [entete + f"{0:10}{0:10}", reel(1) + reel(1) + reel(0) + reel(1e31)]
+        if self.bilan_pieces:
+            compteurs["TH"] += 1
+            lignes += [f"/TH/PART/{compteurs['TH']}", "Bilan par piece", "DEF", f"{0:10}"]
+        for suivi in self.suivis:
+            if not suivi.get("actif", True):
+                continue
+            compteurs["TH"] += 1
+            cle, cible = suivi["genre"], suivi["selection"]
+            variables = {"REAC": ("REACX", "REACY", "REACZ"), "MOM": ("REACXX", "REACYY", "REACZZ")}
+            lignes += [f"/TH/NODE/{compteurs['TH']}", f"{cle} - {cible}"[:100],
+                       "".join(f"{v:<10}" for v in variables.get(cle, (cle,)))]
+            # /TH/NODE attend un identifiant de nœud par ligne, pas un GRNOD.
+            lignes.extend(f"{n:10}{0:10}" for n in noeuds[cible])
+        return "\n".join([corps, *lignes, "/END", ""])

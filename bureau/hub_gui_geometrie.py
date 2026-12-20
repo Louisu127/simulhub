@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Écrire le starter », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -18,8 +18,8 @@ mailleur/hub_fichier_modele). (1.2, lot M3) Section MAILLAGE : réglages,
 « Écrire le .inp » (mailleur/hub_maillage_cao), que la conversion inp2rad
 existante transforme en starter.
 
-(1.5, demande de Louis) ARBRE DE CONSTRUCTION façon PrePoMax : trois onglets
-d'arbre à gauche (Géométrie, Maillage, Modèle), la FICHE de la ligne choisie
+(1.5, demande de Louis) ARBRE DE CONSTRUCTION façon PrePoMax : quatre onglets
+d'arbre à gauche (Géométrie, Maillage, Modèle, Calcul), la FICHE de la ligne choisie
 à droite. Chaque réglage de maillage est une ligne qu'on modifie, désactive,
 duplique ou supprime (clic droit).
 
@@ -144,7 +144,7 @@ GG21 (1.6) ONGLET MODÈLE (choix de Louis : définitions sur la CAO, dans
     (BrancheModele, GD1–GD8). L'onglet lui transmet : chargement du .shm
     après chaque lecture de la géométrie, renommage et suppression des
     sélections (DC9), et l'écriture du .inp avec ses noms (MC19).
-    « Écrire le starter » (barre du haut) = .inp + inp2rad + définitions.
+    « Générer les deux .rad » écrit le Starter et l’Engine sans intermédiaire INP.
 GG22 (1.7, demande de Louis) MODE DE CHOIX « Faces / Points / Pièces »
     (barre du haut) : le clic choisit une face, un sommet CAO (VG10 : tous
     les sommets sont montrés en petits points dans ce mode) ou la pièce
@@ -172,7 +172,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
@@ -323,13 +323,12 @@ class OngletGeometrie(QWidget):
         self.bouton_arreter_maillage.setVisible(False)
         barre.addWidget(self.bouton_arreter_maillage)
         self.bouton_inp = QPushButton(tr("Écrire le .inp"))
-        self.bouton_inp.setToolTip(tr("Écrit le .inp à côté du fichier modèle ; la conversion inp2rad de "
-                                      "l'étude en fait ensuite le starter, comme avec PrePoMax."))
+        self.bouton_inp.setToolTip(tr("Export Abaqus facultatif, indépendant des deux fichiers .rad."))
         self.bouton_inp.clicked.connect(self.ecrire_inp)
         barre.addWidget(self.bouton_inp)
-        self.bouton_starter = QPushButton(tr("Écrire le starter"))
-        self.bouton_starter.setToolTip(tr("Écrit le .inp, le convertit par inp2rad, puis ajoute au .rad les "
-                                          "matériaux et conditions de l'onglet Modèle."))
+        self.bouton_starter = QPushButton(tr("Générer les deux .rad"))
+        self.bouton_starter.setProperty("role", "principal")
+        self.bouton_starter.setToolTip(tr("Écrire le Starter et l’Engine de l’onglet Calcul."))
         self.bouton_starter.clicked.connect(self._ecrire_starter)
         barre.addWidget(self.bouton_starter)
         self.bouton_enregistrer = QPushButton(tr("Enregistrer le modèle"))
@@ -439,6 +438,9 @@ class OngletGeometrie(QWidget):
         self.onglets_arbres.addTab(self.branche_modele.arbre, tr("Modèle"))
         self.onglets_arbres.setTabToolTip(2, tr("Matériaux, conditions et contacts posés sur les pièces et "
                                                 "les sélections nommées, écrits dans le starter."))
+        from bureau.hub_gui_calcul import AtelierCalcul
+        self.atelier_calcul = AtelierCalcul(self)
+        self.onglets_arbres.addTab(self.atelier_calcul.arbre, tr("Calcul"))
         self.onglets_arbres.currentChanged.connect(self._onglet_arbre_change)
         defilement = QScrollArea()
         defilement.setWidgetResizable(True)
@@ -685,7 +687,7 @@ class OngletGeometrie(QWidget):
         ligne = QHBoxLayout()
         self.boutons_liaison = {}
         for genre, texte, aide in (("collee", tr("Coller"), tr("Nœuds communs : les deux pièces ne font qu'une à l'interface.")),
-                                   ("contact", tr("Contact"), tr("Deux surfaces CONTACT_n_A / _B dans le .inp, à relier dans la page Modèle.")),
+                                   ("contact", tr("Contact"), tr("Deux surfaces CONTACT_n_A / _B dans le .rad et le .inp. Définir le contact séparément.")),
                                    ("", tr("Aucune"), tr("Pas de liaison : pièces indépendantes."))):
             bouton = QPushButton(texte)
             bouton.setToolTip(aide)
@@ -750,6 +752,7 @@ class OngletGeometrie(QWidget):
         self._remplir_arbre()
         self._remplir_arbre_maillage()                                # GG19
         self.branche_modele.charger()                                 # GG21
+        self.atelier_calcul.charger()
         self.vue.montrer_sommets(self.mode_choix == "points")         # GG22
         self._maj_geometrie()
         self._maj_modele()
@@ -1145,6 +1148,8 @@ class OngletGeometrie(QWidget):
             self._poser_fiche(self._courante)
         elif index == 2:
             self.branche_modele.poser_fiche()                         # GG21
+        elif index == 3:
+            self.atelier_calcul.charger()
 
     def _libelle_liaison(self, i: int) -> str:
         """« Collée 2 · Plaque / Bride » : rang parmi les liaisons du même genre."""
@@ -1424,9 +1429,11 @@ class OngletGeometrie(QWidget):
         action.setEnabled(pret)
         action = menu.addAction(tr("Révolution depuis les faces choisies"), lambda: self.ajouter_balayage("revolution"))
         action.setEnabled(pret)
-        if menu is self.menu_ajouter:                        # GG21 : « + Ajouter » sert aux deux arbres
+        if menu is self.menu_ajouter:                        # GG21 : « + Ajouter » sert aux arbres de construction
             menu.addSeparator()
             self.branche_modele.actions_ajouter(menu)
+            menu.addSeparator()
+            self.atelier_calcul.actions_ajouter(menu)
 
     def _menu_maillage(self, position) -> None:
         item = self.arbre_maillage.itemAt(position)
@@ -1768,6 +1775,7 @@ class OngletGeometrie(QWidget):
     def recevoir_maillage(self, maillage, signature: str | None = None) -> None:
         """Garde et montre un maillage (aussi appelé directement par les tests)."""
         self.maillage = maillage
+        self._volumes_mailles = set(maillage.elements_pieces.tolist())
         self._signature_maillage = signature or self._signature()
         self._message_ecriture = ""
         self.vue.montrer_maillage(maillage if self.case_maillage.isChecked() else None)
@@ -1869,7 +1877,7 @@ class OngletGeometrie(QWidget):
             message = self._message_ecriture
             self.etiquette_maillage.setText(texte + ("\n" + message if message else ""))
         self.etiquette_etat.setText("   ".join([etat] + ["⚠ " + a for a in alertes]))
-        self.branche_modele._maj_starter()                   # GG21 : bouton « Écrire le starter »
+        self.branche_modele._maj_starter()                   # GG21 : bouton « Générer les deux .rad »
 
     def _ecrire_starter(self) -> None:
         """Bouton de la barre (GG21)."""
@@ -1877,6 +1885,10 @@ class OngletGeometrie(QWidget):
 
     def peut_fermer(self) -> bool:
         """GG11 : vrai si l'onglet peut se fermer (enregistré, ou choix de l'utilisateur)."""
+        tache = self.branche_modele.tache
+        if tache is not None and tache.isRunning():
+            self._dire_etat(tr("Attendez la fin de la génération avant de fermer."))
+            return False
         if not self.modifie:
             return True
         reponse = self._demander_fermeture()
@@ -1888,7 +1900,7 @@ class OngletGeometrie(QWidget):
         """Boîte Enregistrer / Ne pas enregistrer / Annuler (remplacée dans les tests)."""
         return QMessageBox.question(
             self, tr("Modèle modifié"),
-            tr("Les sélections de {fichier} ont changé. Enregistrer le fichier modèle ?").format(
+            tr("Le modèle de {fichier} a changé. Enregistrer le fichier modèle ?").format(
                 fichier=self.chemin.name),
             QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel, QMessageBox.Save)
 
@@ -2007,9 +2019,9 @@ class OngletGeometrie(QWidget):
             if tache is not None and tache.isRunning():
                 tache.execution.arreter()
                 tache.wait(5000)
-        tache = self.branche_modele.tache                   # GG21 : inp2rad, court
+        tache = self.branche_modele.tache                   # GG21 : export natif
         if tache is not None and tache.isRunning():
-            tache.wait(30000)
+            tache.wait()
         self.zone.fermer()
 
 

@@ -1050,8 +1050,8 @@ def test_onglet_assemblage_et_axe(fabrique, etude_cao):
 
 def test_onglet_modele_definitions_et_starter(fabrique, etude_cao, monkeypatch):
     """GD1 : lignes rangées dans le .shm ; GD3 : problèmes dits ; GD8 :
-    sélection renommée suivie ; GD5 : « Écrire le starter » = .inp + inp2rad
-    + définitions ; GD6 : copie retouchée remplacée après question seulement."""
+    sélection renommée suivie ; GD5 : génération du Starter et de l’Engine
+    sans intermédiaire INP ; GD6 : copie retouchée remplacée après question seulement."""
     from test_hub_definitions_cao import ressources_d_essai
     from test_hub_maillage_cao import maillage
     from PySide6.QtCore import Qt
@@ -1100,12 +1100,20 @@ def test_onglet_modele_definitions_et_starter(fabrique, etude_cao, monkeypatch):
     assert branche.problemes() == []
     assert onglet.enregistrer() is not None
     assert fm.lire(chemin).definitions["conditions"][1]["vitesse"] == ["1000", "", ""]
-    # Écrire le starter : réel (inp2rad).
-    onglet.recevoir_maillage(maillage())
+    # La sélection Base correspond à la face 1 de la première pièce.
+    m = maillage()
+    m.faces_tags[0] = m.peau_faces[0] = 1
+    onglet.recevoir_maillage(m)
+    onglet.onglets_arbres.setCurrentIndex(3)
+    onglet.atelier_calcul.fin.setText("0,02")
+    assert onglet.modele.calcul.fin == "0,02"
     assert onglet.bouton_starter.isEnabled()
     assert branche.ecrire_starter(attendre=True)
     copie = branche.copie_starter()
     assert "Starter écrit" in branche.dernier_rapport, branche.dernier_rapport
+    moteur = chemin.with_name("deux_cubes_0001.rad")
+    assert "/RUN/deux_cubes/1\n0.02" in moteur.read_text(encoding="latin-1")
+    assert not onglet.chemin_maillage.exists()
     texte = copie.read_text(encoding="latin-1")
     assert "/BCS/1" in texte and "/INIVEL/TRA/1" in texte and "S355 essai" in texte
     assert dc.etat_starter(copie) == dc.GENERE
@@ -1143,7 +1151,7 @@ def _avec_sommets(g: hg.Geometrie) -> hg.Geometrie:
 def test_onglet_points_pieces_reference_et_liaison(fabrique, etude_cao):
     """GG22 : modes Points et Pièces, sélection mixte nommée et relue ; GD9 :
     point de référence au point choisi, renommé (la condition suit) ; GD10 :
-    liaison RBE2 puis RBE3 ; écriture réelle du starter (inp2rad)."""
+    liaison RBE2 puis RBE3 ; écriture native des deux .rad."""
     from test_hub_definitions_cao import ressources_d_essai
     from test_hub_maillage_cao import maillage
     from PySide6.QtCore import Qt
@@ -1203,8 +1211,10 @@ def test_onglet_points_pieces_reference_et_liaison(fabrique, etude_cao):
     relu = fm.lire(chemin)
     assert [(s.nom, s.sommets(), s.volumes()) for s in relu.selections] == [("Coins", [2, 3], []),
                                                                              ("Bloc", [], [2])]
-    # Écriture réelle du starter.
-    onglet.recevoir_maillage(maillage())
+    # Les deux sommets de Coins sont présents dans le maillage de test.
+    m = maillage()
+    m.noeuds[2] = [1., 1., 0.]
+    onglet.recevoir_maillage(m)
     # GG14 révisé : une sélection nommée après le maillage ne le périme pas,
     # sauf si un raffinement la cite.
     onglet.choisir_pieces([1])
