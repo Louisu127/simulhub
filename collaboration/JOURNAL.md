@@ -1,5 +1,10 @@
 # Journal de reprise partagé
 
+## 2026-12-21 — Codex — Révolution, secteurs de plus de 180° — en cours
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/revolution-grand-secteur). Départ `9e86fd0`, cible `gpt6/chantier-preprocesseur`.
+- Suite de la PR 59 intégrée. Ouvrier Gmsh et tests de géométrie. Vérifier la distinction entre le secteur conservé et le secteur retiré.
+
 ## 2026-12-21 — Codex — Mailleur, révolution — en revue
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/correctif-revolution). Départ `7ea1fb6`, cible `gpt6/chantier-preprocesseur`.
