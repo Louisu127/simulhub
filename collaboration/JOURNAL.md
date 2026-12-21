@@ -1,5 +1,10 @@
 # Journal de reprise partagé
 
+## 2026-12-21 — Codex — M8, prismes quadratiques — en cours
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/prismes-quadratiques). Départ `d32badd` après PR 60, cible `gpt6/chantier-preprocesseur`.
+- Ouvrier Gmsh, connectivité, propriétés, charges, export natif et tests. Vérifier la reprise de la PR 45 dans le lecteur et le convertisseur.
+
 ## 2026-12-21 — Codex — Révolution, profils collés — en revue
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/revolution-grand-secteur). Départ `9e86fd0`, cible `gpt6/chantier-preprocesseur`.
