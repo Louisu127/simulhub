@@ -352,8 +352,7 @@ Elle peut manquer une modification aux mêmes caractéristiques métriques,
 ou refuser une pièce pourtant équivalente. Pas de reconnaissance automatique
 des fusions, divisions ou déformations ; les pièces non reconnues exigent
 une réaffectation. Les sélections de faces et points, et les liaisons de
-maillage par faces, suivent encore leur ancien mécanisme de repères MF7/MF13.
-Il faudra leur étendre l'identité persistante au prochain lot.
+maillage par faces, sont traitées dans le milestone 2 ci-dessous.
 
 Les tests du registre et de la projection sont indépendants de Qt/Gmsh.
 `python -m unittest discover -s tests -p test_hub_modele_identites.py -v
@@ -391,3 +390,49 @@ son convertisseur TH, examiner les avertissements, vérifier les critères et
 les tolérances, confirmer l'interface Qt6 sur le poste cible. Les tests de
 composition et de protocole avec faux exécutables ne remplacent pas cette
 étape.
+
+## Milestone 2 — sélections CAO persistantes et réparables
+
+Le format .shm 3 étend la réconciliation aux faces et aux sommets :
+signature OCC de la face et de ses contours, position et faces incidentes du
+sommet, UUID des pièces parentes. Le cache géométrique est régénéré. Le
+second import avant maillage compare les signatures de faces disponibles
+et leurs tags. Les anciennes versions 1 et 2 restent lisibles ; sauvegarder
+une copie avant la migration, car un ancien SimulHub refusera le format 3.
+
+- Les tags ne sont pas repris sur une CAO modifiée par simple proximité.
+  Les correspondances signées, uniques et compatibles avec les pièces
+  parentes sont réconciliées ; les faces ou sommets ambigus sont conservés
+  comme références perdues. Sur une ancienne sélection non signée, la
+  migration par repère n'est admise que si le contenu CAO est inchangé
+  et le candidat unique.
+- Dans l'arbre **Géométrie**, ouvrir la sélection marquée **À réparer**,
+  choisir ses cibles dans la vue 3D, puis remplacer explicitement la
+  sélection nommée. Son nom et les définitions qui la citent sont conservés.
+- Dans l'arbre **Maillage**, les balayages et liaisons non reconnus restent
+  visibles. Pour un balayage, choisir les nouvelles faces de départ et
+  utiliser **Prendre les faces choisies** ; pour une liaison, choisir deux
+  faces de pièces distinctes puis **Remplacer par les deux faces choisies**.
+  Il est aussi possible de désactiver la règle. Un raffinement actif sur
+  une sélection incomplète doit être réparé ou désactivé.
+- Le maillage et les exports ne doivent pas exploiter de références perdues.
+  Pour un sommet CAO correspondant à plusieurs nœuds du maillage, choisir
+  explicitement le nœud dans la vue maillée.
+- Les signatures sont métriques, et non des identifiants de topologie
+  fournis par la CAO. Un volume modifié peut donc nécessiter une nouvelle
+  affectation de ses faces, même si certaines sont inchangées. Sans mesures
+  OCC, la signature de triangulation est conservatrice. Les sélections par
+  identifiants de maillage restent liées à leur empreinte de maillage.
+
+Tests ciblés :
+```text
+python -m unittest discover -s tests -p test_hub_identites_entites.py -v
+python -m pytest tests/test_hub_fichier_modele.py tests/test_hub_geometrie.py tests/test_hub_maillage_cao.py
+```
+Vérification sur poste cible : enregistrer un assemblage à faces
+coïncidentes avec une sélection de chaque pièce ; recharger le STEP
+renuméroté, vérifier les surbrillances et générer un maillage. Modifier
+ensuite une pièce et vérifier que les références non reconnues restent
+éditables, ne changent pas de pièce et bloquent les exports concernés.
+Réparer les sélections et vérifier les groupes des deux .rad. Ce scénario
+sur STEP réel, Qt6 et solveur reste à valider.

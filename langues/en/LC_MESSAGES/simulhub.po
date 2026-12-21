@@ -5265,6 +5265,10 @@ msgid "Contact (deux surfaces)"
 msgstr "Contact (two surfaces)"
 
 #: bureau/hub_gui_geometrie.py
+msgid "Remplacer par les deux faces choisies"
+msgstr "Replace with the two selected faces"
+
+#: bureau/hub_gui_geometrie.py
 msgid "ASSEMBLAGE"
 msgstr "ASSEMBLY"
 
@@ -5481,6 +5485,10 @@ msgid "Géométrie non lue.\n\n{motif}"
 msgstr "Geometry not read.\n\n{motif}"
 
 #: bureau/hub_gui_geometrie.py
+msgid "À réparer"
+msgstr "Needs repair"
+
+#: bureau/hub_gui_geometrie.py
 msgid "hexas"
 msgstr "hexas"
 
@@ -5636,6 +5644,10 @@ msgstr "REFINEMENT {rang}"
 msgid "Face {face} · {piece}"
 msgstr "Face {face} · {piece}"
 
+#: bureau/hub_gui_geometrie.py mailleur/hub_fichier_modele.py
+msgid "Anciennes faces non reconnues : {ids}."
+msgstr "Unrecognized previous faces: {ids}."
+
 #: bureau/hub_gui_geometrie.py
 msgid "Maillage à jour : {noeuds} nœuds, {elements} éléments {type}"
 msgstr "Mesh up to date: {noeuds} nodes, {elements} {type} elements"
@@ -5653,16 +5665,24 @@ msgid "Raffinement {rang} · {selection}"
 msgstr "Refinement {rang} · {selection}"
 
 #: bureau/hub_gui_geometrie.py
+msgid "Faces {a} et {b}."
+msgstr "Faces {a} and {b}."
+
+#: bureau/hub_gui_geometrie.py mailleur/hub_maillage_cao.py
+msgid "Liaison à réparer : face non reconnue. Remplacez les faces, désactivez ou supprimez la liaison."
+msgstr "Connection needs repair: unrecognized face. Replace the faces, disable or remove the connection."
+
+#: bureau/hub_gui_geometrie.py mailleur/hub_export_rad.py
+msgid "Sélection incomplète dans le maillage « {nom} »."
+msgstr "Incomplete mesh selection “{nom}”."
+
+#: bureau/hub_gui_geometrie.py
 msgid "Pièce non reconnue"
 msgstr "Unrecognised part"
 
 #: bureau/hub_gui_geometrie.py
 msgid "EXTRUSION"
 msgstr "EXTRUSION"
-
-#: bureau/hub_gui_geometrie.py
-msgid "Faces {a} et {b}."
-msgstr "Faces {a} and {b}."
 
 #: bureau/hub_gui_geometrie.py
 msgid "En hexas : {pieces}"
@@ -9222,10 +9242,6 @@ msgid "Sélection « {nom} » à refaire après perte de faces ou de points."
 msgstr "Rebuild selection “{nom}” after the loss of faces or points."
 
 #: mailleur/hub_export_rad.py
-msgid "Sélection incomplète dans le maillage « {nom} »."
-msgstr "Incomplete mesh selection “{nom}”."
-
-#: mailleur/hub_export_rad.py
 msgid "Fichier modifié pendant la génération « {nom} »."
 msgstr "File changed during generation: {nom}."
 
@@ -9256,6 +9272,10 @@ msgstr "empty"
 #: mailleur/hub_fichier_modele.py
 msgid "La CAO a changé depuis sa lecture : relisez-la avant de continuer."
 msgstr "The CAD file has changed since it was read: reload it before continuing."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Choisissez la cible correcte dans la vue 3D, puis remplacez la sélection."
+msgstr "Choose the correct target in the 3D view, then replace the selection."
 
 #: mailleur/hub_fichier_modele.py
 msgid "{n} face"
@@ -9302,8 +9322,8 @@ msgid "Le nom d'une sélection ne peut pas être vide."
 msgstr "A selection name cannot be empty."
 
 #: mailleur/hub_fichier_modele.py
-msgid "Modèle ancien : migration des identités CAO (format 2)."
-msgstr "Legacy model: migrating CAD identities (format 2)."
+msgid "Modèle ancien : migration des identités CAO."
+msgstr "Older model: migrating CAD identities."
 
 #: mailleur/hub_fichier_modele.py
 msgid "{fichier} n'est pas un fichier modèle SimulHub."
@@ -9316,6 +9336,14 @@ msgstr "{fichier} comes from a newer SimulHub (format {version}): update SimulHu
 #: mailleur/hub_fichier_modele.py
 msgid "Contrôle après écriture échoué : {fichier}"
 msgstr "Check after writing failed: {fichier}"
+
+#: mailleur/hub_fichier_modele.py
+msgid "Anciens points non reconnus : {ids}."
+msgstr "Unrecognized previous points: {ids}."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Pièces non reconnues : {noms}."
+msgstr "Unrecognized parts: {noms}."
 
 #: mailleur/hub_fichier_modele.py
 msgid "Maillage différent pour « {nom} ». Remplacez cette sélection."
@@ -9346,16 +9374,16 @@ msgid "Fichier modèle abîmé : {fichier} ({erreur})"
 msgstr "Damaged model file: {fichier} ({erreur})"
 
 #: mailleur/hub_fichier_modele.py
-msgid "⚠ {selection} : point {point} introuvable, retiré"
-msgstr "⚠ {selection}: point {point} not found, removed"
-
-#: mailleur/hub_fichier_modele.py
 msgid "⚠ Correspondance CAO ambiguë : volumes {anciens} -> {nouveaux}."
 msgstr "⚠ Ambiguous CAD match: volumes {anciens} -> {nouveaux}."
 
 #: mailleur/hub_fichier_modele.py
 msgid "⚠ Pièce « {nom} » non reconnue (volume {tag}) : réaffectation nécessaire."
 msgstr "⚠ Unrecognised part “{nom}” (volume {tag}): reassignment required."
+
+#: mailleur/hub_fichier_modele.py mailleur/hub_maillage_cao.py
+msgid "Raffinement sur « {nom} » : une sélection de faces valide est nécessaire."
+msgstr "Refinement on “{nom}”: a valid face selection is required."
 
 #: mailleur/hub_fichier_modele.py
 msgid "{fichier} a changé sur le disque depuis son ouverture : rien n'est écrit. Rouvrez-le."
@@ -9366,8 +9394,8 @@ msgid "{fichier} existe déjà : rien n'est écrit. Ouvrez-le plutôt."
 msgstr "{fichier} already exists: nothing written. Open it instead."
 
 #: mailleur/hub_fichier_modele.py
-msgid "{selection} : point {avant} devenu point {apres}"
-msgstr "{selection}: point {avant} became point {apres}"
+msgid "⚠ {selection} : point {point} introuvable, retiré"
+msgstr "⚠ {selection}: point {point} not found, removed"
 
 #: mailleur/hub_fichier_modele.py
 msgid "Pièce « {nom} » : volume {avant} devenu {apres}."
@@ -9376,6 +9404,10 @@ msgstr "Part “{nom}”: volume {avant} became {apres}."
 #: mailleur/hub_fichier_modele.py
 msgid "Référence de pièce sans identité : {piece}"
 msgstr "Part reference without an identity: {piece}"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{selection} : point {avant} devenu point {apres}"
+msgstr "{selection}: point {avant} became point {apres}"
 
 #: mailleur/hub_force_distribuee.py
 msgid "Mode de répartition de la force inconnu."
@@ -9594,6 +9626,10 @@ msgid "{nom} : axe de révolution, deux points distincts attendus."
 msgstr "{nom}: revolution axis, two distinct points expected."
 
 #: mailleur/hub_maillage_cao.py
+msgid "{nom} : faces de départ à réparer ou ligne à désactiver."
+msgstr "{nom}: repair the starting faces or disable the rule."
+
+#: mailleur/hub_maillage_cao.py
 msgid "Liaison : genre « {genre} » inconnu (collee ou contact)."
 msgstr "Link: unknown kind \"{genre}\" (collee or contact)."
 
@@ -9784,6 +9820,12 @@ msgstr "{nom}: part {tag} missing from geometry."
 #: mailleur/hub_proprietes.py
 msgid "{nom} : pièce {tag} · {erreur}"
 msgstr "{nom}: part {tag} · {erreur}"
+
+#~ msgid "Liaison à réparer : face non reconnue. Supprimez-la ou désactivez-la."
+#~ msgstr "Connection needs repair: unrecognized face. Remove or disable it."
+
+#~ msgid "Modèle ancien : migration des identités CAO (format 2)."
+#~ msgstr "Legacy model: migrating CAD identities (format 2)."
 
 #~ msgid "Détail limité aux 100 premiers messages. Consultez le listing complet."
 #~ msgstr "Details limited to the first 100 messages. Refer to the full listing."

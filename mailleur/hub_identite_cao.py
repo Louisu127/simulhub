@@ -21,7 +21,7 @@ from collections import defaultdict
 from copy import deepcopy
 
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 
 def signature_piece(geometrie, tag: int) -> str:
@@ -148,3 +148,53 @@ def orpheline(registre: list[dict], ancienne: dict) -> dict:
     ligne["tag"] = min([0] + [p["tag"] for p in registre]) - 1
     registre.append(ligne)
     return ligne
+
+
+# IC2 : identités des faces et sommets. Les signatures sont indépendantes
+# des tags. Pour les références créées sur un import vérifié, les UUID des
+# pièces parentes sont conservés en plus de la signature géométrique.
+
+def signature_face(geometrie, tag: int) -> str:
+    import numpy as np
+    face = geometrie.faces.get(int(tag))
+    if face is None:
+        return ""
+    if face.signature_occ:
+        return "occ:" + face.signature_occ
+    rangs = geometrie.triangles_de_faces([tag])
+    if not len(rangs):
+        return ""
+    xyz = np.asarray(geometrie.points[geometrie.triangles[rangs]], dtype=float)
+    if not np.isfinite(xyz).all():
+        return ""
+    triangles = sorted(tuple(sorted(tuple(round(float(v), 9) for v in p) for p in tri)) for tri in xyz)
+    return "tri:" + hashlib.sha256(json.dumps([face.genre, triangles], separators=(",", ":")).encode()).hexdigest()
+
+
+def parents_faces(geometrie, tags, identites) -> tuple[str, ...]:
+    """UUID des pièces adjacentes, jamais les tags (IC2)."""
+    par_tag = {p["tag"]: p["id"] for p in (identites or []) if p["tag"] >= 0}
+    tags_pieces = {p for t in tags if t in geometrie.faces for p in (geometrie.faces[t].pieces or (0,))}
+    if tags_pieces - par_tag.keys():
+        return ()
+    return tuple(sorted(par_tag[p] for p in tags_pieces))
+
+
+def signature_sommet(geometrie, tag: int, signatures=None) -> str:
+    """Position absolue et incidence des faces si la topologie est connue.
+    En absence de topologie, une position seule n'est jamais suffisante
+    pour départager plusieurs sommets coïncidents.
+    """
+    import numpy as np
+    indices = np.flatnonzero(geometrie.sommets_tags == int(tag))
+    if len(indices) != 1:
+        return ""
+    xyz = geometrie.sommets[indices[0]]
+    if not np.isfinite(xyz).all():
+        return ""
+    faces = geometrie.sommets_faces.get(int(tag), ())
+    sigs = sorted((signatures[f] if signatures is not None else signature_face(geometrie, f)) for f in faces)
+    if not all(sigs):
+        return ""
+    return "pt:" + hashlib.sha256(json.dumps([[round(float(v), 9) for v in xyz], sigs],
+                                            separators=(",", ":")).encode()).hexdigest()

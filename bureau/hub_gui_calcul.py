@@ -21,7 +21,7 @@ from mailleur.hub_force_distribuee import DISTRIBUEE, verifier_repartition
 from mailleur.hub_calcul import GRANDEURS, SORTIES, HISTORIQUES, nombre, points_courbe
 from mailleur.hub_export_rad import sorties
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 ROLE = Qt.UserRole
 
@@ -465,7 +465,7 @@ class AtelierCalcul:
                           selection=self.o.selection_courante.nom if self.o.selection_courante else "",
                           axe="Z", courbe="0 0\n" + c.fin + " 0", actif=True)
             surfaces = {s.nom for s in self.o.modele.selections
-                        if s.faces and not s.points and not s.pieces and not s.de_maillage() and not s.a_revoir}
+                        if s.faces and not s.points and not s.pieces and not s.de_maillage() and not s.a_reparer()}
             dialogue = Charge(self.o, self.cibles(), defaut if nouveau else lignes[i], surfaces)
         elif famille == "suivis":
             defaut = dict(genre="REAC", actif=True,

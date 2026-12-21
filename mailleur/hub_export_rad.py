@@ -23,7 +23,7 @@ from mailleur.hub_force_distribuee import DISTRIBUEE, aires_nodales, contour
 from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 # Rangs Gmsh -> ordre du Starter (composés avec la permutation du convertisseur).
 SOLIDES = {
@@ -134,7 +134,7 @@ def _base_starter(nom, m, pieces, selections, definitions, liaisons, pieces_de_f
     empreinte = m.empreinte() if any(s.de_maillage() for s in selections) else ""
     for s in selections:
         s.verifier_maillage(empreinte)
-        if s.a_revoir:
+        if s.a_reparer():
             raise ValueError(tr("Sélection « {nom} » à refaire après perte de faces ou de points.").format(nom=s.nom))
     noms = {cle: {} for cle in ("pieces", "selections", "references", "rigides")}
     prises = set()

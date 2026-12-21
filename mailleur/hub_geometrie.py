@@ -81,7 +81,7 @@ import numpy as np
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 # Types de face rendus par Gmsh/OpenCASCADE, en mots simples (traduits à
 # l'affichage). Un type absent de la table est montré tel quel.
@@ -103,7 +103,7 @@ def libelle_genre(genre: str) -> str:
     """Type de face en mots simples, traduit (GENRES_FACES)."""
     return tr(GENRES_FACES[genre]) if genre in GENRES_FACES else genre  # LG8-ok
 
-FORMAT = 3                     # GT6 : à augmenter à chaque changement du fichier (3 : signature OCC)
+FORMAT = 4                     # GT6 : signatures de faces et incidence des sommets (GT11)
 
 
 class ErreurGeometrie(Exception):
@@ -118,6 +118,7 @@ class FaceCAO:
     pieces: tuple[int, ...] = ()
     aretes: tuple[int, ...] = ()
     nom: str = ""
+    signature_occ: str = ""     # GT11 : signature indépendante de la triangulation
 
 
 @dataclass
@@ -159,6 +160,7 @@ class Geometrie:
     vis_a_vis: list[tuple[int, int, float]] = field(default_factory=list)          # GT9
     chevauchements: list[tuple[int, int, float]] = field(default_factory=list)     # GT9
     empreinte_source: str = ""    # renseignée par le lanceur, après vérification du fichier
+    sommets_faces: dict[int, tuple[int, ...]] = field(default_factory=dict)  # GT11
 
     # --- questions simples -------------------------------------------------------
 
@@ -302,8 +304,9 @@ def ecrire(geometrie: Geometrie, chemin: str | Path) -> Path:
         "unite": geometrie.unite,
         "version_gmsh": geometrie.version_gmsh,
         "avertissements": list(geometrie.avertissements),
-        "faces": [[f.tag, f.genre, list(f.pieces), list(f.aretes), f.nom] for f in geometrie.faces.values()],
+        "faces": [[f.tag, f.genre, list(f.pieces), list(f.aretes), f.nom, f.signature_occ] for f in geometrie.faces.values()],
         "pieces": [[p.tag, p.nom, list(p.faces), p.signature_occ] for p in geometrie.pieces.values()],
+        "sommets_faces": [[int(t), list(fs)] for t, fs in sorted(geometrie.sommets_faces.items())],
         "vis_a_vis": [[int(a), int(b), float(j)] for a, b, j in geometrie.vis_a_vis],            # GT9
         "chevauchements": [[int(a), int(b), float(v)] for a, b, v in geometrie.chevauchements],
     }
@@ -346,10 +349,11 @@ def lire(chemin: str | Path) -> Geometrie:
         source=meta.get("source", ""), unite=meta.get("unite", ""),
         version_gmsh=meta.get("version_gmsh", ""),
         avertissements=list(meta.get("avertissements", [])),
-        faces={int(t): FaceCAO(int(t), g, tuple(int(p) for p in ps), tuple(int(a) for a in ars), n)
-               for t, g, ps, ars, n in meta.get("faces", [])},
+        faces={int(t): FaceCAO(int(t), g, tuple(int(p) for p in ps), tuple(int(a) for a in ars), n, sig)
+               for t, g, ps, ars, n, sig in meta.get("faces", [])},
         pieces={int(t): PieceCAO(int(t), n, tuple(int(f) for f in fs), signature)
                 for t, n, fs, signature in meta.get("pieces", [])},
+        sommets_faces={int(t): tuple(map(int, fs)) for t, fs in meta.get("sommets_faces", [])},
         vis_a_vis=[(int(a), int(b), float(j)) for a, b, j in meta.get("vis_a_vis", [])],
         chevauchements=[(int(a), int(b), float(v)) for a, b, v in meta.get("chevauchements", [])],
         **tableaux,
@@ -372,6 +376,8 @@ def _valider(g: Geometrie, nom: str) -> None:
         (not g.segments.size or (g.segments.min() >= 0 and g.segments.max() < n), "indices des segments"),
         (set(np.unique(g.faces_triangles).tolist()) <= set(g.faces), "faces des triangles"),
         (all(a in g.faces and b in g.faces for a, b, _j in g.vis_a_vis), "faces en vis-à-vis"),
+        (set(g.sommets_faces) <= set(g.sommets_tags.tolist()) and all(
+            set(fs) <= set(g.faces) for fs in g.sommets_faces.values()), "incidence des sommets"),
     ]
     for valide, quoi in controles:
         if not valide:

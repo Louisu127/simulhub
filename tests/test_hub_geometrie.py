@@ -1315,3 +1315,42 @@ def test_roles_et_menu_de_la_vue(fabrique, etude_cao, monkeypatch):
     o.edition.menu(-10, -10, None)
     assert not o.vue.pieces_cao[1].visible and o.vue.pieces_cao[2].visible
     o.fermer()
+
+
+def test_reparation_liaison_depuis_la_vue(fabrique, etude_cao):
+    """MF15 : la liaison perdue reste éditable, sans réutiliser son ancien tag."""
+    from bureau.hub_gui_geometrie import OngletGeometrie, LIAISON
+    cao, chemin = etude_cao
+    onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin)
+    onglet.afficher(geometrie_deux_cubes())
+    try:
+        assert onglet.poser_liaison("contact", [(5, 12)]) == 1
+        onglet._liaisons[0]["a"]["perdue"] = True
+        onglet._reglage_change()
+        assert onglet.choisir_ligne((LIAISON, 0))
+        assert onglet.faces_choisies == [12]
+        assert not onglet.bouton_reparer_liaison.isEnabled()
+        onglet.choisir_faces([1, 2])
+        assert not onglet.reparer_liaison()  # même pièce
+        onglet.choisir_faces([6, 12])
+        assert onglet.bouton_reparer_liaison.isEnabled()
+        assert onglet.reparer_liaison()
+        l = onglet.modele.maillage["liaisons"][0]
+        assert l["genre"] == "contact" and l["actif"]
+        assert l["a"]["face"] == 6 and l["b"]["face"] == 12
+        assert l["a"]["signature"] and l["b"]["signature"]
+        assert not onglet.modele.problemes_maillage()
+    finally:
+        onglet.fermer()
+
+
+def test_second_import_signatures_faces_reel(plaque_step):
+    """GT11 : les mesures OCC restent identiques avant/après triangulation."""
+    from mailleur import hub_maillage_cao as mc
+    g = hl.lire_geometrie(plaque_step, utiliser_cache=False)
+    assert all(f.signature_occ for f in g.faces.values())
+    reglages = mc.ReglagesMaillage.par_defaut(float(np.linalg.norm(g.boite()[1] - g.boite()[0])))
+    donnees = reglages.pour_ouvrier({})
+    donnees["identites_faces"] = {str(t): f.signature_occ for t, f in g.faces.items()}
+    m = hl.mailler(plaque_step, donnees)
+    assert len(m.elements) > 0
