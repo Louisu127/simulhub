@@ -64,6 +64,23 @@ commande indépendante. Aucun fichier INP n'est nécessaire pour le calcul.
    `flexion_0000.rad` (Starter, modèle) et `flexion_0001.rad` (Engine,
    pilotage du calcul). L'export ne lance aucun exécutable de calcul.
 
+### Contrôles préalables (milestone de fiabilisation)
+
+Le bilan **Calcul → Vérifier et générer** utilise maintenant les mêmes
+contrôles du maillage et des affectations que l'export natif. Sont vérifiés
+les tableaux de nœuds, connectivités et surfaces, les identifiants de volumes,
+les références de pièces maillées, la couverture des matériaux, la présence
+des entrées de bibliothèque et la compatibilité des groupes de surface
+par pièce avec les BRIC20. Le bilan applique les contrôles de propriétés
+et de chargements déjà présents et est actualisé après remaillage.
+L'analyse de la géométrie du maillage est mise en cache pour le bilan ;
+les vérifications sont refaites avant la génération. Une erreur empêche
+la publication des fichiers `.rad`, y compris si une paire existe déjà.
+
+Il ne s'agit que des contrôles locaux. Les tests de la milestone en conditions
+réelles avec le Starter et l'Engine, les valeurs physiques de référence et
+l'analyse des diagnostics du solveur restent à intégrer.
+
 ### Conventions et limites
 
 - Format Starter 2025, unités Mg, mm et s. Les forces sont en N, les pressions
@@ -126,6 +143,11 @@ dont le facteur `Fscale_y` applique ce poids. Sur un maillage irrégulier,
 le nombre de cartes peut atteindre le nombre de nœuds ciblés.
 
 ### Préparer une étude dans la vue 3D
+
+- Le trièdre XYZ global est visible dans le coin inférieur droit des trois
+  vues de bureau (géométrie CAO, modèle maillé, résultats). Il suit la caméra,
+  ne participe pas à la sélection et laisse la barre d'échelle au-dessus.
+
 
 - Utiliser **Choisir** pour passer des faces, sommets et pièces de la CAO
   aux **Nœuds** et **Éléments** du maillage. Ctrl ajoute ou retire une entité.
@@ -227,6 +249,8 @@ python -m unittest discover -s tests -p test_hub_bibliotheques.py -v
 python -m unittest discover -s tests -p test_hub_force_distribuee.py -v
 python -m unittest discover -s tests -p test_hub_proprietes.py -v
 python -m unittest discover -s tests -p test_hub_export_rad.py -v
+python -m unittest discover -s tests -p test_hub_preflight.py -v
+python -m unittest discover -s tests -p test_hub_repere_3d.py -v
 python -m unittest discover -s tests -p test_hub_modele_identites.py -v
 python -m unittest discover -s tests -p test_hub_edition_cao.py -v
 ```

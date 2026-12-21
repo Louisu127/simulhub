@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
+VERSION : 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
 ================================================================================
 
@@ -88,7 +88,7 @@ from mailleur import hub_proprietes as hp
 from coeur.hub_langue import marquer, tr
 from mailleur import hub_definitions_cao as dc, hub_export_rad as export
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
@@ -425,17 +425,30 @@ class BrancheModele(QObject):
         modele = self.onglet.modele
         return [s.nom for s in modele.selections] if modele is not None else []
 
+    def _analyse_maillage(self):
+        """ER2 : analyser une fois chaque maillage affiché (pas à chaque clic)."""
+        o = self.onglet
+        if o.maillage is None:
+            self._cle_types = None
+            return None, ""
+        pieces = set(self._pieces())
+        cle = id(o.maillage), o.empreinte_maillage, tuple(sorted(pieces))
+        if getattr(self, "_cle_types", None) != cle:
+            self._types, self._motif_maillage = None, ""
+            try:
+                export.controler(o.maillage, pieces)
+                self._types = hp.types_par_piece(o.maillage)
+            except ValueError as exc:
+                self._motif_maillage = str(exc)
+            self._cle_types = cle
+        return self._types, self._motif_maillage
+
     def problemes(self) -> list[str]:
         """Motifs DC3 avec la géométrie et les sélections actuelles."""
-        o = self.onglet
-        types = None
-        if self.definitions.proprietes and o.maillage is not None:
-            cle = id(o.maillage), o.empreinte_maillage
-            if getattr(self, "_cle_types", None) != cle:
-                self._types = hp.types_par_piece(o.maillage)
-                self._cle_types = cle
-            types = self._types
+        types, motif = self._analyse_maillage()
         problemes = self.definitions.problemes(set(self._pieces()), self._noms_selections(), types)
+        if motif:
+            problemes.append(motif)
         modele = self.onglet.modele
         if modele is not None:
             problemes += modele.problemes_identites()
@@ -1185,21 +1198,21 @@ class BrancheModele(QObject):
     def problemes_export(self):
         problemes = self.problemes()
         o = self.onglet
-        if any(ligne["actif"] for ligne in self.definitions.materiaux + self.definitions.contacts):
-            motif = getattr(self.ressources(), "motif_catalogue", "")
-            if motif:
-                problemes.append(motif)
+        types, _ = self._analyse_maillage()
         if o.modele and o.maillage is not None:
             for selection in o.modele.selections:
                 try:
                     selection.verifier_maillage(o.empreinte_maillage)
                 except ValueError as exc:
                     problemes.append(str(exc))
-        if o.modele and o.maillage is not None and not o.modele.calcul.provisoire:
-            sans = o._volumes_mailles - {
-                p for mat in self.definitions.materiaux if mat["actif"] for p in mat["pieces"]}
-            if sans:
-                problemes.append(tr("Volumes sans matériau actif : {tags}.").format(tags=sorted(sans)))
+            if types is not None:
+                actifs = any(ligne["actif"] for ligne in self.definitions.materiaux + self.definitions.contacts)
+                problemes += export.problemes_affectations(
+                    self.definitions, types, self.ressources() if actifs else None, o.modele.calcul.provisoire)
+        elif any(ligne["actif"] for ligne in self.definitions.materiaux + self.definitions.contacts):
+            motif = getattr(self.ressources(), "motif_catalogue", "")
+            if motif:
+                problemes.append(motif)
         return problemes
 
     def _maj_starter(self) -> None:

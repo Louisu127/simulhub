@@ -4609,10 +4609,6 @@ msgstr "⚠ {nom} (unrecognised part)"
 msgid "(par défaut : {loi})"
 msgstr "(default: {loi})"
 
-#: bureau/hub_gui_definitions.py mailleur/hub_export_rad.py
-msgid "Volumes sans matériau actif : {tags}."
-msgstr "Volumes without an active material: {tags}."
-
 #: bureau/hub_gui_definitions.py
 msgid "Starter écrit : {fichier}"
 msgstr "Starter written: {fichier}"
@@ -9013,7 +9009,7 @@ msgstr "{nom}: no link and no condition; alone, a reference point has no mass."
 msgid "Option de matériau indisponible · {cles}"
 msgstr "Unavailable material option · {cles}"
 
-#: mailleur/hub_definitions_cao.py
+#: mailleur/hub_definitions_cao.py mailleur/hub_export_rad.py
 msgid "Catalogue des cartes indisponible. Vérifiez cfg_radioss dans rad_config.ini."
 msgstr "Card catalog unavailable. Check cfg_radioss in rad_config.ini."
 
@@ -9041,15 +9037,15 @@ msgstr "Parameter or unit changed in library · {cle}"
 msgid "{nom} attend un entier."
 msgstr "{nom} requires an integer."
 
-#: mailleur/hub_definitions_cao.py
+#: mailleur/hub_definitions_cao.py mailleur/hub_export_rad.py
 msgid "{ligne} : pièce {piece} absente du starter (pas maillée ?)."
 msgstr "{ligne}: part {piece} missing from the starter (not meshed?)."
 
-#: mailleur/hub_definitions_cao.py
+#: mailleur/hub_definitions_cao.py mailleur/hub_export_rad.py
 msgid "{ligne} : « {materiau} » n'est pas dans la bibliothèque."
 msgstr "{ligne}: \"{materiau}\" is not in the library."
 
-#: mailleur/hub_definitions_cao.py
+#: mailleur/hub_definitions_cao.py mailleur/hub_export_rad.py
 msgid "{ligne} : recette « {recette} » absente de la bibliothèque."
 msgstr "{ligne}: recipe \"{recette}\" missing from the library."
 
@@ -9105,7 +9101,7 @@ msgstr "{nom}: choose the reference point."
 msgid "{nom} : choisissez au moins une sélection à lier."
 msgstr "{nom}: choose at least one selection to link."
 
-#: mailleur/hub_definitions_cao.py
+#: mailleur/hub_definitions_cao.py mailleur/hub_export_rad.py
 msgid "Pièce {piece} : absente de la géométrie."
 msgstr "Part {piece}: not in the geometry."
 
@@ -9162,6 +9158,10 @@ msgid "Qualité minSICN invalide ou non positive. Vérifiez le maillage."
 msgstr "Invalid or non-positive minSICN quality. Check the mesh."
 
 #: mailleur/hub_export_rad.py
+msgid "Maillage de surface incohérent."
+msgstr "Inconsistent surface mesh."
+
+#: mailleur/hub_export_rad.py
 msgid "Chemins de sortie incohérents."
 msgstr "Inconsistent output paths."
 
@@ -9174,16 +9174,20 @@ msgid "Connectivité d’élément invalide."
 msgstr "Invalid element connectivity."
 
 #: mailleur/hub_export_rad.py
+msgid "Volume {tag} : séparez les BRIC20 des autres solides."
+msgstr "Volume {tag}: separate BRIC20 elements from other solids."
+
+#: mailleur/hub_export_rad.py
+msgid "Volumes sans matériau actif : {tags}."
+msgstr "Volumes without an active material: {tags}."
+
+#: mailleur/hub_export_rad.py
 msgid "Type de solide non pris en charge ({k} nœuds)."
 msgstr "Unsupported solid type ({k} nodes)."
 
 #: mailleur/hub_export_rad.py mailleur/hub_fichier_modele.py
 msgid "Sélection « {nom} » à refaire après perte de faces ou de points."
 msgstr "Rebuild selection “{nom}” after the loss of faces or points."
-
-#: mailleur/hub_export_rad.py
-msgid "Volume {tag} : séparez les BRIC20 des autres solides."
-msgstr "Volume {tag}: separate BRIC20 elements from other solids."
 
 #: mailleur/hub_export_rad.py
 msgid "Sélection incomplète dans le maillage « {nom} »."
