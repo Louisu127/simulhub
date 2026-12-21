@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.10 (M8, prismes quadratiques) ; 1.8 (OG18, fermeture commune des secteurs collés) ; 1.7 (empreinte et résolution des entités du maillage) ; 1.6 (2026-12-20 : sélections de points et de pièces, points de référence et groupes des liaisons rigides, MC20–MC21) ; 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
+VERSION : 1.11 (maillage par pièce) ; 1.10 (M8, prismes quadratiques) ; 1.8 (OG18, fermeture commune des secteurs collés) ; 1.7 (empreinte et résolution des entités du maillage) ; 1.6 (2026-12-20 : sélections de points et de pièces, points de référence et groupes des liaisons rigides, MC20–MC21) ; 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
 ================================================================================
 
 ROLE DU MODULE
@@ -157,7 +157,7 @@ import numpy as np
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.10"
+__version__ = "1.11"
 
 FORMAT = 2                                           # 2 : éléments mélangés, peau à 4 colonnes (MC13, MC14)
 SEUIL_QUALITE = 0.1                                  # MC5
@@ -207,7 +207,7 @@ def balayage(genre: str, faces: list[dict], nom: str = "", couches: int = 0, tai
              complet: bool = False, axe: list | None = None, actif: bool = True, faces_perdues=()) -> dict:
     """Une ligne « balayage » des réglages (MC18) : extrusion ou révolution
     depuis `faces` (faces repérées), avec son nombre de couches (0 = d'après
-    `taille`, 0 = la taille générale), et pour une révolution le tour complet
+    `taille`, 0 = la taille de la pièce), et pour une révolution le tour complet
     et l'axe (deux points, ou None = automatique). Une face donnée par son
     seul numéro (réglages envoyés à l'ouvrier) est acceptée."""
     ligne = {"nom": str(nom), "genre": str(genre), "actif": bool(actif),
@@ -251,17 +251,23 @@ def _raffinement_lu(r) -> dict:
 class ReglagesMaillage:
     """Réglages d'un maillage (MC1, MC18). Tailles dans l'unité de la CAO.
 
+    par_piece contient les paramètres propres à chaque volume. Les quatre
+    champs historiques servent à lire les anciennes études et à initialiser
+    une fiche. Ils ne sont jamais émis en présence de fiches par pièce.
+
     (1.4) Chaque réglage local est une LIGNE qu'on peut désactiver :
     `raffinements` = [{"selection", "taille", "actif"}] (un couple
     (sélection, taille) est accepté et converti), `balayages` = lignes de
     `balayage()`, `liaisons` = [{"genre", "a", "b", "actif"}]."""
-    taille: float
-    taille_min: float
+    taille: float = 1.0       # Compatibilité des anciens .shm uniquement
+    taille_min: float = 0.05
     ordre: int = 1
     finesse: int = 12
     raffinements: list[dict] = field(default_factory=list)   # MC18
     balayages: list[dict] = field(default_factory=list)      # MC18 (MC12, MC15 par ligne)
     liaisons: list[dict] = field(default_factory=list)       # MC16 : {"genre", "a", "b", "actif"}
+
+    par_piece: dict[int, dict] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self.raffinements = [_raffinement_lu(r) for r in self.raffinements]
@@ -274,18 +280,58 @@ class ReglagesMaillage:
         taille = float(f"{max(diagonale, 1e-9) / 20:.2g}")
         return cls(taille=taille, taille_min=float(f"{taille / 20:.2g}"))
 
+    def dimensions(self):
+        return dict(taille=self.taille, taille_min=self.taille_min, ordre=self.ordre, finesse=self.finesse)
+
+    @classmethod
+    def pour_geometrie(cls, geometrie, donnees):
+        """Une fiche autonome par volume. Les valeurs d'un ancien fichier sont
+        copiées une fois. Toute nouvelle pièce reçoit ses propres valeurs."""
+        anciens = cls.de_dict(donnees)
+        r = anciens or cls()
+        migration = anciens is not None and not r.par_piece
+        for tag, piece in sorted(geometrie.pieces.items()):
+            if tag <= 0 or tag in r.par_piece:
+                continue
+            if migration:
+                r.par_piece[tag] = r.dimensions()
+                continue
+            triangles = geometrie.triangles[geometrie.triangles_de_faces(piece.faces)]
+            points = geometrie.points[triangles.ravel()]
+            diagonale = float(np.linalg.norm(np.ptp(points, axis=0))) if len(points) else 1.
+            valeurs = cls.par_defaut(max(0.04, diagonale)).dimensions()
+            r.par_piece[tag] = valeurs
+        return r
+
+    def _parametres(self):
+        if self.par_piece:
+            return {"par_piece": {str(t): dict(v) for t, v in sorted(self.par_piece.items())}}
+        return self.dimensions()
+
+    @staticmethod
+    def _valider_dimensions(taille, taille_min, ordre, finesse):
+        if not np.isfinite(taille) or not taille > 0:
+            raise ErreurMaillageCAO(tr("Taille des éléments : {valeur} (positive attendue).").format(valeur=taille))
+        if not 0 < taille_min <= taille:
+            raise ErreurMaillageCAO(tr("Taille mini : {valeur} (entre 0 et la taille des éléments).").format(
+                valeur=taille_min))
+        if ordre not in (1, 2):
+            raise ErreurMaillageCAO(tr("Ordre : {valeur} (1 ou 2).").format(valeur=ordre))
+        if not 4 <= finesse <= 100:
+            raise ErreurMaillageCAO(tr("Finesse sur les courbures : {valeur} (de 4 à 100).").format(valeur=finesse))
+
     def valider(self, selections: list[str] | None = None) -> None:
         """MC1, MC18 ; `selections` = noms des sélections nommées existantes.
         Les lignes désactivées sont validées aussi : on peut les réactiver."""
-        if not self.taille > 0:
-            raise ErreurMaillageCAO(tr("Taille des éléments : {valeur} (positive attendue).").format(valeur=self.taille))
-        if not 0 < self.taille_min <= self.taille:
-            raise ErreurMaillageCAO(tr("Taille mini : {valeur} (entre 0 et la taille des éléments).").format(
-                valeur=self.taille_min))
-        if self.ordre not in (1, 2):
-            raise ErreurMaillageCAO(tr("Ordre : {valeur} (1 ou 2).").format(valeur=self.ordre))
-        if not 4 <= self.finesse <= 100:
-            raise ErreurMaillageCAO(tr("Finesse sur les courbures : {valeur} (de 4 à 100).").format(valeur=self.finesse))
+        if not self.par_piece:
+            self._valider_dimensions(**self.dimensions())
+        for tag, valeurs in self.par_piece.items():
+            if tag <= 0:
+                continue  # fiche d'une ancienne identité, jamais envoyée à Gmsh
+            try:
+                self._valider_dimensions(**valeurs)
+            except ErreurMaillageCAO as erreur:
+                raise ErreurMaillageCAO(tr("Pièce {piece} · {motif}").format(piece=tag, motif=erreur)) from erreur
         prises: dict[int, str] = {}
         for numero, b in enumerate(self.balayages, start=1):
             nom = b.get("nom") or str(numero)
@@ -328,8 +374,7 @@ class ReglagesMaillage:
 
     def en_dict(self) -> dict:
         """Pour la clé « maillage » du fichier modèle."""
-        return {"taille": self.taille, "taille_min": self.taille_min, "ordre": self.ordre,
-                "finesse": self.finesse,
+        return {**self._parametres(),
                 "raffinements": [_raffinement_lu(r) for r in self.raffinements],
                 "balayages": [balayage(b["genre"], b["faces"], b.get("nom", ""), b.get("couches", 0),
                                        b.get("taille", 0.0), b.get("complet", False), b.get("axe"),
@@ -341,11 +386,21 @@ class ReglagesMaillage:
     def de_dict(cls, donnees: dict) -> "ReglagesMaillage | None":
         """Réglages lus dans le fichier modèle, ou None s'il n'y en a pas.
         Les anciens fichiers (avant les lignes, MC18) sont convertis."""
-        if not donnees or "taille" not in donnees:
+        if not donnees or ("taille" not in donnees and "par_piece" not in donnees):
             return None
         try:
-            return cls(taille=float(donnees["taille"]), taille_min=float(donnees["taille_min"]),
-                       ordre=int(donnees.get("ordre", 1)), finesse=int(donnees.get("finesse", 12)),
+            pieces = {}
+            if "par_piece" in donnees:
+                if not isinstance(donnees["par_piece"], dict) or not donnees["par_piece"]:
+                    raise ValueError("par_piece")
+                for tag, valeurs in donnees["par_piece"].items():
+                    if not isinstance(valeurs, dict) or not int(tag) or int(tag) in pieces:
+                        raise ValueError(tag)
+                    pieces[int(tag)] = dict(taille=float(valeurs["taille"]), taille_min=float(valeurs["taille_min"]),
+                                            ordre=int(valeurs["ordre"]), finesse=int(valeurs["finesse"]))
+            anciens = {} if pieces else dict(taille=float(donnees["taille"]), taille_min=float(donnees["taille_min"]),
+                                              ordre=int(donnees.get("ordre", 1)), finesse=int(donnees.get("finesse", 12)))
+            return cls(par_piece=pieces, **anciens,
                        raffinements=list(donnees.get("raffinements", [])),
                        balayages=balayages_lus(donnees),
                        liaisons=list(donnees.get("liaisons", [])))
@@ -361,7 +416,10 @@ class ReglagesMaillage:
         for r in map(_raffinement_lu, self.raffinements):
             if r["actif"] and not selon.get(r["selection"].lower()):
                 raise ErreurMaillageCAO(tr("Raffinement sur « {nom} » : une sélection de faces valide est nécessaire.").format(nom=r["selection"]))
-        return {"taille": self.taille, "taille_min": self.taille_min, "ordre": self.ordre, "finesse": self.finesse,
+        params = self._parametres()
+        if self.par_piece:
+            params["par_piece"] = {t: v for t, v in params["par_piece"].items() if int(t) > 0}
+        return {**params,
                 "raffinements": [{"faces": list(selon.get(r["selection"].lower(), [])), "taille": r["taille"]}
                                  for r in map(_raffinement_lu, self.raffinements) if r["actif"]],
                 "balayages": [{"nom": b.get("nom", ""), "genre": b["genre"],
@@ -395,7 +453,7 @@ class MaillageCAO:
         peau (t, 4), peau_faces (t,)   triangles (4e = -1) et quadrangles de surface (rangs, sommets) et
                                  leur face CAO, pour l'affichage
     """
-    ordre: int = 1
+    ordre: int = 1  # 0 si les pièces ont des ordres différents
     noeuds_ids: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
     noeuds: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
     elements_ids: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))

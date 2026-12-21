@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — ouvrier_gmsh.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (M8, prismes quadratiques) ; 1.7 (OG18, révolutions collées) ; 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
+VERSION : 1.9 (maillage par pièce) ; 1.8 (M8, prismes quadratiques) ; 1.7 (OG18, révolutions collées) ; 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
 ================================================================================
 
 ROLE DU MODULE
@@ -18,7 +18,10 @@ mailleur/hub_geometrie (.npz).
 
 (1.1) « mailler » fait un maillage VOLUMIQUE tétraédrique et écrit le format
 de mailleur/hub_maillage_cao (.npz). Les réglages (.json écrit par
-hub_lanceur) : taille, taille_min, ordre, finesse, raffinements =
+hub_lanceur) : par_piece associe à chaque numéro de volume ses valeurs
+taille, taille_min, ordre, finesse (anciens fichiers : à la racine). Les
+volumes libres sont indépendants, les collages gardent leurs interfaces.
+raffinements =
 [{"faces": [numéros CAO], "taille": t}], (1.2) hexas = [numéros des faces
 sources], couches = nombre de couches (0 : d'après la taille) ; (1.4)
 balayages = lignes [{"nom", "genre", "faces", "couches", "taille",
@@ -111,7 +114,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 FINESSE_PAR_DEFAUT = 16          # OG4 : éléments par tour de courbure
 CODE_OK, CODE_ECHEC, CODE_SANS_GMSH, CODE_ARGUMENTS = 0, 2, 3, 4
@@ -508,7 +511,7 @@ def _correspondance_secteur(gmsh, volume, nouveau):
     return parents
 
 
-def _revolution_collee(gmsh, volumes, lignes, faces_origine, taille):
+def _revolution_collee(gmsh, volumes, lignes, faces_origine, tailles):
     """OG18. Balayer les profils fragmentés en un seul appel OCC. Conserver
     les solides importés jusqu'à vérification de toutes les faces communes."""
     import numpy as np
@@ -536,7 +539,7 @@ def _revolution_collee(gmsh, volumes, lignes, faces_origine, taille):
     couches = 0
     for v in volumes:
         source, ligne = demandes[v]
-        params = _secteur(gmsh, v, source, ligne, ligne["taille"] or taille)
+        params = _secteur(gmsh, v, source, ligne, ligne["taille"] or tailles[v])
         if params is None:
             return None
         p, d, a, n, cible = params
@@ -624,6 +627,13 @@ def _revolution_explicite(gmsh, volume, source, ligne, taille):
 
 
 def mailler_cao(gmsh, entree: Path, reglages: dict):
+    if "par_piece" in reglages:
+        from mailleur.hub_maillage_pieces import mailler
+        return mailler(gmsh, entree, reglages, _mailler_groupe)
+    return _mailler_groupe(gmsh, entree, reglages)
+
+
+def _mailler_groupe(gmsh, entree: Path, reglages: dict):
     """Maillage volumique de la CAO (OG8–OG15) ; rend une
     hub_maillage_cao.MaillageCAO qui ne parle que des numéros de faces et de
     volumes d'ORIGINE (ceux de la géométrie affichée)."""
@@ -647,6 +657,12 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     if "identites_faces" in reglages:
         verifier_faces_importees(gmsh, reglages["identites_faces"])
     volumes = [t for _d, t in gmsh.model.getEntities(3)]
+    locaux = reglages.get("par_piece", {})
+    autres = [(3, v) for v in volumes if locaux and v not in locaux]
+    if autres:
+        gmsh.model.occ.remove(autres, recursive=True)
+        gmsh.model.occ.synchronize()
+        volumes = sorted(locaux)
     if not volumes:
         raise RuntimeError("SANS_VOLUME aucun volume dans ce fichier : le maillage de coques n'est pas encore prévu")
     mini = np.array(gmsh.model.getBoundingBox(-1, -1)[:3])
@@ -677,7 +693,8 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     groupe = None
     communs = set()
     if len(a_coller) >= 2 and all(volumes_origine.get(v) == [v] for v in a_coller):
-        resultat = _revolution_collee(gmsh, a_coller, lignes, faces_origine, reglages["taille"])
+        tailles = {v: locaux.get(v, reglages)["taille"] for v in a_coller}
+        resultat = _revolution_collee(gmsh, a_coller, lignes, faces_origine, tailles)
         if resultat:
             remplaces, parents, profils, groupe = resultat
             for ancien, nouveau in remplaces.items():
@@ -686,16 +703,19 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
                 communs.add(nouveau)
             for tag, face in parents.items():
                 faces_origine[tag] = faces_origine.pop(face)
-            for _, profil in profils:
+            segments = {}
+            for v, (_, profil) in zip(a_coller, profils):
                 # Un nombre pair de segments favorise les quadrangles jusque
                 # sur les petites arêtes. Laisser la priorité aux tailles locales.
                 if not reglages.get("raffinements"):
                     for arete in gmsh.model.getAdjacencies(2, profil)[1]:
                         longueur = gmsh.model.occ.getMass(1, int(arete))
-                        paires = max(1, int(np.ceil(longueur / (2 * reglages["taille"]))))
-                        gmsh.model.mesh.setTransfiniteCurve(int(arete), 1 + 2 * paires)
+                        paires = max(1, int(np.ceil(longueur / (2 * tailles[v]))))
+                        segments[int(arete)] = max(segments.get(int(arete), 0), paires)
                 gmsh.model.mesh.setAlgorithm(2, profil, 8)
                 gmsh.model.mesh.setRecombine(2, profil)
+            for arete, paires in segments.items():
+                gmsh.model.mesh.setTransfiniteCurve(arete, 1 + 2 * paires)
     enfants: dict[int, list[int]] = {}                                   # face d'origine -> faces maillées
     for nouvelle, parents in faces_origine.items():
         for parent in parents:
@@ -742,10 +762,12 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
             pris[volume] = nom
         couches = int(ligne.get("couches", 0))
         auto = tous - communs
+        taille_auto = min((locaux.get(t, reglages)["taille"] for v in auto for t in volumes_origine[v]),
+                          default=reglages["taille"])
         ceux_ci = set(gmsh.model.mesh.setExtrudedAutomatic(
             [(3, v) for v in sorted(auto)] + [(2, f) for f in hexas if visees[f] & auto],
             numElements=[couches] if couches > 0 else [], recombine=True,
-            size=float(ligne.get("taille") or reglages["taille"]) if couches <= 0 else 0.)) if auto else set()
+            size=float(ligne.get("taille") or taille_auto) if couches <= 0 else 0.)) if auto else set()
         ceux_ci |= tous & communs
         if ligne["genre"] == "revolution" and not collees:
             for volume in sorted(tous - ceux_ci):
@@ -798,7 +820,13 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     if explicites:
         appliquer_raffinements()  # Les profils reconstruits ont de nouveaux sommets.
     _dire("AVANCEMENT", "maillage")
-    gmsh.model.mesh.generate(3)
+    from mailleur.hub_maillage_pieces import tailles_locales
+    rappel = tailles_locales(gmsh, reglages, volumes_origine)
+    try:
+        gmsh.model.mesh.generate(3)
+    finally:
+        if rappel:
+            gmsh.model.mesh.removeSizeCallback()
     if ordre == 2:
         _dire("AVANCEMENT", "ordre2")
         gmsh.option.setNumber("Mesh.SecondOrderIncomplete", 1)      # OG12 : hexa 20, pas 27
@@ -941,7 +969,8 @@ def principal(arguments: list[str]) -> int:
         import json
         try:
             reglages = json.loads(Path(arguments[3]).read_text(encoding="utf-8"))
-            float(reglages["taille"]), float(reglages["taille_min"])
+            if "par_piece" not in reglages:
+                float(reglages["taille"]), float(reglages["taille_min"])
         except (OSError, ValueError, KeyError, TypeError) as erreur:
             _dire("ERREUR", f"ARGUMENTS réglages illisibles : {erreur}")
             return CODE_ARGUMENTS

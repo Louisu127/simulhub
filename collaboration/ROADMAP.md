@@ -13,6 +13,7 @@
 | M7 | Paramétrage Engine | Étendre les contrôles de temps et de sorties. Examiner aussi la conversion TH sur Windows. |
 | Mailleur | Révolution de deux secteurs STEP | [OG17 intégré](https://github.com/Louisu127/simulhub/pull/59), [OG18 intégré](https://github.com/Louisu127/simulhub/pull/60). Essai bureau Windows à faire. |
 | M8 | Familles d’éléments | [C3D15 et C3D20 en revue](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/prismes-quadratiques). Contrôler les BRIC20 dégénérés dans le solveur. |
+| Mailleur | Paramètres par pièce | [PR 63 en revue](https://github.com/Louisu127/simulhub/pull/63), conflits résolus avec la branche de chantier. Formats 6 (rotations) et 7 (maillage par pièce) compatibles. |
 | M9 | Ergonomie et performances 3D | Tester les parcours usuels sur des assemblages représentatifs. |
 | M10 | Études de démonstration modifiables | Reporté. Poutre en flexion, compression d’un élastomère, bille sur plaque, assemblage mécanique. |
 | M11 | Essais de Louis et intégration | En attente de couverture fonctionnelle et de validation explicite de Louis après utilisation. |

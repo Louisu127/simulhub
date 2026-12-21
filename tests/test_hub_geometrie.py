@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.12 (M8, révolution collée quadratique) ; 1.11 (OG18, secteurs collés) ; 1.10 (OG17, deux secteurs sur axe) ; 1.9 (2026-12-21 : intégration du préprocesseur) ; 1.8 (2026-12-20 : choix de points et de pièces, points de référence, liaisons rigides) ; 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
+VERSION : 1.13 (maillage par pièce) ; 1.12 (M8, révolution collée quadratique) ; 1.11 (OG18, secteurs collés) ; 1.10 (OG17, deux secteurs sur axe) ; 1.9 (2026-12-21 : intégration du préprocesseur) ; 1.8 (2026-12-20 : choix de points et de pièces, points de référence, liaisons rigides) ; 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
 ================================================================================
 Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
 ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
@@ -30,7 +30,7 @@ from mailleur import hub_geometrie as hg  # noqa: E402
 from mailleur import hub_lanceur as hl  # noqa: E402
 from mailleur import ouvrier_gmsh as og  # noqa: E402
 
-__version__ = "1.9"
+__version__ = "1.13"
 
 
 def _cube(decalage=(0.0, 0.0, 0.0), premier_point=0, premiere_face=1, piece=1):
@@ -751,7 +751,7 @@ def test_onglet_arbre_de_construction(fabrique, etude_cao):
     une face dans deux lignes actives refusée en clair ; le choix d'une ligne
     montre ses faces ; l'état de la ligne vient du rapport du maillage."""
     from test_hub_maillage_cao import maillage
-    from bureau.hub_gui_geometrie import (BALAYAGE, FICHE_GEOMETRIE, FICHE_RAFFINEMENT, GENERAL,
+    from bureau.hub_gui_geometrie import (BALAYAGE, FICHE_GEOMETRIE, FICHE_RAFFINEMENT, PIECE,
                                           OngletGeometrie, RAFFINEMENT)
     cao, chemin = etude_cao
     onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin)
@@ -776,7 +776,7 @@ def test_onglet_arbre_de_construction(fabrique, etude_cao):
     onglet.basculer_actif((BALAYAGE, 1))                                  # face 2 dans deux lignes actives
     assert not onglet.lancer_maillage() and "désactivez" in onglet.etiquette_etat.text()
     onglet.supprimer_ligne((BALAYAGE, 1))
-    assert onglet._courante == (GENERAL, 0)
+    assert onglet._courante == (PIECE, 1)
     onglet.choisir_faces([])
     assert onglet.choisir_ligne((BALAYAGE, 0)) and onglet.faces_choisies == [2]   # la ligne est montrée
     m = maillage()
@@ -784,8 +784,8 @@ def test_onglet_arbre_de_construction(fabrique, etude_cao):
     onglet.recevoir_maillage(m)
     etat = onglet.etiquette_etat_balayage.text()
     assert "En hexas" in etat and "Restées en tétraèdres" in etat and "360°" in etat
-    assert onglet._lignes_maillage[("piece", 1)].text(1) == "hexas"
-    assert onglet._lignes_maillage[("piece", 2)].text(1) == "tétras"
+    assert onglet._lignes_maillage[("piece", 1)].text(1).endswith("hexas")
+    assert onglet._lignes_maillage[("piece", 2)].text(1).endswith("tétras")
     assert "à jour" in onglet.etiquette_etat.text()
     onglet.onglets_arbres.setCurrentIndex(0)
     assert onglet.fiches.currentIndex() == FICHE_GEOMETRIE
@@ -1442,3 +1442,74 @@ def test_revolution_collee_coupes_opposees(tmp_path, ordre):
     lignes[0]["couches"], lignes[1]["couches"] = 6, 8
     with pytest.raises(hl.ErreurMailleur, match="même nombre de couches"):
         hl.mailler(chemin, reglages)
+
+
+def test_fiches_maillage_par_piece(fabrique, etude_cao):
+    from bureau.hub_gui_geometrie import OngletGeometrie, PIECE
+    from mailleur import hub_fichier_modele as fm
+    cao, chemin = etude_cao
+    onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin)
+    onglet.afficher(geometrie_deux_cubes())
+    assert ("general", 0) not in onglet._lignes_maillage
+    assert onglet.choisir_ligne((PIECE, 1))
+    onglet.champ_taille.setValue(.3)
+    onglet.champ_taille_min.setValue(.01)
+    onglet.choix_ordre.setCurrentIndex(1)
+    onglet.champ_finesse.setValue(30)
+    signature = onglet._signature()
+    assert onglet.choisir_ligne((PIECE, 2))
+    assert onglet._signature() == signature
+    assert onglet.choix_ordre.currentData() == 1 and onglet.champ_finesse.value() == 12
+    onglet.champ_taille.setValue(.5)
+    assert onglet.choisir_ligne((PIECE, 1))
+    assert onglet.champ_taille.value() == .3 and onglet.champ_finesse.value() == 30
+    assert onglet.choix_ordre.currentData() == 2 and onglet.champ_taille_min.value() == .01
+    assert onglet.enregistrer() == chemin
+    donnees = fm.lire(chemin).maillage
+    assert "taille" not in donnees and "ordre" not in donnees
+    assert donnees["par_piece"]["1"] == dict(taille=.3, taille_min=.01, ordre=2, finesse=30)
+    assert donnees["par_piece"]["2"]["taille"] == .5
+    onglet.fermer()
+
+
+def test_independance_des_maillages(tmp_path):
+    from mailleur import hub_maillage_cao as mc, hub_export_rad as ex
+    gmsh = pytest.importorskip("gmsh")
+    chemin = tmp_path / "independants.step"
+    gmsh.initialize(readConfigFiles=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        occ = gmsh.model.occ
+        occ.addBox(0, 0, 0, 10, 10, 10)
+        occ.addBox(10, 0, 0, 20, 10, 10)
+        occ.synchronize()
+        gmsh.write(str(chemin))
+    finally:
+        gmsh.finalize()
+    g = hl.lire_geometrie(chemin, utiliser_cache=False)
+    r = mc.ReglagesMaillage.pour_geometrie(g, {})
+    assert r.par_piece[1]["taille"] < r.par_piece[2]["taille"]
+    r = mc.ReglagesMaillage.pour_geometrie(g, dict(taille=4., taille_min=.2))
+    r.par_piece[2]["ordre"] = 2
+    assert r.par_piece[1]["ordre"] == 1
+    a, b = [_face(g, v, "Plane", lambda p: abs(p[0]-10) < 1e-6) for v in (1, 2)]
+    r.liaisons = [dict(genre="contact", a=dict(face=a), b=dict(face=b), actif=True)]
+    m = hl.mailler(chemin, r.pour_ouvrier({}))
+    assert m.ordre == 0 and set(m.elements_types) == {4, 10}
+    ex.controler(m, g.pieces)
+    assert not np.intersect1d(m.noeuds_de_faces([a])[0], m.noeuds_de_faces([b])[0]).size
+    r.par_piece[2].update(taille=2, finesse=24)
+    autre = hl.mailler(chemin, r.pour_ouvrier({}))
+    assert len(autre.elements) > len(m.elements)
+    for maillage in (m, autre):
+        assert np.all(maillage.elements_types[maillage.elements_pieces == 1] == 4)
+    avant = m.elements[m.elements_pieces == 1, :4]
+    apres = autre.elements[autre.elements_pieces == 1, :4]
+    np.testing.assert_allclose(autre.noeuds[apres], m.noeuds[avant])
+    r.liaisons[0]["genre"] = "collee"
+    with pytest.raises(hl.ErreurMailleur, match="même ordre"):
+        hl.mailler(chemin, r.pour_ouvrier({}))
+    r.par_piece[2]["ordre"] = 1
+    colle = hl.mailler(chemin, r.pour_ouvrier({}))
+    assert len(colle.noeuds_de_faces([a])[0])
+    np.testing.assert_array_equal(colle.noeuds_de_faces([a])[0], colle.noeuds_de_faces([b])[0])
