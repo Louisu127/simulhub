@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — test_hub_modele_identites.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-20)
+VERSION : 1.2 (maillage par pièce) ; 1.1 (2026-12-20)
 MF14 : scénarios de bout en bout, sans Qt ni Gmsh (unittest ou pytest)."""
 import json
 import os
@@ -55,6 +55,22 @@ class Identites(unittest.TestCase):
             conditions=[dc.condition(dc.BCS, "Fixe", pieces=[2], ddl=[True]*6)],
             contacts=[dc.contact("Contact", "recette", {"maitre":[1], "esclave":[2]})],
         ).en_dict()
+
+    def test_permutation_reglages_maillage(self):
+        from mailleur.hub_maillage_cao import ReglagesMaillage
+        fm.recaler(self.modele, self.g)
+        r = ReglagesMaillage.pour_geometrie(self.g, {"taille": 3, "taille_min": .1})
+        r.par_piece[1]["taille"] = 7
+        self.modele.maillage = r.en_dict()
+        fm.ecrire(self.modele)
+        brut = json.loads(self.shm.read_text())
+        self.assertEqual(brut["version_format"], 7)
+        self.assertEqual(brut["maillage"]["par_piece"][self.modele.identite_de_tag(1)["id"]]["taille"], 7)
+        self.cao.write_text("apres")
+        relu = fm.lire(self.shm)
+        fm.recaler(relu, geometrie(tags=(2, 1)))
+        self.assertEqual(relu.maillage["par_piece"]["2"]["taille"], 7)
+        self.assertEqual(relu.maillage["par_piece"]["1"]["taille"], 3)
 
     def test_permutation_et_persistance_uuid(self):
         fm.recaler(self.modele, self.g)

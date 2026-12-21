@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.11 (2026-12-21 : libération du trièdre) ; 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.13 (maillage par pièce) ; 1.11 (2026-12-21 : libération du trièdre) ; 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -28,8 +28,8 @@ duplique ou supprime (clic droit).
     +---------------------+-------------------------------+--------------+
     | Géométrie|Maillage|Modèle                           | fiche de la  |
     | Pièces              |                               | ligne choisie|
-    | Réglages de maillage|          vue 3D               | (réglages    |
-    |  Réglages généraux  |                               |  généraux,   |
+    |  Pièce 1 · lin.     |          vue 3D               | (réglages    |
+    | Réglages de maillage|                               |  par pièce,  |
     |  Raffinement 1      |                               |  extrusion,  |
     |  Extrusion 1        |                               |  révolution, |
     | Assemblage          |                               |  liaison…)   |
@@ -105,7 +105,7 @@ GG16 (1.3, révisé 1.5) HEXAS (façon PrePoMax 2.6, MC12) : une ligne
     DÉPART (avec genre et repère, recalées comme les sélections, MF11), en
     linéaire (C3D8) ou quadratique (C3D20) selon « Ordre » ; « Couches » =
     nombre de couches (0 : d'après « Taille maxi » le long du balayage,
-    taille maxi des secteurs d'une révolution, 0 = la taille générale),
+    taille maxi des secteurs d'une révolution, 0 = la taille de la pièce),
     PAR LIGNE (MC18). Les pièces sans ligne active restent en tétraèdres ;
     une pièce qui n'est pas un balayage de sa face aussi (dit dans l'ÉTAT
     de la ligne).
@@ -125,7 +125,7 @@ GG19 (1.5) ARBRE DE CONSTRUCTION (demande de Louis, maquette v2
     mailleur/maquettes_arbre/) : onglet Géométrie = pièces, faces,
     sélections nommées (fiche : résumé, faces choisies, sélections) ;
     onglet Maillage = Pièces (hexas / tétras d'après le dernier maillage),
-    Réglages de maillage (généraux, raffinements, balayages ; « périmé » ou
+    Réglages de maillage (raffinements, balayages ; « périmé » ou
     « à jour »), Assemblage (liaisons, paires non liées), Résultat ;
     onglet Modèle = grisé, prochain lot (matériaux et conditions posés sur
     la CAO, rangés dans le .shm : choix de Louis). Choisir une ligne montre
@@ -172,15 +172,15 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.12"
+__version__ = "1.13"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
 # GG19 : lignes de l'arbre Maillage (genre, rang).
-BRANCHE, GENERAL, RAFFINEMENT, BALAYAGE, LIAISON, PAIRES, RESULTAT = (
-    "branche", "general", "raffinement", "balayage", "liaison", "paires", "resultat")
+BRANCHE, RAFFINEMENT, BALAYAGE, LIAISON, PAIRES, RESULTAT = (
+    "branche", "raffinement", "balayage", "liaison", "paires", "resultat")
 # GG19 : rangs des fiches dans la pile de droite.
-(FICHE_GEOMETRIE, FICHE_GENERAL, FICHE_RAFFINEMENT, FICHE_BALAYAGE, FICHE_LIAISON, FICHE_PAIRES,
+(FICHE_GEOMETRIE, FICHE_PIECE, FICHE_RAFFINEMENT, FICHE_BALAYAGE, FICHE_LIAISON, FICHE_PAIRES,
  FICHE_RESULTAT) = range(7)
 
 
@@ -291,7 +291,9 @@ class OngletGeometrie(QWidget):
         self._balayages: list[dict] = []         # GG16, GG17, GG20 : lignes de balayage (MC18)
         self._mode_axe = False                   # GG17 : le prochain clic choisit l'arête de l'axe
         self._liaisons: list[dict] = []          # GG18 : {"genre", "a", "b", "actif"} (faces repérées)
-        self._courante = (GENERAL, 0)            # GG19 : ligne choisie dans l'arbre Maillage
+        self._parametres_pieces = {}
+        self._piece_active = None
+        self._courante = (RESULTAT, 0)           # GG19 : ligne choisie dans l'arbre Maillage
         self._lignes_maillage: dict = {}         # clé -> QTreeWidgetItem de l'arbre Maillage
         self._signature_lancee: str | None = None
         self._message_ecriture = ""
@@ -433,7 +435,7 @@ class OngletGeometrie(QWidget):
         # GG19 : une fiche à droite, celle de la ligne choisie.
         self.fiches = QStackedWidget()
         self._construire_fiche_geometrie()
-        self._construire_fiche_general()
+        self._construire_fiche_piece()
         self._construire_fiche_raffinement()
         self._construire_fiche_balayage()
         self._construire_fiche_liaison()
@@ -529,39 +531,39 @@ class OngletGeometrie(QWidget):
         disposition.addStretch(1)
         self.fiches.addWidget(fiche)                                   # FICHE_GEOMETRIE
 
-    def _construire_fiche_general(self) -> None:
-        """Fiche « Réglages généraux » (GG12)."""
-        fiche, disposition, _titre = self._fiche(tr("RÉGLAGES GÉNÉRAUX"))
+    def _construire_fiche_piece(self) -> None:
+        """Paramètres du seul volume choisi dans l'arbre Maillage."""
+        fiche, disposition, self.titre_piece = self._fiche("")
         formulaire = QFormLayout()
         self.champ_taille = QDoubleSpinBox()
         self.champ_taille_min = QDoubleSpinBox()
         for champ in (self.champ_taille, self.champ_taille_min):
             champ.setDecimals(4)
             champ.setRange(0.0001, 1e6)
-            champ.valueChanged.connect(self._reglage_change)
+            champ.valueChanged.connect(self._modifier_piece)
         self.champ_taille.setToolTip(tr("Taille visée des éléments, dans l'unité de la CAO."))
         self.champ_taille_min.setToolTip(tr("Plus petite taille permise (petits détails, courbures)."))
         self.choix_ordre = QComboBox()
-        self.choix_ordre.addItem(tr("Linéaire (C3D4, C3D8)"), 1)
-        self.choix_ordre.addItem(tr("Quadratique (C3D10, C3D20)"), 2)
-        self.choix_ordre.currentIndexChanged.connect(self._reglage_change)
+        self.choix_ordre.addItem(tr("Linéaire (C3D4, C3D6, C3D8)"), 1)
+        self.choix_ordre.addItem(tr("Quadratique (C3D10, C3D15, C3D20)"), 2)
+        self.choix_ordre.currentIndexChanged.connect(self._modifier_piece)
         self.champ_finesse = QSpinBox()
         self.champ_finesse.setRange(4, 100)
         self.champ_finesse.setValue(12)
         self.champ_finesse.setToolTip(tr("Éléments par tour sur une surface courbe."))
-        self.champ_finesse.valueChanged.connect(self._reglage_change)
+        self.champ_finesse.valueChanged.connect(self._modifier_piece)
         formulaire.addRow(tr("Taille"), self.champ_taille)
         formulaire.addRow(tr("Taille mini"), self.champ_taille_min)
         formulaire.addRow(tr("Ordre"), self.choix_ordre)
         formulaire.addRow(tr("Courbures"), self.champ_finesse)
         disposition.addLayout(formulaire)
-        note = QLabel(tr("Valent pour toutes les pièces. Les pièces sans ligne d'extrusion ou de "
-                         "révolution sont maillées en tétraèdres."))
+        note = QLabel(tr("Ces valeurs concernent uniquement cette pièce. Les pièces collées doivent "
+                         "avoir le même ordre. Sur leur interface, la taille la plus fine est retenue."))
         note.setWordWrap(True)
         note.setProperty("role", "note")
         disposition.addWidget(note)
         disposition.addStretch(1)
-        self.fiches.addWidget(fiche)                                   # FICHE_GENERAL
+        self.fiches.addWidget(fiche)                                   # FICHE_PIECE
 
     def _construire_fiche_raffinement(self) -> None:
         """Fiche d'une ligne « Raffinement » (GG15, GG20)."""
@@ -622,7 +624,7 @@ class OngletGeometrie(QWidget):
         self.champ_taille_balayage = QDoubleSpinBox()
         self.champ_taille_balayage.setDecimals(4)
         self.champ_taille_balayage.setRange(0.0, 1e6)
-        self.champ_taille_balayage.setSpecialValueText(tr("= taille générale"))
+        self.champ_taille_balayage.setSpecialValueText(tr("= taille de la pièce"))
         self.champ_taille_balayage.setToolTip(tr(
             "Taille maxi des éléments le long du balayage (pour une révolution : taille maxi des secteurs, "
             "mesurée au plus grand rayon). Sert quand « Couches » est sur auto."))
@@ -1123,7 +1125,7 @@ class OngletGeometrie(QWidget):
             self._raffinements = [r for r in self._raffinements if r["selection"].lower() != nom]
             self.modele.maillage = self.reglages().en_dict()
             if self._courante[0] == RAFFINEMENT:
-                self._courante = (GENERAL, 0)
+                self._courante = self._fiche_active()
         self.branche_modele.selection_supprimee(nom)                         # GG21, DC9
         self._apres_changement()
 
@@ -1146,6 +1148,8 @@ class OngletGeometrie(QWidget):
         if self.modele is None:
             return None
         try:
+            if self._parametres_pieces:
+                self.modele.maillage = self.reglages().en_dict()
             self.modele.noter_cao()
             chemin = fm.ecrire(self.modele)
         except (fm.ErreurModele, OSError) as erreur:
@@ -1174,20 +1178,19 @@ class OngletGeometrie(QWidget):
     def _poser_reglages(self) -> None:
         """Réglages lus dans le fichier modèle, sinon proposés (GG12)."""
         from mailleur.hub_maillage_cao import ErreurMaillageCAO, ReglagesMaillage
-        reglages = None
-        if self.modele is not None:
-            try:
-                reglages = ReglagesMaillage.de_dict(self.modele.maillage)
-            except ErreurMaillageCAO:
-                reglages = None
-        if reglages is None:
-            mini, maxi = self.geometrie.boite()
-            reglages = ReglagesMaillage.par_defaut(float(((maxi - mini) ** 2).sum() ** 0.5))
+        try:
+            reglages = ReglagesMaillage.pour_geometrie(self.geometrie, self.modele.maillage if self.modele else {})
+        except ErreurMaillageCAO as erreur:
+            self.modele_illisible = str(erreur)
+            self.modele = None  # ne jamais remplacer des réglages illisibles lors d’un enregistrement
+            self._avertir(str(erreur))
+            reglages = ReglagesMaillage.pour_geometrie(self.geometrie, {})
+        self._parametres_pieces = reglages.par_piece
+        self._piece_active = next((t for t in sorted(self._parametres_pieces) if t > 0), None)
+        self._courante = self._fiche_active()
         self._remplissage = True
-        self.champ_taille.setValue(reglages.taille)
-        self.champ_taille_min.setValue(reglages.taille_min)
-        self.choix_ordre.setCurrentIndex(0 if reglages.ordre == 1 else 1)
-        self.champ_finesse.setValue(reglages.finesse)
+        if self._piece_active is not None:
+            self._charger_piece(self._piece_active)
         self._raffinements = [dict(r) for r in reglages.raffinements]
         self._balayages = [dict(b) for b in reglages.en_dict()["balayages"]]      # GG16, GG17
         self._liaisons = [dict(l) for l in reglages.liaisons]
@@ -1195,11 +1198,30 @@ class OngletGeometrie(QWidget):
         self.champ_jeu.setValue(round(float(((maxi - mini) ** 2).sum() ** 0.5) * 1e-3, 4))
         self._remplissage = False
 
+    def _fiche_active(self):
+        return (PIECE, self._piece_active) if self._piece_active is not None else (RESULTAT, 0)
+
+    def _charger_piece(self, tag):
+        self._piece_active = tag
+        v = self._parametres_pieces[tag]
+        self.titre_piece.setText(tr("MAILLAGE · {piece}").format(piece=self.geometrie.pieces[tag].nom))
+        self.champ_taille.setValue(v["taille"])
+        self.champ_taille_min.setValue(v["taille_min"])
+        self.choix_ordre.setCurrentIndex(self.choix_ordre.findData(v["ordre"]))
+        self.champ_finesse.setValue(v["finesse"])
+
+    def _modifier_piece(self, *_):
+        if self._remplissage or self._piece_active is None:
+            return
+        self._parametres_pieces[self._piece_active] = dict(
+            taille=self.champ_taille.value(), taille_min=self.champ_taille_min.value(),
+            ordre=self.choix_ordre.currentData(), finesse=self.champ_finesse.value())
+        self._reglage_change()
+
     def reglages(self):
         """Réglages affichés (ReglagesMaillage)."""
         from mailleur.hub_maillage_cao import ReglagesMaillage
-        return ReglagesMaillage(taille=self.champ_taille.value(), taille_min=self.champ_taille_min.value(),
-                                ordre=int(self.choix_ordre.currentData()), finesse=self.champ_finesse.value(),
+        return ReglagesMaillage(par_piece={t: dict(v) for t, v in self._parametres_pieces.items()},
                                 raffinements=[dict(r) for r in self._raffinements],
                                 balayages=[{k: v for k, v in b.items() if not k.startswith("_")}
                                            for b in self._balayages],
@@ -1269,6 +1291,10 @@ class OngletGeometrie(QWidget):
         branche = ligne(None, [tr("Pièces"), str(len(self.geometrie.pieces))], (BRANCHE, "pieces"))
         for tag in sorted(self.geometrie.pieces):
             genre = "" if self.maillage is None else (tr("hexas") if tag in balayees else tr("tétras"))
+            v = self._parametres_pieces.get(tag)
+            if v:
+                ordre = tr("lin.") if v["ordre"] == 1 else tr("quad.")
+                genre = f"{v['taille']:g} · {ordre}" + (f" · {genre}" if genre else "")
             item = ligne(branche, [self.geometrie.pieces[tag].nom, genre], (PIECE, tag))
             if tag in self.vue.pieces_cao:
                 item.setIcon(0, _pastille(self.vue.couleur_piece(tag)))
@@ -1276,8 +1302,6 @@ class OngletGeometrie(QWidget):
         branche = ligne(None, [tr("Réglages de maillage"), etat], (BRANCHE, "reglages"))
         if etat:
             branche.setForeground(1, QColor("#b45309" if self.maillage_perime() else "#15803d"))
-        ordre = tr("lin.") if self.choix_ordre.currentData() == 1 else tr("quad.")
-        ligne(branche, ["⚙ " + tr("Réglages généraux"), f"{self.champ_taille.value():g} · {ordre}"], (GENERAL, 0))
         for i, r in enumerate(self._raffinements):
             ligne(branche, ["◎ " + tr("Raffinement {rang} · {selection}").format(rang=i + 1, selection=r["selection"]),
                             f"{r['taille']:g}" if r["actif"] else tr("désactivé")], (RAFFINEMENT, i), r["actif"])
@@ -1331,10 +1355,9 @@ class OngletGeometrie(QWidget):
         cle = items[0].data(0, ROLE)
         self._mode_axe = False
         if cle[0] == BRANCHE:                                   # une branche : sa fiche naturelle
-            cle = {"reglages": (GENERAL, 0), "assemblage": (PAIRES, 0),
+            cle = {"reglages": self._fiche_active(), "assemblage": (PAIRES, 0),
                    "resultat": (RESULTAT, 0)}.get(cle[1], self._courante)
-        if cle[0] != PIECE:
-            self._courante = cle
+        self._courante = cle
         self._poser_fiche(cle)
         self._montrer_ligne(cle)
 
@@ -1381,10 +1404,11 @@ class OngletGeometrie(QWidget):
                 self.fiches.setCurrentIndex(FICHE_LIAISON)
             elif genre == PAIRES:
                 self.fiches.setCurrentIndex(FICHE_PAIRES)
-            elif genre in (RESULTAT, PIECE):
-                self.fiches.setCurrentIndex(FICHE_RESULTAT)
+            elif genre == PIECE and i in self._parametres_pieces:
+                self._charger_piece(i)
+                self.fiches.setCurrentIndex(FICHE_PIECE)
             else:
-                self.fiches.setCurrentIndex(FICHE_GENERAL)
+                self.fiches.setCurrentIndex(FICHE_RESULTAT)
         finally:
             self._remplissage = False
 
@@ -1576,6 +1600,12 @@ class OngletGeometrie(QWidget):
         self._remplir_paires()
         self.choisir_ligne(cle)
 
+    def _taille_raffinement(self, selection):
+        faces = set(selection.numeros())
+        tailles = [self._parametres_pieces[tag]["taille"] for tag, piece in self.geometrie.pieces.items()
+                   if tag > 0 and faces.intersection(piece.faces)]
+        return max(.0001, min(tailles, default=1.) / 4)
+
     def ajouter_raffinement(self, selection: str | None = None, taille: float | None = None) -> bool:
         """Nouvelle ligne de raffinement sur `selection` (par défaut la
         sélection courante, sinon la première) ; taille = taille / 4 par défaut."""
@@ -1586,7 +1616,7 @@ class OngletGeometrie(QWidget):
         if self.modele.selection(selection) is None:
             return False
         self._raffinements.append({"selection": selection, "actif": True,
-                                   "taille": float(taille if taille is not None else self.champ_taille.value() / 4)})
+                                   "taille": float(taille if taille is not None else self._taille_raffinement(self.modele.selection(selection)))})
         self._apres_ligne((RAFFINEMENT, len(self._raffinements) - 1))
         return True
 
@@ -1599,7 +1629,7 @@ class OngletGeometrie(QWidget):
         if taille is None:
             taille, ok = QInputDialog.getDouble(
                 self, tr("Raffiner la sélection"), tr("Taille sur « {nom} » :").format(nom=selection.nom),
-                self.champ_taille.value() / 4, 0.0001, 1e6, 4)
+                self._taille_raffinement(selection), 0.0001, 1e6, 4)
             if not ok:
                 return False
         self._raffinements = [r for r in self._raffinements if r["selection"].lower() != selection.nom.lower()]
@@ -1661,9 +1691,9 @@ class OngletGeometrie(QWidget):
         return nouvelle
 
     def supprimer_ligne(self, cle) -> None:
-        """Retire une ligne ; la fiche passe aux réglages généraux."""
+        """Retire une ligne ; la fiche passe à la pièce active."""
         {RAFFINEMENT: self._raffinements, BALAYAGE: self._balayages, LIAISON: self._liaisons}[cle[0]].pop(cle[1])
-        self._apres_ligne((GENERAL, 0))
+        self._apres_ligne(self._fiche_active())
 
     # --- assemblage (GG18) --------------------------------------------------------------
 

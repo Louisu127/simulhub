@@ -1,9 +1,15 @@
 # Journal de reprise partagé
 
-## 2026-12-21 — Codex — Maillage par pièce — en cours
+## 2026-12-21 — Codex — Maillage par pièce — en revue
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/prismes-quadratiques...gpt6/maillage-par-piece). Base `283b019` (PR 61), intégration après la PR 61.
 - Fiche par volume dans hub_gui_geometrie, réglages et identités .shm, exécution Gmsh, tests, catalogue. Préserver les interfaces communes des pièces collées.
+
+- Maillage → Pièces → choisir un volume. Taille, taille mini, ordre et courbures sont propres à ce volume. Les pièces nouvelles utilisent leur diagonale. Les anciennes études recopient leurs valeurs dans chaque fiche. Le balayage automatique utilise la taille de sa pièce.
+- Enregistrement au format 7 par identité CAO. Le format 6 est réservé à la PR 62, encore indépendante. Lors du rapprochement conserver les deux migrations, les deux entrées du journal et les ajouts des deux catalogues. Cette branche seule ne lit pas le format 6.
+- Les pièces en contact restent indépendantes, y compris pour l’ordre. Les pièces collées partagent les nœuds, le même ordre et les couches compatibles. Le plus fin des réglages s’applique sur la frontière commune. Réimport par composante, temps à mesurer sur les gros assemblages.
+- Linux, Gmsh 5.0.0, Qt hors écran. 125 tests et 24 sous-tests réussis (géométrie, maillage CAO, modèle, identités, export, contrôles et force distribuée). Test de clic réel exclu après plantage VTK hors écran. Catalogue anglais contrôlé sur les fichiers modifiés.
+- Essai sur l’assemblage transmis avec trois tailles et deux ordres, trois collages conservés, export natif et conversion INP2RAD concordants. Aucun fichier utilisateur publié. Vérifier le bureau Windows et le clic 3D.
 
 ## 2026-12-21 — Codex — M8, prismes quadratiques — en revue
 

@@ -5161,10 +5161,6 @@ msgid "Une sélection retient des faces, des points et des pièces de la CAO : e
 msgstr "A selection keeps CAD faces, points and parts: it will apply to the nodes whatever the mesh."
 
 #: bureau/hub_gui_geometrie.py
-msgid "RÉGLAGES GÉNÉRAUX"
-msgstr "GENERAL SETTINGS"
-
-#: bureau/hub_gui_geometrie.py
 msgid "Taille visée des éléments, dans l'unité de la CAO."
 msgstr "Target element size, in the CAD unit."
 
@@ -5173,12 +5169,12 @@ msgid "Plus petite taille permise (petits détails, courbures)."
 msgstr "Smallest size allowed (small details, curvatures)."
 
 #: bureau/hub_gui_geometrie.py
-msgid "Linéaire (C3D4, C3D8)"
-msgstr "Linear (C3D4, C3D8)"
+msgid "Linéaire (C3D4, C3D6, C3D8)"
+msgstr "Linear (C3D4, C3D6, C3D8)"
 
 #: bureau/hub_gui_geometrie.py
-msgid "Quadratique (C3D10, C3D20)"
-msgstr "Quadratic (C3D10, C3D20)"
+msgid "Quadratique (C3D10, C3D15, C3D20)"
+msgstr "Quadratic (C3D10, C3D15, C3D20)"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Éléments par tour sur une surface courbe."
@@ -5201,8 +5197,8 @@ msgid "Courbures"
 msgstr "Curvatures"
 
 #: bureau/hub_gui_geometrie.py
-msgid "Valent pour toutes les pièces. Les pièces sans ligne d'extrusion ou de révolution sont maillées en tétraèdres."
-msgstr "Apply to all parts. Parts without an extrusion or revolution row are meshed with tetrahedra."
+msgid "Ces valeurs concernent uniquement cette pièce. Les pièces collées doivent avoir le même ordre. Sur leur interface, la taille la plus fine est retenue."
+msgstr "These settings apply to this part only. Bonded parts must have the same element order. The finer size applies at their interface."
 
 #: bureau/hub_gui_geometrie.py
 msgid "Actif"
@@ -5245,8 +5241,8 @@ msgid "Couches"
 msgstr "Layers"
 
 #: bureau/hub_gui_geometrie.py
-msgid "= taille générale"
-msgstr "= general size"
+msgid "= taille de la pièce"
+msgstr "= part size"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Taille maxi des éléments le long du balayage (pour une révolution : taille maxi des secteurs, mesurée au plus grand rayon). Sert quand « Couches » est sur auto."
@@ -5327,14 +5323,6 @@ msgstr "Bonded {rang}"
 #: bureau/hub_gui_geometrie.py
 msgid "Contact {rang}"
 msgstr "Contact {rang}"
-
-#: bureau/hub_gui_geometrie.py
-msgid "lin."
-msgstr "lin."
-
-#: bureau/hub_gui_geometrie.py
-msgid "quad."
-msgstr "quad."
 
 #: bureau/hub_gui_geometrie.py
 msgid "Pas encore maillé."
@@ -5517,6 +5505,10 @@ msgid "À réparer"
 msgstr "Needs repair"
 
 #: bureau/hub_gui_geometrie.py
+msgid "MAILLAGE · {piece}"
+msgstr "MESH · {piece}"
+
+#: bureau/hub_gui_geometrie.py
 msgid "hexas"
 msgstr "hexas"
 
@@ -5525,8 +5517,12 @@ msgid "tétras"
 msgstr "tetras"
 
 #: bureau/hub_gui_geometrie.py
-msgid "Réglages généraux"
-msgstr "General settings"
+msgid "lin."
+msgstr "lin."
+
+#: bureau/hub_gui_geometrie.py
+msgid "quad."
+msgstr "quad."
 
 #: bureau/hub_gui_geometrie.py
 msgid "sans face"
@@ -9758,6 +9754,10 @@ msgid "Volume {volume} : révolution complétée, {copies} copies de {degres:.4g
 msgstr "Volume {volume}: revolution completed, {copies} copies of {degres:.4g}°."
 
 #: mailleur/hub_maillage_cao.py
+msgid "Pièce {piece} · {motif}"
+msgstr "Part {piece} · {motif}"
+
+#: mailleur/hub_maillage_cao.py
 msgid "Face {face} : départ de « {a} » et de « {b} » ; désactivez l'une des deux lignes."
 msgstr "Face {face}: start of \"{a}\" and of \"{b}\"; disable one of the two rows."
 
@@ -9924,6 +9924,24 @@ msgstr "Three points O, Y and Z are required."
 #: mailleur/hub_reperes.py
 msgid "Repère local invalide. Choisissez trois points distincts et non alignés."
 msgstr "Invalid local coordinate system. Choose three distinct non-collinear points."
+
+#~ msgid "RÉGLAGES GÉNÉRAUX"
+#~ msgstr "GENERAL SETTINGS"
+
+#~ msgid "Linéaire (C3D4, C3D8)"
+#~ msgstr "Linear (C3D4, C3D8)"
+
+#~ msgid "Quadratique (C3D10, C3D20)"
+#~ msgstr "Quadratic (C3D10, C3D20)"
+
+#~ msgid "Valent pour toutes les pièces. Les pièces sans ligne d'extrusion ou de révolution sont maillées en tétraèdres."
+#~ msgstr "Apply to all parts. Parts without an extrusion or revolution row are meshed with tetrahedra."
+
+#~ msgid "= taille générale"
+#~ msgstr "= general size"
+
+#~ msgid "Réglages généraux"
+#~ msgstr "General settings"
 
 #~ msgid "Axe global"
 #~ msgstr "Global axis"

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 3.2 (2026-12-21, mouvements imposés) ; 3.1 (2026-12-21, repères cartésiens fixes) ; 2.2 (sélections liées au maillage) ; 2.1 (calcul et sélections à réparer) ; 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
+VERSION : 3.3 (maillage par pièce) ; 3.2 (2026-12-21, mouvements imposés) ; 3.1 (2026-12-21, repères cartésiens fixes) ; 2.2 (sélections liées au maillage) ; 2.1 (calcul et sélections à réparer) ; 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
 ================================================================================
 
 ROLE DU MODULE
@@ -121,7 +121,7 @@ from coeur.hub_langue import tr
 from mailleur import hub_identite_cao as ic
 from mailleur.hub_calcul import Calcul
 
-__version__ = "3.2"
+__version__ = "3.3"
 
 NOM_HEXAS = "Hexas"                      # MF9 : nom des sources dans le rapport de recalage
 NOM_LIAISON = "Liaison {numero}"         # MF10 : nom d'une liaison dans le rapport
@@ -129,7 +129,8 @@ NOM_LIAISON = "Liaison {numero}"         # MF10 : nom d'une liaison dans le rapp
 FORMAT = "simulhub-modele"
 FORMAT_IDENTITES = 3
 FORMAT_REPERES = 4
-VERSION_FORMAT = 5
+FORMAT_MOUVEMENTS = 5
+VERSION_FORMAT = 7  # 6 réservé aux rotations de la PR 62, non lisibles avant son intégration
 LONGUEUR_NOM_MAX = 80                     # MF5
 # MF7 : tolérance du repère, en fraction de la diagonale de la géométrie.
 TOLERANCE_RELATIVE = 1e-3
@@ -399,8 +400,10 @@ class ModeleSimulHub:
                     [*self.definitions.get("conditions", []), *self.calcul.charges])
         mouvement = any(c.get("genre") == "IMPACC" or "debut" in c or "arret" in c
                         for c in self.calcul.charges)
-        if mouvement:
+        if "par_piece" in self.maillage:
             version = VERSION_FORMAT
+        elif mouvement:
+            version = FORMAT_MOUVEMENTS
         elif local:
             version = FORMAT_REPERES
         elif self.identites is not None or contient_reperes(self.maillage) or any(
@@ -425,6 +428,9 @@ class ModeleSimulHub:
             par_tag = {p["tag"]: p["id"] for p in self.identites}
             try:
                 donnees["definitions"] = ic.transformer_definitions(self.definitions, par_tag.__getitem__)
+                if "par_piece" in self.maillage:
+                    donnees["maillage"] = dict(self.maillage, par_piece={
+                        par_tag[int(t)]: v for t, v in self.maillage["par_piece"].items()})
                 for selection in donnees["selections"]:
                     for p in selection.get("pieces", []):
                         p["piece"] = par_tag[p["piece"]]
@@ -519,7 +525,7 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
     if not isinstance(donnees, dict) or donnees.get("format") != FORMAT:
         raise ErreurModele(tr("{fichier} n'est pas un fichier modèle SimulHub.").format(fichier=chemin.name))
     version = donnees.get("version_format")
-    if type(version) is not int or version not in (1, 2, FORMAT_IDENTITES, FORMAT_REPERES, VERSION_FORMAT):
+    if type(version) is not int or version not in (1, 2, FORMAT_IDENTITES, FORMAT_REPERES, FORMAT_MOUVEMENTS, VERSION_FORMAT):
         raise ErreurModele(tr("{fichier} vient d'un SimulHub plus récent (format {version}) : mettez SimulHub à jour.").format(
             fichier=chemin.name, version=version))
     try:
@@ -545,6 +551,16 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
             modele.identites_gmsh = str(registre["version_gmsh"])
             convertir = {p["id"]: p["tag"] for p in modele.identites}.__getitem__
             modele.definitions = ic.transformer_definitions(modele.definitions, convertir)
+        if "par_piece" in modele.maillage:
+            from mailleur.hub_maillage_cao import ReglagesMaillage, ErreurMaillageCAO
+            params = modele.maillage["par_piece"]
+            if not isinstance(params, dict):
+                raise ValueError("par_piece")
+            modele.maillage["par_piece"] = {str(convertir(t)): v for t, v in params.items()}
+            try:
+                ReglagesMaillage.de_dict(modele.maillage)
+            except ErreurMaillageCAO as erreur:
+                raise ValueError(str(erreur)) from erreur
         for s in donnees.get("selections", []):
             faces = [_de_dict(f) for f in s.get("faces", [])]
             points = [_point_de_dict(p) for p in s.get("points", [])]
@@ -869,6 +885,8 @@ def _recaler_identites(modele: ModeleSimulHub, geometrie, rendu: Recalage) -> No
         return projection[tag]
 
     # Ne pas remapper en place : les permutations 1 -> 2, 2 -> 1 sont légales.
+    if "par_piece" in modele.maillage:
+        modele.maillage["par_piece"] = {str(convertir(t)): v for t, v in modele.maillage["par_piece"].items()}
     definitions = ic.transformer_definitions(modele.definitions, convertir)
     selections = [[PieceRetenue(convertir(p.piece), p.nom) for p in s.pieces]
                   for s in modele.selections]
