@@ -1,5 +1,10 @@
 # Journal de reprise partagé
 
+## 2026-12-21 — Codex — Mailleur, révolution — en cours
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/correctif-revolution). Départ `7ea1fb6`, cible `gpt6/chantier-preprocesseur`.
+- Reproduire le repli en tétraèdres sur deux secteurs STEP. Ouvrier Gmsh, tests et suivi partagé. Dépend du balayage M6b.
+
 ## 2026-12-21 — Codex — M4, mouvements imposés — en revue
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/mouvements-imposes). Départ `db2c2a0`, cible `gpt6/chantier-preprocesseur`.
