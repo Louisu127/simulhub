@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.5 (2026-12-20, accès à la barre des fichiers pour PageModele) ; 2.4 (2026-12-19 : chantier mailleur, lot M2 — un onglet modifié peut refuser de se fermer, titre suivi, U25) ; 2.3 (2026-12-19 : chantier mailleur, lot M1 — les fichiers CAO
+VERSION : 2.6 (2026-12-21 : libération du trièdre) ; 2.5 (2026-12-20, accès à la barre des fichiers pour PageModele) ; 2.4 (2026-12-19 : chantier mailleur, lot M2 — un onglet modifié peut refuser de se fermer, titre suivi, U25) ; 2.3 (2026-12-19 : chantier mailleur, lot M1 — les fichiers CAO
           (STEP, IGES, BREP) vont aussi à la page Modèle (U21)) ;
           2.2 (2026-12-17 : refonte RF3 — « Ouvrir dans la page Courbes »
           depuis le panneau des courbes (U24)) ;
@@ -236,7 +236,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "2.5"
+__version__ = "2.6"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
@@ -865,7 +865,12 @@ class OngletVue3D(QWidget):
         self.zone = fabrique_zone()
         self.vue = hub_vue3d.Vue3D(fenetre=self.zone.fenetre, incrustations=True)
         debut = time.perf_counter()
-        self.vue.ouvrir(self.chemin)       # ErreurVue3D remonte à la page
+        try:
+            self.vue.ouvrir(self.chemin)
+        except Exception:
+            self.vue.fermer_repere()
+            self.zone.fermer()
+            raise  # L'erreur de lecture remonte à la page.
         self.duree_lecture = time.perf_counter() - debut
         self.duree_affichage = 0.0
         self.minuterie = QTimer(self)                                   # U10
@@ -1823,6 +1828,7 @@ class OngletVue3D(QWidget):
     def fermer(self) -> None:
         """Arrête l'animation (U10), puis libère la fenêtre OpenGL (U6)."""
         self.arreter_animation()
+        self.vue.fermer_repere()
         self.zone.fermer()
 
 # =============================================================================
