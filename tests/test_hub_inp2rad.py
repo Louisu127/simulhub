@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — test_hub_inp2rad.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-19 : hexas à 20 nœuds C3D20 / C3D20R -> /BRIC20, correctif IR de inp2rad.py) ;
+VERSION : 1.3 (2026-12-19 : pentas à 15 nœuds C3D15 -> /BRIC20 dégénéré, IR5) ;
+          1.2 (2026-12-19 : hexas à 20 nœuds C3D20 / C3D20R -> /BRIC20, correctif IR de inp2rad.py) ;
           1.1 (2026-12-18 : original dans _inp2rad, copie de travail protégée, point 5) ; 1.0 (2026-12-17)
 ================================================================================
 
@@ -389,3 +390,99 @@ def test_bric20_relu_par_la_vue_3d_comme_le_inp(convertir_vraiment, tmp_path):
     (bloc_inp,) = [b for b in depuis_inp.blocs if b.genre == "hexa20"]
     assert bloc_rad.numeros == bloc_inp.numeros == [1, 2]
     assert bloc_rad.noeuds == bloc_inp.noeuds
+
+
+
+# =============================================================================
+# 1.3 : pentas à 15 nœuds (C3D15), IR5 de inp2rad.py
+# =============================================================================
+
+# Arêtes d'un penta dans l'ordre Abaqus des milieux 7 à 15 (rangs depuis 0).
+_ARETES_PENTA = [(0, 1), (1, 2), (2, 0), (3, 4), (4, 5), (5, 3), (0, 3), (1, 4), (2, 5)]
+
+
+def _hexa_et_penta() -> str:
+    """Texte d'un .inp façon PrePoMax : un C3D20R et un C3D15 collés par la
+    face x = 10, dans la MÊME pièce (deux lignes *Element, même Elset)."""
+    numeros: dict[tuple, int] = {}
+    noeuds: list[str] = []
+
+    def nid(point):
+        if point not in numeros:
+            numeros[point] = len(numeros) + 1
+            noeuds.append(f"{numeros[point]}, " + ", ".join(str(5.0 * c) for c in point))
+        return numeros[point]
+
+    def avec_milieux(coins, aretes):
+        liste = [nid(p) for p in coins]
+        liste += [nid(tuple((u + v) // 2 for u, v in zip(coins[a], coins[b]))) for a, b in aretes]
+        return liste
+
+    hexa = avec_milieux([(0, 0, 0), (2, 0, 0), (2, 2, 0), (0, 2, 0),
+                         (0, 0, 2), (2, 0, 2), (2, 2, 2), (0, 2, 2)], _ARETES_ABAQUS)
+    # Prisme : triangle (2,0)-(4,0)-(2,2) extrudé selon z ; sa face 3-1-4-6 est
+    # la face x = 2 de l'hexa.
+    penta = avec_milieux([(2, 0, 0), (4, 0, 0), (2, 2, 0),
+                          (2, 0, 2), (4, 0, 2), (2, 2, 2)], _ARETES_PENTA)
+    lignes = ["*Heading", "essai penta15", "*Node", *noeuds,
+              "*Element, Type=C3D20R, Elset=Solid_part-1",
+              "1, " + ", ".join(map(str, hexa[:15])) + ",", ", ".join(map(str, hexa[15:])),
+              "*Element, Type=C3D15, Elset=Solid_part-1",
+              "2, " + ", ".join(map(str, penta)),
+              "*Elset, Elset=SECT_1", "Solid_part-1",
+              "*Surface, Name=Dessus_penta, Type=Element", "2, S2",
+              "*Material, Name=S235", "*Density", "7.85e-09", "*Elastic", "210000, 0.3",
+              "*Solid section, Elset=SECT_1, Material=S235",
+              "*Step", "*Dynamic, Explicit", ", 0.001", "*End step"]
+    return "\n".join(lignes) + "\n", hexa, penta
+
+
+def test_ordre_penta15_en_bric20_degenere(monkeypatch):
+    """IR5 : coins 1 2 3 3 4 5 6 6, milieux des arêtes écrasées à 0, milieu
+    vertical 3-6 deux fois."""
+    for nom in ("tkinter", "tkinter.filedialog", "tkinter.messagebox", "inp2rad_altair"):
+        monkeypatch.delitem(sys.modules, nom, raising=False)
+    conv = _convertisseur_seul()
+    a = list(range(101, 116))          # nœuds Abaqus 1..15 -> 101..115
+    assert conv.simulhub_noeuds_bric20(a) == [
+        101, 102, 103, 103, 104, 105, 106, 106,
+        107, 108, 0, 109,
+        113, 114, 115, 115,
+        110, 111, 0, 112]
+    with pytest.raises(ValueError):
+        conv.simulhub_noeuds_bric20(a[:14])   # cas limite : penta tronqué
+
+
+def test_c3d15_dans_une_piece_c3d20r(convertir_vraiment, capsys):
+    """IR5 : le penta devient un /BRIC20 de la même pièce, propriété Isolid 16
+    sans avertissement de mélange ; sa face S2 est un triangle de coins."""
+    texte, _hexa, penta = _hexa_et_penta()
+    rad = convertir_vraiment(texte, "mixte")
+    assert "WARNING" not in capsys.readouterr().out
+    assert "Unknown element type" not in rad
+    cartes = rad.split("/BRIC20/")[1:]
+    assert len(cartes) == 2                               # un bloc par ligne *Element
+    lignes_penta = _carte("/BRIC20/" + cartes[1], "/BRIC20/")
+    ecrit = _entiers(lignes_penta[0]) + _entiers(lignes_penta[1]) + _entiers(lignes_penta[2])
+    assert ecrit[0] == 2
+    assert ecrit[1:9] == [penta[0], penta[1], penta[2], penta[2], penta[3], penta[4], penta[5], penta[5]]
+    assert ecrit[11] == ecrit[19] == 0
+    valeurs = _entiers(_carte(rad, "/PROP/SOLID/")[1])
+    assert (valeurs[0], valeurs[5]) == (16, 222)
+    segment = [v for v in _entiers(_carte(rad, "/SURF/SEG/")[1]) if v]
+    assert sorted(segment) == sorted([penta[3], penta[4], penta[5]])
+
+
+def test_penta15_relu_par_la_vue_3d_comme_le_inp(convertir_vraiment, tmp_path):
+    """IR5 et MA9 de hub_maillage bout à bout : mêmes cellules VTK depuis le
+    .rad (BRIC20 dégénéré) et depuis le .inp (C3D15)."""
+    from vue3d import hub_maillage
+    texte, _hexa, _penta = _hexa_et_penta()
+    convertir_vraiment(texte, "mixte")
+    depuis_rad = hub_maillage.lire_rad(tmp_path / "mixte_0000.rad")
+    depuis_inp = hub_maillage.lire_inp(tmp_path / "mixte.inp")
+    for genre in ("hexa20", "penta15"):
+        (bloc_rad,) = [b for b in depuis_rad.blocs if b.genre == genre]
+        (bloc_inp,) = [b for b in depuis_inp.blocs if b.genre == genre]
+        assert bloc_rad.numeros == bloc_inp.numeros
+        assert bloc_rad.noeuds == bloc_inp.noeuds

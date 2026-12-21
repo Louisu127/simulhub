@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-21 — Codex — M8, prismes quadratiques — en revue
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/prismes-quadratiques). Départ `d32badd` après PR 60, cible `gpt6/chantier-preprocesseur`.
+- Ouvrier Gmsh, connectivité, propriétés, charges, export natif et tests. Reprise à l’identique du lecteur, du convertisseur et des tests de la PR 45. Pas de modification du .shm.
+- Sous Linux avec Gmsh 5.0.0, reproduction de l’erreur Prism 15 au second ordre. Vérification sur les fichiers transmis, aux deux ordres, sans publier les fichiers. Collages conservés, deux révolutions complètes. Connectivité relue identique entre export natif et INP2RAD. Essais de génération avec matériau provisoire, sans exécution du solveur.
+- 110 tests réussis, 24 sous-tests, 5 ignorés (PySide6 et exemples absents), 26 écartés. Reste à essayer sous Windows et à contrôler le traitement des BRIC20 dégénérés par le solveur.
+
 ## 2026-12-21 — Codex — Révolution, profils collés — en revue
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/revolution-grand-secteur). Départ `9e86fd0`, cible `gpt6/chantier-preprocesseur`.

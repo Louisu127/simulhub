@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_proprietes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-20)
+VERSION : 1.1 (M8, prismes quadratiques) ; 1.0 (2026-12-20)
 
 Réglages /PROP/SOLID du modèle CAO. Utilisé par les fiches du bureau et
 l'export natif, sans Qt. Référence : /PROP/TYPE14, Starter 2025.
@@ -8,7 +8,7 @@ l'export natif, sans Qt. Référence : /PROP/TYPE14, Starter 2025.
 PS1 Une pièce reçoit au plus une propriété active. Les pièces sans affectation
     conservent les valeurs historiques de l'exporteur.
 PS2 La formulation automatique est résolue par volume après maillage.
-    Les BRIC20 utilisent Isolid 16. Les prismes restent des BRICK dégénérés.
+    Les BRIC20 utilisent Isolid 16. Les prismes sont des BRICK ou BRIC20 dégénérés selon leur ordre.
 PS3 Les entiers occupent dix colonnes, les réels vingt. Les bornes de
     suppression géométrique sont distinctes de la rupture du matériau.
 PS4 Les textes de saisie restent dans le .shm, les valeurs ne sont converties
@@ -20,7 +20,7 @@ from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 from mailleur.hub_calcul import nombre, reel
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 FORMULATIONS = {
     0: marquer("Automatique selon le maillage"),
@@ -78,6 +78,9 @@ def propriete(nom, pieces=(), reglages=None, actif=True):
     return dict(nom=str(nom), pieces=sorted({int(p) for p in pieces}), actif=actif, reglages=valeurs)
 
 
+BRIC20 = frozenset((15, 20))
+
+
 def verifier(reglages, types=None):
     """PS2, PS3. Rend les champs réels validés, en unités du Starter."""
     choix = propriete("", reglages=reglages)["reglages"]
@@ -85,11 +88,11 @@ def verifier(reglages, types=None):
     if types is not None:
         if not types:
             raise ErreurPropriete(tr("Pièce absente du maillage."))
-        if 20 in types and (len(types) != 1 or formulation not in (0, 16)):
+        if BRIC20.intersection(types) and (set(types) - BRIC20 or formulation not in (0, 16)):
             raise ErreurPropriete(tr("BRIC20 exige un volume dédié et Isolid 16 ou automatique."))
-        if 20 not in types and formulation == 16:
+        if BRIC20.isdisjoint(types) and formulation == 16:
             raise ErreurPropriete(tr("Isolid 16 exige un maillage BRIC20."))
-        if formulation and not set(types).intersection((6, 8, 20)):
+        if formulation and not set(types).intersection((6, 8, 15, 20)):
             raise ErreurPropriete(tr("Pour les tétraèdres seuls, laissez Isolid automatique et réglez Itetra."))
     valeurs = {}
     for cle in REELS:
@@ -111,7 +114,7 @@ def verifier(reglages, types=None):
 def types_par_piece(maillage):
     """PS2. Ensemble des topologies de chaque volume, en nombre de nœuds."""
     import numpy as np
-    # Cinq topologies au plus, potentiellement des milliers de volumes.
+    # Six topologies au plus, potentiellement des milliers de volumes.
     resultat = {}
     for k in np.unique(maillage.elements_types):
         for tag in np.unique(maillage.elements_pieces[maillage.elements_types == k]):
@@ -149,9 +152,9 @@ def lignes_solide(pid, titre, types, reglages=None):
     """PS2, PS3. Résout les champs dépendants de la formulation sans toucher à la fiche."""
     r = propriete("", reglages=reglages)["reglages"]
     v = verifier(r, types)
-    quadratique = 20 in types
+    quadratique = not BRIC20.isdisjoint(types)
     solid = r["Isolid"] or (16 if quadratique else 24)
-    inpts = (r["Inpts"] or (333 if quadratique else 222)) if solid in (14, 16) else 0
+    inpts = (r["Inpts"] or (333 if 20 in types else 222)) if solid in (14, 16) else 0
     options = (solid, r["Ismstr"], "", r["Icpre"] if solid in (14, 17, 24) else 0,
                0 if quadratique else r["Itetra10"], inpts, 0 if quadratique else r["Itetra4"], -1)
     # Conserver le format produit historiquement pour une propriété non personnalisée.

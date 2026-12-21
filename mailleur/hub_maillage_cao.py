@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (OG18, fermeture commune des secteurs collés) ; 1.7 (empreinte et résolution des entités du maillage) ; 1.6 (2026-12-20 : sélections de points et de pièces, points de référence et groupes des liaisons rigides, MC20–MC21) ; 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
+VERSION : 1.10 (M8, prismes quadratiques) ; 1.8 (OG18, fermeture commune des secteurs collés) ; 1.7 (empreinte et résolution des entités du maillage) ; 1.6 (2026-12-20 : sélections de points et de pièces, points de référence et groupes des liaisons rigides, MC20–MC21) ; 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
 ================================================================================
 
 ROLE DU MODULE
@@ -73,15 +73,14 @@ MC12 (1.2) HEXAS PAR BALAYAGE (façon PrePoMax 2.6, description de Louis) :
     révolution, Gmsh la mesure sur le plus grand rayon (essai : quart de
     tube de rayons 20 et 30, taille 4 -> 12 couches, 3,9 dehors et 2,6
     dedans), comme la « taille maxi des secteurs » de PrePoMax. En ordre 2 : hexaèdres à 20 nœuds
-    (C3D20, lus par inp2rad depuis la PR 40 : /BRIC20) ; les prismes à 15
-    nœuds (C3D15) ne sont lus par personne et sont refusés par l'ouvrier
-    (OG12).
+    (C3D20) et prismes à 15 nœuds (C3D15), écrits en /BRIC20
+    par le Starter natif et par inp2rad (PR 45).
 MC13 (1.2) ÉLÉMENTS MÉLANGÉS : `elements` a autant de colonnes que le plus
     grand élément, complétées par -1 ; `elements_types` donne le nombre de
-    nœuds de chacun (4 C3D4, 10 C3D10, 8 C3D8, 6 C3D6, 20 C3D20 :
+    nœuds de chacun (4 C3D4, 10 C3D10, 8 C3D8, 6 C3D6, 15 C3D15, 20 C3D20 :
     TYPES_ABAQUS). Les nœuds des hexaèdres et prismes linéaires ont le même
-    ordre chez Gmsh et Abaqus ; C3D10 et C3D20 passent par ORDRE_C3D10 et
-    ORDRE_C3D20 (MC4). Dans le .inp, un bloc *Element par (pièce, type), tous dans la
+    ordre chez Gmsh et Abaqus ; C3D10, C3D15 et C3D20 passent par
+    ORDRES_ABAQUS (MC4). Dans le .inp, un bloc *Element par (pièce, type), tous dans la
     même Elset de la pièce.
 MC14 (1.2) PEAU : `peau` a 4 colonnes ; un triangle a -1 en 4e. Une face
     de *Surface se reconnaît à ses sommets triés : triangle (S1–S4 d'un
@@ -158,7 +157,7 @@ import numpy as np
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.9"
+__version__ = "1.10"
 
 FORMAT = 2                                           # 2 : éléments mélangés, peau à 4 colonnes (MC13, MC14)
 SEUIL_QUALITE = 0.1                                  # MC5
@@ -168,13 +167,14 @@ MATERIAU_PROVISOIRE = "MATERIAU_PROVISOIRE"         # MC8
 # MC4 : rang Gmsh de chaque nœud, dans l'ordre Abaqus.
 ORDRE_C3D10 = [0, 1, 2, 3, 4, 5, 6, 7, 9, 8]
 # MC13 : type Abaqus d'après le nombre de nœuds.
-TYPES_ABAQUS = {4: "C3D4", 10: "C3D10", 8: "C3D8", 6: "C3D6", 20: "C3D20"}
+TYPES_ABAQUS = {4: "C3D4", 10: "C3D10", 8: "C3D8", 6: "C3D6", 15: "C3D15", 20: "C3D20"}
 # MC4 : hexaèdre à 20 nœuds. Milieux Gmsh : 8 (0-1), 9 (0-3), 10 (0-4), 11 (1-2),
 # 12 (1-5), 13 (2-3), 14 (2-6), 15 (3-7), 16 (4-5), 17 (4-7), 18 (5-6), 19 (6-7) ;
 # Abaqus : 9-12 arêtes du bas 1-2, 2-3, 3-4, 4-1 ; 13-16 du haut ; 17-20 verticales.
 ORDRE_C3D20 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 9, 16, 18, 19, 17, 10, 12, 14, 15]
 # Ordre Abaqus des nœuds, par nombre de nœuds (None : même ordre que Gmsh).
-ORDRES_ABAQUS = {10: ORDRE_C3D10, 20: ORDRE_C3D20}
+ORDRE_C3D15 = [0, 1, 2, 3, 4, 5, 6, 9, 7, 12, 14, 13, 8, 10, 11]
+ORDRES_ABAQUS = {10: ORDRE_C3D10, 15: ORDRE_C3D15, 20: ORDRE_C3D20}
 
 
 class ErreurMaillageCAO(Exception):
@@ -586,6 +586,9 @@ FACES_ABAQUS = {
         "S4": (1, 5, 6, 2), "S5": (2, 6, 7, 3), "S6": (3, 7, 4, 0)},
     6: {"S1": (0, 1, 2), "S2": (3, 5, 4), "S3": (0, 3, 4, 1), "S4": (1, 4, 5, 2), "S5": (2, 5, 3, 0)},
 }
+
+
+FACES_ABAQUS[15] = FACES_ABAQUS[6]  # Même numérotation des cinq faces par leurs coins.
 
 
 def faces_d_elements(maillage: MaillageCAO, faces, pieces=None) -> tuple[list[tuple[int, str]], int]:

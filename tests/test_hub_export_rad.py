@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — test_hub_export_rad.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-21, couverture IMPACC) ; 1.1 (2026-12-20)
+VERSION : 1.3 (M8, prismes quadratiques) ; 1.2 (2026-12-21, couverture IMPACC) ; 1.1 (2026-12-20)
 ER1 Génération native Starter + Engine, sans Qt ni Gmsh."""
 import os
 import subprocess
@@ -17,7 +17,7 @@ from mailleur import hub_geometrie as hg, hub_proprietes as hp
 from vue3d.hub_maillage import lire_rad
 
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 
 def solide(k=4):
@@ -25,13 +25,14 @@ def solide(k=4):
     if k in (4, 10):
         xyz = tetra
         aretes = [(0, 1), (1, 2), (2, 0), (3, 0), (3, 2), (3, 1)]
-    elif k == 6:
+    elif k in (6, 15):
+        aretes = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 4), (2, 5), (3, 4), (3, 5), (4, 5)]
         xyz = tetra + [(1, 0, 1), (0, 1, 1)]
     else:
         xyz = [(x, y, z) for z in (0, 1) for x, y in ((0, 0), (1, 0), (1, 1), (0, 1))]
         aretes = [(0, 1), (0, 3), (0, 4), (1, 2), (1, 5), (2, 3),
                   (2, 6), (3, 7), (4, 5), (4, 7), (5, 6), (6, 7)]
-    if k in (10, 20):
+    if k in (10, 15, 20):
         xyz += [np.mean([xyz[a], xyz[b]], axis=0) for a, b in aretes]
     face = [0, 1, 2, 3] if k in (8, 20) else [0, 1, 2]
     return mc.MaillageCAO(noeuds_ids=np.arange(11, 11+k), noeuds=np.array(xyz, float),
@@ -77,8 +78,23 @@ class ExportRad(unittest.TestCase):
         self.defs.proprietes[0]["actif"] = False
         self.assertNotIn("Bloc precis", self.generer().copie.read_text(encoding="latin-1"))
 
+    def test_prisme_quadratique_et_hexa_dans_la_meme_piece(self):
+        for types, integration in (({15}, 222), ({15, 20}, 333)):
+            self.assertEqual(ex.problemes_affectations(self.defs, {2: types}, None, True), [])
+            champs = hp.lignes_solide(1, "Mixte", types)[3]
+            self.assertEqual((int(champs[:10]), int(champs[50:60])), (16, integration))
+        self.assertTrue(ex.problemes_affectations(self.defs, {2: {15, 8}}, None, True))
+        with self.assertRaises(hp.ErreurPropriete):
+            hp.lignes_solide(1, "Incompatible", {15, 20}, {"Isolid": 24})
+        prisme = solide(15)
+        for coins in mc.FACES_ABAQUS[15].values():
+            contour = ex.contour(15, coins)
+            for i in range(0, len(contour), 2):
+                a, milieu, b = contour[i], contour[i + 1], contour[(i + 2) % len(contour)]
+                np.testing.assert_allclose(prisme.noeuds[milieu], (prisme.noeuds[a] + prisme.noeuds[b]) / 2)
+
     def test_equivalence_inp2rad(self):
-        for k in (4, 6, 8, 10, 20):
+        for k in (4, 6, 8, 10, 15, 20):
             with self.subTest(k=k):
                 self.m = solide(k)
                 texte, _ = mc.texte_inp(self.m, {2: "Bloc"}, [("Appui", [1])])

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — ouvrier_gmsh.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (OG18, révolutions collées) ; 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
+VERSION : 1.8 (M8, prismes quadratiques) ; 1.7 (OG18, révolutions collées) ; 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
 ================================================================================
 
 ROLE DU MODULE
@@ -69,8 +69,8 @@ OG11 (1.2) Hexas (MC12 de hub_maillage_cao) : chaque face source est
     tétraèdres et un AVERTISSEMENT le dit. La géométrie n'est jamais
     modifiée (OG8 tient).
 OG12 (1.2) Types acceptés : tétraèdre 4/10, hexaèdre 8/20 (ordre 2 en
-    « serendipity », Mesh.SecondOrderIncomplete), prisme 6. Une pyramide,
-    un prisme à 15 nœuds ou un autre type est refusé en clair
+    « serendipity », Mesh.SecondOrderIncomplete), prisme 6/15. Une pyramide
+    ou un autre type est refusé en clair
     (« MAILLAGE ») : l'inp2rad livré ne les lit pas.
 OG13 (1.3) ASSEMBLAGE, à la lecture (« geometrie ») d'une CAO à plusieurs
     pièces : faces en vis-à-vis (distance exacte, contrôlée par les
@@ -111,7 +111,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 FINESSE_PAR_DEFAUT = 16          # OG4 : éléments par tour de courbure
 CODE_OK, CODE_ECHEC, CODE_SANS_GMSH, CODE_ARGUMENTS = 0, 2, 3, 4
@@ -808,8 +808,8 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     etiquettes = np.asarray(etiquettes, dtype=np.int64)
     rang = np.full(int(etiquettes.max()) + 1 if len(etiquettes) else 1, -1, dtype=np.int64)
     rang[etiquettes] = np.arange(len(etiquettes))
-    # OG12 : type Gmsh -> nombre de nœuds accepté (4 tétra, 11 tétra 10, 5 hexa 8, 6 prisme 6, 17 hexa 20).
-    acceptes = {4: 4, 11: 10, 5: 8, 6: 6, 17: 20}
+    # OG12 : type Gmsh -> nombre de nœuds accepté (4 tétra, 11 tétra 10, 5 hexa 8, 6 prisme 6, 17 hexa 20, 18 prisme 15).
+    acceptes = {4: 4, 11: 10, 5: 8, 6: 6, 17: 20, 18: 15}
     ids, elements, pieces, nombres = [], [], [], []
     for volume in volumes:
         types, numeros, noeuds = gmsh.model.mesh.getElements(3, volume)
@@ -921,6 +921,9 @@ def nom_lisible(nom: str) -> str:
 
 def principal(arguments: list[str]) -> int:
     """Point d'entrée (voir PROTOCOLE). Rend le code de sortie."""
+    # Le lanceur décode le protocole en UTF-8, y compris sur Windows.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     commande = arguments[0] if arguments else ""
     if commande not in ("geometrie", "mailler") or len(arguments) < (4 if commande == "mailler" else 3):
         _dire("ERREUR", "ARGUMENTS usage : geometrie <fichier CAO> <sortie .npz> [--finesse N] "

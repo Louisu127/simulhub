@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
+VERSION : 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
 Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
@@ -24,7 +24,7 @@ from mailleur.hub_force_distribuee import DISTRIBUEE, aires_nodales, contour
 from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 # Rangs Gmsh -> ordre du Starter (composés avec la permutation du convertisseur).
 SOLIDES = {
@@ -32,6 +32,8 @@ SOLIDES = {
     6: ("BRICK", [0, 1, 2, 2, 3, 4, 5, 5]),
     8: ("BRICK", list(range(8))),
     10: ("TETRA10", [0, 2, 1, 3, 6, 5, 4, 7, 8, 9]),
+    # PR 45, IR5. Deux arêtes écrasées, leur milieu vaut zéro dans le Starter.
+    15: ("BRIC20", [0, 1, 2, 2, 3, 4, 5, 5, 6, 9, None, 7, 8, 10, 11, 11, 12, 14, None, 13]),
     20: ("BRIC20", [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 9, 10, 12, 14, 15, 16, 18, 19, 17]),
 }
 
@@ -90,7 +92,7 @@ def problemes_affectations(definitions, types, ressources, provisoire=False):
     """
     from radcoeur import rad_contacts as rk
     motifs = [tr("Volume {tag} : séparez les BRIC20 des autres solides.").format(tag=tag)
-              for tag, genres in sorted(types.items()) if 20 in genres and len(genres) != 1]
+              for tag, genres in sorted(types.items()) if hp.BRIC20.intersection(genres) and set(genres) - hp.BRIC20]
     sans = set(types) - {p for mat in definitions.materiaux if mat["actif"] for p in mat["pieces"]}
     if sans and not provisoire:
         motifs.append(tr("Volumes sans matériau actif : {tags}.").format(tags=sorted(sans)))
@@ -113,7 +115,7 @@ def problemes_affectations(definitions, types, ressources, provisoire=False):
                 ligne=m["nom"], materiau=m["materiau"]))
     biblio = getattr(ressources, "contacts", None)
     recettes = {x.nom: x for x in (biblio.contacts if biblio else ())}
-    recensement = rk.Recensement(pieces_bric20={tag for tag, genres in types.items() if 20 in genres})
+    recensement = rk.Recensement(pieces_bric20={tag for tag, genres in types.items() if hp.BRIC20.intersection(genres)})
     for c in actifs_c:
         recette = recettes.get(c["recette"])
         if recette is None:
@@ -151,7 +153,7 @@ def _base_starter(nom, m, pieces, selections, definitions, liaisons, pieces_de_f
         raise hp.ErreurPropriete("\n".join(erreurs))
     affectations = {tag: p for p in definitions.proprietes if p["actif"] for tag in p["pieces"]}
     for pid, (tag, types) in enumerate(sorted(types_par_piece.items()), 1):
-        if 20 in types and len(types) != 1:
+        if hp.BRIC20.intersection(types) and types - hp.BRIC20:
             raise ValueError(tr("Volume {tag} : séparez les BRIC20 des autres solides.").format(tag=tag))
         titre = mc.nom_abaqus(pieces[tag][:85], prises)
         noms["pieces"][tag] = titre
@@ -177,10 +179,13 @@ def _base_starter(nom, m, pieces, selections, definitions, liaisons, pieces_de_f
             lignes.append(f"/{mot}/{pid}")
             for i in np.flatnonzero(dans & (m.elements_types == k)):
                 numero = f"{m.elements_ids[i]:10}"
-                noeuds = m.noeuds_ids[m.elements[i, ordre]]
+                if k == 15:
+                    noeuds = [0 if j is None else m.noeuds_ids[m.elements[i, j]] for j in ordre]
+                else:
+                    noeuds = m.noeuds_ids[m.elements[i, ordre]]
                 if k == 10:
                     lignes.extend([numero, entiers(noeuds)])
-                elif k == 20:
+                elif k in hp.BRIC20:
                     lignes.extend([numero + entiers(noeuds[:8]), entiers(noeuds[8:16]), entiers(noeuds[16:])])
                 else:
                     lignes.append(numero + entiers(noeuds))
