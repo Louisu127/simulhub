@@ -89,6 +89,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMenu,
+    QMessageBox,
     QProgressBar,
     QScrollArea,
     QPushButton,
@@ -107,7 +108,7 @@ from coeur.hub_etat import LIBELLES_STATUTS, Commentaire, EtatEtude, Resume, lib
 
 from coeur.hub_langue import tr, trc, trn
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 # Rôles de données posés sur les éléments de la liste des études (arbre).
 # « type » vaut "projet" ou "etude" ; « chemin » sert à retrouver la sélection
@@ -289,6 +290,22 @@ class ZoneFichiers(QWidget):
         rangee = QHBoxLayout()
         rangee.setContentsMargins(0, 0, 0, 0)
         rangee.addWidget(self.bouton)
+        # VR5 : analyse à la demande, pas à chaque rescan (les .out peuvent
+        # être volumineux et continuer à être écrits pendant le calcul).
+        listings = [f for f in fichiers if f.etape in ("listing_starter", "listing_moteur")]
+        self.bouton_diagnostic = None
+        if listings:
+            self.bouton_diagnostic = QToolButton()
+            self.bouton_diagnostic.setText(tr("Diagnostic solveur"))
+            if len(listings) == 1:
+                self.bouton_diagnostic.clicked.connect(lambda: self._diagnostic(listings[0]))
+            else:
+                menu_listings = QMenu(self.bouton_diagnostic)
+                for fichier in listings:
+                    menu_listings.addAction(fichier.nom_affiche, lambda _checked=False, f=fichier: self._diagnostic(f))
+                self.bouton_diagnostic.setMenu(menu_listings)
+                self.bouton_diagnostic.setPopupMode(QToolButton.InstantPopup)
+            rangee.addWidget(self.bouton_diagnostic)
         rangee.addStretch(1)
         colonne.addLayout(rangee)
 
@@ -327,6 +344,34 @@ class ZoneFichiers(QWidget):
             self.liste.setMinimumHeight(min(hauteur, 3 * hauteur_ligne + 12))
             self.liste.setMaximumHeight(hauteur)
         self.liste.setVisible(ouvert)
+
+    def _diagnostic(self, fichier: Fichier) -> None:
+        from coeur import hub_diagnostics_rad as dr
+        boite = QMessageBox(self)
+        boite.setWindowTitle(tr("Diagnostic solveur"))
+        boite.setTextFormat(Qt.PlainText)
+        try:
+            bilan = dr.lire(fichier.chemin)
+        except OSError as erreur:
+            boite.setIcon(QMessageBox.Warning)
+            boite.setText(tr("Impossible de lire le listing : {erreur}").format(erreur=erreur))
+            boite.exec()
+            return
+        etats = {"echec": tr("Échec signalé par le solveur"),
+                 "indetermine": tr("Fin normale non confirmée (calcul en cours ou listing incomplet)"),
+                 "avertissements": tr("Fin normale avec avertissements"),
+                 "reussi": tr("Fin normale signalée (ne valide pas la physique)")}
+        boite.setText(fichier.nom_affiche + "\n" + etats[bilan.etat])
+        boite.setInformativeText(tr("{e} erreur(s) identifiée(s), {a} avertissement(s).\nLe listing reste la référence.")
+                                 .format(e=bilan.erreurs, a=bilan.avertissements))
+        boite.setIcon(QMessageBox.Critical if bilan.etat == "echec" else
+                      QMessageBox.Information if bilan.etat == "reussi" else QMessageBox.Warning)
+        details = [f"{m.niveau.upper()} ID {m.code} · L{m.ligne} · {m.titre}" for m in bilan.messages]
+        if len(details) < bilan.erreurs + bilan.avertissements:
+            details.append(tr("Détail partiel (100 messages maximum). Consultez le listing complet."))
+        if details:
+            boite.setDetailedText("\n".join(details))
+        boite.exec()
 
     def _menu_contextuel(self, position) -> None:
         element = self.liste.itemAt(position)

@@ -371,3 +371,23 @@ sur un poste équipé : interface Qt, Gmsh réel et Starter OpenRADIOSS.
 - Une génération Starter/Engine est reproductible et ne modifie pas le modèle
   source sans action explicite.
 - Chaque nouvelle fonction dispose de tests unitaires, dont des cas limites.
+
+## Milestone 1 — fiabilisation du préprocesseur
+
+- Repère orthonormé en bas à droite des vues 3D, commun aux vues de géométrie,
+  de modèle et de résultats.
+- Contrôles préalables communs à l'affichage du bilan et à l'export : maillage,
+  affectations, matériaux et recettes, familles de surfaces compatibles avec
+  les éléments quadratiques.
+- Six modèles de référence reproductibles (VR2), données de matériau et de
+  contact indépendantes des bibliothèques personnelles.
+- Exécution et rapports Starter, Engine, TH et contrôles physiques (VR3–VR4),
+  avec refus explicite d'une terminaison non confirmée (VR1).
+- Diagnostic des sorties du solveur accessible dans le pipeline (VR5).
+
+Voir [les cas de référence et le protocole de validation](../jeux_essai/reference/README.md).
+**Acceptation encore ouverte** : lancer la campagne avec un vrai solveur et
+son convertisseur TH, examiner les avertissements, vérifier les critères et
+les tolérances, confirmer l'interface Qt6 sur le poste cible. Les tests de
+composition et de protocole avec faux exécutables ne remplacent pas cette
+étape.

@@ -4748,6 +4748,26 @@ msgstr[0] "{faites} phase done out of {total}"
 msgstr[1] "{faites} phases done out of {total}"
 
 #: bureau/hub_gui_etude.py
+msgid "Diagnostic solveur"
+msgstr "Solver diagnostics"
+
+#: bureau/hub_gui_etude.py
+msgid "Échec signalé par le solveur"
+msgstr "Failure reported by the solver"
+
+#: bureau/hub_gui_etude.py
+msgid "Fin normale non confirmée (calcul en cours ou listing incomplet)"
+msgstr "Normal termination not confirmed (running calculation or incomplete listing)"
+
+#: bureau/hub_gui_etude.py
+msgid "Fin normale avec avertissements"
+msgstr "Normal termination with warnings"
+
+#: bureau/hub_gui_etude.py
+msgid "Fin normale signalée (ne valide pas la physique)"
+msgstr "Normal termination reported (does not validate the physics)"
+
+#: bureau/hub_gui_etude.py
 msgid "Ouvrir avec l'outil par défaut"
 msgstr "Open with the default tool"
 
@@ -4837,6 +4857,10 @@ msgid "Prochaine étape suggérée."
 msgstr "Suggested next step."
 
 #: bureau/hub_gui_etude.py
+msgid "Détail partiel (100 messages maximum). Consultez le listing complet."
+msgstr "Partial details (100 messages maximum). Refer to the full listing."
+
+#: bureau/hub_gui_etude.py
 msgid "Statut déclaré de la phase. Cliquer pour le changer."
 msgstr "Declared status of the phase. Click to change it."
 
@@ -4875,6 +4899,10 @@ msgstr "Export the whole study to a .zip file.\nNothing is deleted."
 #: bureau/hub_gui_etude.py
 msgid "rien"
 msgstr "nothing"
+
+#: bureau/hub_gui_etude.py
+msgid "{e} erreur(s) identifiée(s), {a} avertissement(s).\nLe listing reste la référence."
+msgstr "{e} identified error(s), {a} warning(s).\nRefer to the original listing."
 
 #: bureau/hub_gui_etude.py
 msgid "Ouvrir dans l'assistant de courbes"
@@ -4971,6 +4999,10 @@ msgstr "{n} study(ies) · {nombre_fichiers} shared file(s) · {taille}"
 #: bureau/hub_gui_etude.py
 msgid "Note de l'étude : {dernier}"
 msgstr "Study note: {dernier}"
+
+#: bureau/hub_gui_etude.py
+msgid "Impossible de lire le listing : {erreur}"
+msgstr "Unable to read the listing: {erreur}"
 
 #: bureau/hub_gui_etude.py
 msgid "Changer d'outil pour cette phase (actuel : {libelle}).\nLes outils produisent des formats différents ; changer ne supprime rien."
@@ -9752,6 +9784,9 @@ msgstr "{nom}: part {tag} missing from geometry."
 #: mailleur/hub_proprietes.py
 msgid "{nom} : pièce {tag} · {erreur}"
 msgstr "{nom}: part {tag} · {erreur}"
+
+#~ msgid "Détail limité aux 100 premiers messages. Consultez le listing complet."
+#~ msgstr "Details limited to the first 100 messages. Refer to the full listing."
 
 #~ msgid "Bibliothèque indisponible : {motif}"
 #~ msgstr "Library unavailable: {motif}"
