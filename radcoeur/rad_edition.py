@@ -1,7 +1,7 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.8 (2026-12-21, repères cartésiens fixes) ; 0.7 (2026-12-20 : liaisons rigides /RBODY, /RBE2, /RBE3, ED20) ;
+VERSION : 0.9 (2026-12-21, rotations RBODY) ; 0.8 (2026-12-21, repères cartésiens fixes) ; 0.7 (2026-12-20 : liaisons rigides /RBODY, /RBE2, /RBE3, ED20) ;
           0.6.1 (2026-12-19 : /BRIC20 rangé avec le maillage, hors arbre) ;
           0.6 (2026-12-19 : lot 7, groupes de nœuds et surfaces tirés
           d'une sélection à la souris, conditions sur ces nœuds, ED17–ED19) ;
@@ -180,7 +180,7 @@ from pathlib import Path
 from . import rad_contacts, rad_fichier, rad_materiaux, rad_unites
 from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.8"
+__version__ = "0.9"
 
 LARGEUR = 10                         # ED1 : champs entiers de /PART
 COLONNE = {"propriete": 0, "materiau": 1}
@@ -1110,8 +1110,8 @@ def _bloc_grnod_part(identifiant: int, titre: str, pieces: list[int]) -> list[st
 def composer_condition(modele: ModeleEditable, attente: list, genre: str, titre: str = "",
                        pieces: list[int] | tuple[int, ...] = (), groupe: int | None = None,
                        ddl: tuple[bool, ...] = (), vitesse: tuple[str, str, str] = ("", "", ""),
-                       noeuds=(), skew: int = 0) -> AjoutCondition:
-    """Compose un blocage (/BCS) ou une vitesse initiale (/INIVEL/TRA) (ED14–ED16).
+                       noeuds=(), skew: int = 0, rotation: bool = False) -> AjoutCondition:
+    """Compose un blocage (/BCS) ou une vitesse initiale (/INIVEL/TRA ou ROT) (ED14–ED16).
 
     Cible : `pieces` (un /GRNOD/PART est créé) OU `groupe` (/GRNOD existant
     du fichier principal) OU (0.6, ED19) `noeuds`, numéros de nœuds d'une
@@ -1123,7 +1123,7 @@ def composer_condition(modele: ModeleEditable, attente: list, genre: str, titre:
     """
     if type(skew) is not int or not 0 <= skew <= 9999999999:
         raise ErreurEdition("Identifiant de repère incorrect.")
-    if genre not in (BCS, INIVEL):
+    if genre not in (BCS, INIVEL) or (rotation and genre != INIVEL):
         raise ErreurEdition(f"Condition inconnue : {genre}.")
     titre = _titre_valide(titre, genre)
     texte = modele.texte_modifie(attente)
@@ -1168,7 +1168,8 @@ def composer_condition(modele: ModeleEditable, attente: list, genre: str, titre:
         valeurs = [_reel(v, axe) for v, axe in zip(vitesse, ("Vx", "Vy", "Vz"))]
         if len(valeurs) != 3 or all(not v or float(v) == 0 for v in valeurs):
             raise ErreurEdition("Vitesse initiale : au moins une composante non nulle.")
-        lignes += [f"/INIVEL/TRA/{identifiant}", titre,
+        type_vitesse = "ROT" if rotation else "TRA"
+        lignes += [f"/INIVEL/{type_vitesse}/{identifiant}", titre,
                    "#                 Vx                  Vy                  Vz  Grnod_id   Skew_id",
                    "".join(f"{v:>{LARGEUR_REEL}}" for v in valeurs)
                    + f"{id_groupe:>{LARGEUR}}{skew:>{LARGEUR}}",

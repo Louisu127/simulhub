@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — atelier Calcul — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-21, mouvements imposés) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée). Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
+VERSION : 1.6 (2026-12-21, rotations RBODY) ; 1.5 (2026-12-21, mouvements imposés) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée). Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
 les chargements et les cartes. L'écriture n'utilise aucun widget.
 """
 from __future__ import annotations
@@ -18,11 +18,11 @@ from PySide6.QtWidgets import (
 )
 from coeur.hub_langue import tr
 from mailleur.hub_force_distribuee import DISTRIBUEE, verifier_repartition
-from mailleur.hub_calcul import MOUVEMENTS, periode, GRANDEURS, SORTIES, HISTORIQUES, nombre, points_courbe
+from mailleur.hub_calcul import MOUVEMENTS, ROTATIONS, periode, GRANDEURS, SORTIES, HISTORIQUES, nombre, points_courbe
 from mailleur.hub_export_rad import sorties
 from bureau.hub_gui_reperes import BoutonRepere
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 ROLE = Qt.UserRole
 
@@ -52,7 +52,7 @@ def valider_dialogue(dialogue, disposition, valider):
 class Charge(QDialog):
     """FD1. La courbe de force distribuée conserve la résultante saisie."""
 
-    def __init__(self, parent, cibles, ligne, surfaces=()):
+    def __init__(self, parent, cibles, ligne, surfaces=(), pivots=()):
         super().__init__(parent)
         self.setWindowTitle(tr("Chargement temporel"))
         self.resize(490, 430)
@@ -97,18 +97,24 @@ class Charge(QDialog):
 
         def adapter():
             code = genre.currentData()
+            for i in range(1, cible.count()):
+                cible.model().item(i).setEnabled(code not in ROTATIONS or cible.itemData(i) in pivots)
+            if code in ROTATIONS and cible.currentData() not in pivots:
+                cible.setCurrentIndex(0)
             axe.setEnabled(code != "PLOAD")
             self.repere.setEnabled(code != "PLOAD")
             libelle.setVisible(code == DISTRIBUEE)
             repartition.setVisible(code == DISTRIBUEE)
             for champ in (self.debut, self.arret):
                 form.setRowVisible(champ, code in MOUVEMENTS)
-            note.setVisible(code in MOUVEMENTS or code in ("PLOAD", "CLOAD", DISTRIBUEE))
+            note.setVisible(code in MOUVEMENTS or code in ("MOMENT", "PLOAD", "CLOAD", DISTRIBUEE))
             if code in MOUVEMENTS:
                 note.setText(tr("Temps absolus du calcul. Le début ne décale pas la courbe. "
                                 "Laissez les deux champs vides pour toute la durée."))
                 if code == "IMPACC":
                     note.setText(tr("Accélération prescrite aux nœuds de la cible. ") + note.text())
+            elif code == "MOMENT":
+                note.setText(tr("Moment autour de l’axe choisi, selon la règle de la main droite."))
             elif code == "PLOAD":
                 note.setText(tr("Pression positive selon la normale sortante. Sélection de faces seules."))
             elif code == DISTRIBUEE:
@@ -119,6 +125,9 @@ class Charge(QDialog):
                     note.setText(tr("Force totale en N, divisée par le nombre de nœuds distincts à la génération."))
             else:
                 note.setText(tr("La force s’applique à chaque nœud du groupe."))
+
+            if code in ROTATIONS:
+                note.setText(tr("Choisissez le point de référence d’un corps rigide /RBODY actif.") + " " + note.text())
 
         genre.currentIndexChanged.connect(adapter)
         repartition.currentIndexChanged.connect(adapter)
@@ -141,6 +150,8 @@ class Charge(QDialog):
             points_courbe(table.toPlainText())
             if not cible.currentData() or not nom.text().strip() or not genre.currentData():
                 raise ValueError(tr("Renseignez le nom, la grandeur et la cible."))
+            if genre.currentData() in ROTATIONS and cible.currentData() not in pivots:
+                raise ValueError(tr("Choisissez le point de référence d’un corps rigide /RBODY actif."))
             charge = dict(ligne, nom=nom.text().strip(), genre=genre.currentData(),
                           selection=cible.currentData(), axe=axe.currentText(), courbe=table.toPlainText())
             if charge["genre"] == DISTRIBUEE:
@@ -467,6 +478,8 @@ class AtelierCalcul:
                     champs.append(tr("Par aire") if ligne.get("repartition") == "aire" else tr("À parts égales"))
                 if charge and ligne["genre"] != "PLOAD":
                     champs.append(ligne["axe"] + ("′" if ligne.get("repere") is not None else ""))
+                if charge and ligne["genre"] == "MOMENT":
+                    champs[1] = tr("Moment (N·mm)")
                 if charge and ligne["genre"] in MOUVEMENTS:
                     champs[1] = tr(GRANDEURS[ligne["genre"]])  # LG8-ok
                     champs.append(tr("De {debut} à {fin} s").format(
@@ -495,7 +508,8 @@ class AtelierCalcul:
                           axe="Z", courbe="0 0\n" + c.fin + " 0", actif=True)
             surfaces = {s.nom for s in self.o.modele.selections
                         if s.faces and not s.points and not s.pieces and not s.de_maillage() and not s.a_reparer()}
-            dialogue = Charge(self.o, self.cibles(), defaut if nouveau else lignes[i], surfaces)
+            dialogue = Charge(self.o, self.cibles(), defaut if nouveau else lignes[i], surfaces,
+                              self.branche.definitions.pivots())
         elif famille == "suivis":
             defaut = dict(genre="REAC", actif=True,
                           selection=self.o.selection_courante.nom if self.o.selection_courante else "")

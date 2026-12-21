@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_gui_edition_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-21, mouvements imposés) ; 1.3 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée).
+VERSION : 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, mouvements imposés) ; 1.3 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée).
 EC1 Les filtres de vue ne modifient pas le modèle.
 EC2 Le menu de la vue délègue les affectations à la branche Modèle.
 """
@@ -14,12 +14,12 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QInputDialog, QLabel, QMenu,
 
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_maillage_cao as mc
-from mailleur.hub_calcul import nombre, pic_courbe
+from mailleur.hub_calcul import GRANDEURS, ROTATIONS, nombre, pic_courbe
 from mailleur.hub_force_distribuee import DISTRIBUEE
 from vue3d.hub_edition_cao import AXES, ROLES
 
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 
 class EditionCAO:
@@ -322,20 +322,25 @@ class EditionCAO:
                     self.pression(s, pic)
                     return
                 vecteur = axes["XYZ".index(ligne["axe"])] * np.sign(pic)
-            elif genre == dc.INIVEL:
+            elif genre in (dc.INIVEL, dc.INIROT):
                 vecteur = np.array([nombre(x or 0) for x in ligne["vitesse"]]) @ axes
                 norme = np.linalg.norm(vecteur)
                 if not norme:
                     return
                 vecteur /= norme
-                self.legende.setText(ligne["nom"] + " · " + tr("Vitesse initiale"))
+                libelle = tr("Vitesse angulaire initiale") if genre == dc.INIROT else tr("Vitesse initiale")
+                self.legende.setText(ligne["nom"] + " · " + libelle)
             else:
                 ddl = [axe for axe, bloque in zip(("Tx", "Ty", "Tz", "Rx", "Ry", "Rz"), ligne["ddl"]) if bloque]
                 self.legende.setText(ligne["nom"] + " · " + ", ".join(ddl) + " · " + tr("X rouge, Y vert, Z bleu"))
+            if genre in ROTATIONS:
+                self.legende.setText(tr(GRANDEURS[genre]) + " · " + self.legende.text())  # LG8-ok
             if ligne.get("repere") is not None:
                 self.legende.setText(self.legende.text() + " · " + tr("Repère cartésien fixe"))
             points = echantillon(self.positions(ligne, s))
-            if genre == dc.BCS:
+            if genre in ROTATIONS or genre == dc.INIROT:
+                vue.ajouter_symboles(points, [vecteur]*len(points), ROLES[3], rotation=True)
+            elif genre == dc.BCS:
                 for i, bloque in enumerate(ligne["ddl"][:3]):
                     if bloque:
                         vue.ajouter_symboles(points, [axes[i]]*len(points), AXES[i], True)

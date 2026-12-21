@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.9 (2026-12-21, repères cartésiens fixes) ; 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
+VERSION : 1.10 (2026-12-21, rotations RBODY) ; 1.9 (2026-12-21, repères cartésiens fixes) ; 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
 ================================================================================
 
@@ -88,7 +88,7 @@ from mailleur import hub_proprietes as hp
 from coeur.hub_langue import marquer, tr
 from mailleur import hub_definitions_cao as dc, hub_export_rad as export
 
-__version__ = "1.9"
+__version__ = "1.10"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
@@ -461,7 +461,8 @@ class BrancheModele(QObject):
                 problemes.append(self.erreur_lecture)
             cibles = self._noms_selections() + [r["nom"] for r in self.definitions.references if r["actif"]]
             surfaces = {s.nom for s in modele.selections if s.faces and not s.points and not s.pieces and not s.de_maillage() and not s.a_reparer()}
-            problemes += modele.calcul.problemes(self.onglet.chemin_maillage.stem, cibles, surfaces)
+            problemes += modele.calcul.problemes(self.onglet.chemin_maillage.stem, cibles, surfaces,
+                                                self.definitions.pivots())
         return problemes
 
     def _liste(self, genre: str) -> list[dict]:
@@ -518,7 +519,8 @@ class BrancheModele(QObject):
             ligne(branches["proprietes"], [p["nom"], detail], (PROPRIETE, i), p["actif"])
         for i, c in enumerate(self.definitions.conditions):
             cible = c["selection"] or tr("{n} pièce(s)").format(n=len(c["pieces"]))
-            ligne(branches.get(c["genre"], branches[dc.BCS]), [c["nom"], cible], (CONDITION, i), c["actif"])
+            branche = dc.INIVEL if c["genre"] in (dc.INIROT, dc.INIVEL) else dc.BCS
+            ligne(branches[branche], [c["nom"], cible], (CONDITION, i), c["actif"])
         for i, c in enumerate(self.definitions.contacts):
             ligne(branches["contacts"], [c["nom"], c["recette"] or "?"], (CONTACT, i), c["actif"])
         for i, r in enumerate(self.definitions.references):                          # GD9
@@ -801,21 +803,27 @@ class BrancheModele(QObject):
     # --- fiche condition ---------------------------------------------------------------------
 
     def _poser_condition(self, c: dict) -> None:
-        self.titre_condition.setText(tr("BLOCAGE (/BCS)") if c["genre"] == dc.BCS
+        rotation = c["genre"] == dc.INIROT
+        self.titre_condition.setText(tr("VITESSE ANGULAIRE INITIALE (/INIVEL/ROT)") if rotation
+                                     else tr("BLOCAGE (/BCS)") if c["genre"] == dc.BCS
                                      else tr("VITESSE INITIALE (/INIVEL/TRA)"))
         self.repere_condition.poser(c.get("repere"))
         self.champ_nom_condition.setText(c["nom"])
         self.case_actif_condition.setChecked(c["actif"])
-        sur_selection = bool(c["selection"]) or (not c["pieces"] and bool(self._noms_selections()))
+        self.radio_pieces.setEnabled(not rotation)
+        sur_selection = rotation or bool(c["selection"]) or (not c["pieces"] and bool(self._noms_selections()))
         self.radio_selection.setChecked(sur_selection)
         self.radio_pieces.setChecked(not sur_selection)
-        self._poser_combo(self.choix_selection_condition,
-                          [(n, n, True) for n in self._noms_selections()]
-                          + [("◆ " + r["nom"], r["nom"], r["actif"]) for r in self.definitions.references],  # GD9
-                          c["selection"], vide=tr("(choisir)"))
+        entrees = [("◆ " + n, n, True) for n in self.definitions.pivots()] if rotation else (
+            [(n, n, True) for n in self._noms_selections()]
+            + [("◆ " + r["nom"], r["nom"], r["actif"]) for r in self.definitions.references])
+        self._poser_combo(self.choix_selection_condition, entrees, c["selection"], vide=tr("(choisir)"))
         self._cocher_pieces(self.liste_pieces_condition, c["pieces"])
         for case, valeur in zip(self.cases_ddl, c["ddl"]):
             case.setChecked(valeur)
+        for axe, champ in zip("xyz", self.champs_vitesse):
+            texte = f"ω{axe} (rad/s)" if rotation else f"V{axe} (mm/s)"
+            self.bloc_vitesse.layout().labelForField(champ).setText(texte)
         for champ, valeur in zip(self.champs_vitesse, c["vitesse"]):
             champ.setText(valeur)
         self._maj_fiche_condition(c)
@@ -825,7 +833,10 @@ class BrancheModele(QObject):
         self.choix_selection_condition.setEnabled(sur_selection)
         self.liste_pieces_condition.setEnabled(not sur_selection)
         self.bloc_ddl.setVisible(c["genre"] == dc.BCS)
-        self.bloc_vitesse.setVisible(c["genre"] == dc.INIVEL)
+        self.bloc_vitesse.setVisible(c["genre"] in (dc.INIVEL, dc.INIROT))
+        if c["genre"] == dc.INIROT:
+            self.etiquette_condition.setText(tr("Choisissez le point de référence d’un corps rigide /RBODY actif."))
+            return
         self.etiquette_condition.setText(
             tr("Sur une sélection : ses nœuds (/GRNOD/NODE). Sur des pièces : "
                "tous leurs nœuds (/GRNOD/PART).") + "\n"
@@ -1043,6 +1054,7 @@ class BrancheModele(QObject):
                                (tr("Propriété solide"), self.ajouter_propriete),
                                (tr("Blocage (condition aux limites)"), lambda: self.ajouter_condition(dc.BCS)),
                                (tr("Vitesse initiale"), lambda: self.ajouter_condition(dc.INIVEL)),
+                               (tr("Vitesse angulaire initiale"), lambda: self.ajouter_condition(dc.INIROT)),
                                (tr("Contact entre pièces"), self.ajouter_contact),
                                (tr("Point de référence"), self.ajouter_reference),
                                (tr("Liaison rigide"), self.ajouter_rigide)):
@@ -1084,8 +1096,10 @@ class BrancheModele(QObject):
         """Nouveau blocage (tout bloqué) ou vitesse initiale, sur la sélection
         courante s'il y en a une, sinon sur les pièces des faces choisies."""
         selection = self.onglet.selection_courante.nom if self.onglet.selection_courante is not None else ""
+        if genre == dc.INIROT:
+            selection = ""
         self.definitions.conditions.append(dc.condition(
-            genre, self.definitions.nom_libre(genre), pieces=[] if selection else self._pieces_choisies(),
+            genre, self.definitions.nom_libre(genre), pieces=[] if selection or genre == dc.INIROT else self._pieces_choisies(),
             selection=selection, ddl=(True,) * 6 if genre == dc.BCS else (False,) * 6))
         rang = len(self.definitions.conditions) - 1
         self._apres_ajout(CONDITION, rang)
