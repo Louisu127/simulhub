@@ -158,7 +158,7 @@ import numpy as np
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.7"
+__version__ = "1.9"
 
 FORMAT = 2                                           # 2 : éléments mélangés, peau à 4 colonnes (MC13, MC14)
 SEUIL_QUALITE = 0.1                                  # MC5
@@ -192,8 +192,11 @@ NOMS_BALAYAGE = {"extrusion": marquer("Extrusion {numero}"), "revolution": marqu
 
 def _face_reperee(donnees: dict) -> dict:
     """Face repérée lue (face, genre, point) : comme une face de sélection."""
-    return {"face": int(donnees["face"]), "genre": str(donnees.get("genre", "")),
-            "point": None if donnees.get("point") is None else [float(v) for v in donnees["point"]]}
+    from mailleur.hub_fichier_modele import _de_dict, _en_dict
+    repere = _en_dict(_de_dict(donnees))
+    if donnees.get("perdue", False):
+        repere["perdue"] = True
+    return repere
 
 
 def _axe_lu(axe) -> list | None:
@@ -201,15 +204,18 @@ def _axe_lu(axe) -> list | None:
 
 
 def balayage(genre: str, faces: list[dict], nom: str = "", couches: int = 0, taille: float = 0.0,
-             complet: bool = False, axe: list | None = None, actif: bool = True) -> dict:
+             complet: bool = False, axe: list | None = None, actif: bool = True, faces_perdues=()) -> dict:
     """Une ligne « balayage » des réglages (MC18) : extrusion ou révolution
     depuis `faces` (faces repérées), avec son nombre de couches (0 = d'après
     `taille`, 0 = la taille générale), et pour une révolution le tour complet
     et l'axe (deux points, ou None = automatique). Une face donnée par son
     seul numéro (réglages envoyés à l'ouvrier) est acceptée."""
-    return {"nom": str(nom), "genre": str(genre), "actif": bool(actif),
+    ligne = {"nom": str(nom), "genre": str(genre), "actif": bool(actif),
             "faces": [_face_reperee(f if isinstance(f, dict) else {"face": f}) for f in faces], "couches": int(couches), "taille": float(taille),
             "complet": bool(complet), "axe": _axe_lu(axe)}
+    if faces_perdues:
+        ligne["faces_perdues"] = [_face_reperee(f) for f in faces_perdues]
+    return ligne
 
 
 def balayages_lus(donnees: dict) -> list[dict]:
@@ -219,17 +225,18 @@ def balayages_lus(donnees: dict) -> list[dict]:
     réglages : extrusion, ou révolution si le tour complet était demandé."""
     if "balayages" in donnees:
         return [balayage(b["genre"], b.get("faces", []), b.get("nom", ""), b.get("couches", 0),
-                         b.get("taille", 0.0), b.get("complet", False), b.get("axe"), b.get("actif", True))
-                for b in donnees["balayages"]]
+                         b.get("taille", 0.0), b.get("complet", False), b.get("axe"), b.get("actif", True),
+                         b.get("faces_perdues", [])) for b in donnees["balayages"]]
     hexas = donnees.get("hexas") or []
-    if not hexas:
+    if not hexas and not donnees.get("hexas_perdues"):
         return []
     complet = bool(donnees.get("revolution_complete", False))
     genre = "revolution" if complet else "extrusion"
     # Dans le .json de l'ouvrier, les anciennes sources étaient des numéros seuls.
     faces = [h if isinstance(h, dict) else {"face": int(h)} for h in hexas]
     return [balayage(genre, faces, NOMS_BALAYAGE[genre].format(numero=1), donnees.get("couches", 0),
-                     donnees.get("taille_balayage", 0.0), complet, donnees.get("axe"))]
+                     donnees.get("taille_balayage", 0.0), complet, donnees.get("axe"),
+                     faces_perdues=donnees.get("hexas_perdues", []))]
 
 
 def _raffinement_lu(r) -> dict:
@@ -296,6 +303,8 @@ class ReglagesMaillage:
                 raise ErreurMaillageCAO(tr("{nom} : axe de révolution, deux points distincts attendus.").format(nom=nom))
             if not b.get("actif", True):
                 continue
+            if b.get("faces_perdues"):
+                raise ErreurMaillageCAO(tr("{nom} : faces de départ à réparer ou ligne à désactiver.").format(nom=nom))
             for f in b.get("faces", []):                       # MC18 : une face, une seule ligne active
                 face = int(f["face"])
                 if face in prises:
@@ -306,10 +315,12 @@ class ReglagesMaillage:
             if liaison.get("genre") not in GENRES_LIAISON:
                 raise ErreurMaillageCAO(tr("Liaison : genre « {genre} » inconnu (collee ou contact).").format(
                     genre=liaison.get("genre")))
+            if liaison.get("actif", True) and any(liaison[c].get("perdue", False) for c in ("a", "b")):
+                raise ErreurMaillageCAO(tr("Liaison à réparer : face non reconnue. Remplacez les faces, désactivez ou supprimez la liaison."))
         connues = {n.lower() for n in (selections or [])}
         for r in map(_raffinement_lu, self.raffinements):
             nom, taille = r["selection"], r["taille"]
-            if selections is not None and nom.lower() not in connues:
+            if r["actif"] and selections is not None and nom.lower() not in connues:
                 raise ErreurMaillageCAO(tr("Raffinement sur « {nom} » : pas de sélection de ce nom.").format(nom=nom))
             if not taille > 0:
                 raise ErreurMaillageCAO(tr("Raffinement sur « {nom} » : taille {valeur} (positive attendue).").format(
@@ -322,7 +333,7 @@ class ReglagesMaillage:
                 "raffinements": [_raffinement_lu(r) for r in self.raffinements],
                 "balayages": [balayage(b["genre"], b["faces"], b.get("nom", ""), b.get("couches", 0),
                                        b.get("taille", 0.0), b.get("complet", False), b.get("axe"),
-                                       b.get("actif", True)) for b in self.balayages],
+                                       b.get("actif", True), b.get("faces_perdues", [])) for b in self.balayages],
                 "liaisons": [{"genre": l["genre"], "a": dict(l["a"]), "b": dict(l["b"]), "actif": l["actif"]}
                              for l in self.liaisons]}
 
@@ -345,7 +356,11 @@ class ReglagesMaillage:
         """Réglages pour l'ouvrier Gmsh (MC18) : lignes ACTIVES seulement,
         faces en numéros seuls ; `faces_de_selection` donne les faces de
         chaque sélection nommée (raffinements, OG9)."""
+        self.valider(list(faces_de_selection))
         selon = {n.lower(): f for n, f in faces_de_selection.items()}
+        for r in map(_raffinement_lu, self.raffinements):
+            if r["actif"] and not selon.get(r["selection"].lower()):
+                raise ErreurMaillageCAO(tr("Raffinement sur « {nom} » : une sélection de faces valide est nécessaire.").format(nom=r["selection"]))
         return {"taille": self.taille, "taille_min": self.taille_min, "ordre": self.ordre, "finesse": self.finesse,
                 "raffinements": [{"faces": list(selon.get(r["selection"].lower(), [])), "taille": r["taille"]}
                                  for r in map(_raffinement_lu, self.raffinements) if r["actif"]],
@@ -462,9 +477,10 @@ class MaillageCAO:
             diagonale = float(np.linalg.norm(self.noeuds.max(axis=0) - self.noeuds.min(axis=0))) if len(self.noeuds) else 0.0
             tolerance = max(diagonale * TOLERANCE_POINT, 1e-9)
             for i, point in enumerate(points):
-                rang, distance = self.noeud_le_plus_proche(point)
-                if distance <= tolerance:
-                    morceaux.append(np.array([rang], dtype=np.int64))
+                distances = np.linalg.norm(self.noeuds - np.asarray(point, dtype=float), axis=1)
+                candidats = np.flatnonzero(distances <= tolerance)
+                if len(candidats) == 1:
+                    morceaux.append(candidats)
                 else:
                     perdus.append(i)
         for piece in pieces:

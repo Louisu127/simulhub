@@ -203,6 +203,7 @@ def test_recalage_des_sources_des_hexas(etude):
     rendu = fm.recaler(modele, geometrie(decalage_tags=10, sans_face_2=True))
     assert rendu.renumerotees == [(fm.NOM_HEXAS, 1, 11)] and rendu.perdues == [(fm.NOM_HEXAS, 2)]
     assert [h["face"] for h in modele.maillage["hexas"]] == [11]
+    assert [h["face"] for h in modele.maillage["hexas_perdues"]] == [2]
     modele.maillage = {"hexas": [{"pas_de_face": 1}]}                     # illisible : laissé tel quel
     assert fm.recaler(modele, g).vide() and modele.maillage == {"hexas": [{"pas_de_face": 1}]}
 
@@ -224,11 +225,12 @@ def test_recalage_des_lignes_de_balayage(etude):
     assert rendu.renumerotees == [("Extrusion 1", 1, 11)] and rendu.perdues == [("Révolution 1", 2)]
     lignes = modele.maillage["balayages"]
     assert [f["face"] for f in lignes[0]["faces"]] == [11] and lignes[1]["faces"] == []
+    assert [f["face"] for f in lignes[1]["faces_perdues"]] == [2]
     assert lignes[2]["faces"] == [{"pas_de_face": 1}]
 
 
 def test_recalage_des_liaisons(etude):
-    """MF10 : faces d'une liaison renumérotées ; liaison dont une face est perdue retirée."""
+    """MF15 : faces renumérotées, liaison perdue conservée à réparer."""
     cao, chemin = etude
     g = geometrie()
     modele = fm.nouveau(chemin, cao)
@@ -239,7 +241,8 @@ def test_recalage_des_liaisons(etude):
     rendu = fm.recaler(modele, geometrie(decalage_tags=10, sans_face_2=True))
     assert ("Liaison 2", 2) in rendu.perdues
     liaisons = modele.maillage["liaisons"]
-    assert len(liaisons) == 1 and (liaisons[0]["a"]["face"], liaisons[0]["b"]["face"]) == (11, 13)
+    assert len(liaisons) == 2 and (liaisons[0]["a"]["face"], liaisons[0]["b"]["face"]) == (11, 13)
+    assert liaisons[1]["a"]["perdue"] and liaisons[1]["a"]["face"] == 2
 
 
 # =============================================================================
@@ -268,7 +271,8 @@ def test_selection_mixte_ecrite_relue_et_recalee(etude):
     fm.recaler(modele, g)
     fm.ecrire(modele)
     brut = json.loads(chemin.read_text(encoding="utf-8"))
-    assert brut["selections"][0]["points"] == [{"sommet": 7, "point": [10.0, 10.0, 10.0]}]
+    point = brut["selections"][0]["points"][0]
+    assert point["sommet"] == 7 and point["point"] == [10.0, 10.0, 10.0] and point["signature"].startswith("pt:")
     assert "points" not in brut["selections"][1] and "pieces" not in brut["selections"][1]
     relu = fm.lire(chemin)
     assert relu.selection("coin").pieces == [fm.PieceRetenue(1, "Cube")]

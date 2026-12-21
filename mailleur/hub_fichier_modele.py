@@ -97,6 +97,9 @@ MF14 (2.0) Identités des pièces : le format 2 écrit les UUID dans les
     positifs ne sont que la projection courante ; les négatifs sont des
     références orphelines, gardées pour réparation. Format 1 migré à la
     lecture CAO, jamais par simple rapprochement de nom.
+MF15 (3.0) Identités des faces et sommets : signatures, UUID des pièces
+    parentes et références perdues conservées. Les correspondances ambiguës
+    sont refusées. Les règles de maillage perdues restent à réparer.
 MF8 VERSION DU FORMAT : un fichier d'un autre `format` ou d'une
     `version_format` plus récente est refusé à la lecture (ErreurModele),
     jamais lu à moitié. Les clés inconnues sont gardées telles quelles
@@ -118,13 +121,13 @@ from coeur.hub_langue import tr
 from mailleur import hub_identite_cao as ic
 from mailleur.hub_calcul import Calcul
 
-__version__ = "2.2"
+__version__ = "3.0"
 
 NOM_HEXAS = "Hexas"                      # MF9 : nom des sources dans le rapport de recalage
 NOM_LIAISON = "Liaison {numero}"         # MF10 : nom d'une liaison dans le rapport
 
 FORMAT = "simulhub-modele"
-VERSION_FORMAT = 2
+VERSION_FORMAT = 3
 LONGUEUR_NOM_MAX = 80                     # MF5
 # MF7 : tolérance du repère, en fraction de la diagonale de la géométrie.
 TOLERANCE_RELATIVE = 1e-3
@@ -140,6 +143,8 @@ class FaceRetenue:
     face: int
     genre: str = ""
     point: tuple[float, float, float] | None = None
+    signature: str = ""
+    parents: tuple[str, ...] = ()
 
 
 @dataclass
@@ -147,6 +152,8 @@ class PointRetenu:
     """Un point CAO (sommet) d'une sélection (MF13)."""
     sommet: int
     point: tuple[float, float, float] | None = None
+    signature: str = ""
+    parents: tuple[str, ...] = ()
 
 
 @dataclass
@@ -167,6 +174,23 @@ class SelectionNommee:
     noeuds: list[int] = field(default_factory=list)
     elements: list[int] = field(default_factory=list)
     empreinte_maillage: str = ""
+    faces_perdues: list[FaceRetenue] = field(default_factory=list)
+    points_perdus: list[PointRetenu] = field(default_factory=list)
+
+    def a_reparer(self):
+        return bool(self.a_revoir or self.faces_perdues or self.points_perdus or any(p.piece < 0 for p in self.pieces))
+
+    def detail_reparation(self):
+        lignes = []
+        if self.faces_perdues:
+            lignes.append(tr("Anciennes faces non reconnues : {ids}.").format(ids=", ".join(str(f.face) for f in self.faces_perdues)))
+        if self.points_perdus:
+            lignes.append(tr("Anciens points non reconnus : {ids}.").format(ids=", ".join(str(p.sommet) for p in self.points_perdus)))
+        if any(p.piece < 0 for p in self.pieces):
+            lignes.append(tr("Pièces non reconnues : {noms}.").format(noms=", ".join(p.nom or str(p.piece) for p in self.pieces if p.piece < 0)))
+        if self.a_reparer():
+            lignes.append(tr("Choisissez la cible correcte dans la vue 3D, puis remplacez la sélection."))
+        return "\n".join(lignes)
 
     def de_maillage(self):
         return bool(self.noeuds or self.elements)
@@ -245,9 +269,27 @@ class ModeleSimulHub:
     def problemes_identites(self) -> list[str]:
         """Une sélection partiellement orpheline ne peut pas produire de groupe INP."""
         return [tr("Sélection « {nom} » à refaire après perte de faces ou de points.").format(nom=s.nom)
-                for s in self.selections if s.a_revoir] + [tr("{nom} : pièce « {piece} » non reconnue ; remplacez la sélection.").format(
+                for s in self.selections if s.a_revoir or s.faces_perdues or s.points_perdus] + [tr("{nom} : pièce « {piece} » non reconnue ; remplacez la sélection.").format(
                     nom=s.nom, piece=p.nom or p.piece)
                 for s in self.selections for p in s.pieces if p.piece < 0]
+
+    def problemes_maillage(self, reglages=None):
+        """Les raffinements actifs et les règles topologiques doivent être résolus."""
+        from mailleur.hub_maillage_cao import ErreurMaillageCAO, ReglagesMaillage, _raffinement_lu
+        try:
+            if reglages is None:
+                reglages = ReglagesMaillage.de_dict(self.maillage)
+            if reglages is None:
+                return []
+            reglages.valider([s.nom for s in self.selections])
+        except ErreurMaillageCAO as erreur:
+            return [str(erreur)]
+        motifs = []
+        for r in map(_raffinement_lu, reglages.raffinements):
+            selection = self.selection(r["selection"])
+            if r["actif"] and (selection is None or selection.a_reparer() or not selection.faces):
+                motifs.append(tr("Raffinement sur « {nom} » : une sélection de faces valide est nécessaire.").format(nom=r["selection"]))
+        return motifs
 
     def verifier_cao_chargee(self) -> None:
         """Refuse une sauvegarde/export si la CAO a changé depuis sa lecture."""
@@ -300,7 +342,10 @@ class ModeleSimulHub:
     def remplacer_faces(self, selection: SelectionNommee, faces: list[FaceRetenue], points=None,
                         pieces=None) -> None:
         """Remplace les faces d'une sélection (MF6) et, s'ils sont donnés, ses points et ses pièces (MF13)."""
-        selection.a_revoir = False
+        selection.faces_perdues.clear()
+        if points is not None:
+            selection.points_perdus.clear()
+        selection.a_revoir = bool(selection.points_perdus)
         selection.definir_maillage([], [], "")
         selection.faces = _sans_doublon(faces)
         if points is not None:
@@ -341,9 +386,18 @@ class ModeleSimulHub:
             auteur = f"SimulHub {lire_version()}"
         except Exception:  # noqa: BLE001 — la version n'est qu'une information
             auteur = "SimulHub"
+        def contient_reperes(obj):
+            if isinstance(obj, dict):
+                return (any(k in obj for k in ("signature", "parents", "faces_perdues", "hexas_perdues", "perdue"))
+                        or any(contient_reperes(v) for v in obj.values()))
+            if isinstance(obj, list):
+                return any(contient_reperes(v) for v in obj)
+            return False
         donnees = dict(self.autres)
         donnees.update({
-            "format": FORMAT, "version_format": VERSION_FORMAT if self.identites is not None else 1,
+            "format": FORMAT, "version_format": VERSION_FORMAT if self.identites is not None or contient_reperes(self.maillage) or any(
+                s.faces_perdues or s.points_perdus or any(r.signature or r.parents for r in s.faces+s.points)
+                for s in self.selections) else 1,
             "ecrit_par": auteur, "date": datetime.now().replace(microsecond=0).isoformat(),
             "cao": {"chemin": chemin_relatif(self.cao, self.chemin.parent),
                     "taille": self.cao_taille, "empreinte": self.cao_empreinte},
@@ -373,14 +427,17 @@ def _arrondi(point) -> list | None:
 
 def _selection_en_dict(s: SelectionNommee) -> dict:
     """Une sélection pour le JSON (MF13 : points et pièces seulement s'il y en a)."""
-    donnees = {"nom": s.nom, "faces": [{"face": f.face, "genre": f.genre, "point": _arrondi(f.point)}
-                                       for f in s.faces]}
+    donnees = {"nom": s.nom, "faces": [_en_dict(f) for f in s.faces]}
+    if s.faces_perdues:
+        donnees["faces_perdues"] = [_en_dict(f) for f in s.faces_perdues]
+    if s.points_perdus:
+        donnees["points_perdus"] = [_point_en_dict(p) for p in s.points_perdus]
     if s.de_maillage():
         donnees.update(noeuds=s.noeuds, elements=s.elements, empreinte_maillage=s.empreinte_maillage)
-    if s.a_revoir:
+    if s.a_revoir or s.faces_perdues or s.points_perdus:
         donnees["a_revoir"] = True
     if s.points:
-        donnees["points"] = [{"sommet": p.sommet, "point": _arrondi(p.point)} for p in s.points]
+        donnees["points"] = [_point_en_dict(p) for p in s.points]
     if s.pieces:
         donnees["pieces"] = [{"piece": p.piece, "nom": p.nom} for p in s.pieces]
     return donnees
@@ -448,7 +505,7 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
     if not isinstance(donnees, dict) or donnees.get("format") != FORMAT:
         raise ErreurModele(tr("{fichier} n'est pas un fichier modèle SimulHub.").format(fichier=chemin.name))
     version = donnees.get("version_format")
-    if type(version) is not int or version not in (1, VERSION_FORMAT):
+    if type(version) is not int or version not in (1, 2, VERSION_FORMAT):
         raise ErreurModele(tr("{fichier} vient d'un SimulHub plus récent (format {version}) : mettez SimulHub à jour.").format(
             fichier=chemin.name, version=version))
     try:
@@ -464,7 +521,7 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
                                 calcul=Calcul.lire(donnees.get("calcul", {})),
                                 empreinte_lue="sha1:" + hashlib.sha1(brut).hexdigest())
         convertir = int
-        if version == 2:
+        if version == 2 or (version == 3 and "identites_cao" in donnees):
             registre = donnees["identites_cao"]
             modele.identites = registre["pieces"]
             if not isinstance(modele.identites, list):
@@ -475,15 +532,13 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
             convertir = {p["id"]: p["tag"] for p in modele.identites}.__getitem__
             modele.definitions = ic.transformer_definitions(modele.definitions, convertir)
         for s in donnees.get("selections", []):
-            faces = [FaceRetenue(int(f["face"]), str(f.get("genre", "")),
-                                 None if f.get("point") is None else tuple(float(v) for v in f["point"]))
-                     for f in s.get("faces", [])]
-            points = [PointRetenu(int(p["sommet"]), None if p.get("point") is None
-                                  else tuple(float(v) for v in p["point"]))
-                      for p in s.get("points", [])]                  # MF13
+            faces = [_de_dict(f) for f in s.get("faces", [])]
+            points = [_point_de_dict(p) for p in s.get("points", [])]
             pieces = [PieceRetenue(convertir(p["piece"]), str(p.get("nom", ""))) for p in s.get("pieces", [])]
             selection = modele.ajouter_selection(str(s["nom"]), faces, points, pieces)
-            selection.a_revoir = bool(s.get("a_revoir", False))
+            selection.faces_perdues = [_de_dict(f) for f in s.get("faces_perdues", [])]
+            selection.points_perdus = [_point_de_dict(p) for p in s.get("points_perdus", [])]
+            selection.a_revoir = bool(s.get("a_revoir", False) or selection.faces_perdues or selection.points_perdus)
             for cle in ("noeuds", "elements"):
                 ids = s.get(cle, [])
                 if not isinstance(ids, list) or any(type(i) is not int or i <= 0 for i in ids):
@@ -547,111 +602,199 @@ class Recalage:
         return not self.renumerotees and not self.perdues and not self.remarques
 
 
-def recaler(modele: ModeleSimulHub, geometrie) -> Recalage:
-    """Fait correspondre les faces des sélections à `geometrie` (MF7).
+def _groupes_signatures(reperes, attribut):
+    groupes = {}
+    for r in reperes:
+        if r.signature:
+            groupes.setdefault((r.signature, r.parents), set()).add(getattr(r, attribut))
+    return groupes
 
-    `geometrie` est une hub_geometrie.Geometrie. Les faces reconnues gardent
-    leur numéro ; les autres sont cherchées par leur repère ; les introuvables
-    sont retirées et listées dans le résultat."""
-    import numpy as np                                   # numpy seulement ici
+
+def recaler(modele: ModeleSimulHub, geometrie) -> Recalage:
+    """MF15. Signatures d'entités et UUID propriétaires, sans recherche de
+    proximité sur une CAO modifiée. Les références perdues restent visibles
+    pour réparation explicite ; elles ne servent jamais à produire un groupe.
+    """
+    import numpy as np
+    from mailleur.hub_geometrie import distances_points_triangles
     mini, maxi = geometrie.boite()
     tolerance = max(float(np.linalg.norm(maxi - mini)) * TOLERANCE_RELATIVE, 1e-9)
+    empreinte = empreinte_fichier(modele.cao) if modele.cao.is_file() else ""
+    identique = bool(empreinte and empreinte == (modele.identites_empreinte or modele.cao_empreinte))
+    tags_fiables = bool(identique and modele.identites_gmsh and modele.identites_gmsh == geometrie.version_gmsh)
     rendu = Recalage()
     _recaler_identites(modele, geometrie, rendu)
+    signatures = {tag: ic.signature_face(geometrie, tag) for tag in geometrie.faces}
+    par_signature = {}
+    for tag, sig in signatures.items():
+        if sig:
+            par_signature.setdefault(sig, []).append(tag)
+    parents = {tag: _parents(geometrie, [tag], modele) for tag in geometrie.faces}
+    # Inventaire des anciens repères encore actifs, pour détecter les fusions
+    # même lorsque les deux anciennes faces appartiennent à deux sélections.
+    anciennes_faces = [f for s in modele.selections for f in s.faces]
+    for h in modele.maillage.get("hexas", []):
+        try:
+            anciennes_faces.append(_de_dict(h if isinstance(h, dict) else {"face": h}))
+        except (KeyError, TypeError, ValueError):
+            pass
+    for b in modele.maillage.get("balayages", []):
+        for f in b.get("faces", []):
+            try:
+                anciennes_faces.append(_de_dict(f))
+            except (KeyError, TypeError, ValueError):
+                pass
+    for l in modele.maillage.get("liaisons", []):
+        for cote in ("a", "b"):
+            if cote in l and not l[cote].get("perdue", False):
+                try:
+                    anciennes_faces.append(_de_dict(l[cote]))
+                except (KeyError, TypeError, ValueError):
+                    pass
+    anciens = _groupes_signatures(anciennes_faces, "face")
 
-    def reconnue(f: FaceRetenue, numero: int) -> bool:
-        face = geometrie.faces.get(numero)
-        if face is None or (f.genre and face.genre != f.genre):
-            return False
-        if f.point is None:
-            return True
-        trouve = geometrie.face_la_plus_proche(f.point, [numero])
-        return trouve is not None and trouve[1] <= tolerance
+    def candidat_face(f):
+        def compatible(t):
+            return (not f.genre or geometrie.faces[t].genre == f.genre) and (not f.parents or parents[t] == f.parents)
+        if f.signature:
+            candidats = [t for t in par_signature.get(f.signature, ()) if compatible(t)]
+            if tags_fiables and f.face in candidats:
+                return f.face
+            # Aucune fusion automatique de deux entités anciennes.
+            if len(anciens.get((f.signature, f.parents), ())) > 1:
+                return None
+        elif identique and f.point is not None:
+            # Migration v1/v2 : même fichier seulement, et repère non ambigu.
+            rangs = np.arange(len(geometrie.triangles))
+            d = distances_points_triangles(np.asarray(f.point, float), geometrie.points[geometrie.triangles[rangs]])
+            candidats = [int(t) for t in np.unique(geometrie.faces_triangles[rangs[d <= tolerance]])
+                         if compatible(int(t))]
+        else:
+            return None
+        return candidats[0] if len(candidats) == 1 else None
 
-    def recaler_liste(nom: str, faces: list[FaceRetenue]) -> list[FaceRetenue]:
-        gardees: list[FaceRetenue] = []
-        for f in faces:
-            if reconnue(f, f.face):
-                gardees.append(f)
-                continue
-            candidat = geometrie.face_la_plus_proche(f.point) if f.point is not None else None
-            if candidat is not None and candidat[1] <= tolerance and reconnue(f, candidat[0]):
-                rendu.renumerotees.append((nom, f.face, candidat[0]))
-                gardees.append(FaceRetenue(candidat[0], f.genre, f.point))
-            else:
+    destinations = {}
+    for f in anciennes_faces:
+        tag = candidat_face(f)
+        if tag is not None:
+            destinations.setdefault(tag, set()).add(f.face)
+
+    def recaler_liste(nom, faces):
+        associes = [(f, candidat_face(f)) for f in faces]
+        gardees, perdues = [], []
+        quantites = {}
+        for _, tag in associes:
+            if tag is not None:
+                quantites[tag] = quantites.get(tag, 0) + 1
+        for f, tag in associes:
+            if tag is None or quantites[tag] != 1 or len(destinations.get(tag, ())) > 1:
                 rendu.perdues.append((nom, f.face))
-        return _sans_doublon(gardees)
+                perdues.append(f)
+                continue
+            # Garder le repère initial s'il est signé ; l'OCC peut donner une
+            # triangulation différente sans modifier la signature de face.
+            repere = f.point if f.signature else geometrie.point_de_face(tag)
+            nouveau = FaceRetenue(tag, geometrie.faces[tag].genre,
+                                  None if repere is None else tuple(float(v) for v in repere),
+                                  signatures[tag], parents[tag])
+            if tag != f.face:
+                rendu.renumerotees.append((nom, f.face, tag))
+            if nouveau != f:
+                rendu.identites_modifiees = True
+            gardees.append(nouveau)
+        return gardees, perdues
+
+    # Sommets : pas de plus proche arbitraire, même dans un assemblage à jeu nul.
+    ancien_points = _groupes_signatures([p for s in modele.selections for p in s.points], "sommet")
+    tags = np.asarray(geometrie.sommets_tags, dtype=int)
+    xyz = np.asarray(geometrie.sommets, dtype=float).reshape(-1, 3)
+    def candidat_point(p):
+        if p.point is None:
+            return None
+        dist = np.linalg.norm(xyz - np.asarray(p.point, dtype=float), axis=1)
+        seuil = 2e-9 if p.signature else tolerance
+        indices = np.flatnonzero(dist <= seuil)
+        candidats = []
+        for i in indices:
+            tag = int(tags[i])
+            adj = _parents(geometrie, geometrie.sommets_faces.get(tag, ()), modele)
+            if p.parents and p.parents != adj:
+                continue
+            sign = ic.signature_sommet(geometrie, tag, signatures)
+            if p.signature and p.signature != sign:
+                continue
+            if not p.signature and not identique:
+                continue
+            candidats.append(PointRetenu(tag, tuple(float(v) for v in xyz[i]), sign, adj))
+        if tags_fiables and p.signature:
+            meme = [c for c in candidats if c.sommet == p.sommet]
+            if len(meme) == 1:
+                return meme[0]
+        if p.signature and len(ancien_points.get((p.signature, p.parents), ())) > 1:
+            return None
+        return candidats[0] if len(candidats) == 1 else None
+
+    destinations_points = {}
+    candidats_points = {}
+    for s in modele.selections:
+        for p in s.points:
+            q = candidat_point(p)
+            candidats_points[id(p)] = q
+            if q is not None:
+                destinations_points.setdefault(q.sommet, set()).add(p.sommet)
 
     for selection in modele.selections:
-        taille = len(selection.faces) + len(selection.points)
-        selection.faces = recaler_liste(selection.nom, selection.faces)
-        selection.points = _recaler_points(selection, geometrie, tolerance, rendu)        # MF13
-        selection.a_revoir |= len(selection.faces) + len(selection.points) != taille
-    hexas = (modele.maillage or {}).get("hexas") if isinstance(modele.maillage, dict) else None
-    if hexas:                                                                # MF9
-        try:
-            sources = [FaceRetenue(int(h["face"]), str(h.get("genre", "")),
-                                   None if h.get("point") is None else tuple(float(v) for v in h["point"]))
-                       for h in hexas]
-        except (KeyError, TypeError, ValueError):
-            sources = None                       # illisible : ReglagesMaillage.de_dict le refusera
-        if sources is not None:
-            modele.maillage["hexas"] = [_en_dict(f) for f in recaler_liste(NOM_HEXAS, sources)]
-    balayages = modele.maillage.get("balayages") if isinstance(modele.maillage, dict) else None
-    if balayages:                                                            # MF11
-        for numero, ligne in enumerate(balayages, start=1):
-            try:
-                faces = [_de_dict(f) for f in ligne["faces"]]
-            except (KeyError, TypeError, ValueError):
-                continue                             # illisible : ReglagesMaillage.de_dict le refusera
-            ligne["faces"] = [_en_dict(f) for f in recaler_liste(ligne.get("nom") or str(numero), faces)]
-    liaisons = modele.maillage.get("liaisons") if isinstance(modele.maillage, dict) else None
-    if liaisons:                                                             # MF10
-        gardees = []
-        for numero, liaison in enumerate(liaisons, start=1):
-            try:
-                deux = [_de_dict(liaison["a"]), _de_dict(liaison["b"])]
-            except (KeyError, TypeError, ValueError):
-                gardees.append(liaison)              # illisible : ReglagesMaillage.de_dict le refusera
-                continue
-            nom = NOM_LIAISON.format(numero=numero)
-            recalees = [recaler_liste(nom, [f]) for f in deux]
-            if all(recalees):
-                gardees.append({**liaison, "a": _en_dict(recalees[0][0]), "b": _en_dict(recalees[1][0])})
-        modele.maillage["liaisons"] = gardees
-    return rendu
-
-
-def _recaler_points(selection: SelectionNommee, geometrie, tolerance: float, rendu: Recalage) -> list[PointRetenu]:
-    """MF13 : un point est retrouvé par ses coordonnées."""
-    import numpy as np
-    tags = [int(t) for t in np.asarray(geometrie.sommets_tags).reshape(-1)]
-    coords = np.asarray(geometrie.sommets, dtype=float).reshape(-1, 3)
-    gardes: list[PointRetenu] = []
-    for p in selection.points:
-        if p.point is None:
-            if p.sommet in tags:
-                gardes.append(p)
-            else:
+        selection.faces, perdues = recaler_liste(selection.nom, selection.faces)
+        selection.faces_perdues.extend(perdues)
+        associes = [(p, candidats_points[id(p)]) for p in selection.points]
+        points = []
+        for p, q in associes:
+            if (q is None or len(destinations_points.get(q.sommet, ())) > 1
+                    or sum(1 for _, r in associes if r is not None and r.sommet == q.sommet) != 1):
+                selection.points_perdus.append(p)
                 rendu.remarques.append(tr("⚠ {selection} : point {point} introuvable, retiré").format(
                     selection=selection.nom, point=p.sommet))
+            else:
+                if p.sommet != q.sommet:
+                    rendu.remarques.append(tr("{selection} : point {avant} devenu point {apres}").format(
+                        selection=selection.nom, avant=p.sommet, apres=q.sommet))
+                if p != q:
+                    rendu.identites_modifiees = True
+                points.append(q)
+        selection.points = points
+        selection.a_revoir |= bool(selection.faces_perdues or selection.points_perdus)
+
+    # Les règles de maillage perdues ne disparaissent plus du modèle. Une
+    # ligne active non résolue doit être réparée ou explicitement désactivée.
+    def recaler_reglage(nom, ligne, cle="faces", cle_perdues="faces_perdues"):
+        try:
+            faces = [_de_dict(f if isinstance(f, dict) else {"face": f}) for f in ligne.get(cle, [])]
+        except (KeyError, TypeError, ValueError):
+            return  # illisible : ReglagesMaillage.de_dict le refusera
+        gardees, perdues = recaler_liste(nom, faces)
+        ligne[cle] = [_en_dict(f) for f in gardees]
+        if perdues:
+            ligne.setdefault(cle_perdues, []).extend(_en_dict(f) for f in perdues)
+
+    if modele.maillage.get("hexas"):
+        recaler_reglage(NOM_HEXAS, modele.maillage, "hexas", "hexas_perdues")
+    for numero, ligne in enumerate(modele.maillage.get("balayages", []), start=1):
+        recaler_reglage(ligne.get("nom") or str(numero), ligne)
+    for numero, l in enumerate(modele.maillage.get("liaisons", []), start=1):
+        try:
+            deux = [_de_dict(l[c]) for c in ("a", "b")]
+        except (KeyError, TypeError, ValueError):
             continue
-        if not len(tags):
-            rendu.remarques.append(tr("⚠ {selection} : point {point} introuvable, retiré").format(
-                selection=selection.nom, point=p.sommet))
-            continue
-        distances = np.linalg.norm(coords - np.asarray(p.point, dtype=float), axis=1)
-        rang = int(np.argmin(distances))
-        if p.sommet in tags and distances[tags.index(p.sommet)] <= tolerance:
-            gardes.append(p)
-        elif distances[rang] <= tolerance:
-            rendu.remarques.append(tr("{selection} : point {avant} devenu point {apres}").format(
-                selection=selection.nom, avant=p.sommet, apres=tags[rang]))
-            gardes.append(PointRetenu(tags[rang], p.point))
-        else:
-            rendu.remarques.append(tr("⚠ {selection} : point {point} introuvable, retiré").format(
-                selection=selection.nom, point=p.sommet))
-    return _uniques(gardes, "sommet")
+        for cote, f in zip(("a", "b"), deux):
+            if l[cote].get("perdue", False):
+                continue
+            gardees, perdues = recaler_liste(NOM_LIAISON.format(numero=numero), [f])
+            l[cote] = _en_dict(gardees[0]) if gardees else {**_en_dict(perdues[0]), "perdue": True}
+        if not any(l[c].get("perdue") for c in ("a", "b")) and l["a"]["face"] == l["b"]["face"]:
+            for cote, f in zip(("a", "b"), deux):
+                l[cote] = {**_en_dict(f), "perdue": True}
+                rendu.perdues.append((NOM_LIAISON.format(numero=numero), f.face))
+    return rendu
 
 
 def _recaler_identites(modele: ModeleSimulHub, geometrie, rendu: Recalage) -> None:
@@ -683,7 +826,7 @@ def _recaler_identites(modele: ModeleSimulHub, geometrie, rendu: Recalage) -> No
                     projection.pop(p.piece, None)
         rendu.identites_modifiees = True
         if modele.empreinte_lue:
-            rendu.remarques.append(tr("Modèle ancien : migration des identités CAO (format 2)."))
+            rendu.remarques.append(tr("Modèle ancien : migration des identités CAO."))
     else:
         anciens = {p["tag"]: p for p in anciennes}
         rapport = ic.reconcilier(anciennes, geometrie, tags_fiables=bool(
@@ -732,14 +875,22 @@ def _recaler_identites(modele: ModeleSimulHub, geometrie, rendu: Recalage) -> No
         s.pieces = pieces
 
 
-def point_retenu(geometrie, sommet: int) -> PointRetenu:
-    """PointRetenu d'un sommet de `geometrie` (MF13)."""
+def _parents(geometrie, tags, modele):
+    # Une signature géométrique reste utile hors import OCC (tests, outils).
+    # Ne pas créer de liaison UUID depuis une géométrie dont la provenance
+    # n'a pas été vérifiée par le lanceur.
+    return ic.parents_faces(geometrie, tags, modele.identites) if modele is not None and geometrie.empreinte_source else ()
+
+
+def point_retenu(geometrie, sommet: int, modele=None) -> PointRetenu:
+    """PointRetenu d'un sommet et son incidence (MF13, IC2)."""
     import numpy as np
-    tags = [int(t) for t in np.asarray(geometrie.sommets_tags).reshape(-1)]
-    if int(sommet) not in tags:
+    tags = np.flatnonzero(geometrie.sommets_tags == int(sommet))
+    if len(tags) != 1:
         return PointRetenu(int(sommet), None)
-    xyz = np.asarray(geometrie.sommets, dtype=float).reshape(-1, 3)[tags.index(int(sommet))]
-    return PointRetenu(int(sommet), tuple(float(v) for v in xyz))
+    xyz = geometrie.sommets[tags[0]]
+    return PointRetenu(int(sommet), tuple(float(v) for v in xyz), ic.signature_sommet(geometrie, sommet),
+                       _parents(geometrie, geometrie.sommets_faces.get(int(sommet), ()), modele))
 
 
 def piece_retenue(geometrie, piece: int) -> PieceRetenue:
@@ -748,20 +899,53 @@ def piece_retenue(geometrie, piece: int) -> PieceRetenue:
     return PieceRetenue(int(piece), trouvee.nom if trouvee else "")
 
 
+def _champs_repere(donnees):
+    import math
+    import uuid
+    point = donnees.get("point")
+    if point is not None:
+        point = tuple(float(v) for v in point)
+        if len(point) != 3 or not all(math.isfinite(v) for v in point):
+            raise ValueError("repère CAO invalide")
+    signature = donnees.get("signature", "")
+    parents = donnees.get("parents", [])
+    if (not isinstance(signature, str) or not isinstance(parents, (list, tuple))
+            or any(not isinstance(p, str) or str(uuid.UUID(p)) != p for p in parents)
+            or len(set(parents)) != len(parents)):
+        raise ValueError("identité de repère CAO invalide")
+    return point, signature, tuple(sorted(parents))
+
+
 def _de_dict(donnees: dict) -> FaceRetenue:
-    """FaceRetenue d'une face repérée des réglages de maillage (MF9, MF10)."""
-    return FaceRetenue(int(donnees["face"]), str(donnees.get("genre", "")),
-                       None if donnees.get("point") is None else tuple(float(v) for v in donnees["point"]))
+    """Face repérée, y compris les références du maillage."""
+    return FaceRetenue(int(donnees["face"]), str(donnees.get("genre", "")), *_champs_repere(donnees))
+
+
+def _point_de_dict(donnees):
+    return PointRetenu(int(donnees["sommet"]), *_champs_repere(donnees))
+
+
+def _identite_en_dict(repere):
+    donnees = {"point": _arrondi(repere.point)}
+    if repere.signature:
+        donnees["signature"] = repere.signature
+    if repere.parents:
+        donnees["parents"] = list(repere.parents)
+    return donnees
 
 
 def _en_dict(face: FaceRetenue) -> dict:
-    """Inverse de _de_dict."""
-    return {"face": face.face, "genre": face.genre, "point": None if face.point is None else list(face.point)}
+    return {"face": face.face, "genre": face.genre, **_identite_en_dict(face)}
 
 
-def face_retenue(geometrie, numero: int) -> FaceRetenue:
-    """FaceRetenue d'une face de `geometrie` : genre et repère (GT8)."""
+def _point_en_dict(point: PointRetenu) -> dict:
+    return {"sommet": point.sommet, **_identite_en_dict(point)}
+
+
+def face_retenue(geometrie, numero: int, modele=None) -> FaceRetenue:
+    """FaceRetenue : signature, repère et identité des pièces parentes."""
     face = geometrie.faces.get(int(numero))
     point = geometrie.point_de_face(int(numero))
     return FaceRetenue(int(numero), face.genre if face else "",
-                       None if point is None else tuple(float(v) for v in point))
+                       None if point is None else tuple(float(v) for v in point),
+                       ic.signature_face(geometrie, numero), _parents(geometrie, [numero], modele))

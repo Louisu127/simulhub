@@ -62,7 +62,7 @@ class Identites(unittest.TestCase):
         identifiant = self.modele.identite_de_tag(1)["id"]
         fm.ecrire(self.modele)
         brut = json.loads(self.shm.read_text())
-        self.assertEqual(brut["version_format"], 2)
+        self.assertEqual(brut["version_format"], fm.VERSION_FORMAT)
         self.assertEqual(brut["definitions"]["materiaux"][0]["pieces"], [identifiant])
         self.assertEqual(brut["definitions"]["proprietes"][0]["pieces"], [identifiant])
         self.assertEqual(brut["selections"][0]["pieces"][0]["piece"], identifiant)
@@ -132,7 +132,7 @@ class Identites(unittest.TestCase):
         fm.recaler(relu, self.g)
         self.assertEqual(relu.definitions["materiaux"][0]["pieces"], [1])
         fm.ecrire(relu)
-        self.assertEqual(json.loads(self.shm.read_text())["version_format"], 2)
+        self.assertEqual(json.loads(self.shm.read_text())["version_format"], fm.VERSION_FORMAT)
 
     def test_migration_v1_cao_deja_modifiee(self):
         self.definir()

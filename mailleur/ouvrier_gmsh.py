@@ -111,7 +111,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-__version__ = "1.5"
+__version__ = "1.7"
 
 FINESSE_PAR_DEFAUT = 16          # OG4 : éléments par tour de courbure
 CODE_OK, CODE_ECHEC, CODE_SANS_GMSH, CODE_ARGUMENTS = 0, 2, 3, 4
@@ -122,25 +122,41 @@ def _dire(genre: str, texte: str = "") -> None:
     print(f"{genre} {texte}".rstrip().replace("\r", " "), flush=True)
 
 
-def signature_occ(gmsh, tag: int, faces) -> str:
-    """Empreinte des caractéristiques OCC, sans tags ni maillage d'affichage."""
+def _mesure_occ(gmsh, dim, numero):
+    import math
+    occ = gmsh.model.occ
+    valeurs = [occ.getMass(dim, numero), *occ.getCenterOfMass(dim, numero),
+               *gmsh.model.getBoundingBox(dim, numero)]
+    if dim >= 2:
+        valeurs.extend(occ.getMatrixOfInertia(dim, numero))
+    if not all(math.isfinite(v) for v in valeurs):
+        raise ValueError("mesure OCC non finie")
+    return [gmsh.model.getType(dim, numero), [round(float(v), 9) for v in valeurs]]
+
+
+def _empreinte_occ(contenu):
     import hashlib
     import json
-    import math
+    return hashlib.sha256(json.dumps(contenu, separators=(",", ":")).encode()).hexdigest()
 
-    def mesure(dim, numero):
-        occ = gmsh.model.occ
-        valeurs = [occ.getMass(dim, numero), *occ.getCenterOfMass(dim, numero),
-                   *gmsh.model.getBoundingBox(dim, numero),
-                   *occ.getMatrixOfInertia(dim, numero)]
-        if not all(math.isfinite(v) for v in valeurs):
-            raise ValueError("mesure OCC non finie")
-        return [gmsh.model.getType(dim, numero), [round(float(v), 9) for v in valeurs]]
 
+def signature_occ(gmsh, tag: int, faces) -> str:
+    """Empreinte des caractéristiques OCC, sans tags ni maillage d'affichage.
+    Conserve exactement le calcul des signatures des volumes du format 2.
+    """
     try:
-        contenu = [mesure(3, tag), sorted(mesure(2, f) for f in faces)]
-        return hashlib.sha256(json.dumps(contenu, separators=(",", ":")).encode()).hexdigest()
+        return _empreinte_occ([_mesure_occ(gmsh, 3, tag), sorted(_mesure_occ(gmsh, 2, f) for f in faces)])
     except Exception:  # noqa: BLE001 — repli conservateur sur la triangulation
+        return ""
+
+
+def signature_face_occ(gmsh, tag: int) -> str:
+    """GT11. Type, mesures de surface et de contour, sans les tags OCC."""
+    try:
+        bords = gmsh.model.getBoundary([(2, tag)], combined=False, oriented=False)
+        return _empreinte_occ([_mesure_occ(gmsh, 2, tag),
+                              sorted(_mesure_occ(gmsh, 1, abs(t)) for d, t in bords if d == 1)])
+    except Exception:  # noqa: BLE001 — même repli que pour les volumes
         return ""
 
 
@@ -182,7 +198,7 @@ def lire_cao(gmsh, entree: Path, finesse: int):
         bords = gmsh.model.getBoundary([(2, tag)], combined=False, oriented=False)
         faces[tag] = FaceCAO(tag, gmsh.model.getType(2, tag),
                              aretes=tuple(sorted({abs(t) for d, t in bords if d == 1})),
-                             nom=gmsh.model.getEntityName(2, tag))
+                             nom=gmsh.model.getEntityName(2, tag), signature_occ=signature_face_occ(gmsh, tag))
         types, _elements, noeuds = gmsh.model.mesh.getElements(2, tag)
         for genre, liste in zip(types, noeuds):
             nom, _d, _o, nombre, _l, coins = gmsh.model.mesh.getElementProperties(genre)
@@ -207,6 +223,17 @@ def lire_cao(gmsh, entree: Path, finesse: int):
     for _dim, tag in gmsh.model.getEntities(0):
         sommets.append(gmsh.model.getValue(0, tag, []))
         sommets_tags.append(tag)
+
+    # Incidence topologique : deux sommets à la même position ne sont pas
+    # nécessairement le même point CAO (assemblage non collé).
+    par_arete = {}
+    for tag, face in faces.items():
+        for arete in face.aretes:
+            par_arete.setdefault(arete, set()).add(tag)
+    sommets_faces = {}
+    for tag in sommets_tags:
+        aretes, _ = gmsh.model.getAdjacencies(0, tag)
+        sommets_faces[int(tag)] = tuple(sorted({f for a in aretes for f in par_arete.get(int(a), ())}))
 
     pieces: dict[int, PieceCAO] = {}
     for _dim, tag in gmsh.model.getEntities(3):
@@ -233,7 +260,7 @@ def lire_cao(gmsh, entree: Path, finesse: int):
         aretes_segments=coller(aretes_segments, (0,), np.int64),
         sommets=np.asarray(sommets, dtype=float).reshape(-1, 3),
         sommets_tags=np.asarray(sommets_tags, dtype=np.int64),
-        faces=faces, pieces=pieces,
+        faces=faces, pieces=pieces, sommets_faces=sommets_faces,
         version_gmsh=gmsh.__version__,
     )
     if len([p for p in pieces if p]) > 1:                          # OG13 : assemblage
@@ -381,6 +408,14 @@ def verifier_volumes_importes(gmsh, attendus: dict) -> None:
         raise RuntimeError("Les volumes importés ne correspondent plus à la géométrie affichée : relisez la CAO")
 
 
+def verifier_faces_importees(gmsh, attendues: dict) -> None:
+    """GT11. Même projection avant toute modification OCC de maillage."""
+    actuelles = {str(t): signature_face_occ(gmsh, t) for _, t in gmsh.model.getEntities(2)}
+    if actuelles.keys() != attendues.keys() or any(
+            signature and actuelles[tag] != signature for tag, signature in attendues.items()):
+        raise RuntimeError("Les faces importées ne correspondent plus à la géométrie affichée : relisez la CAO")
+
+
 def mailler_cao(gmsh, entree: Path, reglages: dict):
     """Maillage volumique de la CAO (OG8–OG15) ; rend une
     hub_maillage_cao.MaillageCAO qui ne parle que des numéros de faces et de
@@ -401,6 +436,8 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     gmsh.model.occ.synchronize()
     if "identites_volumes" in reglages:
         verifier_volumes_importes(gmsh, reglages["identites_volumes"])
+    if "identites_faces" in reglages:
+        verifier_faces_importees(gmsh, reglages["identites_faces"])
     volumes = [t for _d, t in gmsh.model.getEntities(3)]
     if not volumes:
         raise RuntimeError("SANS_VOLUME aucun volume dans ce fichier : le maillage de coques n'est pas encore prévu")

@@ -88,7 +88,7 @@ from mailleur import hub_proprietes as hp
 from coeur.hub_langue import marquer, tr
 from mailleur import hub_definitions_cao as dc, hub_export_rad as export
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
@@ -452,10 +452,11 @@ class BrancheModele(QObject):
         modele = self.onglet.modele
         if modele is not None:
             problemes += modele.problemes_identites()
+            problemes += modele.problemes_maillage()
             if getattr(self, "erreur_lecture", ""):
                 problemes.append(self.erreur_lecture)
             cibles = self._noms_selections() + [r["nom"] for r in self.definitions.references if r["actif"]]
-            surfaces = {s.nom for s in modele.selections if s.faces and not s.points and not s.pieces and not s.de_maillage()}
+            surfaces = {s.nom for s in modele.selections if s.faces and not s.points and not s.pieces and not s.de_maillage() and not s.a_reparer()}
             problemes += modele.calcul.problemes(self.onglet.chemin_maillage.stem, cibles, surfaces)
         return problemes
 

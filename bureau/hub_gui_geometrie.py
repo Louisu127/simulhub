@@ -172,7 +172,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.11"
+__version__ = "1.12"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
@@ -670,6 +670,9 @@ class OngletGeometrie(QWidget):
         formulaire.addRow(tr("Genre"), self.choix_genre_liaison)
         disposition.addLayout(formulaire)
         self.etiquette_liaison = self._texte(disposition)
+        self.bouton_reparer_liaison = QPushButton(tr("Remplacer par les deux faces choisies"))
+        self.bouton_reparer_liaison.clicked.connect(self.reparer_liaison)
+        disposition.addWidget(self.bouton_reparer_liaison)
         disposition.addStretch(1)
         self.fiches.addWidget(fiche)                                   # FICHE_LIAISON
 
@@ -811,7 +814,13 @@ class OngletGeometrie(QWidget):
         for selection in (self.modele.selections if self.modele else []):
             enfant = QTreeWidgetItem([selection.nom, str(len(selection.faces) + len(selection.points)
                                                          + len(selection.pieces) + len(selection.noeuds) + len(selection.elements))])
-            enfant.setToolTip(0, f"{selection.nom} : {selection.resume()}")
+            info = f"{selection.nom} : {selection.resume()}"
+            if selection.a_reparer():
+                enfant.setText(1, tr("À réparer"))
+                enfant.setForeground(1, QColor("#b45309"))
+                info += "\n" + selection.detail_reparation()
+            enfant.setToolTip(0, info)
+            enfant.setToolTip(1, info)
             enfant.setData(0, ROLE, (SELECTION, selection.nom))
             self._ligne_selections.addChild(enfant)
             if selection is self.selection_courante:
@@ -847,7 +856,9 @@ class OngletGeometrie(QWidget):
             pieces_sel += [p for p in selection.volumes() if p not in pieces_sel]
         self.noeuds_choisis = sorted(set(self.noeuds_choisis))
         self.elements_choisis = sorted(set(self.elements_choisis))
-        self.points_choisis, self.pieces_choisies = points, pieces_sel
+        sommets = set(map(int, self.geometrie.sommets_tags)) if self.geometrie else set()
+        self.points_choisis = [p for p in points if p in sommets]
+        self.pieces_choisies = [p for p in pieces_sel if self.geometrie and p in self.geometrie.pieces]
         pieces = [l.data(0, ROLE)[1] for l in self.arbre.selectedItems()
                   if l.data(0, ROLE) and l.data(0, ROLE)[0] == PIECE]
         for tag in pieces:                                      # une pièce = toutes ses faces
@@ -855,6 +866,8 @@ class OngletGeometrie(QWidget):
         self._appliquer_choix(faces, depuis_arbre=True)
         for selection in selections:
             try:
+                if selection.a_reparer():
+                    raise ValueError(selection.detail_reparation())
                 selection.verifier_maillage(self.empreinte_maillage)
             except ValueError as exc:
                 self.edition.legende.setText(str(exc))
@@ -895,7 +908,7 @@ class OngletGeometrie(QWidget):
     def montrer_selection(self, s):
         self.noeuds_choisis, self.elements_choisis = [], []
         self.points_choisis = s.sommets()
-        self.pieces_choisies = s.volumes()
+        self.pieces_choisies = [p for p in s.volumes() if p in self.geometrie.pieces]
         if s.de_maillage() and s.empreinte_maillage == self.empreinte_maillage:
             self.noeuds_choisis, self.elements_choisis = list(s.noeuds), list(s.elements)
         self._appliquer_choix(s.numeros())
@@ -1025,11 +1038,11 @@ class OngletGeometrie(QWidget):
 
     def _faces_retenues(self) -> list:
         from mailleur import hub_fichier_modele as fm
-        return [fm.face_retenue(self.geometrie, f) for f in self.faces_choisies]
+        return [fm.face_retenue(self.geometrie, f, self.modele) for f in self.faces_choisies]
 
     def _points_retenus(self) -> list:
         from mailleur import hub_fichier_modele as fm
-        return [fm.point_retenu(self.geometrie, s) for s in self.points_choisis]
+        return [fm.point_retenu(self.geometrie, s, self.modele) for s in self.points_choisis]
 
     def _pieces_retenues(self) -> list:
         from mailleur import hub_fichier_modele as fm
@@ -1212,13 +1225,17 @@ class OngletGeometrie(QWidget):
         elif index == 3:
             self.atelier_calcul.charger()
 
+    @staticmethod
+    def _liaison_perdue(liaison):
+        return any(liaison[cote].get("perdue", False) for cote in ("a", "b"))
+
     def _libelle_liaison(self, i: int) -> str:
         """« Collée 2 · Plaque / Bride » : rang parmi les liaisons du même genre."""
         liaison = self._liaisons[i]
         rang = sum(1 for l in self._liaisons[:i + 1] if l["genre"] == liaison["genre"])
         pieces = []
         for cote in ("a", "b"):
-            face = self.geometrie.faces.get(int(liaison[cote]["face"])) if self.geometrie else None
+            face = self.geometrie.faces.get(int(liaison[cote]["face"])) if self.geometrie and not liaison[cote].get("perdue") else None
             tags = face.pieces if face is not None else []
             pieces.append(self.geometrie.pieces[tags[0]].nom if tags and tags[0] in self.geometrie.pieces
                           else tr("face {face}").format(face=liaison[cote]["face"]))
@@ -1273,18 +1290,22 @@ class OngletGeometrie(QWidget):
                     detail += " · 360°"
                 if not b["faces"]:
                     detail = tr("sans face")
+            if b.get("faces_perdues"):
+                detail = tr("À réparer") if b.get("actif", True) else tr("désactivée") + " · " + tr("À réparer")
             icone = "⟳ " if b["genre"] == "revolution" else "▦ "
             ligne(branche, [icone + (b.get("nom") or str(i + 1)), detail], (BALAYAGE, i), b.get("actif", True))
         branche.setText(1, (branche.text(1) + " · " if branche.text(1) else "")
                         + str(1 + len(self._raffinements) + len(self._balayages)))
-        if len([p for p in self.geometrie.pieces if p]) >= 2:
+        if len([p for p in self.geometrie.pieces if p]) >= 2 or self._liaisons:
             branche = ligne(None, [tr("Assemblage"), tr("{n} liaison(s)").format(n=len(self._liaisons))],
                             (BRANCHE, "assemblage"))
             for i, l in enumerate(self._liaisons):
                 icone = "⊞ " if l["genre"] == "collee" else "⇄ "
-                ligne(branche, [icone + self._libelle_liaison(i), "" if l["actif"] else tr("désactivée")],
-                      (LIAISON, i), l["actif"])
-            liees = {tuple(sorted((int(l["a"]["face"]), int(l["b"]["face"])))) for l in self._liaisons}
+                detail = tr("À réparer") if self._liaison_perdue(l) else ""
+                if not l["actif"]:
+                    detail = tr("désactivée") + (" · " + detail if detail else "")
+                ligne(branche, [icone + self._libelle_liaison(i), detail], (LIAISON, i), l["actif"])
+            liees = {tuple(sorted((int(l["a"]["face"]), int(l["b"]["face"])))) for l in self._liaisons if not self._liaison_perdue(l)}
             libres = [p for p in self._paires_affichees() if tuple(sorted(p[:2])) not in liees]
             ligne(branche, [tr("Paires détectées non liées"), str(len(libres))], (PAIRES, 0))
         branche = ligne(None, [tr("Résultat"), ""], (BRANCHE, "resultat"))
@@ -1352,7 +1373,11 @@ class OngletGeometrie(QWidget):
                 self.titre_liaison.setText(self._libelle_liaison(i).upper())
                 self.case_actif_liaison.setChecked(l["actif"])
                 self.choix_genre_liaison.setCurrentIndex(0 if l["genre"] == "collee" else 1)
-                self.etiquette_liaison.setText(tr("Faces {a} et {b}.").format(a=l["a"]["face"], b=l["b"]["face"]))
+                texte = tr("Faces {a} et {b}.").format(a=l["a"]["face"], b=l["b"]["face"])
+                if self._liaison_perdue(l):
+                    texte += "\n" + tr("Liaison à réparer : face non reconnue. Remplacez les faces, désactivez ou supprimez la liaison.")
+                self.etiquette_liaison.setText(texte)
+                self.bouton_reparer_liaison.setEnabled(self._peut_reparer_liaison())
                 self.fiches.setCurrentIndex(FICHE_LIAISON)
             elif genre == PAIRES:
                 self.fiches.setCurrentIndex(FICHE_PAIRES)
@@ -1371,7 +1396,7 @@ class OngletGeometrie(QWidget):
             selection = self.modele.selection(self._raffinements[i]["selection"])
             return selection.numeros() if selection is not None else []
         if genre == LIAISON and i < len(self._liaisons):
-            return [int(self._liaisons[i]["a"]["face"]), int(self._liaisons[i]["b"]["face"])]
+            return [int(self._liaisons[i][c]["face"]) for c in ("a", "b") if not self._liaisons[i][c].get("perdue")]
         if genre == PIECE and self.geometrie is not None and i in self.geometrie.pieces:
             return list(self.geometrie.pieces[i].faces)
         return []
@@ -1436,6 +1461,32 @@ class OngletGeometrie(QWidget):
         self._reglage_change()
         self._remplir_paires()
 
+    def _peut_reparer_liaison(self) -> bool:
+        genre, i = self._courante
+        if (genre != LIAISON or not 0 <= i < len(self._liaisons)
+                or self.geometrie is None or self._en_cours() or len(self.faces_choisies) != 2):
+            return False
+        a, b = self.faces_choisies
+        pa, pb = (set(self.geometrie.faces[f].pieces) - {0} for f in (a, b))
+        if not pa or not pb or pa & pb:
+            return False
+        cle = {a, b}
+        return not any(j != i and not self._liaison_perdue(l)
+                       and {int(l[c]["face"]) for c in ("a", "b")} == cle
+                       for j, l in enumerate(self._liaisons))
+
+    def reparer_liaison(self) -> bool:
+        """Remplace les deux repères de la ligne, sans changer son genre ni son état."""
+        if not self._peut_reparer_liaison():
+            return False
+        from mailleur.hub_fichier_modele import _en_dict
+        ligne = self._liaisons[self._courante[1]]
+        ligne["a"], ligne["b"] = [_en_dict(f) for f in self._faces_retenues()]
+        self._reglage_change()
+        self._remplir_paires()
+        self._poser_fiche(self._courante)
+        return True
+
     def _maj_fiche_balayage(self) -> None:
         """Faces, axe et état de la ligne de balayage courante (GG20)."""
         genre, i = self._courante
@@ -1453,6 +1504,9 @@ class OngletGeometrie(QWidget):
         else:
             self.etiquette_faces_balayage.setText(tr("Aucune face : choisissez les faces de départ dans la vue, "
                                                      "puis « Prendre les faces choisies »."))
+        if b.get("faces_perdues"):
+            self.etiquette_faces_balayage.setText(self.etiquette_faces_balayage.text() + "\n" +
+                tr("Anciennes faces non reconnues : {ids}.").format(ids=", ".join(str(f["face"]) for f in b["faces_perdues"])))
         self.bouton_prendre_faces.setEnabled(bool(self.faces_choisies) and not self._en_cours())
         if not self._mode_axe:
             self._maj_axe()
@@ -1561,8 +1615,8 @@ class OngletGeometrie(QWidget):
         numero = 1
         while tr(NOMS_BALAYAGE[genre]).format(numero=numero) in pris:  # LG8-ok : marquer() dans le module
             numero += 1
-        faces = [{"face": f.face, "genre": f.genre, "point": None if f.point is None else list(f.point)}
-                 for f in self._faces_retenues()]
+        from mailleur.hub_fichier_modele import _en_dict
+        faces = [_en_dict(f) for f in self._faces_retenues()]
         self._balayages.append(balayage(genre, faces, tr(NOMS_BALAYAGE[genre]).format(numero=numero)))  # LG8-ok
         self._apres_ligne((BALAYAGE, len(self._balayages) - 1))
         return len(self._balayages) - 1
@@ -1572,9 +1626,9 @@ class OngletGeometrie(QWidget):
         genre, i = self._courante
         if genre != BALAYAGE or i >= len(self._balayages) or not self.faces_choisies:
             return False
-        self._balayages[i]["faces"] = [{"face": f.face, "genre": f.genre,
-                                        "point": None if f.point is None else list(f.point)}
-                                       for f in self._faces_retenues()]
+        from mailleur.hub_fichier_modele import _en_dict
+        self._balayages[i]["faces"] = [_en_dict(f) for f in self._faces_retenues()]
+        self._balayages[i].pop("faces_perdues", None)
         self._reglage_change()
         self._maj_fiche_balayage()
         return True
@@ -1623,6 +1677,8 @@ class OngletGeometrie(QWidget):
         connues = {(a, b) for a, b, _j in paires}
         jeux = {(a, b): j for a, b, j in self.geometrie.vis_a_vis}
         for liaison in self._liaisons:
+            if self._liaison_perdue(liaison):
+                continue
             cle = tuple(sorted((int(liaison["a"]["face"]), int(liaison["b"]["face"]))))
             if cle not in connues:
                 paires.append((cle[0], cle[1], jeux.get(cle)))
@@ -1633,7 +1689,7 @@ class OngletGeometrie(QWidget):
         """« collee », « contact » ou « » pour la paire de faces (a, b)."""
         cle = tuple(sorted((int(a), int(b))))
         for liaison in self._liaisons:
-            if tuple(sorted((int(liaison["a"]["face"]), int(liaison["b"]["face"])))) == cle:
+            if not self._liaison_perdue(liaison) and tuple(sorted((int(liaison["a"]["face"]), int(liaison["b"]["face"])))) == cle:
                 return liaison["genre"]
         return ""
 
@@ -1675,9 +1731,9 @@ class OngletGeometrie(QWidget):
         for a, b in paires:
             cle = tuple(sorted((int(a), int(b))))
             self._liaisons = [l for l in self._liaisons
-                              if tuple(sorted((int(l["a"]["face"]), int(l["b"]["face"])))) != cle]
+                              if self._liaison_perdue(l) or tuple(sorted((int(l["a"]["face"]), int(l["b"]["face"])))) != cle]
             if genre:
-                deux = [fm._en_dict(fm.face_retenue(self.geometrie, f)) for f in cle]
+                deux = [fm._en_dict(fm.face_retenue(self.geometrie, f, self.modele)) for f in cle]
                 self._liaisons.append({"genre": genre, "a": deux[0], "b": deux[1], "actif": True})
         selection = {tuple(ligne.data(0, Qt.UserRole)) for ligne in self.liste_paires.selectedItems()}
         self._reglage_change()
@@ -1785,7 +1841,7 @@ class OngletGeometrie(QWidget):
         import json
         reglages = self.reglages()
         citees = {str(r.get("selection", "")).lower() for r in reglages.raffinements if isinstance(r, dict)}
-        selections = [(s.nom, s.numeros()) for s in (self.modele.selections if self.modele else [])
+        selections = [(s.nom, s.numeros(), s.a_reparer()) for s in (self.modele.selections if self.modele else [])
                       if s.nom.lower() in citees]
         return json.dumps([reglages.en_dict(), selections])
 
@@ -1801,14 +1857,19 @@ class OngletGeometrie(QWidget):
             if self.modele:
                 self.modele.verifier_cao_chargee()
             reglages.valider(noms)
+            if self.modele:
+                problemes = self.modele.problemes_maillage(reglages)
+                if problemes:
+                    raise ErreurMaillageCAO("\n".join(problemes))
+            donnees = reglages.pour_ouvrier({s.nom: s.numeros() for s in (self.modele.selections if self.modele else [])})
         except (ErreurMaillageCAO, ErreurModele, OSError) as erreur:
             self._dire_etat("⚠ " + str(erreur))
             return False
-        donnees = reglages.pour_ouvrier({s.nom: s.numeros() for s in (self.modele.selections if self.modele else [])})
         # Vérification du second import OCC, dans le processus de maillage.
         if self.geometrie.empreinte_source:
             donnees["identites_volumes"] = {
                 str(tag): p.signature_occ for tag, p in self.geometrie.pieces.items() if tag > 0}
+            donnees["identites_faces"] = {str(tag): f.signature_occ for tag, f in self.geometrie.faces.items()}
         self._signature_lancee = self._signature()
         self.tache_maillage = TacheMaillage(self.chemin, donnees, self)
         self.tache_maillage.avancement.connect(self._dire_etat)
@@ -1879,7 +1940,7 @@ class OngletGeometrie(QWidget):
         except (ErreurModele, OSError) as erreur:
             self._avertir(str(erreur))
             return None
-        problemes = self.modele.problemes_identites()
+        problemes = self.modele.problemes_identites() + self.modele.problemes_maillage(self.reglages())
         if problemes:
             self._avertir("\n".join(problemes))
             return None
@@ -1888,8 +1949,12 @@ class OngletGeometrie(QWidget):
         selections = [(s.nom, *s.cibles()) for s in self.modele.selections]
         try:
             for selection in self.modele.selections:
+                if selection.a_reparer():
+                    raise ValueError(selection.detail_reparation())
                 selection.verifier_maillage(self.empreinte_maillage)
-                self.maillage.noeuds_de_selection(*selection.cibles())
+                _, vides, perdus = self.maillage.noeuds_de_selection(*selection.cibles())
+                if vides or perdus:
+                    raise ValueError(tr("Sélection incomplète dans le maillage « {nom} ».").format(nom=selection.nom))
             references, rigides = self.branche_modele.pour_inp(
                 {s.nom.lower(): s.cibles() for s in self.modele.selections}, self.maillage)
         except (ErreurSimulHub, ValueError) as erreur:
@@ -1926,6 +1991,7 @@ class OngletGeometrie(QWidget):
                       self.bouton_ajouter, self.arbre_maillage):
             champ.setEnabled(pret)
         self._maj_assemblage()
+        self.bouton_reparer_liaison.setEnabled(pret and self._peut_reparer_liaison())
         if self._courante[0] == BALAYAGE:
             self._maj_fiche_balayage()
         self.bouton_mailler.setEnabled(pret)
@@ -2139,7 +2205,7 @@ def texte_modele(onglet: OngletGeometrie) -> str:
             lignes.append(tr("⚠ {selection} : face {face} introuvable, retirée").format(
                 selection=selection, face=face))
         lignes += recalage.remarques                                   # MF13 : points et pièces
-    lignes += ["⚠ " + p for p in onglet.modele.problemes_identites()]
+    lignes += ["⚠ " + p for p in onglet.modele.problemes_identites() + onglet.modele.problemes_maillage()]
     return "\n".join(lignes)
 
 
