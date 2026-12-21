@@ -1,5 +1,10 @@
 # Journal de reprise partagé
 
+## 2026-12-21 — Codex — M4, rotations — en cours
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/rotations-rbody). Base d32badd, cible `gpt6/chantier-preprocesseur`. Les PR 58, 59 et 60 sont intégrées.
+- Moments, mouvements imposés et vitesse angulaire initiale sur les références RBODY. Modules calcul, définitions, fichier modèle, export, bureau, rad_edition, vue 3D, tests et traductions. Coordonner hub_export_rad et le journal avec M8 (prismes quadratiques).
+
 ## 2026-12-21 — Codex — Révolution, profils collés — en revue
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/revolution-grand-secteur). Départ `9e86fd0`, cible `gpt6/chantier-preprocesseur`.
