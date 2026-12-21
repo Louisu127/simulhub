@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (empreinte et résolution des entités du maillage) ; 1.6 (2026-12-20 : sélections de points et de pièces, points de référence et groupes des liaisons rigides, MC20–MC21) ; 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
+VERSION : 1.8 (OG18, fermeture commune des secteurs collés) ; 1.7 (empreinte et résolution des entités du maillage) ; 1.6 (2026-12-20 : sélections de points et de pièces, points de référence et groupes des liaisons rigides, MC20–MC21) ; 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
 ================================================================================
 
 ROLE DU MODULE
@@ -878,21 +878,25 @@ def trouver_revolution(maillage: MaillageCAO, volume: int, source: int, axe=None
     return None
 
 
-def completer_revolution(maillage: MaillageCAO, volume: int, source: int, cible: int,
+def completer_revolution(maillage: MaillageCAO, volume: int | list[int],
+                         source: int | list[int], cible: int | list[int],
                          centre, direction, angle: float, copies: int,
                          tolerance: float | None = None) -> MaillageCAO:
     """Maillage où le `volume` est recopié `copies` fois autour de l'axe, de
-    `angle` en `angle` (MC15). Les autres pièces ne changent pas."""
+    `angle` en `angle` (MC15). Pour des pièces collées, les trois listes
+    décrivent une rotation commune afin de ne copier chaque nœud qu’une fois."""
     x = maillage.noeuds
     n = len(x)
     tolerance = tolerance or 1e-6 * float(np.linalg.norm(x.max(axis=0) - x.min(axis=0)) or 1.0)
-    rangs_el = np.flatnonzero(maillage.elements_pieces == volume)
+    rangs_el = np.flatnonzero(np.isin(maillage.elements_pieces, volume))
     noeuds_v = np.unique(maillage.elements[rangs_el])
     noeuds_v = noeuds_v[noeuds_v >= 0]
-    s_rangs = maillage.noeuds_de_faces([source])[0]
-    t_rangs = maillage.noeuds_de_faces([cible])[0]
+    sources, cibles = np.atleast_1d(source).tolist(), np.atleast_1d(cible).tolist()
+    s_rangs = maillage.noeuds_de_faces(sources)[0]
+    t_rangs = maillage.noeuds_de_faces(cibles)[0]
     proche, distance = _plus_proches(tourner(x[s_rangs], centre, direction, angle), x[t_rangs])
-    if len(distance) == 0 or distance.max() > 100 * tolerance:
+    if (len(distance) == 0 or distance.max() > 100 * tolerance or len(s_rangs) != len(t_rangs)
+            or len(np.unique(proche)) != len(t_rangs)):
         raise ErreurMaillageCAO(tr("Révolution : la face {cible} n'est pas l'image de la face {source}.").format(
             cible=cible, source=source))
     t_de_s = dict(zip(s_rangs.tolist(), t_rangs[proche].tolist()))
@@ -940,7 +944,7 @@ def completer_revolution(maillage: MaillageCAO, volume: int, source: int, cible:
     elements_ids = np.concatenate([maillage.elements_ids,
                                    maillage.elements_ids.max() + 1 + np.arange(m_el * (copies - 1))])
     # Peau : les facettes du volume hors coupes sont recopiées ; les coupes deviennent intérieures.
-    coupe = np.isin(maillage.peau_faces, [source, cible])
+    coupe = np.isin(maillage.peau_faces, sources + cibles)
     du_volume = np.all(np.isin(np.where(maillage.peau >= 0, maillage.peau, noeuds_v[0] if len(noeuds_v) else 0),
                                noeuds_v), axis=1) & ~coupe
     peau = [maillage.peau[~coupe]] + [appliquer(c, maillage.peau[du_volume]) for c in cartes[1:]]
@@ -949,7 +953,7 @@ def completer_revolution(maillage: MaillageCAO, volume: int, source: int, cible:
     debuts, blocs = [0], []
     for i, face in enumerate(maillage.faces_tags.tolist()):
         rangs = maillage.faces_noeuds[maillage.faces_debuts[i]:maillage.faces_debuts[i + 1]]
-        if face in (source, cible):
+        if face in sources or face in cibles:
             rangs = np.zeros(0, dtype=np.int64)
         elif len(rangs) and np.isin(rangs, noeuds_v).all():
             rangs = np.unique(np.concatenate([c[rangs] for c in cartes]))

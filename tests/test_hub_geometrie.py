@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.10 (OG17, deux secteurs sur axe) ; 1.9 (2026-12-21 : intégration du préprocesseur) ; 1.8 (2026-12-20 : choix de points et de pièces, points de référence, liaisons rigides) ; 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
+VERSION : 1.11 (OG18, secteurs collés) ; 1.10 (OG17, deux secteurs sur axe) ; 1.9 (2026-12-21 : intégration du préprocesseur) ; 1.8 (2026-12-20 : choix de points et de pièces, points de référence, liaisons rigides) ; 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
 ================================================================================
 Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
 ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
@@ -1401,3 +1401,41 @@ def test_revolution_deux_profils_sur_axe(tmp_path, ensemble):
         assert len(np.unique(m.noeuds.round(6), axis=0)) == len(m.noeuds)
     finally:
         gmsh.finalize()
+
+
+def test_revolution_collee_coupes_opposees(tmp_path):
+    """OG18 : deux tubes décalés radialement, collage partiel et deux sens de départ."""
+    gmsh = pytest.importorskip("gmsh")
+    chemin = tmp_path / "tubes.step"
+    gmsh.initialize(readConfigFiles=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        occ = gmsh.model.occ
+        for r, z in [(5, 0), (10, 10)]:
+            profil = occ.addRectangle(r, z, 0, 10, 10)
+            occ.rotate([(2, profil)], 0, 0, 0, 1, 0, 0, np.pi / 2)
+            occ.revolve([(2, profil)], 0, 0, 0, 0, 0, 1, np.pi / 2)
+        occ.synchronize()
+        gmsh.write(str(chemin))
+    finally:
+        gmsh.finalize()
+
+    g = hl.lire_geometrie(chemin, utiliser_cache=False)
+    a, b = [_face(g, v, "Plane", lambda p: abs(p[2] - 10) < 1e-6) for v in (1, 2)]
+    sources = [_face(g, v, "Plane", lambda p: abs(p[axe]) < 1e-6) for v, axe in [(1, 1), (2, 0)]]
+    lignes = [dict(genre="revolution", faces=[f], complet=True) for f in sources]
+    reglages = dict(taille=3, taille_min=0.25, balayages=lignes, liaisons=[dict(genre="collee", a=a, b=b)])
+    m = hl.mailler(chemin, reglages)
+    assert [r["completes"] for r in m.rapport.values()] == [[1], [2]]
+    assert set(m.elements_types) == {8}
+    assert m.qualites.min() > 0
+    assert len(np.unique(m.noeuds.round(6), axis=0)) == len(m.noeuds)
+    communs = np.intersect1d(*[np.unique(m.elements[m.elements_pieces == v]) for v in (1, 2)])
+    assert len(communs) > 0
+    assert np.array_equal(communs, np.intersect1d(*[m.noeuds_de_faces([f])[0] for f in (a, b)]))
+    assert np.allclose(m.noeuds[communs, 2], 10)
+    assert np.all(m.noeuds[communs, :2].min(axis=0) < -9)
+    assert np.all(m.noeuds[communs, :2].max(axis=0) > 9)
+    lignes[0]["couches"], lignes[1]["couches"] = 6, 8
+    with pytest.raises(hl.ErreurMailleur, match="même nombre de couches"):
+        hl.mailler(chemin, reglages)
