@@ -1,7 +1,7 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.7 (2026-12-20 : liaisons rigides /RBODY, /RBE2, /RBE3, ED20) ;
+VERSION : 0.8 (2026-12-21, repères cartésiens fixes) ; 0.7 (2026-12-20 : liaisons rigides /RBODY, /RBE2, /RBE3, ED20) ;
           0.6.1 (2026-12-19 : /BRIC20 rangé avec le maillage, hors arbre) ;
           0.6 (2026-12-19 : lot 7, groupes de nœuds et surfaces tirés
           d'une sélection à la souris, conditions sur ces nœuds, ED17–ED19) ;
@@ -126,7 +126,7 @@ INVARIANTS
       skew_ID et grnod_ID sur 10), /INIVEL/TRA (Vx Vy Vz sur 20, grnod_ID et
       skew_ID sur 10, puis Tstart et sens_ID sur 10). Ce sont les formes du
       manuel de référence 2022+ et du starter de l'étude exemple (/BEGIN
-      2025). Pas de repère local (skew 0). Un deck d'une version antérieure
+      2025). Repère global par défaut (skew 0). Un deck d'une version antérieure
       à 2022 pourrait refuser la seconde ligne de /INIVEL/TRA.
   ED16 (0.5) LES VALEURS RESTENT DU TEXTE (S2 de rad_insertion) : une vitesse
       saisie « -30000 » est écrite « -30000 », après contrôle que c'est un
@@ -180,7 +180,7 @@ from pathlib import Path
 from . import rad_contacts, rad_fichier, rad_materiaux, rad_unites
 from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.7"
+__version__ = "0.8"
 
 LARGEUR = 10                         # ED1 : champs entiers de /PART
 COLONNE = {"propriete": 0, "materiau": 1}
@@ -1110,7 +1110,7 @@ def _bloc_grnod_part(identifiant: int, titre: str, pieces: list[int]) -> list[st
 def composer_condition(modele: ModeleEditable, attente: list, genre: str, titre: str = "",
                        pieces: list[int] | tuple[int, ...] = (), groupe: int | None = None,
                        ddl: tuple[bool, ...] = (), vitesse: tuple[str, str, str] = ("", "", ""),
-                       noeuds=()) -> AjoutCondition:
+                       noeuds=(), skew: int = 0) -> AjoutCondition:
     """Compose un blocage (/BCS) ou une vitesse initiale (/INIVEL/TRA) (ED14–ED16).
 
     Cible : `pieces` (un /GRNOD/PART est créé) OU `groupe` (/GRNOD existant
@@ -1121,6 +1121,8 @@ def composer_condition(modele: ModeleEditable, attente: list, genre: str, titre:
     Raises:
         ErreurEdition : cible absente ou ambiguë, rien à imposer, valeur illisible.
     """
+    if type(skew) is not int or not 0 <= skew <= 9999999999:
+        raise ErreurEdition("Identifiant de repère incorrect.")
     if genre not in (BCS, INIVEL):
         raise ErreurEdition(f"Condition inconnue : {genre}.")
     titre = _titre_valide(titre, genre)
@@ -1161,7 +1163,7 @@ def composer_condition(modele: ModeleEditable, attente: list, genre: str, titre:
         tra = "".join("1" if d else "0" for d in ddl[:3])
         rot = "".join("1" if d else "0" for d in ddl[3:])
         lignes += [f"/BCS/{identifiant}", titre, "#  Tra rot   skew_ID  grnod_ID",
-                   f"   {tra} {rot}{0:>{LARGEUR}}{id_groupe:>{LARGEUR}}"]
+                   f"   {tra} {rot}{skew:>{LARGEUR}}{id_groupe:>{LARGEUR}}"]
     else:
         valeurs = [_reel(v, axe) for v, axe in zip(vitesse, ("Vx", "Vy", "Vz"))]
         if len(valeurs) != 3 or all(not v or float(v) == 0 for v in valeurs):
@@ -1169,7 +1171,7 @@ def composer_condition(modele: ModeleEditable, attente: list, genre: str, titre:
         lignes += [f"/INIVEL/TRA/{identifiant}", titre,
                    "#                 Vx                  Vy                  Vz  Grnod_id   Skew_id",
                    "".join(f"{v:>{LARGEUR_REEL}}" for v in valeurs)
-                   + f"{id_groupe:>{LARGEUR}}{0:>{LARGEUR}}",
+                   + f"{id_groupe:>{LARGEUR}}{skew:>{LARGEUR}}",
                    "#   Tstart   sens_ID", f"{'0.0':>{LARGEUR}}{0:>{LARGEUR}}"]
     return AjoutCondition(genre=genre, titre=titre, texte="\n".join(lignes),
                           ids=tuple(ids.items()), cible=cible)

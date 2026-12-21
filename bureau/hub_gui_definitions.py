@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
+VERSION : 1.9 (2026-12-21, repères cartésiens fixes) ; 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
 ================================================================================
 
@@ -88,7 +88,7 @@ from mailleur import hub_proprietes as hp
 from coeur.hub_langue import marquer, tr
 from mailleur import hub_definitions_cao as dc, hub_export_rad as export
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
@@ -267,6 +267,10 @@ class BrancheModele(QObject):
         self.liste_pieces_condition = self._liste_pieces()
         self.liste_pieces_condition.itemChanged.connect(self._fiche_condition_changee)
         disposition.addWidget(self.liste_pieces_condition)
+        from bureau.hub_gui_reperes import BoutonRepere
+        self.repere_condition = BoutonRepere(self.onglet)
+        self.repere_condition.modifie.connect(self._fiche_condition_changee)
+        disposition.addWidget(self.repere_condition)
         # Blocage : six cases ; vitesse : trois champs (DC5 : unités du starter).
         self.bloc_ddl = QWidget()
         grille = QGridLayout(self.bloc_ddl)
@@ -799,6 +803,7 @@ class BrancheModele(QObject):
     def _poser_condition(self, c: dict) -> None:
         self.titre_condition.setText(tr("BLOCAGE (/BCS)") if c["genre"] == dc.BCS
                                      else tr("VITESSE INITIALE (/INIVEL/TRA)"))
+        self.repere_condition.poser(c.get("repere"))
         self.champ_nom_condition.setText(c["nom"])
         self.case_actif_condition.setChecked(c["actif"])
         sur_selection = bool(c["selection"]) or (not c["pieces"] and bool(self._noms_selections()))
@@ -838,6 +843,7 @@ class BrancheModele(QObject):
                  pieces=[] if sur_selection else self._cochees(self.liste_pieces_condition),
                  ddl=[case.isChecked() for case in self.cases_ddl],
                  vitesse=[champ.text().strip() for champ in self.champs_vitesse])
+        self.repere_condition.appliquer(c)
         self._maj_fiche_condition(c)
         self._ranger()
         self._montrer()

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — atelier Calcul — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-20, force distribuée). Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
+VERSION : 1.4 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée). Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
 les chargements et les cartes. L'écriture n'utilise aucun widget.
 """
 from __future__ import annotations
@@ -20,8 +20,9 @@ from coeur.hub_langue import tr
 from mailleur.hub_force_distribuee import DISTRIBUEE, verifier_repartition
 from mailleur.hub_calcul import GRANDEURS, SORTIES, HISTORIQUES, nombre, points_courbe
 from mailleur.hub_export_rad import sorties
+from bureau.hub_gui_reperes import BoutonRepere
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 ROLE = Qt.UserRole
 
@@ -74,7 +75,9 @@ class Charge(QDialog):
         axe = QComboBox()
         axe.addItems(["X", "Y", "Z"])
         axe.setCurrentText(ligne["axe"])
-        form.addRow(tr("Axe global"), axe)
+        self.repere = BoutonRepere(parent, ligne.get("repere"))
+        form.addRow(tr("Direction"), axe)
+        form.addRow("", self.repere)
         libelle = QLabel(tr("Répartition"))
         repartition = self.repartition = QComboBox()
         repartition.addItem(tr("À parts égales entre les nœuds"), "noeuds")
@@ -89,6 +92,7 @@ class Charge(QDialog):
         def adapter():
             code = genre.currentData()
             axe.setEnabled(code != "PLOAD")
+            self.repere.setEnabled(code != "PLOAD")
             libelle.setVisible(code == DISTRIBUEE)
             repartition.setVisible(code == DISTRIBUEE)
             note.setVisible(code in ("PLOAD", "CLOAD", DISTRIBUEE))
@@ -132,6 +136,7 @@ class Charge(QDialog):
                 charge["repartition"] = mode
             else:
                 charge.pop("repartition", None)
+            self.repere.appliquer(charge)
             return charge
         valider_dialogue(self, disposition, resultat)
 
@@ -441,7 +446,7 @@ class AtelierCalcul:
                     champs[1] = tr("Force distribuée (N)")
                     champs.append(tr("Par aire") if ligne.get("repartition") == "aire" else tr("À parts égales"))
                 if charge and ligne["genre"] != "PLOAD":
-                    champs.append(ligne["axe"])
+                    champs.append(ligne["axe"] + ("′" if ligne.get("repere") is not None else ""))
                 self.description.setText(" · ".join(champs))
                 self.bloc.setPlainText(ligne.get("courbe", ""))
                 s = self.o.modele.selection(ligne["selection"])

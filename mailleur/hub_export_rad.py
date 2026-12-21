@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
+VERSION : 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
 Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
@@ -19,11 +19,12 @@ import numpy as np
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_maillage_cao as mc
 from mailleur.hub_calcul import reel, racine
+from mailleur import hub_reperes as rp
 from mailleur.hub_force_distribuee import DISTRIBUEE, aires_nodales, contour
 from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 # Rangs Gmsh -> ordre du Starter (composés avec la permutation du convertisseur).
 SOLIDES = {
@@ -328,7 +329,7 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
     if erreurs:
         raise ValueError("\n".join(erreurs))
     # Les mouvements de deux groupes différents peuvent partager des nœuds.
-    imposes = {axe: set() for axe in "XYZ"}
+    imposes = []
     for condition in definitions.conditions:
         if condition["actif"] and condition["genre"] == dc.BCS:
             if condition["selection"]:
@@ -337,24 +338,25 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
                     raise ValueError(tr("Sélection incomplète dans le maillage « {nom} ».").format(nom=condition["selection"]))
             else:
                 n = m.noeuds_ids[m.noeuds_de_selection(pieces=condition["pieces"])[0]]
-            for axe, bloque in zip("XYZ", condition["ddl"]):
+            for axe, bloque in zip(rp.base(condition.get("repere")), condition["ddl"]):
                 if bloque:
-                    imposes[axe].update(n)
+                    imposes.append((axe, set(n)))
     for charge in calcul.charges:
         if charge.get("actif", True) and charge["genre"] in ("IMPDISP", "IMPVEL"):
-            blocages = imposes[charge["axe"]]
-            cible = noeuds[charge["selection"]]
-            if not blocages.isdisjoint(cible):
+            axe = rp.direction(charge)
+            cible = set(noeuds[charge["selection"]])
+            if any(abs(np.dot(axe, autre)) > 1e-9 and not ids.isdisjoint(cible) for autre, ids in imposes):
                 raise ValueError(tr("Mouvement incompatible avec un autre blocage « {nom} ».").format(nom=charge["nom"]))
-            blocages.update(cible)
+            imposes.append((axe, cible))
     projet.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=projet.parent, prefix=".simulhub-") as tmp:
         dossier = Path(tmp)
         original = dossier / "base.rad"
         original.write_bytes(base.encode("latin-1"))
         modele = ed.ModeleEditable.ouvrir(original)
-        attente, rapport = dc.composer(modele, definitions, noms, ressources)
-        texte = calcul.completer(modele.texte_modifie(attente), cibles, surfaces, noeuds, aires)
+        reperes = rp.Reperes(calcul.cartes)
+        attente, rapport = dc.composer(modele, definitions, noms, ressources, reperes)
+        texte = calcul.completer(modele.texte_modifie(attente), cibles, surfaces, noeuds, aires, reperes)
         if sans:
             rapport.append(tr("⚠ Matériau provisoire sur les volumes {tags}.").format(tags=sorted(sans)))
         fichiers = {ed.chemin_original(starter): original}

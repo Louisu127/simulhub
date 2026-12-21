@@ -1,0 +1,25 @@
+# Feuille de route commune
+
+État relevé le 21 décembre 2026. Pour les lots sans responsable indiqué, l’affectation reste ouverte.
+
+| Lot | Périmètre | État vérifié ou prochaine action |
+| --- | --- | --- |
+| M1 | Contrôles préalables, repère 3D, génération des deux .rad | Intégré au chantier, [PR 54](https://github.com/Louisu127/simulhub/pull/54) |
+| M2 | Identité et réparation des sélections CAO | Intégré au chantier, [PR 55](https://github.com/Louisu127/simulhub/pull/55) |
+| M3 | Rapprochement avec main et correctifs d’intégration | [PR 56](https://github.com/Louisu127/simulhub/pull/56) en brouillon. Ne pas fusionner. Cette branche ne suit pas automatiquement le chantier. |
+| M4 | Conditions, chargements et repères | Codex, repères cartésiens fixes en revue sur la branche du lot. Inventorier ensuite les conditions et chargements manquants. |
+| M5 | Matériaux, propriétés, rupture | Comparer les paramètres LAW42 saisis et les champs écrits avec un modèle de référence. |
+| M6 | Contacts et liaisons | Vérifier les rôles, surfaces, groupes et options des interfaces. |
+| M7 | Paramétrage Engine | Étendre les contrôles de temps et de sorties. Examiner aussi la conversion TH sur Windows. |
+| M8 | Familles d’éléments | Vérifier l’ordre des nœuds BRIC20. Distinguer les C3D15 d’INP2RAD de l’export natif. |
+| M9 | Ergonomie et performances 3D | Tester les parcours usuels sur des assemblages représentatifs. |
+| M10 | Études de démonstration modifiables | Reporté. Poutre en flexion, compression d’un élastomère, bille sur plaque, assemblage mécanique. |
+| M11 | Essais de Louis et intégration | En attente de couverture fonctionnelle et de validation explicite de Louis après utilisation. |
+
+## Décisions de Louis en vigueur
+
+- Une PR par étape significative et information immédiate à son ouverture. Les ajouts du préprocesseur ciblent `gpt6/chantier-preprocesseur`.
+- Aucune fusion vers `main` avant revue complète des fonctionnalités et feu vert explicite de Louis après utilisation. Le nombre de tests réussis ne vaut pas accord.
+- Le bureau privilégie SimulHub → Starter et Engine natifs. CalculiX garde le parcours PrePoMax. L’édition manuelle des cartes passe par RadEdit Legacy.
+- Les tests automatiques portent sur la traduction des saisies, la syntaxe, les unités, les références et la connectivité. Les six anciens cas de qualification ne constituent plus une condition de fusion. Les démonstrations et l’interprétation physique restent distinctes des contrôles du générateur.
+- Avant M11, revoir avec Louis l’import CAO, le maillage, la modélisation 3D, les bibliothèques, les conditions, les chargements, la sauvegarde, la paire .rad, le pipeline et la couverture du solveur. Documenter les limites de chaque poste.

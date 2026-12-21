@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 """SimulHub — calcul explicite — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-20, force distribuée). Données du .shm et écriture Engine sans Qt.
+VERSION : 1.2 (2026-12-21, repères cartésiens fixes) ; 1.1 (2026-12-20, force distribuée). Données du .shm et écriture Engine sans Qt.
 Les temps sont exprimés en secondes. Les charges utilisent les noms des
 sélections, jamais les numéros de groupes d'un maillage antérieur.
 """
 from __future__ import annotations
 
 import math
+from mailleur import hub_reperes as rp
 import re
 from copy import deepcopy
 from dataclasses import dataclass, field, asdict
@@ -15,7 +16,7 @@ from coeur.hub_langue import tr, marquer
 from mailleur.hub_force_distribuee import DISTRIBUEE, coefficients, verifier_repartition
 from radcoeur import rad_edition as ed
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 SORTIES = {
     "VECT/DISP": marquer("Déplacement"), "VECT/VEL": marquer("Vitesse"),
@@ -177,12 +178,15 @@ class Calcul:
                     raise ValueError(tr("Titre de chargement invalide."))
                 c["nom"].encode("latin-1")
                 points_courbe(c["courbe"])
+                rp.base(c.get("repere"))
+                if c["genre"] == "PLOAD" and c.get("repere") is not None:
+                    raise ValueError(tr("Une pression suit la normale de la surface."))
                 if c["genre"] == DISTRIBUEE:
                     verifier_repartition(c.get("repartition", "noeuds"), c["selection"], surfaces)
                 if c["genre"] == "PLOAD" and surfaces is not None and c["selection"] not in surfaces:
                     raise ValueError(tr("La pression exige une sélection de faces seules avec un seul côté par segment."))
                 if c["genre"] in ("IMPVEL", "IMPDISP"):
-                    cle = (c["selection"], c["axe"])
+                    cle = (c["selection"], tuple(rp.direction(c).round(10)))
                     if cle in vus:
                         raise ValueError(tr("Mouvement déjà imposé sur cet axe."))
                     vus.add(cle)
@@ -202,7 +206,7 @@ class Calcul:
                     erreurs.append(f"{i} · {exc}")
         return erreurs
 
-    def completer(self, texte, groupes, surfaces, noeuds, aires=None):
+    def completer(self, texte, groupes, surfaces, noeuds, aires=None, reperes=None):
         """Résout les /GRNOD après les ajouts matériau, contact et conditions."""
         corps, sep, fin = texte.rpartition("\n/END")
         if not sep or fin.strip():
@@ -232,6 +236,8 @@ class Calcul:
                 raise ValueError(tr("Identifiant trop grand pour dix colonnes."))
             return compteurs[famille]
 
+        if reperes is None:
+            reperes = rp.Reperes(self.cartes, entetes)
         repartitions = {}
         for c in self.charges:
             if not c.get("actif", True):
@@ -243,7 +249,7 @@ class Calcul:
             f = suivant("FUNCT")
             lignes += [f"/FUNCT/{f}", c["nom"]]
             lignes.extend(reel(t) + reel(y) for t, y in points_courbe(c["courbe"]))
-            direction = f"{f:10}{c['axe']:>10}{0:10}{0:10}"
+            direction = f"{f:10}{c['axe']:>10}{reperes.identifiant(c):10}{0:10}"
             if genre == DISTRIBUEE:
                 # FD1 : conserver la courbe totale et appliquer le poids dans Fscale_y.
                 mode = c.get("repartition", "noeuds")
@@ -289,4 +295,4 @@ class Calcul:
                        "".join(f"{v:<10}" for v in variables.get(cle, (cle,)))]
             # /TH/NODE attend un identifiant de nœud par ligne, pas un GRNOD.
             lignes.extend(f"{n:10}{0:10}" for n in noeuds[cible])
-        return "\n".join([corps, *lignes, "/END", ""])
+        return "\n".join([corps, *reperes.lignes, *lignes, "/END", ""])

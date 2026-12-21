@@ -3058,8 +3058,8 @@ msgid "Cible"
 msgstr "Target"
 
 #: bureau/hub_gui_calcul.py
-msgid "Axe global"
-msgstr "Global axis"
+msgid "Direction"
+msgstr "Direction"
 
 #: bureau/hub_gui_calcul.py
 msgid "Répartition"
@@ -4712,6 +4712,10 @@ msgstr "Distributed force…"
 #: bureau/hub_gui_edition_cao.py
 msgid "Coupe {axe}"
 msgstr "Section {axe}"
+
+#: bureau/hub_gui_edition_cao.py bureau/hub_gui_reperes.py
+msgid "Repère cartésien fixe"
+msgstr "Fixed Cartesian system"
 
 #: bureau/hub_gui_edition_cao.py
 msgid "Remplacer « {nom} »"
@@ -6723,6 +6727,46 @@ msgstr "SimulHub is up to date ({version})."
 #: bureau/hub_gui_reglages.py
 msgid "{dossier} est installé."
 msgstr "{dossier} is installed."
+
+#: bureau/hub_gui_reperes.py
+msgid "Utiliser un repère local"
+msgstr "Use a local coordinate system"
+
+#: bureau/hub_gui_reperes.py
+msgid "Saisie libre (mm)"
+msgstr "Manual input (mm)"
+
+#: bureau/hub_gui_reperes.py
+msgid "Trois sommets dans l’ordre O, Y, Z ou coordonnées globales en mm. La direction OZ est prioritaire. Les coordonnées restent fixes après modification de la CAO."
+msgstr "Three vertices in O, Y, Z order or global coordinates in mm. OZ takes priority. Coordinates stay fixed when the CAD model changes."
+
+#: bureau/hub_gui_reperes.py
+msgid "Origine O"
+msgstr "Origin O"
+
+#: bureau/hub_gui_reperes.py
+msgid "Point Y"
+msgstr "Point Y"
+
+#: bureau/hub_gui_reperes.py
+msgid "Point Z"
+msgstr "Point Z"
+
+#: bureau/hub_gui_reperes.py
+msgid "Repère global"
+msgstr "Global coordinate system"
+
+#: bureau/hub_gui_reperes.py
+msgid "Repère global…"
+msgstr "Global coordinate system…"
+
+#: bureau/hub_gui_reperes.py
+msgid "Repère local fixe…"
+msgstr "Fixed local coordinate system…"
+
+#: bureau/hub_gui_reperes.py
+msgid "Copier depuis « {nom} »"
+msgstr "Copy from “{nom}”"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Résultats VTKHDF (*.vtkhdf *.hdf)"
@@ -8997,6 +9041,10 @@ msgstr "Invalid type or direction."
 msgid "Titre de chargement invalide."
 msgstr "Invalid load title."
 
+#: mailleur/hub_calcul.py mailleur/hub_reperes.py
+msgid "Une pression suit la normale de la surface."
+msgstr "Pressure follows the surface normal."
+
 #: mailleur/hub_calcul.py
 msgid "La pression exige une sélection de faces seules avec un seul côté par segment."
 msgstr "Pressure requires a face-only selection with one side per segment."
@@ -9068,6 +9116,10 @@ msgstr "Card catalog unavailable. Check cfg_radioss in rad_config.ini."
 #: mailleur/hub_definitions_cao.py
 msgid "{ligne} : /MAT/{loi}/{id} sur {n} pièce(s)"
 msgstr "{ligne}: /MAT/{loi}/{id} on {n} part(s)"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Les repères locaux nécessitent la génération native des deux .rad."
+msgstr "Local coordinate systems require native generation of both .rad files."
 
 #: mailleur/hub_definitions_cao.py
 msgid "{ligne} : recette « {recette} », /INTER {ids}"
@@ -9820,6 +9872,17 @@ msgstr "{nom}: part {tag} missing from geometry."
 #: mailleur/hub_proprietes.py
 msgid "{nom} : pièce {tag} · {erreur}"
 msgstr "{nom}: part {tag} · {erreur}"
+
+#: mailleur/hub_reperes.py
+msgid "Trois points O, Y et Z sont nécessaires."
+msgstr "Three points O, Y and Z are required."
+
+#: mailleur/hub_reperes.py
+msgid "Repère local invalide. Choisissez trois points distincts et non alignés."
+msgstr "Invalid local coordinate system. Choose three distinct non-collinear points."
+
+#~ msgid "Axe global"
+#~ msgstr "Global axis"
 
 #~ msgid "Liaison à réparer : face non reconnue. Supprimez-la ou désactivez-la."
 #~ msgstr "Connection needs repair: unrecognized face. Remove or disable it."
