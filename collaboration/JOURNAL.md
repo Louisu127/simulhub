@@ -1,6 +1,11 @@
 # Journal de reprise partagé
 
-## 2026-12-21 — Codex — M4, repères fixes — en revue
+## 2026-12-21 — Codex — M4, mouvements imposés — en cours
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/mouvements-imposes). Départ `db2c2a0`, cible `gpt6/chantier-preprocesseur`.
+- Accélération imposée et périodes d’activation des mouvements en translation. Fichiers partagés dans mailleur (hub_calcul, hub_export_rad, hub_fichier_modele), bureau (hub_gui_calcul, hub_gui_edition_cao), catalogue anglais et tests. Dépend des repères de la PR 57.
+
+## 2026-12-21 — Codex — M4, repères fixes — intégré par la [PR 57](https://github.com/Louisu127/simulhub/pull/57) dans db2c2a0
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/reperes-locaux). Départ `74fd6ff`, cible `gpt6/chantier-preprocesseur`. M3 reste dans la PR 56. Seuls ses ajustements des tests de géométrie, de force distribuée et du bilan préalable sont repris ici.
 - Zones partagées : sérialisation .shm, conditions et chargements, export natif, compositeur de conditions RadEdit, affichage 3D et catalogue anglais. Consulter [le parcours de vérification](REPERES.md) pour les choix et limites. Pas de nouvelle saisie manuelle de cartes.
