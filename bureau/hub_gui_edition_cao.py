@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_gui_edition_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-20)
+VERSION : 1.2 (2026-12-20, force distribuée).
 EC1 Les filtres de vue ne modifient pas le modèle.
 EC2 Le menu de la vue délègue les affectations à la branche Modèle.
 """
@@ -14,10 +14,11 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QInputDialog, QLabel, QMenu,
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_maillage_cao as mc
 from mailleur.hub_calcul import nombre, points_courbe
+from mailleur.hub_force_distribuee import DISTRIBUEE
 from vue3d.hub_edition_cao import AXES, ROLES
 
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 
 class EditionCAO:
@@ -165,6 +166,8 @@ class EditionCAO:
         o.selection_courante = cible
         if genre in (dc.BCS, dc.INIVEL):
             o.branche_modele.ajouter_condition(genre)
+        elif genre == DISTRIBUEE:
+            o.atelier_calcul.ajouter("charges", DISTRIBUEE)
         else:
             o.atelier_calcul.ajouter(genre)
 
@@ -203,6 +206,7 @@ class EditionCAO:
             if o.selection_courante:
                 menu.addAction(tr("Remplacer « {nom} »").format(nom=o.selection_courante.nom), o.remplacer_par_choix)
             for titre, genre in ((tr("Blocage"), dc.BCS), (tr("Vitesse initiale"), dc.INIVEL),
+                                  (tr("Force distribuée…"), DISTRIBUEE),
                                   (tr("Ajouter un chargement"), "charges"), (tr("Ajouter un historique"), "suivis")):
                 menu.addAction(titre, lambda coche=False, g=genre: self.sur_choix(g))
             tags = self.pieces()
@@ -304,8 +308,12 @@ class EditionCAO:
         try:
             if "courbe" in ligne:
                 t, pic = max(points_courbe(ligne["courbe"]), key=lambda p: abs(p[1]))
-                self.legende.setText(tr("{nom} · pic {v} à {t} s · longueur symbolique").format(
-                    nom=ligne["nom"], v=f"{pic:g}", t=f"{t:g}"))
+                if genre == DISTRIBUEE:
+                    self.legende.setText(tr("{nom} · pic total {v} N suivant {axe} à {t} s · longueur symbolique").format(
+                        nom=ligne["nom"], v=f"{pic:g}", axe=ligne["axe"], t=f"{t:g}"))
+                else:
+                    self.legende.setText(tr("{nom} · pic {v} à {t} s · longueur symbolique").format(
+                        nom=ligne["nom"], v=f"{pic:g}", t=f"{t:g}"))
                 if not pic:
                     return
                 if genre == "PLOAD":

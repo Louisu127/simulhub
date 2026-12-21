@@ -3062,8 +3062,16 @@ msgid "Axe global"
 msgstr "Global axis"
 
 #: bureau/hub_gui_calcul.py
-msgid "La force s’applique à chaque nœud du groupe."
-msgstr "The force applies to each node in the group."
+msgid "Répartition"
+msgstr "Distribution"
+
+#: bureau/hub_gui_calcul.py
+msgid "À parts égales entre les nœuds"
+msgstr "Equally among nodes"
+
+#: bureau/hub_gui_calcul.py
+msgid "Selon l’aire des faces"
+msgstr "By face area"
 
 #: bureau/hub_gui_calcul.py
 msgid "Historique nodal"
@@ -3225,6 +3233,14 @@ msgstr "Time history with missing target or invalid quantity."
 msgid "Animations désactivées"
 msgstr "Animations disabled"
 
+#: bureau/hub_gui_calcul.py mailleur/hub_calcul.py
+msgid "Force distribuée (N)"
+msgstr "Distributed force (N)"
+
+#: bureau/hub_gui_calcul.py
+msgid "La force s’applique à chaque nœud du groupe."
+msgstr "The force applies to each node in the group."
+
 #: bureau/hub_gui_calcul.py
 msgid "Ouvrir {nom} dans RadEdit Legacy"
 msgstr "Open {nom} in RadEdit Legacy"
@@ -3242,12 +3258,28 @@ msgid "Supprimer cette ligne ?"
 msgstr "Delete this row?"
 
 #: bureau/hub_gui_calcul.py
+msgid "Force totale en N, pondérée par les aires du maillage initial. Sélection de faces seules. L’axe reste fixe."
+msgstr "Total force in N, weighted by the initial mesh areas. Select faces only. The axis remains fixed."
+
+#: bureau/hub_gui_calcul.py
+msgid "Force totale en N, divisée par le nombre de nœuds distincts à la génération."
+msgstr "Total force in N, divided by the number of distinct nodes at export."
+
+#: bureau/hub_gui_calcul.py
 msgid "{n} points · de {debut} à {fin} s"
 msgstr "{n} points · from {debut} to {fin} s"
 
 #: bureau/hub_gui_calcul.py
 msgid "Intervalle ANIM · {pas} s"
 msgstr "ANIM interval · {pas} s"
+
+#: bureau/hub_gui_calcul.py
+msgid "Par aire"
+msgstr "By area"
+
+#: bureau/hub_gui_calcul.py
+msgid "À parts égales"
+msgstr "Equally"
 
 #: bureau/hub_gui_calcul.py
 msgid "Chargement {n}"
@@ -4678,6 +4710,10 @@ msgid "Blocage"
 msgstr "Fixation"
 
 #: bureau/hub_gui_edition_cao.py
+msgid "Force distribuée…"
+msgstr "Distributed force…"
+
+#: bureau/hub_gui_edition_cao.py
 msgid "Coupe {axe}"
 msgstr "Section {axe}"
 
@@ -4686,12 +4722,16 @@ msgid "Remplacer « {nom} »"
 msgstr "Replace “{nom}”"
 
 #: bureau/hub_gui_edition_cao.py
-msgid "{nom} · pic {v} à {t} s · longueur symbolique"
-msgstr "{nom} · peak {v} at {t} s · symbolic length"
-
-#: bureau/hub_gui_edition_cao.py
 msgid "X rouge, Y vert, Z bleu"
 msgstr "X red, Y green, Z blue"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "{nom} · pic total {v} N suivant {axe} à {t} s · longueur symbolique"
+msgstr "{nom} · peak total force {v} N along {axe} at {t} s · symbolic length"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "{nom} · pic {v} à {t} s · longueur symbolique"
+msgstr "{nom} · peak {v} at {t} s · symbolic length"
 
 #: bureau/hub_gui_etude.py
 msgid "Mo"
@@ -8921,6 +8961,10 @@ msgstr "Motion already imposed on this axis."
 msgid "Identifiant déjà utilisé dans {mot}."
 msgstr "ID already used in {mot}."
 
+#: mailleur/hub_calcul.py
+msgid "Aires de la sélection « {nom} » indisponibles."
+msgstr "Areas unavailable for selection “{nom}”."
+
 #: mailleur/hub_definitions_cao.py
 msgid "Propriété {numero}"
 msgstr "Property {numero}"
@@ -9296,6 +9340,30 @@ msgstr "Part “{nom}”: volume {avant} became {apres}."
 #: mailleur/hub_fichier_modele.py
 msgid "Référence de pièce sans identité : {piece}"
 msgstr "Part reference without an identity: {piece}"
+
+#: mailleur/hub_force_distribuee.py
+msgid "Mode de répartition de la force inconnu."
+msgstr "Unknown force distribution mode."
+
+#: mailleur/hub_force_distribuee.py
+msgid "La répartition par aire exige uniquement des faces à un seul côté."
+msgstr "Area weighting requires a selection of single-sided faces only."
+
+#: mailleur/hub_force_distribuee.py
+msgid "Force distribuée sans nœud cible."
+msgstr "Distributed force has no target nodes."
+
+#: mailleur/hub_force_distribuee.py
+msgid "Les aires tributaires doivent être finies et strictement positives."
+msgstr "Tributary areas must be finite and strictly positive."
+
+#: mailleur/hub_force_distribuee.py
+msgid "Force distribuée sur « {nom} » : les nœuds de la peau et de la sélection diffèrent."
+msgstr "Distributed force on “{nom}” has different surface and selection nodes."
+
+#: mailleur/hub_force_distribuee.py
+msgid "Force distribuée sur « {nom} » : facette dégénérée ou repliée."
+msgstr "Distributed force on “{nom}” has a degenerate or folded facet."
 
 #: mailleur/hub_geometrie.py
 msgid "plan"
