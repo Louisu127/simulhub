@@ -1,9 +1,13 @@
 # Journal de reprise partagé
 
-## 2026-12-21 — Codex — Mailleur, révolution — en cours
+## 2026-12-21 — Codex — Mailleur, révolution — en revue
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/correctif-revolution). Départ `7ea1fb6`, cible `gpt6/chantier-preprocesseur`.
-- Reproduire le repli en tétraèdres sur deux secteurs STEP. Ouvrier Gmsh, tests et suivi partagé. Dépend du balayage M6b.
+- Correction du repli en tétraèdres sur deux secteurs STEP. Ouvrier Gmsh, tests et suivi partagé. Dépend du balayage M6b.
+
+- OG17, révolution explicite OCC si la détection automatique échoue. Une coupe plane par solide, sans collage, correspondance des faces contrôlée. Pas de changement du .shm.
+- Linux, Gmsh 5.0.0, Python 3.12. Deux régressions reproduites avant correction. Après correction, 44 tests réussis dans test_hub_maillage_cao et test_hub_geometrie avec le filtre « not onglet and not page and not vue and not edition_volumique ». Les 23 tests graphiques sont exclus, le paquet bureau est absent de la copie de test.
+- À vérifier sous Windows avec le STEP original. Choisir une face de coupe par pièce dans la même révolution, activer le tour complet et contrôler les deux volumes. Des prismes sont attendus le long de l’axe.
 
 ## 2026-12-21 — Codex — M4, mouvements imposés — en revue
 

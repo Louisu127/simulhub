@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.9 (2026-12-21 : intégration du préprocesseur) ; 1.8 (2026-12-20 : choix de points et de pièces, points de référence, liaisons rigides) ; 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
+VERSION : 1.10 (OG17, deux secteurs sur axe) ; 1.9 (2026-12-21 : intégration du préprocesseur) ; 1.8 (2026-12-20 : choix de points et de pièces, points de référence, liaisons rigides) ; 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
 ================================================================================
 Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
 ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
@@ -1357,3 +1357,47 @@ def test_second_import_signatures_faces_reel(plaque_step):
     donnees["identites_faces"] = {str(t): f.signature_occ for t, f in g.faces.items()}
     m = hl.mailler(plaque_step, donnees)
     assert len(m.elements) > 0
+
+
+@pytest.mark.parametrize("ensemble", [True, False])
+def test_revolution_deux_profils_sur_axe(tmp_path, ensemble):
+    """OG17 : deux tronçons d'axe par profil, plaque indépendante."""
+    gmsh = pytest.importorskip("gmsh")
+    chemin = tmp_path / "secteurs.step"
+    gmsh.initialize(readConfigFiles=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        modele = gmsh.model
+        occ = modele.occ
+        for z in (0, 24):
+            contour = [(0, 0), (10, 0), (10, 8), (8, 12), (8, 18), (6, 20),
+                       (0, 20), (0, 17), (5, 17), (5, 3), (0, 3)]
+            pts = [occ.addPoint(r, 0, z + h) for r, h in contour]
+            lignes = [occ.addLine(a, b) for a, b in zip(pts, pts[1:] + pts[:1])]
+            profil = occ.addPlaneSurface([occ.addCurveLoop(lignes)])
+            occ.revolve([(2, profil)], 0, 0, 0, 0, 0, 1, np.pi / 2)
+        occ.addBox(-5, -5, -8, 10, 10, 4)
+        occ.synchronize()
+        gmsh.write(str(chemin))
+        gmsh.clear()
+        occ.importShapes(str(chemin))
+        occ.synchronize()
+        sources = [f for _, f in modele.getEntities(2) if abs(modele.getBoundingBox(2, f)[4]) < 1e-5]
+        assert len(sources) == 2
+        faces = {f for _, f in modele.getEntities(2)}
+        if not ensemble:
+            sources = [f for f in faces if abs(modele.getBoundingBox(2, f)[3]) < 1e-5]
+        groupes = [sources] if ensemble else [[f] for f in sources]
+        lignes = [dict(genre="revolution", faces=groupe, complet=True, couches=0 if ensemble else 6)
+                  for groupe in groupes]
+        m = og.mailler_cao(gmsh, chemin, dict(taille=2, taille_min=0.2, balayages=lignes))
+        assert set(m.faces_tags) == faces
+        assert not set(sources).intersection(m.peau_faces)
+        assert sorted(v for r in m.rapport.values() for v in r["completes"]) == [1, 2]
+        for piece in (1, 2):
+            assert set(m.elements_types[m.elements_pieces == piece]) == {6, 8}
+        assert set(m.elements_types[m.elements_pieces == 3]) == {4}
+        assert np.min(m.qualites) > 0
+        assert len(np.unique(m.noeuds.round(6), axis=0)) == len(m.noeuds)
+    finally:
+        gmsh.finalize()
