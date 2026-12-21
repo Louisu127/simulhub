@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_definitions_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-20, contrôle du catalogue avant composition) ; 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
+VERSION : 1.4 (2026-12-21, repères cartésiens fixes) ; 1.3 (2026-12-20, contrôle du catalogue avant composition) ; 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, DC1–DC9)
 ================================================================================
 
@@ -114,9 +114,10 @@ from pathlib import Path
 from coeur.hub_core import ErreurSimulHub
 from mailleur import hub_proprietes as hp
 from mailleur.hub_calcul import nombre
+from mailleur import hub_reperes as rp
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 BCS, INIVEL = "BCS", "INIVEL"
 GENRES_CONDITION = (BCS, INIVEL)
@@ -163,9 +164,10 @@ def materiau(nom: str, materiau_bib: str = "", loi: str = "", pieces=(), viscosi
 
 
 def condition(genre: str, nom: str, pieces=(), selection: str = "", ddl=(False,) * 6,
-              vitesse=("", "", ""), actif: bool = True) -> dict:
+              vitesse=("", "", ""), actif: bool = True, repere=None) -> dict:
     """Une ligne « condition » : blocage (BCS) ou vitesse initiale (INIVEL)."""
-    return {"nom": str(nom), "actif": bool(actif), "genre": str(genre),
+    return {**({"repere": deepcopy(repere)} if repere is not None else {}),
+            "nom": str(nom), "actif": bool(actif), "genre": str(genre),
             "pieces": sorted({int(p) for p in pieces}), "selection": str(selection),
             "ddl": [bool(d) for d in ddl], "vitesse": [str(v).strip() for v in vitesse]}
 
@@ -218,7 +220,7 @@ class Definitions:
                            for m in donnees.get("materiaux", [])],
                 conditions=[condition(c["genre"], c["nom"], c.get("pieces", ()), c.get("selection", ""),
                                       c.get("ddl", (False,) * 6), c.get("vitesse", ("", "", "")),
-                                      c.get("actif", True))
+                                      c.get("actif", True), c.get("repere"))
                             for c in donnees.get("conditions", [])],
                 contacts=[contact(c["nom"], c.get("recette", ""), c.get("roles", {}), c.get("actif", True),
                                   c.get("parametres"))
@@ -328,6 +330,11 @@ class Definitions:
                         piece=p, a=porteurs[p], b=m["nom"]))
                 porteurs[p] = m["nom"]
         for c in self.conditions:
+            if c["actif"]:
+                try:
+                    rp.base(c.get("repere"))
+                except ValueError as exc:
+                    motifs.append(f"{c['nom']} · {exc}")
             if c["genre"] not in GENRES_CONDITION:
                 motifs.append(tr("{nom} : condition « {genre} » inconnue.").format(nom=c["nom"], genre=c["genre"]))
                 continue
@@ -493,7 +500,7 @@ def materiau_local(schema, bib, ligne, loi):
     return replace(bib, valeurs=copie), frozenset(options.keys() - exclusions)
 
 
-def composer(modele, definitions: Definitions, noms_inp: dict, ressources) -> tuple[list, list[str]]:
+def composer(modele, definitions: Definitions, noms_inp: dict, ressources, reperes=None) -> tuple[list, list[str]]:
     """Liste d'attente (rad_edition) qui applique les lignes ACTIVES au
     starter ouvert `modele` (ModeleEditable), et le récit ligne par ligne.
 
@@ -544,6 +551,10 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources) -> tu
             ligne=m["nom"], loi=ajout.genre, id=ajout.id_materiau, n=len(m["pieces"])))
     for c in (c for c in definitions.conditions if c["actif"]):
         cible: dict = {}
+        if c.get("repere") is not None:
+            if reperes is None:
+                raise ErreurDefinitions(tr("Les repères locaux nécessitent la génération native des deux .rad."))
+            cible["skew"] = reperes.identifiant(c)
         if c["selection"]:
             nset = next((v for k, v in noms_inp.get("selections", {}).items()
                          if k.lower() == c["selection"].lower()), None)

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SimulHub — vérification préalable ER2 — VERSION : 1.0 (2026-12-21).
+"""SimulHub — vérification préalable ER2 — VERSION : 1.1 (2026-12-21 : intégration du préprocesseur) ; 1.0 (2026-12-21).
 Contrôles communs au bilan et au générateur, sans écrire ni lancer le solveur.
 """
 from pathlib import Path
@@ -15,7 +15,7 @@ from mailleur import hub_fichier_modele as fm
 from radcoeur import rad_contacts as rk
 from test_hub_export_rad import solide
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 class Preflight(unittest.TestCase):
@@ -102,7 +102,8 @@ class Preflight(unittest.TestCase):
         ressources = SimpleNamespace(catalogue=object(), materiaux=(),
                                     contacts=SimpleNamespace(contacts=[recette]))
         d = dc.Definitions(contacts=[dc.contact("Contact A", "Recette", {groupe.role: [2]})])
-        modele = SimpleNamespace(selections=[], calcul=ca.Calcul(provisoire=True), problemes_identites=lambda: [])
+        modele = SimpleNamespace(selections=[], calcul=ca.Calcul(provisoire=True), problemes_identites=lambda: [],
+                                 problemes_maillage=lambda: [])
         o = SimpleNamespace(modele=modele, maillage=solide(20), chemin_maillage=Path("cas.inp"))
         o.empreinte_maillage = o.maillage.empreinte()
         b = SimpleNamespace(onglet=o, definitions=d, ressources=lambda: ressources,

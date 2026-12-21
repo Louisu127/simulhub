@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_gui_edition_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-20, force distribuée).
+VERSION : 1.3 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée).
 EC1 Les filtres de vue ne modifient pas le modèle.
 EC2 Le menu de la vue délègue les affectations à la branche Modèle.
 """
 from __future__ import annotations
 
 import numpy as np
+from mailleur import hub_reperes as rp
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QCheckBox, QComboBox, QInputDialog, QLabel, QMenu, QPushButton, QSlider
@@ -18,7 +19,7 @@ from mailleur.hub_force_distribuee import DISTRIBUEE
 from vue3d.hub_edition_cao import AXES, ROLES
 
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 
 class EditionCAO:
@@ -306,6 +307,7 @@ class EditionCAO:
         vue = self.o.vue
         genre = ligne["genre"]
         try:
+            axes = rp.base(ligne.get("repere"))
             if "courbe" in ligne:
                 t, pic = max(points_courbe(ligne["courbe"]), key=lambda p: abs(p[1]))
                 if genre == DISTRIBUEE:
@@ -319,9 +321,9 @@ class EditionCAO:
                 if genre == "PLOAD":
                     self.pression(s, pic)
                     return
-                vecteur = np.eye(3)["XYZ".index(ligne["axe"])] * np.sign(pic)
+                vecteur = axes["XYZ".index(ligne["axe"])] * np.sign(pic)
             elif genre == dc.INIVEL:
-                vecteur = np.array([nombre(x or 0) for x in ligne["vitesse"]])
+                vecteur = np.array([nombre(x or 0) for x in ligne["vitesse"]]) @ axes
                 norme = np.linalg.norm(vecteur)
                 if not norme:
                     return
@@ -330,11 +332,13 @@ class EditionCAO:
             else:
                 ddl = [axe for axe, bloque in zip(("Tx", "Ty", "Tz", "Rx", "Ry", "Rz"), ligne["ddl"]) if bloque]
                 self.legende.setText(ligne["nom"] + " · " + ", ".join(ddl) + " · " + tr("X rouge, Y vert, Z bleu"))
+            if ligne.get("repere") is not None:
+                self.legende.setText(self.legende.text() + " · " + tr("Repère cartésien fixe"))
             points = echantillon(self.positions(ligne, s))
             if genre == dc.BCS:
                 for i, bloque in enumerate(ligne["ddl"][:3]):
                     if bloque:
-                        vue.ajouter_symboles(points, [np.eye(3)[i]]*len(points), AXES[i], True)
+                        vue.ajouter_symboles(points, [axes[i]]*len(points), AXES[i], True)
             else:
                 vue.ajouter_symboles(points, [vecteur]*len(points), ROLES[1])
         except ValueError as exc:

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-20 : choix de points et de pièces, points de référence, liaisons rigides) ; 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
+VERSION : 1.9 (2026-12-21 : intégration du préprocesseur) ; 1.8 (2026-12-20 : choix de points et de pièces, points de référence, liaisons rigides) ; 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
 ================================================================================
 Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
 ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
@@ -30,7 +30,7 @@ from mailleur import hub_geometrie as hg  # noqa: E402
 from mailleur import hub_lanceur as hl  # noqa: E402
 from mailleur import ouvrier_gmsh as og  # noqa: E402
 
-__version__ = "1.0"
+__version__ = "1.9"
 
 
 def _cube(decalage=(0.0, 0.0, 0.0), premier_point=0, premiere_face=1, piece=1):
@@ -633,7 +633,7 @@ def test_onglet_section_maillage(fabrique, etude_cao, monkeypatch):
     onglet.afficher(geometrie_deux_cubes())
     assert onglet.champ_taille.value() > 0 and not onglet.modifie         # proposé, pas « modifié »
     assert onglet.chemin_maillage == chemin.with_suffix(".inp")
-    onglet.choisir_faces([1])
+    onglet.choisir_faces([10])  # face présente dans le maillage de test
     onglet.nommer_choix("Appui")
     assert onglet.raffiner_selection(0.5) and onglet.modele.maillage["raffinements"] == [
         {"selection": "Appui", "taille": 0.5, "actif": True}]
@@ -828,6 +828,9 @@ def test_maillage_reel_lignes_de_balayage(tmp_path):
     reglages.balayages[2]["actif"] = True
     reglages.balayages[1]["actif"] = False
     reglages.balayages[0]["faces"].append({"face": haut[deux]})          # B ôté : A et C touchent le bloc 2
+    with pytest.raises(mc.ErreurMaillageCAO, match="départ de"):
+        reglages.pour_ouvrier({})
+    reglages.balayages[0]["faces"][-1] = {"face": bas[deux]}  # deux faces distinctes du même volume
     with pytest.raises(hl.ErreurMailleur, match="une seule ligne par pièce"):
         hl.mailler(chemin, reglages.pour_ouvrier({}))
 

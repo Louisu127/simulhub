@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — test_hub_force_distribuee.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-20)
+VERSION : 1.1 (2026-12-21 : intégration du préprocesseur) ; 1.0 (2026-12-20)
 
 FD1–FD3 Reconstituer la résultante depuis les champs du Starter final,
 indépendamment des fonctions de calcul des poids. Fichiers temporaires.
@@ -19,7 +19,7 @@ from mailleur import hub_calcul as ca, hub_definitions_cao as dc, hub_export_rad
 from mailleur import hub_fichier_modele as fm, hub_force_distribuee as fd
 from test_hub_export_rad import charge, solide
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 def deux_triangles():
@@ -282,11 +282,13 @@ class Interface(unittest.TestCase):
         o.afficher(geometrie_deux_cubes())
         o.choisir_faces([1])
         o.nommer_choix("Appui")
-        def declencher(menu, position):
-            action, = [a for a in menu.actions() if a.text() == tr("Force distribuée…")]
-            action.trigger()
 
-        with patch.object(Charge, "exec", accepter), patch.object(QMenu, "exec", declencher), \
+        class MenuEssai(QMenu):
+            def exec(self, position):
+                action, = [a for a in self.actions() if a.text() == tr("Force distribuée…")]
+                action.trigger()
+
+        with patch.object(Charge, "exec", accepter), patch("bureau.hub_gui_edition_cao.QMenu", MenuEssai), \
                 patch.object(o.vue, "face_sous", return_value={"face": 1, "piece": 1}):
             o.edition.menu(0, 0, None)
         ligne, = o.modele.calcul.charges

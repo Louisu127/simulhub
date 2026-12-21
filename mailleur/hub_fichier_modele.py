@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.2 (sélections liées au maillage) ; 2.1 (calcul et sélections à réparer) ; 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
+VERSION : 3.1 (2026-12-21, repères cartésiens fixes) ; 2.2 (sélections liées au maillage) ; 2.1 (calcul et sélections à réparer) ; 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
 ================================================================================
 
 ROLE DU MODULE
@@ -121,13 +121,14 @@ from coeur.hub_langue import tr
 from mailleur import hub_identite_cao as ic
 from mailleur.hub_calcul import Calcul
 
-__version__ = "3.0"
+__version__ = "3.1"
 
 NOM_HEXAS = "Hexas"                      # MF9 : nom des sources dans le rapport de recalage
 NOM_LIAISON = "Liaison {numero}"         # MF10 : nom d'une liaison dans le rapport
 
 FORMAT = "simulhub-modele"
-VERSION_FORMAT = 3
+FORMAT_IDENTITES = 3
+VERSION_FORMAT = 4
 LONGUEUR_NOM_MAX = 80                     # MF5
 # MF7 : tolérance du repère, en fraction de la diagonale de la géométrie.
 TOLERANCE_RELATIVE = 1e-3
@@ -393,9 +394,11 @@ class ModeleSimulHub:
             if isinstance(obj, list):
                 return any(contient_reperes(v) for v in obj)
             return False
+        local = any(c.get("repere") is not None for c in
+                    [*self.definitions.get("conditions", []), *self.calcul.charges])
         donnees = dict(self.autres)
         donnees.update({
-            "format": FORMAT, "version_format": VERSION_FORMAT if self.identites is not None or contient_reperes(self.maillage) or any(
+            "format": FORMAT, "version_format": VERSION_FORMAT if local else FORMAT_IDENTITES if self.identites is not None or contient_reperes(self.maillage) or any(
                 s.faces_perdues or s.points_perdus or any(r.signature or r.parents for r in s.faces+s.points)
                 for s in self.selections) else 1,
             "ecrit_par": auteur, "date": datetime.now().replace(microsecond=0).isoformat(),
@@ -505,7 +508,7 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
     if not isinstance(donnees, dict) or donnees.get("format") != FORMAT:
         raise ErreurModele(tr("{fichier} n'est pas un fichier modèle SimulHub.").format(fichier=chemin.name))
     version = donnees.get("version_format")
-    if type(version) is not int or version not in (1, 2, VERSION_FORMAT):
+    if type(version) is not int or version not in (1, 2, FORMAT_IDENTITES, VERSION_FORMAT):
         raise ErreurModele(tr("{fichier} vient d'un SimulHub plus récent (format {version}) : mettez SimulHub à jour.").format(
             fichier=chemin.name, version=version))
     try:
@@ -521,7 +524,7 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
                                 calcul=Calcul.lire(donnees.get("calcul", {})),
                                 empreinte_lue="sha1:" + hashlib.sha1(brut).hexdigest())
         convertir = int
-        if version == 2 or (version == 3 and "identites_cao" in donnees):
+        if version == 2 or (version >= 3 and "identites_cao" in donnees):
             registre = donnees["identites_cao"]
             modele.identites = registre["pieces"]
             if not isinstance(modele.identites, list):

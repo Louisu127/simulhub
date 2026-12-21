@@ -1,0 +1,15 @@
+# Journal de reprise partagé
+
+## 2026-12-21 — Codex — M4, repères fixes — en revue
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/reperes-locaux). Départ `74fd6ff`, cible `gpt6/chantier-preprocesseur`. M3 reste dans la PR 56. Seuls ses ajustements des tests de géométrie, de force distribuée et du bilan préalable sont repris ici.
+- Zones partagées : sérialisation .shm, conditions et chargements, export natif, compositeur de conditions RadEdit, affichage 3D et catalogue anglais. Consulter [le parcours de vérification](REPERES.md) pour les choix et limites. Pas de nouvelle saisie manuelle de cartes.
+- Les documents de coordination et les points d’entrée AGENTS.md et CLAUDE.md sont ajoutés sur la branche de ce lot. Les autres branches doivent lire ces documents sur GitHub tant qu’elles ne les incorporent pas.
+- Vérification sous Linux avec Python 3.12 et Qt hors écran sur la base de ce lot. Les 13 fichiers de tests ciblés donnent 190 tests réussis, dont 15 nouveaux, et 68 sous-tests réussis. Un avertissement de dépréciation anyio. Catalogue anglais vérifié. Aucun calcul solveur lancé pour ce lot.
+- Reprise proposée : vérifier la lisibilité de l’éditeur sur Windows et les cartes produites avec le Starter réel. Recenser les conditions et chargements restant à couvrir avant de déclarer M4 complet.
+
+## 2026-12-21 — État hérité
+
+- Les PR 54 et 55 sont fusionnées sur la branche de chantier. La PR 56 vers main reste gelée. Toute nouvelle intégration doit reprendre les lots suivants et contrôler les éventuels conflits avec main.
+- Campagne utilisateur précédente : six fins normales Starter et Engine, échec de conversion TH sous Windows. Des écarts sur le cas quadratique et le cas hyperélastique restent à investiguer. La cause n’est pas établie.
+- Le périmètre a changé après la PR 56. Les modèles de démonstration sont reportés et aucune validation physique automatique n’est exigée. Les critères de conformité des fichiers restent applicables.
