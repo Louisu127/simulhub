@@ -185,7 +185,7 @@ FORMAT_BIBLIOTHEQUE = 1
 
 # Familles dont on recense les identifiants (K5). Chaque famille a sa propre
 # numérotation dans RADIOSS (ID_POOL distincts dans data_hierarchy.cfg).
-FAMILLES_IDS = ("SURF", "GRNOD", "INTER")
+FAMILLES_IDS = ("SURF", "GRNOD", "GRBRIC", "INTER")
 
 # Préfixes des sources de champ (voir l'en-tête).
 PREFIXE_FIXE = "="
@@ -257,7 +257,7 @@ class GroupeContact:
 
     @property
     def famille(self) -> str:
-        """« SURF » ou « GRNOD » : décide de la base d'identifiants utilisée."""
+        """Famille du groupe : décide de la base d’identifiants utilisée."""
         segments = segments_du_mot_cle(self.mot_cle)
         return segments[0] if segments else ""
 
@@ -356,6 +356,10 @@ def carte_de(catalogue: Catalogue, mot_cle: str) -> Carte | None:
         carte = catalogue.par_alias("_".join(segments))
         if carte is not None:
             return carte
+        if segments[:2] == ("INTER", "LAGMUL") and len(segments) == 3:
+            carte = catalogue.par_famille_et_alias("INTER", "_".join(segments[1:]))
+            if carte is not None:
+                return carte
     return chercher_carte(catalogue, segments)
 
 
@@ -365,11 +369,22 @@ def alias_d_interfaces(catalogue: Catalogue) -> list[str]:
     On ne garde que la forme courte des alias : « INTER_TYPE19 » désigne la
     même carte que « TYPE19 » et doublerait la liste proposée.
     """
-    return sorted({
+    alias = {
         alias
         for carte in catalogue.cartes.values() if carte.famille == "INTER" and carte.gabarits
         for alias in carte.alias if not alias.startswith("INTER_")
-    })
+    }
+    # TYPE16 has a mandatory LAGMUL qualifier; don't emit /INTER/TYPE16.
+    if "TYPE16" in alias:
+        alias.remove("TYPE16")
+        alias.add("LAGMUL/TYPE16")
+    if "LAGMUL_TYPE16" in alias:
+        alias.remove("LAGMUL_TYPE16")
+        alias.add("LAGMUL/TYPE16")
+    if any(catalogue.par_famille_et_alias("INTER", a) is not None
+           for a in ("INTER_LAGMUL_TYPE16", "INTER_TYPE16")):
+        alias.add("LAGMUL/TYPE16")
+    return sorted(alias)
 
 
 def description_groupe(carte: Carte) -> tuple[Gabarit, ListeCellules]:
@@ -514,8 +529,10 @@ def controler_structure(contact: Contact, unites: dict) -> list[str]:
         quoi = f"Groupe {groupe.nom}"
         if contact.role(groupe.role) is None:
             motifs.append(f"{quoi} : le rôle « {groupe.role} » n'existe pas.")
-        if groupe.famille not in ("SURF", "GRNOD"):
-            motifs.append(f"{quoi} : ni une surface (/SURF) ni un groupe de nœuds (/GRNOD).")
+        if groupe.famille not in ("SURF", "GRNOD", "GRBRIC"):
+            motifs.append(f"{quoi} : ni une surface (/SURF), ni un groupe de nœuds (/GRNOD), ni un groupe de solides (/GRBRIC).")
+        elif groupe.famille == "GRBRIC" and normaliser_mot_cle(groupe.mot_cle) != "/GRBRIC/PART":
+            motifs.append(f"{quoi} : seul /GRBRIC/PART accepte les identifiants de pièces fournis par une recette.")
         if any(s.isdigit() for s in groupe.mot_cle.split("/")):
             motifs.append(f"{quoi} : le mot-clé contient un identifiant (K7).")
         if groupe.nom in vus:
@@ -539,6 +556,8 @@ def controler_structure(contact: Contact, unites: dict) -> list[str]:
             motifs.append(f"{quoi} : le mot-clé « {interface.mot_cle} » n'est pas une /INTER.")
         if any(s.isdigit() for s in interface.mot_cle.split("/")):
             motifs.append(f"{quoi} : le mot-clé contient un identifiant (K7).")
+        if normaliser_mot_cle(interface.mot_cle) == "/INTER/TYPE16":
+            motifs.append(f"{quoi} : utiliser le mot-clé complet /INTER/LAGMUL/TYPE16.")
         if not interface.lignes:
             motifs.append(f"{quoi} : aucune ligne retenue.")
         for numero, ligne in enumerate(interface.lignes, 1):
@@ -1117,11 +1136,13 @@ class Recensement:
 
     pieces: list[Piece] = field(default_factory=list)
     ids: dict[str, set[int]] = field(default_factory=lambda: {f: set() for f in FAMILLES_IDS})
+    pieces_bric20: set[int] = field(default_factory=set)
 
 
 # /PART/12, espaces de fin tolérés. Le mot-clé seul : une pièce se déclare
 # toujours ainsi, sans sous-type. Appliqué à UNE ligne de mot-clé (K9).
 _PART = re.compile(r"/PART/(\d+)[ \t]*\r?", re.I)
+_BRIC20 = re.compile(r"/(?:BRIC20|SHEL16)/(\d+)(?:/\d+)?[ \t]*\r?", re.I)
 
 # Début d'une ligne de mot-clé, sauf la toute première ligne du texte. Motif
 # LITTÉRAL : le moteur le cherche comme une sous-chaîne, sans tester chaque
@@ -1175,6 +1196,9 @@ def recenser(texte: str) -> Recensement:
             correspondance = motif.match(ligne)
             if correspondance:
                 recensement.ids[famille].add(int(correspondance.group(1)))
+        quadratique = _BRIC20.fullmatch(ligne)
+        if quadratique:
+            recensement.pieces_bric20.add(int(quadratique.group(1)))
         piece = _PART.fullmatch(ligne)
         if piece:
             numero += texte.count("\n", position, debut)
@@ -1190,6 +1214,20 @@ def recenser(texte: str) -> Recensement:
 # Au-delà, on cesse de chercher le titre : une carte /PART a trois lignes et
 # quelques commentaires, jamais davantage.
 _FENETRE_TITRE = 4000
+
+
+def controler_surfaces_maillage(contact: Contact, pieces: dict[str, list[int]], recensement: Recensement) -> list[str]:
+    """Erreur 651 : les surfaces automatiques par pièce ne traitent pas BRIC20/SHEL16."""
+    motifs = []
+    for groupe in contact.groupes:
+        if normaliser_mot_cle(groupe.mot_cle) not in ("/SURF/PART", "/SURF/PART/EXT", "/SURF/PART/ALL"):
+            continue
+        incompatibles = sorted(set(pieces.get(groupe.role, ())) & recensement.pieces_bric20)
+        if incompatibles:
+            motifs.append(f"Groupe {groupe.nom} : {groupe.mot_cle} incompatible avec BRIC20/SHEL16 "
+                          f"sur les pièces {', '.join(map(str, incompatibles))} (Radioss 651). "
+                          "Choisir un maillage ou une formulation de contact compatible.")
+    return motifs
 
 
 def _titre_suivant(texte: str, debut: int) -> str:
@@ -1229,7 +1267,8 @@ def premier_libre(utilises: set[int], base: int) -> int:
 
 
 def attribuer_ids(contact: Contact, recensement: Recensement,
-                  base_surf: int, base_grnod: int, base_inter: int) -> Attribution:
+                  base_surf: int, base_grnod: int, base_inter: int,
+                  base_grbric: int | None = None) -> Attribution:
     """Attribue un identifiant à chaque groupe et à chaque interface (K5).
 
     Les groupes sont servis dans l'ordre de la recette, puis les interfaces.
@@ -1239,7 +1278,8 @@ def attribuer_ids(contact: Contact, recensement: Recensement,
     pris = {famille: set(ids) for famille, ids in recensement.ids.items()}
     for famille in FAMILLES_IDS:
         pris.setdefault(famille, set())
-    bases = {"SURF": base_surf, "GRNOD": base_grnod, "INTER": base_inter}
+    bases = {"SURF": base_surf, "GRNOD": base_grnod, "INTER": base_inter,
+             "GRBRIC": base_grnod if base_grbric is None else base_grbric}
 
     attribution = Attribution()
     for groupe in contact.groupes:
@@ -1518,12 +1558,13 @@ def _texte_source(contact: Contact, interface: InterfaceContact, champ: Champ, s
 
 
 def affectation_fictive(contact: Contact, base_surf: int, base_grnod: int,
-                        base_inter: int) -> Affectation:
+                        base_inter: int, base_grbric: int | None = None) -> Affectation:
     """Affectation d'aperçu : pièce n° k pour le k-ième rôle, deck vide.
 
     Sert à l'éditeur de recettes, pour montrer la forme exacte du texte. Les
     pièces et les identifiants sont FICTIFS : l'interface doit le dire.
     """
     pieces = {role.nom: [rang] for rang, role in enumerate(contact.roles, 1)}
-    attribution = attribuer_ids(contact, Recensement(), base_surf, base_grnod, base_inter)
+    attribution = attribuer_ids(contact, Recensement(), base_surf, base_grnod, base_inter, base_grbric)
     return Affectation(pieces=pieces, attribution=attribution)
+

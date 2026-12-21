@@ -829,9 +829,13 @@ def composer_contact(modele: ModeleEditable, attente: list, catalogue, table_uni
         if absentes:
             raise ErreurEdition("Pièce(s) absente(s) du fichier principal : "
                                 + ", ".join(str(n) for n in absentes) + ".")
+    motifs = rad_contacts.controler_surfaces_maillage(contact, pieces, recensement)
+    if motifs:
+        raise ErreurEdition("Insertion refusée : " + " ; ".join(motifs))
     attribution = rad_contacts.attribuer_ids(
         contact, recensement, reglages_contacts.base_id_surf,
-        reglages_contacts.base_id_grnod, reglages_contacts.base_id_inter)
+        reglages_contacts.base_id_grnod, reglages_contacts.base_id_inter,
+        getattr(reglages_contacts, "base_id_grbric", None))
     motifs = rad_contacts.conflits(contact, attribution, recensement)
     if motifs:
         raise ErreurEdition("Insertion refusée : " + " ; ".join(motifs))
@@ -879,7 +883,7 @@ def contacts_de_piece(texte: str, piece: int) -> tuple[list[GroupeExistant], lis
         mot = segments[0].strip().upper()
         if mot == "END":
             break
-        if mot not in ("SURF", "GRNOD", "INTER"):
+        if mot not in ("SURF", "GRNOD", "GRBRIC", "INTER"):
             continue
         identifiant = _identifiant(segments)
         if identifiant is None:
@@ -889,7 +893,8 @@ def contacts_de_piece(texte: str, piece: int) -> tuple[list[GroupeExistant], lis
         donnees = utiles[1:]
         if mot == "INTER":
             premiers = _entiers(lignes[donnees[0]])[:2] if donnees else []
-            inters.append((identifiant, _genre(segments), titre, premiers))
+            genre = "/".join(s.upper() for s in segments[1:] if not s.isdigit())
+            inters.append((identifiant, genre, titre, premiers))
             continue
         if len(segments) < 2 or segments[1].strip().upper() != "PART":
             continue                              # /SURF/SEG, /GRNOD/NODE... non suivis
@@ -897,9 +902,20 @@ def contacts_de_piece(texte: str, piece: int) -> tuple[list[GroupeExistant], lis
         if piece in cites:
             sans_id = "/" + "/".join(s.strip() for s in segments if s.strip() != str(identifiant))
             groupes.append(GroupeExistant(mot, identifiant, sans_id, titre))
-    ids_groupes = {g.identifiant for g in groupes}
-    interfaces = [InterfaceExistante(i, genre, titre, tuple(x for x in premiers if x in ids_groupes))
-                  for i, genre, titre, premiers in inters if ids_groupes & set(premiers)]
+    ids_groupes = {g.identifiant for g in groupes if g.famille in ("SURF", "GRNOD")}
+    ids_par_famille = {f: {g.identifiant for g in groupes if g.famille == f}
+                       for f in ("GRNOD", "GRBRIC")}
+    interfaces = []
+    for i, genre, titre, premiers in inters:
+        if genre == "LAGMUL/TYPE16":
+            lies = tuple(x for x, f in zip(premiers, ("GRNOD", "GRBRIC"))
+                         if x in ids_par_famille[f])
+        elif genre in ("LAGMUL/TYPE17", "HERTZ/TYPE17"):
+            lies = tuple(x for x in premiers if x in ids_par_famille["GRBRIC"])
+        else:
+            lies = tuple(x for x in premiers if x in ids_groupes)
+        if lies:
+            interfaces.append(InterfaceExistante(i, genre, titre, lies))
     return groupes, interfaces
 
 
@@ -1301,3 +1317,4 @@ def composer_liaison(modele: ModeleEditable, attente: list, genre: str, titre: s
                   f"{valeur:>{LARGEUR_REEL}}{_trarot(ddl_independants, 'RBE3')}{0:>{LARGEUR}}{groupe:>{LARGEUR}}"]
     return AjoutLiaison(genre=genre, titre=titre, texte="\n".join(lignes), ids=((genre, (identifiant,)),),
                         cible=f"nœud {noeud} ↔ groupe {groupe}")
+

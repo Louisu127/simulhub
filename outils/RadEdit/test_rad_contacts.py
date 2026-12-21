@@ -413,7 +413,7 @@ def test_recenser_pieces():
 def test_recenser_ids_toutes_variantes():
     """/SURF/PART/EXT et /SURF/SEG partagent la numérotation des surfaces."""
     ids = rk.recenser(DECK).ids
-    assert ids == {"SURF": {101, 102}, "GRNOD": {1001}, "INTER": {201}}
+    assert ids == {"SURF": {101, 102}, "GRNOD": {1001}, "GRBRIC": set(), "INTER": {201}}
 
 
 def test_recenser_texte_vide():
@@ -851,7 +851,7 @@ def test_recensement_deck_varie():
     r = rk.recenser(DECK_VARIE)
     assert [(p.id, p.titre, p.ligne) for p in r.pieces] == [
         (1, "Noyau", 1), (7, "Chemise", 4), (14, "", 14)]
-    assert r.ids == {"SURF": {5, 6}, "GRNOD": {8}, "INTER": {300}}
+    assert r.ids == {"SURF": {5, 6}, "GRNOD": {8}, "GRBRIC": set(), "INTER": {300}}
 
 
 def test_recensement_rapide_sur_un_gros_texte():
@@ -914,3 +914,4 @@ def test_parametre_entier_non_entier_refuse():
     aff = affectation(istf=2.5)
     assert "entier" in rk.controler_affectation(balistique(), aff)[0]
     assert rk.controler_affectation(balistique(), affectation(istf=3.0)) == []
+

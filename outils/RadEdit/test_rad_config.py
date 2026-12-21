@@ -399,7 +399,8 @@ def test_section_contacts_lue(tmp_path):
     reglages = charger(ecrire_ini(tmp_path, INI_VALIDE + SECTION_CONTACTS))
     c = reglages.contacts
     assert (c.base_id_surf, c.base_id_grnod, c.base_id_inter) == (100, 1000, 200)
-    assert c.mots_cles_groupes == ("/SURF/PART/EXT", "/SURF/PART/ALL")
+    assert c.mots_cles_groupes == ("/SURF/PART/EXT", "/SURF/PART/ALL", "/GRBRIC/PART")
+    assert c.base_id_grbric is None
     assert c.bibliotheque is None and reglages.motif_contacts == ""
 
 
@@ -440,3 +441,4 @@ def test_ini_livre_bases_de_l_utilisateur():
     c = charger(_P(__file__).resolve().parent / "rad_config.ini").contacts
     assert (c.base_id_surf, c.base_id_grnod, c.base_id_inter) == (100, 1000, 200)
     assert "/SURF/PART/EXT" in c.mots_cles_groupes
+

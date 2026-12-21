@@ -1132,7 +1132,8 @@ class BoiteContacts(QDialog):
         base = self.reglages_contacts
         try:
             affectation = rk.affectation_fictive(self.courant, base.base_id_surf,
-                                                 base.base_id_grnod, base.base_id_inter)
+                                                 base.base_id_grnod, base.base_id_inter,
+                                                 getattr(base, "base_id_grbric", None))
             texte = rk.composer(self.courant, self.catalogue, systeme, self.unites, affectation)
         except ErreurRadEdit as erreur:
             self.problemes.setText(str(erreur))
@@ -1496,3 +1497,4 @@ class BoiteImport(QDialog):
         """Recopie l'action de chaque combo dans le plan."""
         for ligne, combo in zip(self.lignes, self.combos):
             ligne.action = combo.currentData()
+

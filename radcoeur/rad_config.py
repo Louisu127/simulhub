@@ -97,6 +97,8 @@ class ReglagesContacts:
     mots_cles_groupes: tuple[str, ...]
     # None = rad_contacts.json livré à côté des modules.
     bibliotheque: Path | None = None
+    # Optionnelle pour préserver les configurations existantes ; espace d’IDs indépendant.
+    base_id_grbric: int | None = None
 
 
 @dataclass
@@ -473,11 +475,13 @@ def _lire_contacts(lecteur, chemins, variables) -> tuple[ReglagesContacts | None
         )
     for mot_cle in mots_cles:
         premier = mot_cle.split("/")[1]
-        if premier not in ("SURF", "GRNOD"):
+        if premier not in ("SURF", "GRNOD", "GRBRIC"):
             raise ErreurConfiguration(
                 f"[contacts] mots_cles_groupes : « {mot_cle} » n'est ni une "
-                "surface (/SURF/...) ni un groupe de nœuds (/GRNOD/...)."
+                "surface (/SURF/...), ni un groupe de nœuds (/GRNOD/...), ni un groupe de solides (/GRBRIC/...)."
             )
+        if premier == "GRBRIC" and mot_cle != "/GRBRIC/PART":
+            raise ErreurConfiguration(f"[contacts] {mot_cle} : une recette utilise des identifiants de pièces ; utiliser /GRBRIC/PART.")
         if any(s.strip().isdigit() for s in mot_cle.split("/")[1:]):
             raise ErreurConfiguration(
                 f"[contacts] mots_cles_groupes : « {mot_cle} » contient un "
@@ -485,11 +489,16 @@ def _lire_contacts(lecteur, chemins, variables) -> tuple[ReglagesContacts | None
                 "l'ajoute lui-même."
             )
 
+    # Un ancien .ini conserve ses bases ; le groupe de solides est également proposé.
+    if "/GRBRIC/PART" not in mots_cles:
+        mots_cles += ("/GRBRIC/PART",)
     biblio_brut = resoudre(chemins.get("bibliotheque_contacts", ""), variables)
     return ReglagesContacts(
         base_id_surf=base("base_id_surf"),
         base_id_grnod=base("base_id_grnod"),
         base_id_inter=base("base_id_inter"),
         mots_cles_groupes=mots_cles,
+        base_id_grbric=base("base_id_grbric") if "base_id_grbric" in section else None,
         bibliotheque=Path(biblio_brut) if biblio_brut else None,
     ), ""
+
