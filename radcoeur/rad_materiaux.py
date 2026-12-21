@@ -3,6 +3,9 @@
 CONTEXTE POUR REPRISE DU CODE
 ================================================================================
 
+0.8 (2026-12-21) Profil facultatif loi, rupture et viscosité par matériau.
+Les préférences ne modifient jamais rétroactivement une affectation existante.
+
 RÔLE DE CE MODULE
 -----------------
 Bibliothèque de matériaux de RadEdit. Quatre responsabilités :
@@ -195,7 +198,7 @@ from .rad_cartes import (
 from .rad_insertion import LigneProposee, composer
 from .rad_unites import SystemeUnites, convertir, formater_nombre
 
-__version__ = "0.7"  # 0.7 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
+__version__ = "0.8"  # 0.7 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 NOM_SCHEMA = "rad_materiaux_lois.toml"
 NOM_BIBLIOTHEQUE = "rad_materiaux.json"
@@ -210,6 +213,7 @@ VERSION_SCHEMA_MINIMALE = "0.1"
 # séries n'en a simplement pas. Le fichier est réécrit au format courant au
 # premier enregistrement.
 FORMAT_BIBLIOTHEQUE = 4
+FORMAT_PROFILS = 5  # seulement si un matériau précise ses modèles
 
 # « viscosite » ajouté en 0.5 (/VISC/PRONY, /VISC/LPRONY). Comme une rupture,
 # une viscosité n'a pas de type de matériau : elle est filtrée par sa liste de
@@ -444,6 +448,15 @@ class Modele:
         """
         return self.types[0] if self.types else ""
 
+    def elements(self) -> set[str]:
+        """Paramètres et tableaux utilisés, facteurs et options compris."""
+        noms = set(self.obligatoires) | set(self.faisceaux_et_series())
+        for ligne in self.lignes:
+            noms.update(_element_de_source(source) for source in ligne.valeurs.values())
+        for option in self.options:
+            noms.update(option.elements)
+        return noms - {""}
+
     def courbes(self) -> list[str]:
         """Noms des courbes isolées référencées, dans l'ordre d'écriture."""
         vues: list[str] = []
@@ -593,6 +606,33 @@ class Materiau:
     courbes: dict[str, Courbe] = field(default_factory=dict)
     faisceaux: dict[str, list[CourbeIndexee]] = field(default_factory=dict)
     series: dict[str, list[Terme]] = field(default_factory=dict)
+    profil: dict[str, str] = field(default_factory=dict)
+
+
+def profil_compatible(schema: Schema, type_materiau: str, profil: dict) -> bool:
+    """Vérifie les associations du schéma, même pour une fiche encore incomplète."""
+    if not isinstance(profil, dict):
+        return False
+    if not profil:
+        return True
+    if not profil.get("loi") or not all(isinstance(v, str) for v in profil.values()):
+        return False
+    for genre, nom in profil.items():
+        if genre not in ("loi", "viscosite", "rupture"):
+            return False
+        modele = schema.modeles.get(nom)
+        if not modele or modele.genre != genre:
+            return False
+        if genre == "loi":
+            if type_materiau and type_materiau not in modele.types:
+                return False
+        elif profil["loi"] not in modele.lois_compatibles:
+            return False
+    return True
+
+
+def _format_bibliotheque(materiaux):
+    return FORMAT_PROFILS if any(m.profil for m in materiaux) else FORMAT_BIBLIOTHEQUE
 
 
 # =============================================================================
@@ -1339,22 +1379,38 @@ def _materiau_depuis_json(schema: Schema, brut: dict, problemes: list[str]) -> M
                 continue
         # Un paramètre inconnu du schéma est conservé tel quel (M6).
         materiau.valeurs[nom] = valeur
+    def courbe(c, spec, nom):
+        # Comme les scalaires, ramener les axes aux unités affichées AVANT édition.
+        ux, uy = str(c.get("unite_x", "-")), str(c.get("unite_y", "-"))
+        points = [(float(x), float(y)) for x, y in c.get("points", [])]
+        if spec is not None:
+            fx = _vers_unite(schema, Valeur(1., ux), spec.unite_x, f"{nom} (x)")
+            fy = _vers_unite(schema, Valeur(1., uy), spec.unite_y, f"{nom} (y)")
+            if fx != 1 or fy != 1:
+                points = [(x * fx, y * fy) for x, y in points]
+            ux, uy = spec.unite_x, spec.unite_y
+        return Courbe(points, ux, uy)
+
     for nom, c in brut.get("courbes", {}).items():
-        materiau.courbes[nom] = Courbe(
-            points=[(float(x), float(y)) for x, y in c.get("points", [])],
-            unite_x=str(c.get("unite_x", "-")),
-            unite_y=str(c.get("unite_y", "-")),
-        )
+        try:
+            materiau.courbes[nom] = courbe(c, schema.courbes.get(nom), nom)
+        except ErreurMateriaux as erreur:
+            problemes.append(f"{materiau.nom} : {erreur}")
     for nom, liste in brut.get("faisceaux", {}).items():
-        materiau.faisceaux[nom] = [
-            CourbeIndexee(
-                indice=Valeur(float(c["indice"]["valeur"]), str(c["indice"]["unite"])),
-                points=[(float(x), float(y)) for x, y in c.get("points", [])],
-                unite_x=str(c.get("unite_x", "-")),
-                unite_y=str(c.get("unite_y", "-")),
-            )
-            for c in liste
-        ]
+        spec = schema.faisceaux.get(nom)
+        courbes = []
+        try:
+            for c in liste:
+                indice = Valeur(float(c["indice"]["valeur"]), str(c["indice"]["unite"]))
+                if spec is not None:
+                    indice = Valeur(_vers_unite(schema, indice, spec.unite_indice, nom), spec.unite_indice)
+                lue = courbe(c, spec, nom)
+                courbes.append(CourbeIndexee(indice, lue.points, lue.unite_x, lue.unite_y))
+        except ErreurMateriaux as erreur:
+            # Ne jamais garder seulement une partie des vitesses d’une loi tabulée.
+            problemes.append(f"{materiau.nom} : faisceau {nom} retiré. {erreur}")
+        else:
+            materiau.faisceaux[nom] = courbes
     for nom, termes in brut.get("series", {}).items():
         spec = schema.series.get(nom)
         lus: list[Terme] = []
@@ -1386,8 +1442,8 @@ def _materiau_depuis_json(schema: Schema, brut: dict, problemes: list[str]) -> M
     return materiau
 
 
-def _decoder_materiaux(schema: Schema, donnees: dict) -> tuple[list[Materiau], int, list[str]]:
-    """(matériaux lus, nombre d'entrées illisibles, valeurs retirées).
+def _decoder_materiaux(schema: Schema, donnees: dict) -> tuple[list[Materiau], int, list[str], list[str]]:
+    """(matériaux lus, nombre d'entrées illisibles, valeurs retirées, profils ignorés).
 
     `donnees` est un contenu JSON déjà décodé, de la forme de
     `rad_materiaux.json`. Lève ValueError si « materiaux » n'est pas une liste.
@@ -1398,6 +1454,7 @@ def _decoder_materiaux(schema: Schema, donnees: dict) -> tuple[list[Materiau], i
     materiaux: list[Materiau] = []
     illisibles = 0
     problemes: list[str] = []
+    profils_ignores = []
     for brut in brutes:
         locaux: list[str] = []
         try:
@@ -1405,9 +1462,14 @@ def _decoder_materiaux(schema: Schema, donnees: dict) -> tuple[list[Materiau], i
         except (KeyError, TypeError, ValueError, AttributeError):
             illisibles += 1
             continue
+        profil = brut.get("profil", {})
+        if profil_compatible(schema, materiau.type, profil):
+            materiau.profil = profil
+        else:
+            profils_ignores.append(f"{materiau.nom} : profil incompatible ignoré, données du matériau conservées.")
         materiaux.append(materiau)
         problemes.extend(locaux)
-    return materiaux, illisibles, problemes
+    return materiaux, illisibles, problemes, profils_ignores
 
 
 def charger_bibliotheque(
@@ -1420,7 +1482,7 @@ def charger_bibliotheque(
     l'unité ne peut pas être ramenée à celle du schéma est retirée du matériau
     en mémoire et signalée dans l'avertissement (M3).
 
-    Les formats 1 à 4 sont lus : les formats anciens n'ont simplement ni
+    Les formats 1 à 5 sont lus. Le profil est facultatif depuis le format 5 : les formats anciens n'ont simplement ni
     faisceaux (1), ni type (1, 2), ni séries (1 à 3).
     """
     chemin = Path(chemin) if chemin is not None else chemin_bibliotheque_par_defaut()
@@ -1430,7 +1492,8 @@ def charger_bibliotheque(
         donnees = json.loads(chemin.read_text(encoding="utf-8"))
         if not isinstance(donnees, dict):
             raise ValueError("le contenu n'est pas un objet JSON")
-        materiaux, illisibles, problemes = _decoder_materiaux(schema, donnees)
+        materiaux, illisibles, problemes, profils = _decoder_materiaux(schema, donnees)
+        problemes.extend(profils)
     except (OSError, ValueError) as erreur:
         return [], (
             f"Bibliothèque de matériaux illisible ({erreur}). RadEdit démarre sans "
@@ -1454,6 +1517,7 @@ def _materiau_vers_json(m: Materiau) -> dict:
         "type": m.type,
         "description": m.description,
         "source": m.source,
+        **({"profil": m.profil} if m.profil else {}),
         "valeurs": {
             nom: {"valeur": v.valeur, "unite": v.unite}
             for nom, v in m.valeurs.items()
@@ -1516,7 +1580,7 @@ def enregistrer_bibliotheque(materiaux: list[Materiau], chemin: Path | None = No
     """Écrit la bibliothèque de façon atomique (M1), au format courant."""
     chemin = Path(chemin) if chemin is not None else chemin_bibliotheque_par_defaut()
     contenu = {
-        "format": FORMAT_BIBLIOTHEQUE,
+        "format": _format_bibliotheque(materiaux),
         "materiaux": [_materiau_vers_json(m) for m in materiaux],
     }
     _ecrire_json(contenu, chemin, "Enregistrement de la bibliothèque")
@@ -1610,7 +1674,7 @@ def exporter(materiaux: list[Materiau], chemin: Path,
             "Choisir un autre nom de fichier."
         )
     contenu = {
-        "format": FORMAT_BIBLIOTHEQUE,
+        "format": _format_bibliotheque(materiaux),
         "materiaux": [_materiau_vers_json(m) for m in materiaux],
     }
     _ecrire_json(contenu, chemin, "Export des matériaux")
@@ -1631,6 +1695,7 @@ class Echange:
     illisibles: int = 0
     retraits: list[str] = field(default_factory=list)
     avertissement: str = ""
+    profils_ignores: list[str] = field(default_factory=list)
 
 
 def lire_echange(schema: Schema, chemin: Path) -> Echange:
@@ -1662,7 +1727,7 @@ def lire_echange(schema: Schema, chemin: Path) -> Echange:
             "rad_materiaux_format.md)."
         )
     try:
-        materiaux, illisibles, retraits = _decoder_materiaux(schema, donnees)
+        materiaux, illisibles, retraits, profils = _decoder_materiaux(schema, donnees)
     except ValueError as erreur:
         raise ErreurMateriaux(f"« {chemin.name} » : {erreur}.") from erreur
 
@@ -1674,18 +1739,18 @@ def lire_echange(schema: Schema, chemin: Path) -> Echange:
         )
     if retraits:
         messages.append(
-            f"{len(retraits)} valeur(s) retirée(s), unité inconnue ou de dimension "
-            "fausse (M3) :\n  - " + "\n  - ".join(retraits)
+            f"{len(retraits)} valeur(s) retirée(s), unité inconnue ou de dimension fausse (M3) :\n  - " + "\n  - ".join(retraits)
         )
+    messages.extend(profils)
     format_lu = donnees.get("format", FORMAT_BIBLIOTHEQUE)
-    if isinstance(format_lu, int) and format_lu > FORMAT_BIBLIOTHEQUE:
+    if isinstance(format_lu, int) and format_lu > FORMAT_PROFILS:
         messages.append(
             f"Fichier au format {format_lu}, plus récent que celui de cette version "
-            f"de RadEdit ({FORMAT_BIBLIOTHEQUE}) : les informations inconnues sont "
+            f"de RadEdit ({FORMAT_PROFILS}) : les informations inconnues sont "
             "ignorées."
         )
     return Echange(materiaux=materiaux, illisibles=illisibles, retraits=retraits,
-                   avertissement="\n".join(messages))
+                   avertissement="\n".join(messages), profils_ignores=profils)
 
 
 def nom_importe(nom: str, pris: set[str]) -> str:

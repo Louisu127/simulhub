@@ -13,6 +13,7 @@ matériaux, conditions aux limites, conditions initiales et contacts POSÉS
 SUR LA CAO (pièces, sélections nommées), rangés dans le fichier modèle .shm
 (choix de Louis du 2026-12-19), puis « Générer les deux .rad » à partir
 du maillage en mémoire et des définitions.
+M5 (2026-12-21) Le profil est copié à la création ou au changement de matériau.
 
     Modèle (arbre)                 fiche à droite
     Pièces                         MATÉRIAU : nom, actif, matériau de la
@@ -749,6 +750,11 @@ class BrancheModele(QObject):
         self._poser_combo(self.choix_viscosite, visc, m["viscosite"], vide=tr("Aucune"))
         self._poser_combo(self.choix_rupture, rupt, m["rupture"], vide=tr("Aucune"))
 
+    def _profil_materiau(self, nom):
+        # Les clés sont déjà celles du .shm. Ne jamais relire le profil à la réouverture.
+        bib = next((x for x in self._materiaux_bib() if x.nom == nom), None)
+        return {cle: getattr(bib, "profil", {}).get(cle, "") for cle in ("loi", "rupture", "viscosite")}
+
     def _materiau_bib_change(self, *_args) -> None:
         if self._remplissage:
             return
@@ -757,7 +763,7 @@ class BrancheModele(QObject):
             return
         m.update(parametres={}, exclusions=[])
         m["materiau"] = self.choix_materiau.currentData() or ""
-        m["loi"] = m["viscosite"] = m["rupture"] = ""
+        m.update(self._profil_materiau(m["materiau"]))
         self._remplissage = True
         self._poser_lois(m)
         self._remplissage = False
@@ -770,6 +776,14 @@ class BrancheModele(QObject):
         if m is None:
             return
         nouvelle = dict(m, loi=self.choix_loi.currentData() or "")
+        schema = getattr(self.ressources(), "schema", None)
+        bib = next((x for x in self._materiaux_bib() if x.nom == m["materiau"]), None)
+        if schema and bib:
+            loi = nouvelle["loi"] or dc.loi_par_defaut(schema, bib)
+            for genre in ("rupture", "viscosite"):
+                ajout = schema.modeles.get(nouvelle[genre])
+                if ajout and loi not in ajout.lois_compatibles:
+                    nouvelle[genre] = ""
         self._remplissage = True
         self._poser_lois(nouvelle)
         self._remplissage = False
@@ -1066,7 +1080,7 @@ class BrancheModele(QObject):
             materiau_bib = self._materiaux_bib()[0].nom
         libres = [p for p in self._pieces_choisies() if self.definitions.materiau_de_piece(p) is None]
         self.definitions.materiaux.append(dc.materiau(self.definitions.nom_libre("materiaux"), materiau_bib,
-                                                      pieces=libres))
+                                                      pieces=libres, **self._profil_materiau(materiau_bib)))
         rang = len(self.definitions.materiaux) - 1
         self._apres_ajout(MATERIAU, rang)
         return rang

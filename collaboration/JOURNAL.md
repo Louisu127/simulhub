@@ -34,10 +34,13 @@
 - Vérification sous Linux avec Python 3.12 et Qt hors écran sur la base de ce lot. Les 13 fichiers de tests ciblés donnent 190 tests réussis, dont 15 nouveaux, et 68 sous-tests réussis. Un avertissement de dépréciation anyio. Catalogue anglais vérifié. Aucun calcul solveur lancé pour ce lot.
 - Reprise proposée : vérifier la lisibilité de l’éditeur sur Windows et les cartes produites avec le Starter réel. Recenser les conditions et chargements restant à couvrir avant de déclarer M4 complet.
 
-## 2026-12-21 — Codex — M5, profils de matériaux — en cours
+## 2026-12-21 — Codex — M5, profils de matériaux — en revue
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/profils-materiaux). Départ d32badd, cible `gpt6/chantier-preprocesseur`.
 - Bibliothèque JSON, schéma TOML, choix des lois et compléments, surcharges LAW42, tests des cartes et traductions. Fichiers communs avec la PR 62 dans bureau, mailleur, langues et collaboration. Préserver les travaux sur les rotations et les prismes.
+- [Guide du profil](../outils/RadEdit/rad_materiaux_format.md). Format 5 uniquement en présence de préférences. Choix copiés dans les nouvelles affectations, valeurs liées à la bibliothèque, aucun nouveau champ .shm. Conversion des axes à la lecture et correction des paramètres locaux à facteur.
+- Linux, Python 3.12, PySide6 hors écran, VTK 9.7.3. 234 tests SimulHub ciblés et 52 sous-tests réussis. RadEdit avec Scintilla, 720 réussis et 3 ignorés faute de solveur et bibliothèque réelle. Catalogue anglais vérifié.
+- Suite proposée sur le bureau Windows avec une copie de bibliothèque réelle. Vérifier la réouverture, les unités et les cartes sur le catalogue CFG de Louis. Les tests utilisent des gabarits de référence et ne qualifient aucune valeur physique.
 
 ## 2026-12-21 — État hérité
 

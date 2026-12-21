@@ -2202,6 +2202,10 @@ msgid "Bibliothèque de matériaux"
 msgstr "Material library"
 
 #: bureau/hub_bib_materiaux.py
+msgid "Tous les types"
+msgstr "All types"
+
+#: bureau/hub_bib_materiaux.py
 msgid "Type :"
 msgstr "Type:"
 
@@ -2212,6 +2216,10 @@ msgstr "Becomes the title of the /MAT card (latin-1, one line)."
 #: bureau/hub_bib_materiaux.py
 msgid "Origine des valeurs. Non écrite dans le deck."
 msgstr "Origin of the values. Not written in the deck."
+
+#: bureau/hub_bib_materiaux.py
+msgid "Afficher uniquement les paramètres du profil"
+msgstr "Show only parameters used by this profile"
 
 #: bureau/hub_bib_materiaux.py
 msgid "Nouveau matériau"
@@ -2238,16 +2246,32 @@ msgid "Source :"
 msgstr "Source:"
 
 #: bureau/hub_bib_materiaux.py
+msgid "Loi du profil"
+msgstr "Profile law"
+
+#: bureau/hub_bib_materiaux.py bureau/hub_gui_definitions.py
+msgid "Rupture"
+msgstr "Failure"
+
+#: bureau/hub_bib_materiaux.py bureau/hub_gui_definitions.py
+msgid "Viscosité"
+msgstr "Viscosity"
+
+#: bureau/hub_bib_materiaux.py
 msgid "Coller depuis un tableur"
 msgstr "Paste from a spreadsheet"
 
 #: bureau/hub_bib_materiaux.py
-msgid "Changer le type"
-msgstr "Change the type"
+msgid "Champs obligatoires renseignés"
+msgstr "Required fields filled in"
 
 #: bureau/hub_bib_materiaux.py
 msgid "Valeur illisible"
 msgstr "Unreadable value"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Changer le type"
+msgstr "Change the type"
 
 #: bureau/hub_bib_materiaux.py
 msgid "copie"
@@ -2314,6 +2338,14 @@ msgid "Collage impossible"
 msgstr "Cannot paste"
 
 #: bureau/hub_bib_materiaux.py
+msgid "Sans préférence"
+msgstr "No preference"
+
+#: bureau/hub_bib_materiaux.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_materiau.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Aucune"
+msgstr "None"
+
+#: bureau/hub_bib_materiaux.py
 msgid "Un matériau s'appelle déjà « {nom} »."
 msgstr "A material is already called “{nom}”."
 
@@ -2338,6 +2370,10 @@ msgid "{serie}  — {nombre} termes au plus"
 msgstr "{serie}  — {nombre} terms at most"
 
 #: bureau/hub_bib_materiaux.py
+msgid "À renseigner · {champs}"
+msgstr "Required · {champs}"
+
+#: bureau/hub_bib_materiaux.py
 msgid "{nombre} valeur(s) déjà saisie(s) n'appartiennent pas au type « {type} » : {liste}.\n\nElles seront masquées, mais GARDÉES dans le fichier : revenir au type précédent les montre de nouveau. Continuer ?"
 msgstr "{nombre} value(s) already entered do not belong to type “{type}”: {liste}.\n\nThey will be hidden, but KEPT in the file: going back to the previous type shows them again. Continue?"
 
@@ -2360,6 +2396,10 @@ msgstr "{nombre} skipped"
 #: bureau/hub_bib_materiaux.py
 msgid "{nombre} valeur(s) retirée(s) pour une unité inconnue ou fausse (M3)."
 msgstr "{nombre} value(s) removed for an unknown or wrong unit (M3)."
+
+#: bureau/hub_bib_materiaux.py
+msgid "{nombre} profil(s) incompatible(s) ignoré(s)."
+msgstr "{nombre} incompatible profile(s) ignored."
 
 #: bureau/hub_bib_materiaux.py
 msgid "(sans type)"
@@ -4406,14 +4446,6 @@ msgid "Loi"
 msgstr "Law"
 
 #: bureau/hub_gui_definitions.py
-msgid "Viscosité"
-msgstr "Viscosity"
-
-#: bureau/hub_gui_definitions.py
-msgid "Rupture"
-msgstr "Failure"
-
-#: bureau/hub_gui_definitions.py
 msgid "PIÈCES"
 msgstr "PARTS"
 
@@ -4508,10 +4540,6 @@ msgstr "Study parameters…"
 #: bureau/hub_gui_definitions.py
 msgid "Les valeurs de l’étude sont converties dans les unités du Starter (Mg, mm, s)."
 msgstr "Study values are converted to Starter units (Mg, mm, s)."
-
-#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_materiau.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Aucune"
-msgstr "None"
 
 #: bureau/hub_gui_definitions.py
 msgid "BLOCAGE (/BCS)"
