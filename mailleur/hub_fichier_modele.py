@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 3.3 (maillage par pièce) ; 3.2 (2026-12-21, mouvements imposés) ; 3.1 (2026-12-21, repères cartésiens fixes) ; 2.2 (sélections liées au maillage) ; 2.1 (calcul et sélections à réparer) ; 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
+VERSION : 3.4 (2026-12-21, maillage par pièce) ; 3.3 (2026-12-21, rotations RBODY) ; 3.2 (2026-12-21, mouvements imposés) ; 3.1 (2026-12-21, repères cartésiens fixes) ; 2.2 (sélections liées au maillage) ; 2.1 (calcul et sélections à réparer) ; 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
 ================================================================================
 
 ROLE DU MODULE
@@ -119,9 +119,9 @@ from pathlib import Path
 
 from coeur.hub_langue import tr
 from mailleur import hub_identite_cao as ic
-from mailleur.hub_calcul import Calcul
+from mailleur.hub_calcul import Calcul, ROTATIONS
 
-__version__ = "3.3"
+__version__ = "3.4"
 
 NOM_HEXAS = "Hexas"                      # MF9 : nom des sources dans le rapport de recalage
 NOM_LIAISON = "Liaison {numero}"         # MF10 : nom d'une liaison dans le rapport
@@ -130,7 +130,8 @@ FORMAT = "simulhub-modele"
 FORMAT_IDENTITES = 3
 FORMAT_REPERES = 4
 FORMAT_MOUVEMENTS = 5
-VERSION_FORMAT = 7  # 6 réservé aux rotations de la PR 62, non lisibles avant son intégration
+FORMAT_ROTATIONS = 6
+VERSION_FORMAT = 7  # maillage par pièce
 LONGUEUR_NOM_MAX = 80                     # MF5
 # MF7 : tolérance du repère, en fraction de la diagonale de la géométrie.
 TOLERANCE_RELATIVE = 1e-3
@@ -402,6 +403,9 @@ class ModeleSimulHub:
                         for c in self.calcul.charges)
         if "par_piece" in self.maillage:
             version = VERSION_FORMAT
+        elif (any(c.get("genre") in ROTATIONS for c in self.calcul.charges)
+                or any(c.get("genre") == "INIROT" for c in self.definitions.get("conditions", []))):
+            version = FORMAT_ROTATIONS
         elif mouvement:
             version = FORMAT_MOUVEMENTS
         elif local:
@@ -525,7 +529,7 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
     if not isinstance(donnees, dict) or donnees.get("format") != FORMAT:
         raise ErreurModele(tr("{fichier} n'est pas un fichier modèle SimulHub.").format(fichier=chemin.name))
     version = donnees.get("version_format")
-    if type(version) is not int or version not in (1, 2, FORMAT_IDENTITES, FORMAT_REPERES, FORMAT_MOUVEMENTS, VERSION_FORMAT):
+    if type(version) is not int or version not in (1, 2, FORMAT_IDENTITES, FORMAT_REPERES, FORMAT_MOUVEMENTS, FORMAT_ROTATIONS, VERSION_FORMAT):
         raise ErreurModele(tr("{fichier} vient d'un SimulHub plus récent (format {version}) : mettez SimulHub à jour.").format(
             fichier=chemin.name, version=version))
     try:

@@ -72,6 +72,24 @@ class Identites(unittest.TestCase):
         self.assertEqual(relu.maillage["par_piece"]["2"]["taille"], 7)
         self.assertEqual(relu.maillage["par_piece"]["1"]["taille"], 3)
 
+    def test_formats_rotations_et_maillage_par_piece(self):
+        from mailleur.hub_maillage_cao import ReglagesMaillage
+        self.modele.definitions = dc.Definitions(
+            references=[dc.reference("Pivot")],
+            conditions=[dc.condition(dc.INIROT, "Omega", selection="Pivot",
+                                      vitesse=("1", "", ""))]).en_dict()
+        fm.ecrire(self.modele)
+        self.assertEqual(json.loads(self.shm.read_text())["version_format"], 6)
+        relu = fm.lire(self.shm)
+        self.assertEqual(relu.definitions, self.modele.definitions)
+        fm.recaler(relu, self.g)
+        relu.maillage = ReglagesMaillage.pour_geometrie(self.g, {"taille": 3, "taille_min": .1}).en_dict()
+        fm.ecrire(relu)
+        self.assertEqual(json.loads(self.shm.read_text())["version_format"], 7)
+        combine = fm.lire(self.shm)
+        self.assertEqual(combine.definitions, relu.definitions)
+        self.assertEqual(combine.maillage, relu.maillage)
+
     def test_permutation_et_persistance_uuid(self):
         fm.recaler(self.modele, self.g)
         self.definir()

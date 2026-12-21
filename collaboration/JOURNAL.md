@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-21 — Codex — Maillage par pièce — conflits PR 63 résolus
+
+- [PR 63](https://github.com/Louisu127/simulhub/pull/63), branche `gpt6/maillage-par-piece` rapprochée de `gpt6/chantier-preprocesseur` (4033cb3). Rotations et profils de matériaux conservés.
+- Lecture des formats .shm 6 et 7. Écriture au format 6 pour les rotations seules, 7 si des réglages par pièce sont présents, y compris avec rotations.
+- Linux, Python 3.12. 11 tests d'identités et de persistance réussis via unittest, dont un nouveau scénario combiné. Compilation Python et vérification du catalogue anglais réussies. Suite pytest et essais Qt/Gmsh non relancés (dépendances absentes dans cet environnement).
+- PR toujours en revue. Aucun changement de la branche cible.
+
 ## 2026-12-21 — Codex — Maillage par pièce — en revue
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/prismes-quadratiques...gpt6/maillage-par-piece). Base `283b019` (PR 61), intégration après la PR 61.
@@ -36,7 +43,16 @@
 - Linux, Gmsh 5.0.0, Python 3.12. Deux régressions reproduites avant correction. Après correction, 44 tests réussis dans test_hub_maillage_cao et test_hub_geometrie avec le filtre « not onglet and not page and not vue and not edition_volumique ». Les 23 tests graphiques sont exclus, le paquet bureau est absent de la copie de test.
 - À vérifier sous Windows avec le STEP original. Choisir une face de coupe par pièce dans la même révolution, activer le tour complet et contrôler les deux volumes. Des prismes sont attendus le long de l’axe.
 
-## 2026-12-21 — Codex — M4, mouvements imposés — en revue
+## 2026-12-21 — Codex — M4, rotations — en revue
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/rotations-rbody). Base d32badd, cible `gpt6/chantier-preprocesseur`. Les PR 58, 59 et 60 sont intégrées.
+- Moments, mouvements imposés et vitesse angulaire initiale sur les références RBODY. Modules calcul, définitions, fichier modèle, export, bureau, rad_edition, vue 3D, tests et traductions. Coordonner hub_export_rad et le journal avec M8 (prismes quadratiques).
+- [Parcours de vérification](MOUVEMENTS.md). Format 6 pour les études avec rotations. Les références libres, RBE2, RBE3 ou partagées entre plusieurs liaisons actives sont exclues.
+- Linux, Python 3.12, PySide6 6.12.1 hors écran. 217 tests ciblés réussis dont 15 nouveaux, 68 sous-tests réussis. Le rendu VTK 9.3.1 a interrompu le premier passage hors écran, relance réussie avec VTK 9.7.3 isolé. Catalogue anglais vérifié.
+- RadEdit Legacy, 564 tests réussis, 7 ignorés (Scintilla, bibliothèque et solveur absents). Fusion simulée avec la PR 61 dans une copie isolée, 263 tests et 69 sous-tests réussis sans conflit sur les trois fichiers communs.
+- Reste à essayer dans le bureau Windows et à relire le Starter réel. Coordonner la suite de M4 avec le chantier prismes de la [PR 61](https://github.com/Louisu127/simulhub/pull/61).
+
+## 2026-12-21 — Codex — M4, mouvements imposés — intégrés par la [PR 58](https://github.com/Louisu127/simulhub/pull/58)
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/mouvements-imposes). Départ `db2c2a0`, cible `gpt6/chantier-preprocesseur`.
 - Accélération imposée et périodes d’activation des mouvements en translation. Fichiers partagés dans mailleur (hub_calcul, hub_export_rad, hub_fichier_modele), bureau (hub_gui_calcul, hub_gui_edition_cao), catalogue anglais et tests. Dépend des repères de la PR 57.
@@ -51,6 +67,14 @@
 - Les documents de coordination et les points d’entrée AGENTS.md et CLAUDE.md sont ajoutés sur la branche de ce lot. Les autres branches doivent lire ces documents sur GitHub tant qu’elles ne les incorporent pas.
 - Vérification sous Linux avec Python 3.12 et Qt hors écran sur la base de ce lot. Les 13 fichiers de tests ciblés donnent 190 tests réussis, dont 15 nouveaux, et 68 sous-tests réussis. Un avertissement de dépréciation anyio. Catalogue anglais vérifié. Aucun calcul solveur lancé pour ce lot.
 - Reprise proposée : vérifier la lisibilité de l’éditeur sur Windows et les cartes produites avec le Starter réel. Recenser les conditions et chargements restant à couvrir avant de déclarer M4 complet.
+
+## 2026-12-21 — Codex — M5, profils de matériaux — en revue
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/profils-materiaux). Départ d32badd, cible `gpt6/chantier-preprocesseur`.
+- Bibliothèque JSON, schéma TOML, choix des lois et compléments, surcharges LAW42, tests des cartes et traductions. Fichiers communs avec la PR 62 dans bureau, mailleur, langues et collaboration. Préserver les travaux sur les rotations et les prismes.
+- [Guide du profil](../outils/RadEdit/rad_materiaux_format.md). Format 5 uniquement en présence de préférences. Choix copiés dans les nouvelles affectations, valeurs liées à la bibliothèque, aucun nouveau champ .shm. Conversion des axes à la lecture et correction des paramètres locaux à facteur.
+- Linux, Python 3.12, PySide6 hors écran, VTK 9.7.3. 234 tests SimulHub ciblés et 52 sous-tests réussis. RadEdit avec Scintilla, 720 réussis et 3 ignorés faute de solveur et bibliothèque réelle. Catalogue anglais vérifié.
+- Suite proposée sur le bureau Windows avec une copie de bibliothèque réelle. Vérifier la réouverture, les unités et les cartes sur le catalogue CFG de Louis. Les tests utilisent des gabarits de référence et ne qualifient aucune valeur physique.
 
 ## 2026-12-21 — État hérité
 

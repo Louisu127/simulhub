@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — calcul explicite — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-21, mouvements imposés) ; 1.2 (2026-12-21, repères cartésiens fixes) ; 1.1 (2026-12-20, force distribuée). Données du .shm et écriture Engine sans Qt.
+VERSION : 1.4 (2026-12-21, rotations RBODY) ; 1.3 (2026-12-21, mouvements imposés) ; 1.2 (2026-12-21, repères cartésiens fixes) ; 1.1 (2026-12-20, force distribuée). Données du .shm et écriture Engine sans Qt.
 Les temps sont exprimés en secondes. Les charges utilisent les noms des
 sélections, jamais les numéros de groupes d'un maillage antérieur.
 """
@@ -16,7 +16,7 @@ from coeur.hub_langue import tr, marquer
 from mailleur.hub_force_distribuee import DISTRIBUEE, coefficients, verifier_repartition
 from radcoeur import rad_edition as ed
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 SORTIES = {
     "VECT/DISP": marquer("Déplacement"), "VECT/VEL": marquer("Vitesse"),
@@ -36,9 +36,14 @@ CHARGES = {"GRAV": marquer("Accélération volumique (mm/s²)"), "PLOAD": marque
            "CLOAD": marquer("Force par nœud (N)"), "IMPDISP": marquer("Déplacement imposé (mm)"),
            "IMPVEL": marquer("Vitesse imposée (mm/s)"),
            "IMPACC": marquer("Accélération imposée (mm/s²)")}
-MOUVEMENTS = ("IMPDISP", "IMPVEL", "IMPACC")
+# Les variantes angulaires partagent les identifiants de leur famille native.
+ROTATIONS = {"MOMENT": "CLOAD", "ANGLE": "IMPDISP", "VITROT": "IMPVEL", "ACCROT": "IMPACC"}
+MOUVEMENTS = ("IMPDISP", "IMPVEL", "IMPACC", "ANGLE", "VITROT", "ACCROT")
 # CHARGES contient uniquement les familles de cartes natives du Starter.
-GRANDEURS = {**CHARGES, DISTRIBUEE: marquer("Force distribuée (N)")}
+GRANDEURS = {**CHARGES, DISTRIBUEE: marquer("Force distribuée (N)"),
+             "MOMENT": marquer("Moment (N·mm)"), "ANGLE": marquer("Rotation imposée (rad)"),
+             "VITROT": marquer("Vitesse angulaire imposée (rad/s)"),
+             "ACCROT": marquer("Accélération angulaire imposée (rad/s²)")}
 RESERVES = {"BEGIN", "END", "RUN", "INCLUDE", "NODE", "PART", "BRICK", "TETRA4",
             "TETRA10", "BRIC20", "ENDSUB", "SUBMODEL"}
 
@@ -193,7 +198,7 @@ class Calcul:
                 lignes.append(carte["texte"].rstrip("\n"))
         return "\n".join(lignes) + "\n"
 
-    def problemes(self, nom, cibles, surfaces=None):
+    def problemes(self, nom, cibles, surfaces=None, pivots=()):
         erreurs = []
         try:
             self.engine(nom)
@@ -211,6 +216,8 @@ class Calcul:
                 if not c["nom"].strip() or len(c["nom"]) > 100 or not c["nom"].isprintable() or c["nom"].startswith(("/", "#")):
                     raise ValueError(tr("Titre de chargement invalide."))
                 c["nom"].encode("latin-1")
+                if c["genre"] in ROTATIONS and c["selection"] not in pivots:
+                    raise ValueError(tr("Choisissez le point de référence d’un corps rigide /RBODY actif."))
                 points_courbe(c["courbe"])
                 rp.base(c.get("repere"))
                 if c["genre"] == "PLOAD" and c.get("repere") is not None:
@@ -223,7 +230,7 @@ class Calcul:
                     raise ValueError(tr("Période réservée aux mouvements imposés."))
                 if c["genre"] in MOUVEMENTS:
                     periode(c, self.fin)
-                    cle = (c["selection"], tuple(rp.direction(c).round(10)))
+                    cle = (c["selection"], c["genre"] in ROTATIONS, tuple(rp.direction(c).round(10)))
                     if cle in vus:
                         raise ValueError(tr("Mouvement déjà imposé sur cet axe."))
                     vus.add(cle)
@@ -286,7 +293,9 @@ class Calcul:
             f = suivant("FUNCT")
             lignes += [f"/FUNCT/{f}", c["nom"]]
             lignes.extend(reel(t) + reel(y) for t, y in points_courbe(c["courbe"]))
-            direction = f"{f:10}{c['axe']:>10}{reperes.identifiant(c):10}{0:10}"
+            axe = c["axe"] * (2 if genre in ROTATIONS else 1)
+            genre = ROTATIONS.get(genre, genre)
+            direction = f"{f:10}{axe:>10}{reperes.identifiant(c):10}{0:10}"
             if genre == DISTRIBUEE:
                 # FD1 : conserver la courbe totale et appliquer le poids dans Fscale_y.
                 mode = c.get("repartition", "noeuds")

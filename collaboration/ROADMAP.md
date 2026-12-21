@@ -7,16 +7,23 @@
 | M1 | Contrôles préalables, repère 3D, génération des deux .rad | Intégré au chantier, [PR 54](https://github.com/Louisu127/simulhub/pull/54) |
 | M2 | Identité et réparation des sélections CAO | Intégré au chantier, [PR 55](https://github.com/Louisu127/simulhub/pull/55) |
 | M3 | Rapprochement avec main et correctifs d’intégration | [PR 56](https://github.com/Louisu127/simulhub/pull/56) en brouillon. Ne pas fusionner. Cette branche ne suit pas automatiquement le chantier. |
-| M4 | Conditions, chargements et repères | Repères cartésiens intégrés par la [PR 57](https://github.com/Louisu127/simulhub/pull/57). [Mouvements imposés en translation](MOUVEMENTS.md) en revue (Codex). Rotations et moments à étudier. |
+| M4 | Conditions, chargements et repères | Repères cartésiens intégrés par la [PR 57](https://github.com/Louisu127/simulhub/pull/57). [Translations intégrées par la PR 58](https://github.com/Louisu127/simulhub/pull/58). [Rotations et moments sur RBODY](MOUVEMENTS.md) en revue (Codex). |
 | M5 | Matériaux, propriétés, rupture | Comparer les paramètres LAW42 saisis et les champs écrits avec un modèle de référence. |
 | M6 | Contacts et liaisons | Vérifier les rôles, surfaces, groupes et options des interfaces. |
 | M7 | Paramétrage Engine | Étendre les contrôles de temps et de sorties. Examiner aussi la conversion TH sur Windows. |
 | Mailleur | Révolution de deux secteurs STEP | [OG17 intégré](https://github.com/Louisu127/simulhub/pull/59), [OG18 intégré](https://github.com/Louisu127/simulhub/pull/60). Essai bureau Windows à faire. |
 | M8 | Familles d’éléments | [C3D15 et C3D20 en revue](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/prismes-quadratiques). Contrôler les BRIC20 dégénérés dans le solveur. |
-| Mailleur | Paramètres par pièce | [En revue sur la base de la PR 61](https://github.com/Louisu127/simulhub/compare/gpt6/prismes-quadratiques...gpt6/maillage-par-piece). Format 7, préserver le format 6 de la PR 62 lors de l’intégration. |
+| Mailleur | Paramètres par pièce | [PR 63 en revue](https://github.com/Louisu127/simulhub/pull/63), conflits résolus avec la branche de chantier. Formats 6 (rotations) et 7 (maillage par pièce) compatibles. |
 | M9 | Ergonomie et performances 3D | Tester les parcours usuels sur des assemblages représentatifs. |
 | M10 | Études de démonstration modifiables | Reporté. Poutre en flexion, compression d’un élastomère, bille sur plaque, assemblage mécanique. |
 | M11 | Essais de Louis et intégration | En attente de couverture fonctionnelle et de validation explicite de Louis après utilisation. |
+
+## Avancement M5
+
+[Profils de matériaux](../outils/RadEdit/rad_materiaux_format.md) en revue.
+Contrôles automatisés sur les champs du Starter pour LAW2 en traction, LAW36,
+LAW42 Mooney-Rivlin, BIQUAD et LAW70 avec Prony. Reste à vérifier les CFG réels
+et les autres combinaisons de lois, de propriétés et de rupture.
 
 ## Décisions de Louis en vigueur
 

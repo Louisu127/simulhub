@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — bureau/hub_bib_materiaux.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-19 : éditeur de la bibliothèque de matériaux sorti de
+VERSION : 1.1 (2026-12-21, profils et saisie guidée) ; 1.0 (2026-12-19 : éditeur de la bibliothèque de matériaux sorti de
           RadEdit (rad_gui 0.21), partagé par SimulHub et RadEdit Legacy)
 ================================================================================
 
@@ -56,11 +56,12 @@ BL4 Textes en français, marqués pour la traduction (hub_langue). RadEdit
 from __future__ import annotations
 
 import copy
+import math
 from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout,
+    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout,
     QHeaderView, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
     QPushButton, QScrollArea, QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
@@ -69,7 +70,7 @@ from coeur.hub_langue import marquer, tr
 from radcoeur import rad_materiaux, rad_ressources
 from radcoeur.rad_cartes import ErreurRadEdit
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 # Rouge lisible sur fond clair comme sur fond sombre.
 COULEUR_PROBLEME = "#D32F2F"
@@ -90,7 +91,10 @@ def _lire_nombre(texte: str) -> float | None:
     nu = texte.strip().replace(",", ".")
     if not nu:
         return None
-    return float(nu)
+    valeur = float(nu)
+    if not math.isfinite(valeur):
+        raise ValueError
+    return valeur
 
 
 def _afficher_nombre(valeur: float | None) -> str:
@@ -152,6 +156,8 @@ class BoiteBibliotheque(QDialog):
         self.modifie = False
         self._chargement = False            # vrai pendant le remplissage
         self.saisies: dict[str, QLineEdit] = {}
+        self.lignes_parametres = {}
+        self.blocs_tableaux = {}
         self.tableaux: dict[str, QTableWidget] = {}       # courbes isolées
         self.tableaux_faisceaux: dict[str, QTableWidget] = {}
         self.tableaux_series: dict[str, QTableWidget] = {}   # 0.17 (G17)
@@ -186,6 +192,7 @@ class BoiteBibliotheque(QDialog):
         droite = QVBoxLayout()
         entete = QFormLayout()
         self.choix_type = QComboBox()
+        self.choix_type.addItem(tr("Tous les types"), "")
         for type_materiau in self.schema.types.values():
             self.choix_type.addItem(type_materiau.libelle, type_materiau.nom)
             self.choix_type.setItemData(
@@ -204,7 +211,21 @@ class BoiteBibliotheque(QDialog):
                                 (tr("Source :"), self.source)):
             saisie.textChanged.connect(self._marquer)
             entete.addRow(libelle, saisie)
+        self.modeles = {}
+        for cle, libelle in (("loi", tr("Loi du profil")), ("rupture", tr("Rupture")),
+                             ("viscosite", tr("Viscosité"))):
+            choix = self.modeles[cle] = QComboBox()
+            choix.currentIndexChanged.connect(self._changer_profil)
+            entete.addRow(libelle, choix)
         droite.addLayout(entete)
+        self.guide = QCheckBox(tr("Afficher uniquement les paramètres du profil"))
+        self.guide.setChecked(True)
+        self.guide.toggled.connect(self._filtrer)
+        droite.addWidget(self.guide)
+        self.bilan_profil = QLabel()
+        self.bilan_profil.setWordWrap(True)
+        self.bilan_profil.setTextFormat(Qt.TextFormat.PlainText)
+        droite.addWidget(self.bilan_profil)
 
         self.onglets = QTabWidget()
         for groupe in self.schema.groupes:
@@ -253,6 +274,7 @@ class BoiteBibliotheque(QDialog):
             etiquette.setToolTip(spec.description)
             grille.addRow(etiquette, saisie)
             self.saisies[nom] = saisie
+            self.lignes_parametres[nom] = (grille, etiquette, etiquette.text())
         vertical.addLayout(grille)
 
         for nom in groupe.courbes:
@@ -307,6 +329,10 @@ class BoiteBibliotheque(QDialog):
                            colonnes: list[str], libelle_ajout: str = "",
                            libelle_retrait: str = "") -> QTableWidget:
         """Un tableau de points (ou de termes) avec son titre et ses trois boutons."""
+        bloc = QWidget()
+        vertical.addWidget(bloc, 1)
+        vertical = QVBoxLayout(bloc)
+        vertical.setContentsMargins(0, 0, 0, 0)
         etiquette = QLabel(titre)
         etiquette.setToolTip(aide)
         etiquette.setWordWrap(True)
@@ -333,6 +359,7 @@ class BoiteBibliotheque(QDialog):
             rangee.addWidget(bouton)
         rangee.addStretch(1)
         vertical.addLayout(rangee)
+        self.blocs_tableaux[tableau] = bloc
         return tableau
 
     def _ajouter_point(self, tableau: QTableWidget) -> None:
@@ -382,6 +409,62 @@ class BoiteBibliotheque(QDialog):
     def _marquer(self, *_arguments) -> None:
         if not self._chargement:
             self.modifie = True
+            self._bilan()
+
+    def _profil(self):
+        return {k: c.currentData() for k, c in self.modeles.items() if c.currentData()}
+
+    def _poser_profil(self, profil):
+        """Le TOML décide des lois et des compléments compatibles."""
+        for genre, choix in self.modeles.items():
+            choix.blockSignals(True)
+            choix.clear()
+            choix.addItem(tr("Sans préférence") if genre == "loi" else tr("Aucune"), "")
+            for modele in self.schema.modeles_du_genre(genre, self.choix_type.currentData()):
+                if genre == "loi" or profil.get("loi") in modele.lois_compatibles:
+                    choix.addItem(modele.libelle, modele.nom)
+            choix.setCurrentIndex(max(0, choix.findData(profil.get(genre, ""))))
+            choix.setEnabled(bool(self.courant) and choix.count() > 1)
+            choix.blockSignals(False)
+        self._filtrer()
+
+    def _changer_profil(self, *_):
+        self._poser_profil(self._profil())
+        self.modifie = True
+
+    def _filtrer(self):
+        modeles = [self.schema.modeles[n] for n in self._profil().values()]
+        self.guide.setEnabled(bool(modeles))
+        filtre = bool(modeles) and self.guide.isChecked()
+        elements = set().union(*(m.elements() for m in modeles))
+        self.requis = list(dict.fromkeys(n for m in modeles for n in m.obligatoires))
+        for nom, (grille, etiquette, titre) in self.lignes_parametres.items():
+            grille.setRowVisible(self.saisies[nom], not filtre or nom in elements)
+            etiquette.setText(("* " if nom in self.requis else "") + titre)
+        self.tables = {**self.tableaux, **self.tableaux_faisceaux, **self.tableaux_series}
+        for nom, tableau in self.tables.items():
+            self.blocs_tableaux[tableau].setVisible(not filtre or nom in elements)
+        for i, groupe in enumerate(self.schema.groupes):
+            visible = groupe.visible_pour(self.choix_type.currentData() or "")
+            self.onglets.setTabVisible(i, visible and (not filtre or bool(elements.intersection(groupe.elements))))
+        self._bilan()
+
+    def _bilan(self):
+        if not self.courant or not self.requis:
+            self.bilan_profil.clear()
+            return
+        absents = []
+        for nom in self.requis:
+            if nom in self.saisies:
+                rempli = bool(self.saisies[nom].text().strip())
+            else:
+                table = self.tables.get(nom)
+                rempli = table is not None and any(table.item(i, 0) and table.item(i, 0).text().strip()
+                                                   for i in range(table.rowCount()))
+            if not rempli:
+                absents.append(self.schema.libelle(nom))
+        self.bilan_profil.setText(tr("À renseigner · {champs}").format(champs=", ".join(absents))
+                                  if absents else tr("Champs obligatoires renseignés"))
 
     # -- liste ---------------------------------------------------------------
 
@@ -449,6 +532,7 @@ class BoiteBibliotheque(QDialog):
                 lignes.append(ligne)
             self._remplir_tableau(tableau, lignes)
         self._appliquer_le_type(materiau.type if materiau else "")
+        self._poser_profil(materiau.profil if materiau else {})
         for widget in [self.nom, self.description, self.source, self.onglets,
                        self.choix_type]:
             widget.setEnabled(materiau is not None)
@@ -493,6 +577,13 @@ class BoiteBibliotheque(QDialog):
             return
         nouveau = self.choix_type.currentData()
         materiau = next(m for m in self.materiaux if m.nom == self.courant)
+        # Relire dans le type de départ avant de masquer les champs modifiés.
+        self._appliquer_le_type(materiau.type)
+        motif = self.relire_formulaire()
+        if motif:
+            self._filtrer()
+            QMessageBox.warning(self, tr("Valeur illisible"), motif)
+            return
         masquees = self._valeurs_masquees(materiau, nouveau)
         if masquees:
             reponse = QMessageBox.question(
@@ -505,9 +596,11 @@ class BoiteBibliotheque(QDialog):
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             )
             if reponse != QMessageBox.StandardButton.Yes:
-                self._appliquer_le_type(materiau.type)
+                self._filtrer()
                 return
         materiau.type = nouveau
+        if not rad_materiaux.profil_compatible(self.schema, nouveau, materiau.profil):
+            materiau.profil = {}
         self.modifie = True
         self._afficher(materiau)
 
@@ -607,6 +700,7 @@ class BoiteBibliotheque(QDialog):
                        if k not in self.schema.faisceaux or k not in visibles}
         inconnues_s = {k: v for k, v in materiau.series.items()
                        if k not in self.schema.series or k not in visibles}
+        materiau.profil = self._profil()
         materiau.nom = nom
         materiau.description = self.description.text().strip()
         materiau.source = self.source.text().strip()
@@ -891,7 +985,9 @@ class BoiteBibliotheque(QDialog):
         if echange.retraits:
             texte += " " + tr("{nombre} valeur(s) retirée(s) pour une unité inconnue ou fausse "
                               "(M3).").format(nombre=len(echange.retraits))
-        self._signaler(texte, probleme=bool(echange.retraits))
+        if echange.profils_ignores:
+            texte += " " + tr("{nombre} profil(s) incompatible(s) ignoré(s).").format(nombre=len(echange.profils_ignores))
+        self._signaler(texte, probleme=bool(echange.retraits or echange.profils_ignores))
         return True
 
     def enregistrer(self) -> bool:

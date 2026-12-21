@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_definitions_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-21, repères cartésiens fixes) ; 1.3 (2026-12-20, contrôle du catalogue avant composition) ; 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
+VERSION : 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.3 (2026-12-20, contrôle du catalogue avant composition) ; 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, DC1–DC9)
 ================================================================================
 
@@ -12,6 +12,7 @@ Les DÉFINITIONS DU MODÈLE posées sur la CAO (onglet « Modèle » de l'onglet
 CAO, choix de Louis du 2026-12-19 : comme PrePoMax, elles vivent dans le
 fichier modèle .shm et survivent au remaillage) :
   - matériaux de la bibliothèque (celle de RadEdit), affectés à des pièces ;
+    M5 (2026-12-21) inclut les sources à facteur dans les paramètres locaux.
   - conditions aux limites (blocage /BCS) et initiales (vitesse /INIVEL/TRA),
     sur des pièces ou sur une sélection nommée ;
   - contacts, recettes de la bibliothèque de contacts, rôles -> pièces.
@@ -114,18 +115,21 @@ from pathlib import Path
 from coeur.hub_core import ErreurSimulHub
 from mailleur import hub_proprietes as hp
 from mailleur.hub_calcul import nombre
+import math
 from mailleur import hub_reperes as rp
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 BCS, INIVEL = "BCS", "INIVEL"
-GENRES_CONDITION = (BCS, INIVEL)
+INIROT = "INIROT"
+GENRES_CONDITION = (BCS, INIVEL, INIROT)
 RBODY, RBE2, RBE3 = "RBODY", "RBE2", "RBE3"     # DC11 (mêmes noms que rad_edition, ED20)
 GENRES_RIGIDE = (RBODY, RBE2, RBE3)
 COORDONNEES, CENTRE = "coordonnees", "centre"    # DC10
 NOMS_PAR_DEFAUT = {"proprietes": marquer("Propriété {numero}"),
                    "materiaux": marquer("Matériau {numero}"), BCS: marquer("Blocage {numero}"),
+                   INIROT: marquer("Vitesse angulaire initiale {numero}"),
                    INIVEL: marquer("Vitesse initiale {numero}"), "contacts": marquer("Contact {numero}"),
                    "references": marquer("RP {numero}"), "rigides": marquer("Liaison rigide {numero}")}
 SUFFIXE_EMPREINTE = ".simulhub"                  # DC8 : _inp2rad/<nom>.simulhub
@@ -260,6 +264,15 @@ class Definitions:
 
     # --- DC9 : sélections renommées ou supprimées ---------------------------------------
 
+    def pivots(self):
+        """Points actifs pilotant un seul corps rigide, sans liaison concurrente."""
+        liens = {}
+        for r in self.rigides:
+            if r["actif"]:
+                liens.setdefault(r["reference"].lower(), []).append(r["genre"])
+        return [r["nom"] for r in self.references
+                if r["actif"] and liens.get(r["nom"].lower()) == [RBODY]]
+
     def reference_nommee(self, nom: str) -> dict | None:
         """Le point de référence de ce nom (sans la casse), ou None."""
         return next((r for r in self.references if r["nom"].lower() == (nom or "").lower()), None)
@@ -329,7 +342,15 @@ class Definitions:
                     motifs.append(tr("Pièce {piece} : matériau de « {a} » et de « {b} ».").format(
                         piece=p, a=porteurs[p], b=m["nom"]))
                 porteurs[p] = m["nom"]
+        rotations = set()
+        pivots = set(self.pivots())
         for c in self.conditions:
+            if c["actif"] and c["genre"] == INIROT:
+                if c["selection"] not in pivots:
+                    motifs.append(tr("Choisissez le point de référence d’un corps rigide /RBODY actif."))
+                elif c["selection"] in rotations:
+                    motifs.append(tr("Vitesse angulaire initiale déjà définie sur {nom}.").format(nom=c["selection"]))
+                rotations.add(c["selection"])
             if c["actif"]:
                 try:
                     rp.base(c.get("repere"))
@@ -345,9 +366,11 @@ class Definitions:
                     nom=c["nom"], selection=c["selection"]))
             if c["genre"] == BCS and not any(c["ddl"]):
                 motifs.append(tr("{nom} : cochez au moins un degré de liberté.").format(nom=c["nom"]))
-            if c["genre"] == INIVEL:
+            if c["genre"] in (INIVEL, INIROT):
                 try:
                     nombres = [float(v.replace(",", ".")) if v else 0.0 for v in c["vitesse"]]
+                    if len(nombres) != 3 or not all(map(math.isfinite, nombres)):
+                        raise ValueError
                 except ValueError:
                     motifs.append(tr("{nom} : vitesse illisible ({valeurs}).").format(
                         nom=c["nom"], valeurs=", ".join(c["vitesse"])))
@@ -448,8 +471,9 @@ def parametres_materiau(schema, bib, noms, exclusions=()):
             continue
         for ligne in modele.lignes:
             for source in ligne.valeurs.values():
-                if source in schema.parametres:
-                    disponibles[source] = schema.parametres[source]
+                _, cle = rad_materiaux.decomposer_source(source)
+                if cle in schema.parametres:
+                    disponibles[cle] = schema.parametres[cle]
         for option in modele.options:
             cle = f"{nom}.{option.nom}"
             if rad_materiaux.option_disponible(bib, option):
@@ -570,12 +594,13 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources, reper
             cible["pieces"] = [piece_rad(v, c["nom"]) for v in c["pieces"]]
         try:
             ajout = rad_edition.composer_condition(
-                modele, attente, c["genre"], titre=c["nom"], ddl=tuple(c["ddl"]),
+                modele, attente, INIVEL if c["genre"] == INIROT else c["genre"],
+                rotation=c["genre"] == INIROT, titre=c["nom"], ddl=tuple(c["ddl"]),
                 vitesse=tuple(v.replace(",", ".") for v in c["vitesse"]), **cible)
             attente = modele.ajouter(attente, ajout)
         except (ErreurRadEdit, ErreurDefinitions) as erreur:
             raise ErreurDefinitions(f"{c['nom']} : {erreur}") from erreur
-        carte = "/BCS/" if ajout.genre == BCS else "/INIVEL/TRA/"
+        carte = {BCS: "/BCS/", INIVEL: "/INIVEL/TRA/", INIROT: "/INIVEL/ROT/"}[c["genre"]]
         recit.append(f"{c['nom']} : {carte}{ajout.ids_de(ajout.genre)[0]} ({ajout.cible})")
     for c in (c for c in definitions.contacts if c["actif"]):
         bibliotheque = getattr(ressources, "contacts", None)

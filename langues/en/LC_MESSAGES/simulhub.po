@@ -2202,6 +2202,10 @@ msgid "Bibliothèque de matériaux"
 msgstr "Material library"
 
 #: bureau/hub_bib_materiaux.py
+msgid "Tous les types"
+msgstr "All types"
+
+#: bureau/hub_bib_materiaux.py
 msgid "Type :"
 msgstr "Type:"
 
@@ -2212,6 +2216,10 @@ msgstr "Becomes the title of the /MAT card (latin-1, one line)."
 #: bureau/hub_bib_materiaux.py
 msgid "Origine des valeurs. Non écrite dans le deck."
 msgstr "Origin of the values. Not written in the deck."
+
+#: bureau/hub_bib_materiaux.py
+msgid "Afficher uniquement les paramètres du profil"
+msgstr "Show only parameters used by this profile"
 
 #: bureau/hub_bib_materiaux.py
 msgid "Nouveau matériau"
@@ -2238,16 +2246,32 @@ msgid "Source :"
 msgstr "Source:"
 
 #: bureau/hub_bib_materiaux.py
+msgid "Loi du profil"
+msgstr "Profile law"
+
+#: bureau/hub_bib_materiaux.py bureau/hub_gui_definitions.py
+msgid "Rupture"
+msgstr "Failure"
+
+#: bureau/hub_bib_materiaux.py bureau/hub_gui_definitions.py
+msgid "Viscosité"
+msgstr "Viscosity"
+
+#: bureau/hub_bib_materiaux.py
 msgid "Coller depuis un tableur"
 msgstr "Paste from a spreadsheet"
 
 #: bureau/hub_bib_materiaux.py
-msgid "Changer le type"
-msgstr "Change the type"
+msgid "Champs obligatoires renseignés"
+msgstr "Required fields filled in"
 
 #: bureau/hub_bib_materiaux.py
 msgid "Valeur illisible"
 msgstr "Unreadable value"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Changer le type"
+msgstr "Change the type"
 
 #: bureau/hub_bib_materiaux.py
 msgid "copie"
@@ -2314,6 +2338,14 @@ msgid "Collage impossible"
 msgstr "Cannot paste"
 
 #: bureau/hub_bib_materiaux.py
+msgid "Sans préférence"
+msgstr "No preference"
+
+#: bureau/hub_bib_materiaux.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_materiau.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Aucune"
+msgstr "None"
+
+#: bureau/hub_bib_materiaux.py
 msgid "Un matériau s'appelle déjà « {nom} »."
 msgstr "A material is already called “{nom}”."
 
@@ -2338,6 +2370,10 @@ msgid "{serie}  — {nombre} termes au plus"
 msgstr "{serie}  — {nombre} terms at most"
 
 #: bureau/hub_bib_materiaux.py
+msgid "À renseigner · {champs}"
+msgstr "Required · {champs}"
+
+#: bureau/hub_bib_materiaux.py
 msgid "{nombre} valeur(s) déjà saisie(s) n'appartiennent pas au type « {type} » : {liste}.\n\nElles seront masquées, mais GARDÉES dans le fichier : revenir au type précédent les montre de nouveau. Continuer ?"
 msgstr "{nombre} value(s) already entered do not belong to type “{type}”: {liste}.\n\nThey will be hidden, but KEPT in the file: going back to the previous type shows them again. Continue?"
 
@@ -2360,6 +2396,10 @@ msgstr "{nombre} skipped"
 #: bureau/hub_bib_materiaux.py
 msgid "{nombre} valeur(s) retirée(s) pour une unité inconnue ou fausse (M3)."
 msgstr "{nombre} value(s) removed for an unknown or wrong unit (M3)."
+
+#: bureau/hub_bib_materiaux.py
+msgid "{nombre} profil(s) incompatible(s) ignoré(s)."
+msgstr "{nombre} incompatible profile(s) ignored."
 
 #: bureau/hub_bib_materiaux.py
 msgid "(sans type)"
@@ -3237,6 +3277,10 @@ msgstr "Absolute simulation times. The start time does not shift the curve. Leav
 msgid "Renseignez le nom, la grandeur et la cible."
 msgstr "Enter a name, quantity and target."
 
+#: bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py mailleur/hub_calcul.py mailleur/hub_definitions_cao.py
+msgid "Choisissez le point de référence d’un corps rigide /RBODY actif."
+msgstr "Select the reference point of an active /RBODY rigid body."
+
 #: bureau/hub_gui_calcul.py mailleur/hub_calcul.py
 msgid "Historique sans cible ou grandeur valide."
 msgstr "Time history with missing target or invalid quantity."
@@ -3249,9 +3293,13 @@ msgstr "Animations disabled"
 msgid "Force distribuée (N)"
 msgstr "Distributed force (N)"
 
+#: bureau/hub_gui_calcul.py mailleur/hub_calcul.py
+msgid "Moment (N·mm)"
+msgstr "Moment (N·mm)"
+
 #: bureau/hub_gui_calcul.py
-msgid "Pression positive selon la normale sortante. Sélection de faces seules."
-msgstr "Positive pressure acts along the outward normal. Select faces only."
+msgid "Moment autour de l’axe choisi, selon la règle de la main droite."
+msgstr "Moment about the selected axis, following the right-hand rule."
 
 #: bureau/hub_gui_calcul.py
 msgid "Ouvrir {nom} dans RadEdit Legacy"
@@ -3274,8 +3322,8 @@ msgid "Accélération prescrite aux nœuds de la cible. "
 msgstr "Acceleration prescribed at the target nodes. "
 
 #: bureau/hub_gui_calcul.py
-msgid "La force s’applique à chaque nœud du groupe."
-msgstr "The force applies to each node in the group."
+msgid "Pression positive selon la normale sortante. Sélection de faces seules."
+msgstr "Positive pressure acts along the outward normal. Select faces only."
 
 #: bureau/hub_gui_calcul.py
 msgid "{n} points · de {debut} à {fin} s"
@@ -3298,16 +3346,20 @@ msgid "Chargement {n}"
 msgstr "Load {n}"
 
 #: bureau/hub_gui_calcul.py
+msgid "La force s’applique à chaque nœud du groupe."
+msgstr "The force applies to each node in the group."
+
+#: bureau/hub_gui_calcul.py
+msgid "De {debut} à {fin} s"
+msgstr "From {debut} to {fin} s"
+
+#: bureau/hub_gui_calcul.py
 msgid "Force totale en N, pondérée par les aires du maillage initial. Sélection de faces seules. L’axe reste fixe."
 msgstr "Total force in N, weighted by the initial mesh areas. Select faces only. The axis remains fixed."
 
 #: bureau/hub_gui_calcul.py
 msgid "Force totale en N, divisée par le nombre de nœuds distincts à la génération."
 msgstr "Total force in N, divided by the number of distinct nodes at export."
-
-#: bureau/hub_gui_calcul.py
-msgid "De {debut} à {fin} s"
-msgstr "From {debut} to {fin} s"
 
 #: bureau/hub_gui_condition.py
 msgid "Blocage (/BCS)"
@@ -4406,14 +4458,6 @@ msgid "Loi"
 msgstr "Law"
 
 #: bureau/hub_gui_definitions.py
-msgid "Viscosité"
-msgstr "Viscosity"
-
-#: bureau/hub_gui_definitions.py
-msgid "Rupture"
-msgstr "Failure"
-
-#: bureau/hub_gui_definitions.py
 msgid "PIÈCES"
 msgstr "PARTS"
 
@@ -4509,17 +4553,9 @@ msgstr "Study parameters…"
 msgid "Les valeurs de l’étude sont converties dans les unités du Starter (Mg, mm, s)."
 msgstr "Study values are converted to Starter units (Mg, mm, s)."
 
-#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_materiau.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Aucune"
-msgstr "None"
-
 #: bureau/hub_gui_definitions.py
-msgid "BLOCAGE (/BCS)"
-msgstr "FIXED (/BCS)"
-
-#: bureau/hub_gui_definitions.py
-msgid "VITESSE INITIALE (/INIVEL/TRA)"
-msgstr "INITIAL VELOCITY (/INIVEL/TRA)"
+msgid "VITESSE ANGULAIRE INITIALE (/INIVEL/ROT)"
+msgstr "INITIAL ANGULAR VELOCITY (/INIVEL/ROT)"
 
 #: bureau/hub_gui_definitions.py
 msgid "Choisissez des pièces en 3D puis affectez-les à un rôle. Les retouches manuelles du fichier se font dans RadEdit Legacy."
@@ -4558,6 +4594,10 @@ msgid "Vitesse initiale"
 msgstr "Initial velocity"
 
 #: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
+msgid "Vitesse angulaire initiale"
+msgstr "Initial angular velocity"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
 msgid "Contact entre pièces"
 msgstr "Contact between parts"
 
@@ -4580,6 +4620,14 @@ msgstr "Study parameters"
 #: bureau/hub_gui_definitions.py
 msgid "(par défaut)"
 msgstr "(default)"
+
+#: bureau/hub_gui_definitions.py
+msgid "BLOCAGE (/BCS)"
+msgstr "FIXED (/BCS)"
+
+#: bureau/hub_gui_definitions.py
+msgid "VITESSE INITIALE (/INIVEL/TRA)"
+msgstr "INITIAL VELOCITY (/INIVEL/TRA)"
 
 #: bureau/hub_gui_definitions.py
 msgid "Sur une sélection : ses nœuds (/GRNOD/NODE). Sur des pièces : tous leurs nœuds (/GRNOD/PART)."
@@ -8990,6 +9038,18 @@ msgid "Accélération imposée (mm/s²)"
 msgstr "Imposed acceleration (mm/s²)"
 
 #: mailleur/hub_calcul.py
+msgid "Rotation imposée (rad)"
+msgstr "Imposed rotation (rad)"
+
+#: mailleur/hub_calcul.py
+msgid "Vitesse angulaire imposée (rad/s)"
+msgstr "Imposed angular velocity (rad/s)"
+
+#: mailleur/hub_calcul.py
+msgid "Accélération angulaire imposée (rad/s²)"
+msgstr "Imposed angular acceleration (rad/s²)"
+
+#: mailleur/hub_calcul.py
 msgid "Nom du calcul invalide. Utilisez 1 à 80 caractères ASCII, sans espace ni chemin."
 msgstr "Invalid analysis name. Use 1 to 80 ASCII characters without spaces or a path."
 
@@ -9112,6 +9172,10 @@ msgstr "Material {numero}"
 #: mailleur/hub_definitions_cao.py
 msgid "Blocage {numero}"
 msgstr "Fixed {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Vitesse angulaire initiale {numero}"
+msgstr "Initial angular velocity {numero}"
 
 #: mailleur/hub_definitions_cao.py
 msgid "Vitesse initiale {numero}"
@@ -9276,6 +9340,10 @@ msgstr "{nom}: choose the selection whose centre it takes."
 #: mailleur/hub_definitions_cao.py
 msgid "{nom} : pas de point de référence actif « {ref} »."
 msgstr "{nom}: no active reference point “{ref}”."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Vitesse angulaire initiale déjà définie sur {nom}."
+msgstr "Initial angular velocity already defined on {nom}."
 
 #: mailleur/hub_definitions_cao.py
 msgid "{nom} : vitesse illisible ({valeurs})."
