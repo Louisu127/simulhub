@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — calcul explicite — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-21, repères cartésiens fixes) ; 1.1 (2026-12-20, force distribuée). Données du .shm et écriture Engine sans Qt.
+VERSION : 1.3 (2026-12-21, mouvements imposés) ; 1.2 (2026-12-21, repères cartésiens fixes) ; 1.1 (2026-12-20, force distribuée). Données du .shm et écriture Engine sans Qt.
 Les temps sont exprimés en secondes. Les charges utilisent les noms des
 sélections, jamais les numéros de groupes d'un maillage antérieur.
 """
@@ -16,7 +16,7 @@ from coeur.hub_langue import tr, marquer
 from mailleur.hub_force_distribuee import DISTRIBUEE, coefficients, verifier_repartition
 from radcoeur import rad_edition as ed
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 SORTIES = {
     "VECT/DISP": marquer("Déplacement"), "VECT/VEL": marquer("Vitesse"),
@@ -34,7 +34,9 @@ HISTORIQUES = {
 }
 CHARGES = {"GRAV": marquer("Accélération volumique (mm/s²)"), "PLOAD": marquer("Pression (MPa)"),
            "CLOAD": marquer("Force par nœud (N)"), "IMPDISP": marquer("Déplacement imposé (mm)"),
-           "IMPVEL": marquer("Vitesse imposée (mm/s)")}
+           "IMPVEL": marquer("Vitesse imposée (mm/s)"),
+           "IMPACC": marquer("Accélération imposée (mm/s²)")}
+MOUVEMENTS = ("IMPDISP", "IMPVEL", "IMPACC")
 # CHARGES contient uniquement les familles de cartes natives du Starter.
 GRANDEURS = {**CHARGES, DISTRIBUEE: marquer("Force distribuée (N)")}
 RESERVES = {"BEGIN", "END", "RUN", "INCLUDE", "NODE", "PART", "BRICK", "TETRA4",
@@ -86,6 +88,36 @@ def points_courbe(texte):
     return points
 
 
+def periode(charge, fin=None):
+    """Temps absolus du Starter. Conserver les valeurs historiques par défaut."""
+    debut = nombre(charge.get("debut", "0"))
+    arret = nombre(charge.get("arret", "1e31"))
+    if debut < 0 or float(reel(debut)) >= float(reel(arret)):
+        raise ValueError(tr("Le début doit être positif ou nul et précéder l’arrêt."))
+    if fin is not None and debut >= nombre(fin):
+        raise ValueError(tr("Le mouvement doit commencer avant la fin du calcul."))
+    return debut, arret
+
+
+def pic_courbe(charge, fin):
+    """Pic sur la portion tabulée active, avec interpolation aux bornes."""
+    points = points_courbe(charge["courbe"])
+    if charge["genre"] not in MOUVEMENTS:
+        return max(points, key=lambda p: abs(p[1]))
+    debut, arret = periode(charge, fin)
+    arret = min(arret, nombre(fin))
+    candidats = []
+    for (a, u), (b, v) in zip(points, points[1:]):
+        if b < debut or a > arret:
+            continue
+        for t in (max(a, debut), min(b, arret)):
+            poids = (t - a) / (b - a)
+            candidats.append((t, (1 - poids) * u + poids * v))
+    if not candidats:
+        raise ValueError(tr("Aucun point de la courbe dans la période active."))
+    return max(candidats, key=lambda p: abs(p[1]))
+
+
 def verifier_bloc(texte, destination):
     """Un bloc manuel autonome. Le modèle garde la main sur le maillage et /RUN."""
     lignes = texte.rstrip("\n").splitlines()
@@ -132,6 +164,8 @@ class Calcul:
                     not isinstance(l, dict) or type(l.get("actif", True)) is not bool
                     or any(not isinstance(l.get(k), str) for k in cles) for l in lignes):
                 raise ValueError(tr("Chargements ou cartes illisibles."))
+        if any(not isinstance(c[k], str) for c in obj.charges for k in ("debut", "arret") if k in c):
+            raise ValueError(tr("Chargements ou cartes illisibles."))
         return obj
 
     def en_dict(self):
@@ -185,7 +219,10 @@ class Calcul:
                     verifier_repartition(c.get("repartition", "noeuds"), c["selection"], surfaces)
                 if c["genre"] == "PLOAD" and surfaces is not None and c["selection"] not in surfaces:
                     raise ValueError(tr("La pression exige une sélection de faces seules avec un seul côté par segment."))
-                if c["genre"] in ("IMPVEL", "IMPDISP"):
+                if c["genre"] not in MOUVEMENTS and ("debut" in c or "arret" in c):
+                    raise ValueError(tr("Période réservée aux mouvements imposés."))
+                if c["genre"] in MOUVEMENTS:
+                    periode(c, self.fin)
                     cle = (c["selection"], tuple(rp.direction(c).round(10)))
                     if cle in vus:
                         raise ValueError(tr("Mouvement déjà imposé sur cet axe."))
@@ -280,8 +317,11 @@ class Calcul:
                 lignes += [entete + " " * 10 + reel(1) + reel(1)]
             elif genre == "CLOAD":
                 lignes += [entete + f"{1:10}" + reel(1) + reel(1)]
+            elif genre in MOUVEMENTS:
+                debut, arret = periode(c, self.fin)
+                lignes += [entete + f"{0:10}{0:10}", reel(1) + reel(1) + reel(debut) + reel(arret)]
             else:
-                lignes += [entete + f"{0:10}{0:10}", reel(1) + reel(1) + reel(0) + reel(1e31)]
+                raise ValueError(tr("Type ou direction incorrecte."))
         if self.bilan_pieces:
             compteurs["TH"] += 1
             lignes += [f"/TH/PART/{compteurs['TH']}", "Bilan par piece", "DEF", f"{0:10}"]

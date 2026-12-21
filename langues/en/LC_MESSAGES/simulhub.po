@@ -3074,6 +3074,18 @@ msgid "Selon l’aire des faces"
 msgstr "By face area"
 
 #: bureau/hub_gui_calcul.py
+msgid "Sans limite"
+msgstr "No limit"
+
+#: bureau/hub_gui_calcul.py
+msgid "Début (s)"
+msgstr "Start (s)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Arrêt (s)"
+msgstr "Stop (s)"
+
+#: bureau/hub_gui_calcul.py
 msgid "Historique nodal"
 msgstr "Nodal time history"
 
@@ -3218,8 +3230,8 @@ msgid " (copie)"
 msgstr " (copy)"
 
 #: bureau/hub_gui_calcul.py
-msgid "Pression positive selon la normale sortante. Sélection de faces seules."
-msgstr "Positive pressure acts along the outward normal. Select faces only."
+msgid "Temps absolus du calcul. Le début ne décale pas la courbe. Laissez les deux champs vides pour toute la durée."
+msgstr "Absolute simulation times. The start time does not shift the curve. Leave both fields blank for the entire run."
 
 #: bureau/hub_gui_calcul.py
 msgid "Renseignez le nom, la grandeur et la cible."
@@ -3238,8 +3250,8 @@ msgid "Force distribuée (N)"
 msgstr "Distributed force (N)"
 
 #: bureau/hub_gui_calcul.py
-msgid "La force s’applique à chaque nœud du groupe."
-msgstr "The force applies to each node in the group."
+msgid "Pression positive selon la normale sortante. Sélection de faces seules."
+msgstr "Positive pressure acts along the outward normal. Select faces only."
 
 #: bureau/hub_gui_calcul.py
 msgid "Ouvrir {nom} dans RadEdit Legacy"
@@ -3258,12 +3270,12 @@ msgid "Supprimer cette ligne ?"
 msgstr "Delete this row?"
 
 #: bureau/hub_gui_calcul.py
-msgid "Force totale en N, pondérée par les aires du maillage initial. Sélection de faces seules. L’axe reste fixe."
-msgstr "Total force in N, weighted by the initial mesh areas. Select faces only. The axis remains fixed."
+msgid "Accélération prescrite aux nœuds de la cible. "
+msgstr "Acceleration prescribed at the target nodes. "
 
 #: bureau/hub_gui_calcul.py
-msgid "Force totale en N, divisée par le nombre de nœuds distincts à la génération."
-msgstr "Total force in N, divided by the number of distinct nodes at export."
+msgid "La force s’applique à chaque nœud du groupe."
+msgstr "The force applies to each node in the group."
 
 #: bureau/hub_gui_calcul.py
 msgid "{n} points · de {debut} à {fin} s"
@@ -3284,6 +3296,18 @@ msgstr "Equally"
 #: bureau/hub_gui_calcul.py
 msgid "Chargement {n}"
 msgstr "Load {n}"
+
+#: bureau/hub_gui_calcul.py
+msgid "Force totale en N, pondérée par les aires du maillage initial. Sélection de faces seules. L’axe reste fixe."
+msgstr "Total force in N, weighted by the initial mesh areas. Select faces only. The axis remains fixed."
+
+#: bureau/hub_gui_calcul.py
+msgid "Force totale en N, divisée par le nombre de nœuds distincts à la génération."
+msgstr "Total force in N, divided by the number of distinct nodes at export."
+
+#: bureau/hub_gui_calcul.py
+msgid "De {debut} à {fin} s"
+msgstr "From {debut} to {fin} s"
 
 #: bureau/hub_gui_condition.py
 msgid "Blocage (/BCS)"
@@ -8966,12 +8990,28 @@ msgid "Vitesse imposée (mm/s)"
 msgstr "Imposed velocity (mm/s)"
 
 #: mailleur/hub_calcul.py
+msgid "Accélération imposée (mm/s²)"
+msgstr "Imposed acceleration (mm/s²)"
+
+#: mailleur/hub_calcul.py
 msgid "Nom du calcul invalide. Utilisez 1 à 80 caractères ASCII, sans espace ni chemin."
 msgstr "Invalid analysis name. Use 1 to 80 ASCII characters without spaces or a path."
 
 #: mailleur/hub_calcul.py
 msgid "Deux points au moins sont nécessaires."
 msgstr "At least two points are required."
+
+#: mailleur/hub_calcul.py
+msgid "Le début doit être positif ou nul et précéder l’arrêt."
+msgstr "Start time must be non-negative and precede the stop time."
+
+#: mailleur/hub_calcul.py
+msgid "Le mouvement doit commencer avant la fin du calcul."
+msgstr "Motion must start before the end of the run."
+
+#: mailleur/hub_calcul.py
+msgid "Aucun point de la courbe dans la période active."
+msgstr "No curve points in the active interval."
 
 #: mailleur/hub_calcul.py
 msgid "La première ligne doit être un mot-clé /RAD."
@@ -8988,6 +9028,10 @@ msgstr "The Engine panel already controls this output."
 #: mailleur/hub_calcul.py
 msgid "Paramètres Engine illisibles."
 msgstr "Unreadable Engine settings."
+
+#: mailleur/hub_calcul.py
+msgid "Chargements ou cartes illisibles."
+msgstr "Unreadable loads or cards."
 
 #: mailleur/hub_calcul.py
 msgid "Durée positive et 1 à 1 000 000 intervalles attendus."
@@ -9008,10 +9052,6 @@ msgstr "Invalid Starter ending."
 #: mailleur/hub_calcul.py
 msgid "Nombre invalide « {v} »."
 msgstr "Invalid number “{v}”."
-
-#: mailleur/hub_calcul.py
-msgid "Chargements ou cartes illisibles."
-msgstr "Unreadable loads or cards."
 
 #: mailleur/hub_calcul.py
 msgid "L’intervalle TH doit être positif et inférieur ou égal à la durée."
@@ -9048,6 +9088,10 @@ msgstr "Pressure follows the surface normal."
 #: mailleur/hub_calcul.py
 msgid "La pression exige une sélection de faces seules avec un seul côté par segment."
 msgstr "Pressure requires a face-only selection with one side per segment."
+
+#: mailleur/hub_calcul.py
+msgid "Période réservée aux mouvements imposés."
+msgstr "Time intervals are only available for imposed motions."
 
 #: mailleur/hub_calcul.py
 msgid "Mouvement déjà imposé sur cet axe."

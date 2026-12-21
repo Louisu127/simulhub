@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — atelier Calcul — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée). Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
+VERSION : 1.5 (2026-12-21, mouvements imposés) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée). Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
 les chargements et les cartes. L'écriture n'utilise aucun widget.
 """
 from __future__ import annotations
@@ -18,11 +18,11 @@ from PySide6.QtWidgets import (
 )
 from coeur.hub_langue import tr
 from mailleur.hub_force_distribuee import DISTRIBUEE, verifier_repartition
-from mailleur.hub_calcul import GRANDEURS, SORTIES, HISTORIQUES, nombre, points_courbe
+from mailleur.hub_calcul import MOUVEMENTS, periode, GRANDEURS, SORTIES, HISTORIQUES, nombre, points_courbe
 from mailleur.hub_export_rad import sorties
 from bureau.hub_gui_reperes import BoutonRepere
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 ROLE = Qt.UserRole
 
@@ -84,6 +84,12 @@ class Charge(QDialog):
         repartition.addItem(tr("Selon l’aire des faces"), "aire")
         repartition.setCurrentIndex(repartition.findData(ligne.get("repartition", "noeuds")))
         form.addRow(libelle, repartition)
+        self.debut = QLineEdit(ligne.get("debut", ""))
+        self.arret = QLineEdit(ligne.get("arret", ""))
+        self.debut.setPlaceholderText("0")
+        self.arret.setPlaceholderText(tr("Sans limite"))
+        form.addRow(tr("Début (s)"), self.debut)
+        form.addRow(tr("Arrêt (s)"), self.arret)
         note = self.note = QLabel()
         note.setWordWrap(True)
         note.setProperty("role", "note")
@@ -95,8 +101,15 @@ class Charge(QDialog):
             self.repere.setEnabled(code != "PLOAD")
             libelle.setVisible(code == DISTRIBUEE)
             repartition.setVisible(code == DISTRIBUEE)
-            note.setVisible(code in ("PLOAD", "CLOAD", DISTRIBUEE))
-            if code == "PLOAD":
+            for champ in (self.debut, self.arret):
+                form.setRowVisible(champ, code in MOUVEMENTS)
+            note.setVisible(code in MOUVEMENTS or code in ("PLOAD", "CLOAD", DISTRIBUEE))
+            if code in MOUVEMENTS:
+                note.setText(tr("Temps absolus du calcul. Le début ne décale pas la courbe. "
+                                "Laissez les deux champs vides pour toute la durée."))
+                if code == "IMPACC":
+                    note.setText(tr("Accélération prescrite aux nœuds de la cible. ") + note.text())
+            elif code == "PLOAD":
                 note.setText(tr("Pression positive selon la normale sortante. Sélection de faces seules."))
             elif code == DISTRIBUEE:
                 if repartition.currentData() == "aire":
@@ -136,6 +149,13 @@ class Charge(QDialog):
                 charge["repartition"] = mode
             else:
                 charge.pop("repartition", None)
+            for cle, champ in (("debut", self.debut), ("arret", self.arret)):
+                charge.pop(cle, None)
+                if charge["genre"] in MOUVEMENTS and champ.text().strip():
+                    charge[cle] = champ.text().strip()
+            if charge["genre"] in MOUVEMENTS:
+                modele = getattr(parent, "modele", None)
+                periode(charge, modele.calcul.fin if modele is not None else None)
             self.repere.appliquer(charge)
             return charge
         valider_dialogue(self, disposition, resultat)
@@ -447,6 +467,10 @@ class AtelierCalcul:
                     champs.append(tr("Par aire") if ligne.get("repartition") == "aire" else tr("À parts égales"))
                 if charge and ligne["genre"] != "PLOAD":
                     champs.append(ligne["axe"] + ("′" if ligne.get("repere") is not None else ""))
+                if charge and ligne["genre"] in MOUVEMENTS:
+                    champs[1] = tr(GRANDEURS[ligne["genre"]])  # LG8-ok
+                    champs.append(tr("De {debut} à {fin} s").format(
+                        debut=ligne.get("debut", "0"), fin=ligne.get("arret", self.o.modele.calcul.fin)))
                 self.description.setText(" · ".join(champs))
                 self.bloc.setPlainText(ligne.get("courbe", ""))
                 s = self.o.modele.selection(ligne["selection"])

@@ -7,7 +7,7 @@
 | M1 | Contrôles préalables, repère 3D, génération des deux .rad | Intégré au chantier, [PR 54](https://github.com/Louisu127/simulhub/pull/54) |
 | M2 | Identité et réparation des sélections CAO | Intégré au chantier, [PR 55](https://github.com/Louisu127/simulhub/pull/55) |
 | M3 | Rapprochement avec main et correctifs d’intégration | [PR 56](https://github.com/Louisu127/simulhub/pull/56) en brouillon. Ne pas fusionner. Cette branche ne suit pas automatiquement le chantier. |
-| M4 | Conditions, chargements et repères | Codex, repères cartésiens fixes en revue sur la branche du lot. Inventorier ensuite les conditions et chargements manquants. |
+| M4 | Conditions, chargements et repères | Repères cartésiens intégrés par la [PR 57](https://github.com/Louisu127/simulhub/pull/57). [Mouvements imposés en translation](MOUVEMENTS.md) en revue (Codex). Rotations et moments à étudier. |
 | M5 | Matériaux, propriétés, rupture | Comparer les paramètres LAW42 saisis et les champs écrits avec un modèle de référence. |
 | M6 | Contacts et liaisons | Vérifier les rôles, surfaces, groupes et options des interfaces. |
 | M7 | Paramétrage Engine | Étendre les contrôles de temps et de sorties. Examiner aussi la conversion TH sur Windows. |

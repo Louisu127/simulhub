@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — test_hub_export_rad.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-20)
+VERSION : 1.2 (2026-12-21, couverture IMPACC) ; 1.1 (2026-12-20)
 ER1 Génération native Starter + Engine, sans Qt ni Gmsh."""
 import os
 import subprocess
@@ -17,7 +17,7 @@ from mailleur import hub_geometrie as hg, hub_proprietes as hp
 from vue3d.hub_maillage import lire_rad
 
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 
 def solide(k=4):
@@ -92,10 +92,11 @@ class ExportRad(unittest.TestCase):
 
     def test_deux_fichiers_reproductibles(self):
         self.c.fin = "0,01"
-        self.c.charges = [charge(), charge("GRAV"), charge("PLOAD"), charge("IMPVEL", "X"), charge("IMPDISP", "Y")]
+        self.c.charges = [charge(), charge("GRAV"), charge("PLOAD"),
+                          charge("IMPVEL", "X"), charge("IMPDISP", "Y"), charge("IMPACC", "Z")]
         self.c.suivis = [dict(genre="REAC", selection="Appui")]
         self.c.bilan_pieces = True
-        self.defs.conditions = [dc.condition(dc.BCS, "Fixe", selection="Appui", ddl=[False, False, True]*2),
+        self.defs.conditions = [dc.condition(dc.BCS, "Fixe", selection="Appui", ddl=[False]*5 + [True]),
                                 dc.condition(dc.INIVEL, "Initiale", pieces=[2], vitesse=("10", "", ""))]
         r = self.generer()
         self.assertEqual({f.name for f in self.projet.parent.iterdir() if f.is_file()},
@@ -105,7 +106,7 @@ class ExportRad(unittest.TestCase):
         self.assertTrue(t.endswith("/END\n"))
         for mot in (*ca.CHARGES, "INIVEL/TRA", "BCS", "TH/PART"):
             self.assertIn(f"/{mot}/1\n", t)
-        self.assertEqual(t.count("/FUNCT/"), 5)
+        self.assertEqual(t.count("/FUNCT/"), 6)
         self.assertEqual(t.split("/PLOAD/1\n")[1].splitlines()[1].split(), ["1", "3", "0", "0", "1", "1", "1"])
         suivi = t.split("/TH/NODE/2\n")[1].splitlines()
         self.assertEqual(suivi[1].split(), ["REACX", "REACY", "REACZ"])
