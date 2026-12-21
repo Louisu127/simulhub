@@ -1,8 +1,8 @@
 <!--
 Document : rad_materiaux_format.en.md
-File version: 1.0 (2026-12-16). Translated from rad_materiaux_format.md version 1.0.
-Describes: the format of RadEdit material files, format 4
-           (rad_materiaux.py 0.6, rad_gui.py 0.18)
+File version: 1.1 (2026-12-21). Translated from rad_materiaux_format.md version 1.1.
+Describes: the format of RadEdit material files, formats 4 and 5
+           (rad_materiaux.py 0.8, hub_bib_materiaux.py 1.1)
 When the French document changes, update this file and the version above
 (tests/test_hub_traductions.py at the SimulHub root checks it).
 -->
@@ -41,7 +41,7 @@ The format is deliberately simple: it holds the **data** of the materials. The
 
 | Key         | Mandatory | Role |
 |-------------|-----------|------|
-| `format`    | no (default 4) | Format version. Formats 1 to 3 are read. A newer format is read as well as possible, with a warning. |
+| `format`    | no (default 4) | Format version. Formats 1 to 5 are supported. A newer format is read as well as possible, with a warning. |
 | `materiaux` | **yes**   | List of materials. A file without this list is refused, with a message: this is the case of a contact recipe file (`"contacts"`) imported by mistake. |
 
 Encoding: UTF-8. In addition, the **name** of a material must be writable in
@@ -67,6 +67,7 @@ latin-1, because it becomes the title of the `/MAT` card (see § 2).
 | `nom`         | **yes**   | Name. Identifies the material in the library, and becomes the title of the `/MAT` card. One line, latin-1. |
 | `type`        | no        | Key of a type of the schema (`[types]`: `elasto_plastique`, `elastomere`, `mousse`…). It decides which tabs are shown and which laws are offered. A type unknown to the schema is brought back to "no type" (everything is shown). |
 | `description` | no        | Free text. |
+| `profil`      | no        | Preferred models for new assignments (§ 2.1). |
 | `source`      | no        | Origin of the values. Not written into the deck. |
 | `valeurs`     | no        | Scalar parameters (§ 3). |
 | `courbes`     | no        | Single curves (§ 4). |
@@ -75,6 +76,39 @@ latin-1, because it becomes the title of the `/MAT` card (see § 2).
 
 A missing key means "not filled in": the matching card field stays blank, so at
 the RADIOSS default value.
+
+### 2.1. Material profile (format 5)
+
+In the material library, choose a type and a **Profile law**. The law
+determines which failure and viscosity models are available. Guided mode
+shows relevant fields and lists missing required data. Clear the checkbox
+to see all parameters for this type. Changing profiles preserves values
+for other laws. You can save an incomplete record and finish it later.
+
+This field selects tensile-test LAW2 with BIQUAD for an elastoplastic material.
+
+```json
+"profil": {"loi": "johnson_cook_traction", "rupture": "biquad"}
+```
+
+Use the `[modeles.*]` names in `rad_materiaux_lois.toml`. A nonempty profile
+requires `loi`. The keys `rupture` and `viscosite` are optional. Importing
+an incompatible profile discards that preference with a warning and keeps
+usable material data.
+
+SimulHub copies model choices when creating an assignment or changing
+its material. Editing the profile later leaves existing law selections
+intact. Parameters and curves still reference the library except for
+study-specific overrides. For Mooney-Rivlin LAW42 enter C10 and C01 in
+the displayed units. The generator applies the schema factors once.
+
+**No preference** keeps the original automatic selection available.
+Files without profiles retain format 4. A profile enables format 5.
+Older editors may discard profiles when saving. The study format is unchanged.
+
+Known curve axes and bundle indices are converted to schema units on read.
+An incompatible unit excludes the affected curve or entire bundle with a
+warning. Correct the source file and import again to restore excluded data.
 
 ## 3. Scalar values: always with their unit
 

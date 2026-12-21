@@ -17,6 +17,13 @@
 | M10 | Études de démonstration modifiables | Reporté. Poutre en flexion, compression d’un élastomère, bille sur plaque, assemblage mécanique. |
 | M11 | Essais de Louis et intégration | En attente de couverture fonctionnelle et de validation explicite de Louis après utilisation. |
 
+## Avancement M5
+
+[Profils de matériaux](../outils/RadEdit/rad_materiaux_format.md) en revue.
+Contrôles automatisés sur les champs du Starter pour LAW2 en traction, LAW36,
+LAW42 Mooney-Rivlin, BIQUAD et LAW70 avec Prony. Reste à vérifier les CFG réels
+et les autres combinaisons de lois, de propriétés et de rupture.
+
 ## Décisions de Louis en vigueur
 
 - Une PR par étape significative et information immédiate à son ouverture. Les ajouts du préprocesseur ciblent `gpt6/chantier-preprocesseur`.

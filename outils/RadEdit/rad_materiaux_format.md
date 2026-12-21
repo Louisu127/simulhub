@@ -1,8 +1,8 @@
 <!--
 Document : rad_materiaux_format.md
-Version  : 1.0 (2026-11-16)
-Décrit   : le format des fichiers de matériaux de RadEdit, format 4
-           (rad_materiaux.py 0.6, rad_gui.py 0.18)
+Version  : 1.1 (2026-12-21)
+Décrit   : le format des fichiers de matériaux de RadEdit, formats 4 et 5
+           (rad_materiaux.py 0.8, hub_bib_materiaux.py 1.1)
 -->
 
 # Format des fichiers de matériaux de RadEdit
@@ -35,7 +35,7 @@ RadEdit.
 
 | Clé         | Obligatoire | Rôle |
 |-------------|-------------|------|
-| `format`    | non (défaut 4) | Version du format. Les formats 1 à 3 sont lus. Un format plus récent est lu au mieux, avec un avertissement. |
+| `format`    | non (défaut 4) | Version du format. Les formats 1 à 5 sont lus. Un format plus récent est lu au mieux, avec un avertissement. |
 | `materiaux` | **oui**     | Liste des matériaux. Un fichier sans cette liste est refusé, avec un message : c'est le cas d'un fichier de recettes de contact (`"contacts"`) importé par erreur. |
 
 Encodage : UTF-8. Le **nom** d'un matériau doit en plus s'écrire en latin-1,
@@ -61,6 +61,7 @@ parce qu'il devient le titre de la carte `/MAT` (voir § 2).
 | `nom`         | **oui**     | Identifie le matériau dans la bibliothèque, et devient le titre de la carte `/MAT`. Une ligne, latin-1. |
 | `type`        | non         | Clé d'un type du schéma (`[types]` : `elasto_plastique`, `elastomere`, `mousse`…). Il décide des onglets affichés et des lois proposées. Un type inconnu du schéma est ramené à « sans type » (tout est affiché). |
 | `description` | non         | Texte libre. |
+| `profil`      | non         | Choix de modèles pour les nouvelles affectations (§ 2.1). |
 | `source`      | non         | Origine des valeurs. N'est pas écrit dans le deck. |
 | `valeurs`     | non         | Paramètres scalaires (§ 3). |
 | `courbes`     | non         | Courbes isolées (§ 4). |
@@ -69,6 +70,44 @@ parce qu'il devient le titre de la carte `/MAT` (voir § 2).
 
 Une clé absente veut dire « non renseigné » : le champ de carte correspondant
 reste blanc, donc à la valeur par défaut de RADIOSS.
+
+### 2.1. Profil de matériau (format 5)
+
+Dans **Bibliothèque de matériaux**, choisir un type puis une **Loi du profil**.
+Les listes de rupture et de viscosité dépendent de la loi. Le mode guidé
+montre les champs utilisés et indique les données obligatoires à renseigner.
+Décocher la case pour retrouver tous les paramètres du type. La modification
+du profil conserve les valeurs des autres lois. Une fiche incomplète peut
+être enregistrée pour être complétée plus tard.
+
+Exemple de champ à ajouter à un matériau élasto-plastique pour utiliser LAW2
+à partir d'un essai de traction avec BIQUAD.
+
+```json
+"profil": {"loi": "johnson_cook_traction", "rupture": "biquad"}
+```
+
+Utiliser les noms des sections `[modeles.*]` de `rad_materiaux_lois.toml`.
+La clé `loi` est nécessaire dans un profil non vide. Les clés `rupture`
+et `viscosite` sont facultatives. Un profil incompatible est ignoré avec
+un avertissement à l'import. Les données exploitables restent disponibles.
+
+SimulHub copie les choix à la création d'une affectation ou au changement
+de matériau. Les modifier dans la bibliothèque ne change pas les lois d'une
+étude existante. Les valeurs et courbes restent liées à la bibliothèque,
+sauf les paramètres remplacés dans l'étude. Pour LAW42 Mooney-Rivlin, saisir
+C10 et C01 dans les unités affichées. Le générateur applique les facteurs du
+schéma une seule fois.
+
+Avec **Sans préférence**, le choix automatique historique reste disponible.
+Un fichier sans profil reste en format 4. La présence d'un profil active le
+format 5. Un ancien éditeur peut perdre le profil lors du réenregistrement.
+Le format du fichier `.shm` reste inchangé.
+
+Les axes des courbes et les indices des faisceaux connus sont convertis
+dans les unités du schéma dès la lecture. Une unité incompatible exclut
+la courbe ou le faisceau entier avec un avertissement. Corriger le fichier
+source avant de réimporter pour retrouver les données exclues.
 
 ## 3. Valeurs scalaires : toujours avec leur unité
 

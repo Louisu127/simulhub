@@ -12,6 +12,7 @@ Les DÉFINITIONS DU MODÈLE posées sur la CAO (onglet « Modèle » de l'onglet
 CAO, choix de Louis du 2026-12-19 : comme PrePoMax, elles vivent dans le
 fichier modèle .shm et survivent au remaillage) :
   - matériaux de la bibliothèque (celle de RadEdit), affectés à des pièces ;
+    M5 (2026-12-21) inclut les sources à facteur dans les paramètres locaux.
   - conditions aux limites (blocage /BCS) et initiales (vitesse /INIVEL/TRA),
     sur des pièces ou sur une sélection nommée ;
   - contacts, recettes de la bibliothèque de contacts, rôles -> pièces.
@@ -470,8 +471,9 @@ def parametres_materiau(schema, bib, noms, exclusions=()):
             continue
         for ligne in modele.lignes:
             for source in ligne.valeurs.values():
-                if source in schema.parametres:
-                    disponibles[source] = schema.parametres[source]
+                _, cle = rad_materiaux.decomposer_source(source)
+                if cle in schema.parametres:
+                    disponibles[cle] = schema.parametres[cle]
         for option in modele.options:
             cle = f"{nom}.{option.nom}"
             if rad_materiaux.option_disponible(bib, option):
