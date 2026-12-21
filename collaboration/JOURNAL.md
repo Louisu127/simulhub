@@ -1,10 +1,5 @@
 # Journal de reprise partagé
 
-## 2026-12-21 — Codex — M4, rotations — en cours
-
-- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/rotations-rbody). Base d32badd, cible `gpt6/chantier-preprocesseur`. Les PR 58, 59 et 60 sont intégrées.
-- Moments, mouvements imposés et vitesse angulaire initiale sur les références RBODY. Modules calcul, définitions, fichier modèle, export, bureau, rad_edition, vue 3D, tests et traductions. Coordonner hub_export_rad et le journal avec M8 (prismes quadratiques).
-
 ## 2026-12-21 — Codex — Révolution, profils collés — en revue
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/revolution-grand-secteur). Départ `9e86fd0`, cible `gpt6/chantier-preprocesseur`.
@@ -23,7 +18,16 @@
 - Linux, Gmsh 5.0.0, Python 3.12. Deux régressions reproduites avant correction. Après correction, 44 tests réussis dans test_hub_maillage_cao et test_hub_geometrie avec le filtre « not onglet and not page and not vue and not edition_volumique ». Les 23 tests graphiques sont exclus, le paquet bureau est absent de la copie de test.
 - À vérifier sous Windows avec le STEP original. Choisir une face de coupe par pièce dans la même révolution, activer le tour complet et contrôler les deux volumes. Des prismes sont attendus le long de l’axe.
 
-## 2026-12-21 — Codex — M4, mouvements imposés — en revue
+## 2026-12-21 — Codex — M4, rotations — en revue
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/rotations-rbody). Base d32badd, cible `gpt6/chantier-preprocesseur`. Les PR 58, 59 et 60 sont intégrées.
+- Moments, mouvements imposés et vitesse angulaire initiale sur les références RBODY. Modules calcul, définitions, fichier modèle, export, bureau, rad_edition, vue 3D, tests et traductions. Coordonner hub_export_rad et le journal avec M8 (prismes quadratiques).
+- [Parcours de vérification](MOUVEMENTS.md). Format 6 pour les études avec rotations. Les références libres, RBE2, RBE3 ou partagées entre plusieurs liaisons actives sont exclues.
+- Linux, Python 3.12, PySide6 6.12.1 hors écran. 217 tests ciblés réussis dont 15 nouveaux, 68 sous-tests réussis. Le rendu VTK 9.3.1 a interrompu le premier passage hors écran, relance réussie avec VTK 9.7.3 isolé. Catalogue anglais vérifié.
+- RadEdit Legacy, 564 tests réussis, 7 ignorés (Scintilla, bibliothèque et solveur absents). Fusion simulée avec la PR 61 dans une copie isolée, 263 tests et 69 sous-tests réussis sans conflit sur les trois fichiers communs.
+- Reste à essayer dans le bureau Windows et à relire le Starter réel. Coordonner la suite de M4 avec le chantier prismes de la [PR 61](https://github.com/Louisu127/simulhub/pull/61).
+
+## 2026-12-21 — Codex — M4, mouvements imposés — intégrés par la [PR 58](https://github.com/Louisu127/simulhub/pull/58)
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/mouvements-imposes). Départ `db2c2a0`, cible `gpt6/chantier-preprocesseur`.
 - Accélération imposée et périodes d’activation des mouvements en translation. Fichiers partagés dans mailleur (hub_calcul, hub_export_rad, hub_fichier_modele), bureau (hub_gui_calcul, hub_gui_edition_cao), catalogue anglais et tests. Dépend des repères de la PR 57.

@@ -5,6 +5,8 @@ Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
 reste disponible pour la page Modèle, suivant la convention de radcoeur.
+M4 (1.8, 2026-12-21) Les rotations sont contrôlées indépendamment des
+translations et nécessitent un point de référence /RBODY actif.
 """
 from __future__ import annotations
 
@@ -18,13 +20,13 @@ import numpy as np
 
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_maillage_cao as mc
-from mailleur.hub_calcul import MOUVEMENTS, reel, racine
+from mailleur.hub_calcul import MOUVEMENTS, ROTATIONS, nombre, reel, racine
 from mailleur import hub_reperes as rp
 from mailleur.hub_force_distribuee import DISTRIBUEE, aires_nodales, contour
 from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 # Rangs Gmsh -> ordre du Starter (composés avec la permutation du convertisseur).
 SOLIDES = {
@@ -313,7 +315,7 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
     noms_selections = [s.nom for s in selections]
     actifs = [r["nom"] for r in definitions.references if r["actif"]]
     erreurs = definitions.problemes(set(pieces), noms_selections)
-    erreurs += calcul.problemes(projet.stem, noms_selections + actifs)
+    erreurs += calcul.problemes(projet.stem, noms_selections + actifs, pivots=definitions.pivots())
     erreurs += problemes_affectations(definitions, types, ressources, calcul.provisoire)
     sans = set(types) - {p for mat in definitions.materiaux if mat["actif"] for p in mat["pieces"]}
     if erreurs:
@@ -325,11 +327,11 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
              if c.get("actif", True) and c["genre"] == DISTRIBUEE and c.get("repartition") == "aire"}
     base, noms, cibles, surfaces, noeuds = _base_starter(
         projet.stem, m, pieces, selections, definitions, liaisons, pieces_de_face, aires)
-    erreurs = calcul.problemes(projet.stem, cibles, surfaces)
+    erreurs = calcul.problemes(projet.stem, cibles, surfaces, definitions.pivots())
     if erreurs:
         raise ValueError("\n".join(erreurs))
     # Les mouvements de deux groupes différents peuvent partager des nœuds.
-    imposes = []
+    imposes = {False: [], True: []}  # Translations et rotations indépendantes.
     for condition in definitions.conditions:
         if condition["actif"] and condition["genre"] == dc.BCS:
             if condition["selection"]:
@@ -338,16 +340,29 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
                     raise ValueError(tr("Sélection incomplète dans le maillage « {nom} ».").format(nom=condition["selection"]))
             else:
                 n = m.noeuds_ids[m.noeuds_de_selection(pieces=condition["pieces"])[0]]
-            for axe, bloque in zip(rp.base(condition.get("repere")), condition["ddl"]):
+            axes = rp.base(condition.get("repere"))
+            ids = set(n)
+            for i, bloque in enumerate(condition["ddl"]):
                 if bloque:
-                    imposes.append((axe, set(n)))
+                    imposes[i >= 3].append((axes[i % 3], ids))
+    # Comparer la vitesse résultante aux blocages, même dans deux repères différents.
+    for condition in definitions.conditions:
+        if condition["actif"] and condition["genre"] == dc.INIROT:
+            omega = np.array([nombre(v or 0) for v in condition["vitesse"]])
+            omega = (omega / np.max(np.abs(omega))) @ rp.base(condition.get("repere"))
+            cible = noeuds[condition["selection"]]
+            if any(abs(np.dot(omega, axe)) > 1e-9 and not ids.isdisjoint(cible)
+                   for axe, ids in imposes[True]):
+                raise ValueError(tr("Mouvement incompatible avec un autre blocage « {nom} ».").format(
+                    nom=condition["nom"]))
     for charge in calcul.charges:
         if charge.get("actif", True) and charge["genre"] in MOUVEMENTS:
+            contraintes = imposes[charge["genre"] in ROTATIONS]
             axe = rp.direction(charge)
             cible = set(noeuds[charge["selection"]])
-            if any(abs(np.dot(axe, autre)) > 1e-9 and not ids.isdisjoint(cible) for autre, ids in imposes):
+            if any(abs(np.dot(axe, autre)) > 1e-9 and not ids.isdisjoint(cible) for autre, ids in contraintes):
                 raise ValueError(tr("Mouvement incompatible avec un autre blocage « {nom} ».").format(nom=charge["nom"]))
-            imposes.append((axe, cible))
+            contraintes.append((axe, cible))
     projet.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=projet.parent, prefix=".simulhub-") as tmp:
         dossier = Path(tmp)

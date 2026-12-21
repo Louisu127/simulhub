@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_vue_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (coupe et édition volumique) ; 1.4 (2026-12-20 : points CAO montrés et choisis, références, VG10) ; 1.3 (2026-12-19 : arête sous le clic et arête montrée, VG9, lot M6b) ; 1.2 (2026-12-19 : quadrangles de peau des hexas, VG8, lot M6a) ; 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
+VERSION : 1.6 (2026-12-21, rotations RBODY) ; 1.5 (coupe et édition volumique) ; 1.4 (2026-12-20 : points CAO montrés et choisis, références, VG10) ; 1.3 (2026-12-19 : arête sous le clic et arête montrée, VG9, lot M6b) ; 1.2 (2026-12-19 : quadrangles de peau des hexas, VG8, lot M6a) ; 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
 ================================================================================
 
 ROLE DU MODULE
@@ -76,7 +76,7 @@ from mailleur.hub_geometrie import Geometrie, libelle_genre
 from vue3d.hub_edition_cao import ROLES, Volumes, symboles
 from vue3d.hub_vue3d import COULEURS_PIECES, Vue3D
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 FACE_ID = "Face_ID"                       # VG3
 COULEUR_ARETES_CAO = (0.08, 0.08, 0.08)
@@ -292,12 +292,12 @@ class VueGeometrie(Vue3D):
             if cle.startswith(("role_", "symbole_")):
                 self.renderer.RemoveActor(self._acteurs_choix.pop(cle))
 
-    def ajouter_symboles(self, points, directions, couleur, blocage=False):
+    def ajouter_symboles(self, points, directions, couleur, blocage=False, rotation=False):
         if not len(points):
             return
         mini, maxi = self.geometrie.boite()
         taille = max(float(np.linalg.norm(maxi - mini)) * .07, 1.e-10)
-        acteur = symboles(points, directions, taille, couleur, blocage)
+        acteur = symboles(points, directions, taille, couleur, blocage, rotation)
         self._couper_acteur(acteur, self._plan())
         self.renderer.AddActor(acteur)
         self._acteurs_choix[f"symbole_{len(self._acteurs_choix)}"] = acteur

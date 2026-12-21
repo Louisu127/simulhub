@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Piquage du maillage volumique et symboles de modélisation, sans Qt.
 
+VERSION : 1.1 (2026-12-21, flèches de rotation).
 Les rangs VTK sont locaux à chaque bloc de cellules. Seuls les numéros du
 maillage sont renvoyés à l'interface, même après une coupe par éléments.
 """
@@ -13,8 +14,8 @@ from vtkmodules.vtkCommonDataModel import (
     vtkCellArray, vtkPolyData, vtkUnstructuredGrid, VTK_TETRA, VTK_HEXAHEDRON,
     VTK_WEDGE, VTK_QUADRATIC_TETRA, VTK_QUADRATIC_HEXAHEDRON,
 )
-from vtkmodules.vtkFiltersCore import vtkGlyph3D
-from vtkmodules.vtkFiltersSources import vtkArrowSource, vtkCubeSource
+from vtkmodules.vtkFiltersCore import vtkAppendPolyData, vtkGlyph3D, vtkTubeFilter
+from vtkmodules.vtkFiltersSources import vtkArrowSource, vtkConeSource, vtkCubeSource, vtkLineSource
 from vtkmodules.vtkRenderingCore import vtkActor, vtkCellPicker, vtkDataSetMapper, vtkPolyDataMapper
 
 from mailleur.hub_maillage_cao import ORDRES_ABAQUS
@@ -158,12 +159,36 @@ class Volumes:
                 self.choix.append(acteur)
 
 
-def symboles(points, directions, taille, couleur, blocage=False):
+def fleche_rotation():
+    """Arc dans YZ orienté selon la main droite autour de +X, axe des glyphes VTK."""
+    angles = np.linspace(0, 1.5 * np.pi, 49)
+    arc = vtkLineSource()
+    arc.SetPoints(points_vtk(np.column_stack((np.zeros_like(angles), .55*np.cos(angles), .55*np.sin(angles)))))
+    tube = vtkTubeFilter()
+    tube.SetInputConnection(arc.GetOutputPort())
+    tube.SetRadius(.04)
+    tube.SetNumberOfSides(10)
+    tube.CappingOn()
+    pointe = vtkConeSource()
+    pointe.SetCenter(0, .14, -.55)
+    pointe.SetDirection(0, 1, 0)
+    pointe.SetHeight(.28)
+    pointe.SetRadius(.12)
+    pointe.SetResolution(12)
+    source = vtkAppendPolyData()
+    source.AddInputConnection(tube.GetOutputPort())
+    source.AddInputConnection(pointe.GetOutputPort())
+    return source
+
+
+def symboles(points, directions, taille, couleur, blocage=False, rotation=False):
     """Flèches orientées ou butées perpendiculaires au degré de liberté bloqué."""
     base = vtkPolyData()
     base.SetPoints(points_vtk(points))
     base.GetPointData().SetVectors(numpy_to_vtk(np.ascontiguousarray(directions, dtype=float), deep=True))
-    if blocage:
+    if rotation:
+        source = fleche_rotation()
+    elif blocage:
         source = vtkCubeSource()
         source.SetXLength(.12)
         source.SetYLength(.46)
