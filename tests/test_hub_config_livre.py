@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_config_livre.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.12 (2026-12-19 : fichier modèle SimulHub, .ini 4.19) ; 1.11 (2026-12-19 : la CAO s'ouvre aussi dans la page Modèle, .ini 4.18) ; 1.10 (2026-12-17 : pages des étapes pour la barre d'étude, .ini 4.15) ; 1.9 (2026-12-17 : dossiers livrés et outils installables, .ini 4.10) ; 1.8 (2026-12-17 : .ini lu sans réglages personnels ; fichier local et clés personnelles, .ini 4.9) ; 1.7 (2026-12-16 : libellés anglais des deux .ini livrés, I21, .ini 4.8) ; 1.6 (2026-12-16 : racine de l'étude exemple, .ini 4.7) ; 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
+VERSION : 1.13 (2026-12-21 : pipeline CAO natif, .ini 4.21) ; 1.12 (2026-12-19 : fichier modèle SimulHub, .ini 4.19) ; 1.11 (2026-12-19 : la CAO s'ouvre aussi dans la page Modèle, .ini 4.18) ; 1.10 (2026-12-17 : pages des étapes pour la barre d'étude, .ini 4.15) ; 1.9 (2026-12-17 : dossiers livrés et outils installables, .ini 4.10) ; 1.8 (2026-12-17 : .ini lu sans réglages personnels ; fichier local et clés personnelles, .ini 4.9) ; 1.7 (2026-12-16 : libellés anglais des deux .ini livrés, I21, .ini 4.8) ; 1.6 (2026-12-16 : racine de l'étude exemple, .ini 4.7) ; 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
 ================================================================================
 
 CE QUE CE FICHIER VERIFIE
@@ -36,7 +36,7 @@ import pytest
 from coeur import hub_core
 from coeur.hub_core import charger_configuration, classer
 
-__version__ = "1.9"
+__version__ = "1.13"
 
 INI = Path(__file__).resolve().parents[1] / "hub_config.ini"
 
@@ -118,9 +118,9 @@ def test_pages_des_etapes(config):
     """I24 (.ini 4.15) : quelles étapes la barre d'étude propose, par page.
     Le moteur (_0001.rad) n'est PAS un modèle : il n'a pas de maillage.
     .ini 4.18 : la CAO (geometrie_cao) s'ouvre aussi dans la page Modèle
-    (lecture par Gmsh, chantier mailleur M1) ; PrePoMax reste son outil par défaut."""
+    (lecture par Gmsh, chantier mailleur M1) ; SimulHub est l’outil par défaut."""
     pages = {e.identifiant: e.page for e in config.etapes if e.page}
-    assert config.etape("geometrie_cao").outil_defaut == "prepomax"
+    assert config.etape("geometrie_cao").outil_defaut == "vue3d"
     assert pages == {"geometrie_cao": "modele", "modele_simulhub": "modele",
                      "entree_inp": "modele", "starter": "modele",
                      "vtkhdf_animation": "vue3d",

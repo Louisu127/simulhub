@@ -1,5 +1,27 @@
 # Chantier GPT-6 — préprocesseur CAO
 
+## Pipeline d'une étude (configuration 4.21)
+
+La vue Études présente la géométrie ou le maillage en tronc commun, puis
+les deux parcours indépendants :
+
+- OpenRADIOSS (ligne principale) : Préprocesseur SimulHub → Génération des .rad
+  → Starter → Moteur → Conversion des animations et des courbes → Exploitation
+  des résultats. Le modèle enregistré est le `.shm`. La génération produit
+  directement `_0000.rad` et `_0001.rad`. Les deux conversions de résultats
+  restent des phases distinctes avec leurs outils habituels.
+- CalculiX : Modèle PrePoMax (`.pmx`) → Calcul CalculiX → Traitement des résultats.
+
+Le double-clic sur un STEP ouvre la page Modèle. PrePoMax et INP2RAD restent
+accessibles par **Ouvrir avec…**, notamment pour les anciennes études et les
+imports INP. La génération native ne lance aucun convertisseur INP2RAD.
+Les fiches des `.rad` conservent RadEdit Legacy comme outil par défaut.
+
+Les identifiants `modele` (PrePoMax), `rad` et ceux du calcul restent inchangés.
+La phase `export_inp` n'est plus affichée ; son ancien état reste conservé
+sur disque. La nouvelle phase `modele_simulhub` possède son propre statut.
+Aucun fichier d'étude n'est déplacé ou modifié par ce changement de pipeline.
+
 ## Importer les bibliothèques existantes
 
 1. Dans **Modèle**, ouvrir **Bibliothèques → Matériaux…**. Le menu est
