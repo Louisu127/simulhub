@@ -1,9 +1,12 @@
 # Journal de reprise partagé
 
-## 2026-12-21 — Codex — M4, mouvements imposés — en cours
+## 2026-12-21 — Codex — M4, mouvements imposés — en revue
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/mouvements-imposes). Départ `db2c2a0`, cible `gpt6/chantier-preprocesseur`.
 - Accélération imposée et périodes d’activation des mouvements en translation. Fichiers partagés dans mailleur (hub_calcul, hub_export_rad, hub_fichier_modele), bureau (hub_gui_calcul, hub_gui_edition_cao), catalogue anglais et tests. Dépend des repères de la PR 57.
+- [Couverture et parcours manuel](MOUVEMENTS.md). Format 5 pour IMPACC ou les périodes explicites. Les périodes ne décalent pas la courbe.
+- Linux, Python 3.12, Qt hors écran, 14 fichiers ciblés. 202 tests réussis dont 12 nouveaux et 68 sous-tests réussis. Un avertissement de dépréciation anyio. Catalogue anglais vérifié. Le test de reproductibilité couvre les six familles natives.
+- Reprise proposée pour Codex après revue. Vérifier les degrés de liberté des points de référence avant de proposer des rotations ou des moments. Essais Windows et solveur réel en attente.
 
 ## 2026-12-21 — Codex — M4, repères fixes — intégré par la [PR 57](https://github.com/Louisu127/simulhub/pull/57) dans db2c2a0
 

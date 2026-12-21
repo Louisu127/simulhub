@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
+VERSION : 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
 Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
@@ -18,13 +18,13 @@ import numpy as np
 
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_maillage_cao as mc
-from mailleur.hub_calcul import reel, racine
+from mailleur.hub_calcul import MOUVEMENTS, reel, racine
 from mailleur import hub_reperes as rp
 from mailleur.hub_force_distribuee import DISTRIBUEE, aires_nodales, contour
 from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 # Rangs Gmsh -> ordre du Starter (composés avec la permutation du convertisseur).
 SOLIDES = {
@@ -342,7 +342,7 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
                 if bloque:
                     imposes.append((axe, set(n)))
     for charge in calcul.charges:
-        if charge.get("actif", True) and charge["genre"] in ("IMPDISP", "IMPVEL"):
+        if charge.get("actif", True) and charge["genre"] in MOUVEMENTS:
             axe = rp.direction(charge)
             cible = set(noeuds[charge["selection"]])
             if any(abs(np.dot(axe, autre)) > 1e-9 and not ids.isdisjoint(cible) for autre, ids in imposes):

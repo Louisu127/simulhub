@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_gui_edition_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée).
+VERSION : 1.4 (2026-12-21, mouvements imposés) ; 1.3 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée).
 EC1 Les filtres de vue ne modifient pas le modèle.
 EC2 Le menu de la vue délègue les affectations à la branche Modèle.
 """
@@ -14,12 +14,12 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QInputDialog, QLabel, QMenu,
 
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_maillage_cao as mc
-from mailleur.hub_calcul import nombre, points_courbe
+from mailleur.hub_calcul import nombre, pic_courbe
 from mailleur.hub_force_distribuee import DISTRIBUEE
 from vue3d.hub_edition_cao import AXES, ROLES
 
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 
 class EditionCAO:
@@ -309,7 +309,7 @@ class EditionCAO:
         try:
             axes = rp.base(ligne.get("repere"))
             if "courbe" in ligne:
-                t, pic = max(points_courbe(ligne["courbe"]), key=lambda p: abs(p[1]))
+                t, pic = pic_courbe(ligne, self.o.modele.calcul.fin)
                 if genre == DISTRIBUEE:
                     self.legende.setText(tr("{nom} · pic total {v} N suivant {axe} à {t} s · longueur symbolique").format(
                         nom=ligne["nom"], v=f"{pic:g}", axe=ligne["axe"], t=f"{t:g}"))

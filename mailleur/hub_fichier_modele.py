@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 3.1 (2026-12-21, repères cartésiens fixes) ; 2.2 (sélections liées au maillage) ; 2.1 (calcul et sélections à réparer) ; 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
+VERSION : 3.2 (2026-12-21, mouvements imposés) ; 3.1 (2026-12-21, repères cartésiens fixes) ; 2.2 (sélections liées au maillage) ; 2.1 (calcul et sélections à réparer) ; 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
 ================================================================================
 
 ROLE DU MODULE
@@ -121,14 +121,15 @@ from coeur.hub_langue import tr
 from mailleur import hub_identite_cao as ic
 from mailleur.hub_calcul import Calcul
 
-__version__ = "3.1"
+__version__ = "3.2"
 
 NOM_HEXAS = "Hexas"                      # MF9 : nom des sources dans le rapport de recalage
 NOM_LIAISON = "Liaison {numero}"         # MF10 : nom d'une liaison dans le rapport
 
 FORMAT = "simulhub-modele"
 FORMAT_IDENTITES = 3
-VERSION_FORMAT = 4
+FORMAT_REPERES = 4
+VERSION_FORMAT = 5
 LONGUEUR_NOM_MAX = 80                     # MF5
 # MF7 : tolérance du repère, en fraction de la diagonale de la géométrie.
 TOLERANCE_RELATIVE = 1e-3
@@ -396,11 +397,21 @@ class ModeleSimulHub:
             return False
         local = any(c.get("repere") is not None for c in
                     [*self.definitions.get("conditions", []), *self.calcul.charges])
+        mouvement = any(c.get("genre") == "IMPACC" or "debut" in c or "arret" in c
+                        for c in self.calcul.charges)
+        if mouvement:
+            version = VERSION_FORMAT
+        elif local:
+            version = FORMAT_REPERES
+        elif self.identites is not None or contient_reperes(self.maillage) or any(
+                s.faces_perdues or s.points_perdus or any(r.signature or r.parents for r in s.faces+s.points)
+                for s in self.selections):
+            version = FORMAT_IDENTITES
+        else:
+            version = 1
         donnees = dict(self.autres)
         donnees.update({
-            "format": FORMAT, "version_format": VERSION_FORMAT if local else FORMAT_IDENTITES if self.identites is not None or contient_reperes(self.maillage) or any(
-                s.faces_perdues or s.points_perdus or any(r.signature or r.parents for r in s.faces+s.points)
-                for s in self.selections) else 1,
+            "format": FORMAT, "version_format": version,
             "ecrit_par": auteur, "date": datetime.now().replace(microsecond=0).isoformat(),
             "cao": {"chemin": chemin_relatif(self.cao, self.chemin.parent),
                     "taille": self.cao_taille, "empreinte": self.cao_empreinte},
@@ -508,7 +519,7 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
     if not isinstance(donnees, dict) or donnees.get("format") != FORMAT:
         raise ErreurModele(tr("{fichier} n'est pas un fichier modèle SimulHub.").format(fichier=chemin.name))
     version = donnees.get("version_format")
-    if type(version) is not int or version not in (1, 2, FORMAT_IDENTITES, VERSION_FORMAT):
+    if type(version) is not int or version not in (1, 2, FORMAT_IDENTITES, FORMAT_REPERES, VERSION_FORMAT):
         raise ErreurModele(tr("{fichier} vient d'un SimulHub plus récent (format {version}) : mettez SimulHub à jour.").format(
             fichier=chemin.name, version=version))
     try:
