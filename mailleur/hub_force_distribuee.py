@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_force_distribuee.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-20)
+VERSION : 1.1 (M8, prismes quadratiques) ; 1.0 (2026-12-20)
 
 FD1 La courbe donne la résultante en N, suivant un axe global fixe.
     Les coefficients nodaux sont positifs et normalisés à chaque export.
@@ -16,13 +16,15 @@ import math
 
 from coeur.hub_langue import tr
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 DISTRIBUEE = "FORCE_DISTRIBUEE"
 
 # MC4 : rangs Gmsh des milieux dans les connectivités TETRA10 et BRIC20.
 _MILIEUX = {
     10: {(0, 1): 4, (1, 2): 5, (0, 2): 6, (0, 3): 7, (2, 3): 8, (1, 3): 9},
+    15: {(0, 1): 6, (0, 2): 7, (0, 3): 8, (1, 2): 9, (1, 4): 10,
+         (2, 5): 11, (3, 4): 12, (3, 5): 13, (4, 5): 14},
     20: {(0, 1): 8, (0, 3): 9, (0, 4): 10, (1, 2): 11, (1, 5): 12,
          (2, 3): 13, (2, 6): 14, (3, 7): 15, (4, 5): 16, (4, 7): 17,
          (5, 6): 18, (6, 7): 19},

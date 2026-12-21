@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — lancer_inp2rad.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-19 : inp2rad.py corrigé par SimulHub pour les hexas C3D20 / C3D20R, point 6) ;
+VERSION : 1.3.1 (2026-12-19 : point 6 étendu aux pentas C3D15, IR5 de inp2rad.py) ;
+          1.3 (2026-12-19 : inp2rad.py corrigé par SimulHub pour les hexas C3D20 / C3D20R, point 6) ;
           1.2 (2026-12-18 : original rangé dans _inp2rad, copie de travail protégée)
 ================================================================================
 
@@ -81,6 +82,7 @@ TROIS PROBLEMES QUE CETTE ENVELOPPE RESOUT
    « # SIMULHUB C3D20 », decrit dans son en-tete (invariants IR1-IR4). Les
    tests « hexa20 » de tests/test_hub_inp2rad.py echouent si le fichier est
    remplace par celui d'Altair sans reporter le correctif.
+   (1.3.1) Les pentas C3D15 suivent le meme chemin : /BRIC20 degenere (IR5).
 
 4. TKINTER ABSENT (VERSION 1.1, constate par Louis le 2026-12-17). inp2rad.py
    importe tkinter des sa premiere ligne, mais ne s'en sert que lance seul,
@@ -130,7 +132,7 @@ import tempfile
 import types
 from pathlib import Path
 
-__version__ = "1.3"
+__version__ = "1.3.1"
 
 # (1.2) Dossier de l'original, a cote du .inp. Meme nom que
 # radcoeur.rad_edition.DOSSIER_ORIGINAL (ED7) : ne pas changer l'un sans l'autre.

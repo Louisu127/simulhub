@@ -19,7 +19,8 @@
 #
 # ==================================================================================================
 # MODIFICATIONS SIMULHUB - CONTEXTE POUR REPRISE DU CODE
-# CORRECTIF SIMULHUB : 1.0 (2026-12-19 : hexaedres du second ordre C3D20 / C3D20R -> /BRIC20)
+# CORRECTIF SIMULHUB : 1.1 (2026-12-19 : pentas du second ordre C3D15 -> /BRIC20 degenere, IR5) ;
+#                      1.0 (2026-12-19 : hexaedres du second ordre C3D20 / C3D20R -> /BRIC20)
 # ==================================================================================================
 # Ce fichier est celui d'Altair (OpenRadioss, licence MIT ci-dessus), MODIFIE par SimulHub. Jusqu'a
 # la 1.2 de lancer_inp2rad.py il n'etait jamais touche ; le choix a ete revu le 2026-12-19 parce que
@@ -45,6 +46,13 @@
 # IR4 Les faces (surfaces, pressions, contacts) d'un hexa a 20 noeuds sont decrites par leurs 4
 #     coins, dans le meme ordre que pour C3D8. LIMITE CONNUE : les noeuds milieux ne font pas
 #     partie des segments (un contact ne les voit pas comme noeuds esclaves).
+# IR5 (1.1) Un penta C3D15 devient un /BRIC20 DEGENERE, comme inp2rad fait deja d'un C3D6 un /BRICK
+#     degenere (Radioss n'a pas de carte de penta a 15 noeuds). Coins : 1 2 3 3 4 5 6 6. Milieux :
+#     ceux des aretes reelles ; les deux aretes ecrasees (3-4 et 7-8 du brick) recoivent 0, ce que
+#     la doc de /BRIC20 permet (arete lineaire) ; l'arete verticale 3-6 du penta apparait deux fois
+#     (aretes 3-7 et 4-8 du brick) et porte deux fois son milieu. Propriete : celle de IR3, Inpts 222
+#     (ou 333 si la piece a aussi des C3D20). Faces : celles du C3D6 (coins). Les blocs de ce point
+#     sont marques " # SIMULHUB C3D20 " comme les autres. NON VERIFIE DANS LE STARTER a l'ecriture.
 # ==================================================================================================
 import os
 import tkinter as tk
@@ -76,19 +84,36 @@ debug_mode = False # enables writing of commments and intermediate files for deb
 # SIMULHUB C3D20 debut ------------------------------------------------------------------------------
 # Types Abaqus d'hexaedres a 20 noeuds pris en charge (IR1) et Inpts de leur propriete (IR3).
 INPTS_HEXA20 = {'C3D20': 333, 'C3D20R': 222}
+# IR5 (1.1) : pentas a 15 noeuds, ecrits en /BRIC20 degeneres.
+INPTS_PENTA15 = {'C3D15': 222}
+# Tous les types ecrits en /BRIC20, avec leur nombre de noeuds dans l'.inp.
+NOEUDS_BRIC20 = {'C3D20': 20, 'C3D20R': 20, 'C3D15': 15}
+INPTS_BRIC20 = {**INPTS_HEXA20, **INPTS_PENTA15}
 
 # IR1 : rang (depuis 0) dans l'ordre Abaqus du noeud a ecrire en position k de /BRIC20.
 # Abaqus : 9-12 bas, 13-16 haut, 17-20 verticales. Radioss : 9-12 bas, 13-16 verticales, 17-20 haut.
 ORDRE_BRIC20 = list(range(0, 12)) + list(range(16, 20)) + list(range(12, 16))
 
 
-def simulhub_noeuds_bric20(noeuds_abaqus):
-    """Noeuds d'un C3D20(R) remis dans l'ordre de /BRIC20 (IR1).
+# IR5 : rang Abaqus (depuis 0) du noeud d'un C3D15 a ecrire en position k de /BRIC20, None = 0.
+# Abaqus C3D15 : coins 1-6, milieux 7 (1-2), 8 (2-3), 9 (3-1), 10 (4-5), 11 (5-6), 12 (6-4),
+# 13 (1-4), 14 (2-5), 15 (3-6). Brick degenere : coins 1 2 3 3 4 5 6 6.
+ORDRE_BRIC20_PENTA15 = [0, 1, 2, 2, 3, 4, 5, 5,      # coins
+                        6, 7, None, 8,               # bas : 1-2, 2-3, (3-3 ecrasee), 3-1
+                        12, 13, 14, 14,              # verticales : 1-4, 2-5, 3-6, 3-6
+                        9, 10, None, 11]             # haut : 4-5, 5-6, (6-6 ecrasee), 6-4
 
-    noeuds_abaqus : liste de 20 numeros (chaines ou entiers) dans l'ordre de l'.inp.
-    Leve ValueError si la liste n'a pas 20 noeuds : un element tronque ne doit pas
+
+def simulhub_noeuds_bric20(noeuds_abaqus):
+    """Noeuds d'un C3D20(R) (IR1) ou d'un C3D15 (IR5) dans l'ordre de /BRIC20.
+
+    noeuds_abaqus : liste de 20 ou 15 numeros (chaines ou entiers) dans l'ordre de l'.inp.
+    Pour 15 noeuds, les milieux des aretes ecrasees valent 0.
+    Leve ValueError pour un autre nombre de noeuds : un element tronque ne doit pas
     produire une carte fausse en silence.
     """
+    if len(noeuds_abaqus) == 15:
+        return [0 if k is None else noeuds_abaqus[k] for k in ORDRE_BRIC20_PENTA15]
     if len(noeuds_abaqus) != 20:
         raise ValueError(f"hexa a 20 noeuds attendu, {len(noeuds_abaqus)} noeuds recus")
     return [noeuds_abaqus[k] for k in ORDRE_BRIC20]
@@ -113,14 +138,14 @@ def simulhub_propriete_hexa20(noms_elsets, elset_element_types):
     types = set()
     for nom in noms_elsets:
         types.update(t.upper() for t in elset_element_types.get(nom, []))
-    hexa20 = types & set(INPTS_HEXA20)
+    hexa20 = types & set(INPTS_BRIC20)  # 1.1 : pentas C3D15 compris (IR5)
     if not hexa20:
         return None
     autres = types - hexa20
     if autres:
-        print(f"### WARNING ###: hexas a 20 noeuds melanges avec {sorted(autres)} dans {list(noms_elsets)}")
+        print(f"### WARNING ###: elements /BRIC20 melanges avec {sorted(autres)} dans {list(noms_elsets)}")
         print("                 la propriete Isolid=16 ne convient qu'aux /BRIC20 : separer les pieces")
-    return max(INPTS_HEXA20[t] for t in hexa20)
+    return max(INPTS_BRIC20[t] for t in hexa20)
 # SIMULHUB C3D20 fin --------------------------------------------------------------------------------
 
 #---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
@@ -2976,7 +3001,7 @@ def process_element_block(current_element_block, current_element_type, max_elem_
         'R3D3': 3, 'S4': 4, 'S4R': 4, 'R3D4': 4, 'M3D4R': 4, 'C3D4': 4,
         'C3D6': 6, 'COH3D6': 6, 'SC6R': 6, 'SC8R': 8, 'C3D8': 8,
         'C3D8I': 8, 'COH3D8': 8,'C3D8R': 8, 'C3D10': 10, 'C3D10M': 10,
-        'C3D20': 20, 'C3D20R': 20  # SIMULHUB C3D20 (IR1)
+        'C3D20': 20, 'C3D20R': 20, 'C3D15': 15  # SIMULHUB C3D20 (IR1, IR5)
     }
 
     num_nodes = element_type_nodes.get(current_element_type.upper(), 0)
@@ -3316,9 +3341,10 @@ def convert_elements(non_numeric_references, elset_dicts, element_dicts, propert
                         elset_dict.append(element_id)
 
             # SIMULHUB C3D20 debut : hexas a 20 noeuds -> /BRIC20 (IR1, IR2)
-            elif element_type.upper() in INPTS_HEXA20:
+            elif element_type.upper() in NOEUDS_BRIC20:  # 1.1 : C3D15 compris (IR5)
                 element_lines.append("#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|")
-                element_lines.append(f"# 20 Noded Brick Elements for PART: {part_name}, PID: {part_id}")
+                forme = " (degenerated from C3D15)" if element_type.upper() in INPTS_PENTA15 else ""
+                element_lines.append(f"# 20 Noded Brick Elements{forme} for PART: {part_name}, PID: {part_id}")
                 element_lines.append("#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|")
                 element_lines.append(f"/BRIC20/{part_id}")
                 for element in sorted(element_dict["elements"], key=lambda e: int(e.get('element_id', 0))):
@@ -3573,6 +3599,7 @@ def convert_segments(element_dicts):
                      nodes = element.get('nodes', [])
  ########### NB, all node indexing listed is from 0 (if there are 4 nodes in an element, they are nodes 0,1,2,3)
                      if (element_type.lower() == 'c3d6'
+                         or element_type.upper() == 'C3D15'  # SIMULHUB C3D20 (IR5)
                          or element_type.lower() == 'coh3d6'
                          or element_type.lower() == 'sc6r'
                          ):
@@ -7078,8 +7105,8 @@ def create_part_elsets(input_lines):
                 num_nodes = 10
             elif element_type == 'C3D10M':
                 num_nodes = 10
-            elif element_type.upper() in INPTS_HEXA20:  # SIMULHUB C3D20 (IR1)
-                num_nodes = 20                          # SIMULHUB C3D20
+            elif element_type.upper() in NOEUDS_BRIC20:  # SIMULHUB C3D20 (IR1, IR5)
+                num_nodes = NOEUDS_BRIC20[element_type.upper()]  # SIMULHUB C3D20
 
             element_data = {}
 
@@ -7334,8 +7361,8 @@ def create_rigid_elsets(input_lines, elset_references):
                 num_nodes = 10
             elif element_type == 'C3D10M':
                 num_nodes = 10
-            elif element_type.upper() in INPTS_HEXA20:  # SIMULHUB C3D20 (IR1)
-                num_nodes = 20                          # SIMULHUB C3D20
+            elif element_type.upper() in NOEUDS_BRIC20:  # SIMULHUB C3D20 (IR1, IR5)
+                num_nodes = NOEUDS_BRIC20[element_type.upper()]  # SIMULHUB C3D20
 
             element_data = {}
 
