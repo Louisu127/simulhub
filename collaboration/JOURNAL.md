@@ -34,6 +34,11 @@
 - Vérification sous Linux avec Python 3.12 et Qt hors écran sur la base de ce lot. Les 13 fichiers de tests ciblés donnent 190 tests réussis, dont 15 nouveaux, et 68 sous-tests réussis. Un avertissement de dépréciation anyio. Catalogue anglais vérifié. Aucun calcul solveur lancé pour ce lot.
 - Reprise proposée : vérifier la lisibilité de l’éditeur sur Windows et les cartes produites avec le Starter réel. Recenser les conditions et chargements restant à couvrir avant de déclarer M4 complet.
 
+## 2026-12-21 — Codex — M5, profils de matériaux — en cours
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/profils-materiaux). Départ d32badd, cible `gpt6/chantier-preprocesseur`.
+- Bibliothèque JSON, schéma TOML, choix des lois et compléments, surcharges LAW42, tests des cartes et traductions. Fichiers communs avec la PR 62 dans bureau, mailleur, langues et collaboration. Préserver les travaux sur les rotations et les prismes.
+
 ## 2026-12-21 — État hérité
 
 - Les PR 54 et 55 sont fusionnées sur la branche de chantier. La PR 56 vers main reste gelée. Toute nouvelle intégration doit reprendre les lots suivants et contrôler les éventuels conflits avec main.
