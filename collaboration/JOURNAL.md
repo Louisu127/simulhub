@@ -1,5 +1,14 @@
 # Journal de reprise partagé
 
+## 2026-12-21 — Codex — Révolution, profils collés — en revue
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/revolution-grand-secteur). Départ `9e86fd0`, cible `gpt6/chantier-preprocesseur`.
+- Suite de la PR 59 intégrée. Ouvrier Gmsh et tests de géométrie. Le STEP transmis confirme des quarts de tour collés. Balayer les profils ensemble puis partager les nœuds dans hub_maillage_cao.
+
+- OG18. Les secteurs collés sont balayés ensemble puis fermés avec les mêmes nœuds. Les couches imposées doivent être compatibles. Le groupe doit avoir un axe et un angle communs. Format .shm inchangé.
+- Linux, Gmsh 5.0.0, Python 3.12. Reproduction sur le STEP et les réglages transmis avant modification. Après correction, fermeture des deux volumes, interfaces conformes, aucun doublon. Vérifié avec les quatre choix de coupes et plusieurs tailles. Aucune donnée utilisateur dans le dépôt.
+- 45 tests réussis dans test_hub_maillage_cao et test_hub_geometrie, 23 tests graphiques exclus. Test synthétique de tubes partiellement collés. Reste à vérifier dans le bureau Windows. Le nom de branche vient de l’hypothèse initiale écartée, les secteurs de 270° restent hors de ce lot.
+
 ## 2026-12-21 — Codex — Mailleur, révolution — en revue
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/correctif-revolution). Départ `7ea1fb6`, cible `gpt6/chantier-preprocesseur`.

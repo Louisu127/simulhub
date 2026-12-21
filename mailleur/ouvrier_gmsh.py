@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — ouvrier_gmsh.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
+VERSION : 1.7 (OG18, révolutions collées) ; 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
 ================================================================================
 
 ROLE DU MODULE
@@ -416,16 +416,14 @@ def verifier_faces_importees(gmsh, attendues: dict) -> None:
         raise RuntimeError("Les faces importées ne correspondent plus à la géométrie affichée : relisez la CAO")
 
 
-def _revolution_explicite(gmsh, volume, source, ligne, taille):
-    """OG17. Refaire le secteur depuis sa coupe si le balayage automatique
-    échoue (par exemple plusieurs tronçons sur l'axe). Garder le STEP tant
-    que la correspondance des faces n'est pas bijective."""
+def _secteur(gmsh, volume, source, ligne, taille):
+    """Identifier les deux coupes d'un secteur et sa rotation."""
     import numpy as np
 
     modele = gmsh.model
     occ = modele.occ
     faces = [f for _, f in modele.getBoundary([(3, volume)], oriented=False)]
-    if modele.getType(2, source) != "Plane" or any(len(modele.getAdjacencies(2, f)[0]) != 1 for f in faces):
+    if modele.getType(2, source) != "Plane":
         return None
 
     def centre(f):
@@ -440,8 +438,7 @@ def _revolution_explicite(gmsh, volume, source, ligne, taille):
     points = np.array([modele.getValue(0, t, []) for _, t in sommets])
     if not len(points):
         return None
-    longueur = np.linalg.norm(np.ptp(points, axis=0))
-    tol = max(1e-8, longueur * 1e-6)
+    tol = max(1e-8, np.linalg.norm(np.ptp(points, axis=0)) * 1e-6)
     candidats = []
     for cible in faces:
         if cible == source or modele.getType(2, cible) != "Plane" or not meme_mesure(2, source, cible):
@@ -471,11 +468,141 @@ def _revolution_explicite(gmsh, volume, source, ligne, taille):
             continue
         rmax = np.linalg.norm(np.cross(points - origine, axe), axis=1).max()
         couches = ligne["couches"] or max(2, int(np.ceil(rmax * abs(angle) / taille)))
-        candidats.append((origine, axe, angle, couches))
+        candidats.append((origine, axe, angle, couches, cible))
     if len(candidats) != 1:
         return None
 
-    origine, axe, angle, couches = candidats[0]
+    return candidats[0]
+
+
+def _correspondance_secteur(gmsh, volume, nouveau):
+    """Vérifier le volume et retrouver chaque face avant remplacement."""
+    import numpy as np
+
+    modele = gmsh.model
+    occ = modele.occ
+    faces = [f for _, f in modele.getBoundary([(3, volume)], oriented=False)]
+    boite = np.array(modele.getBoundingBox(3, volume))
+    longueur = np.linalg.norm(boite[3:] - boite[:3])
+    tol = max(1e-8, longueur * 1e-6)
+
+    def centre(f):
+        return np.array(occ.getCenterOfMass(2, f))
+
+    def meme_mesure(dim, a, b):
+        return np.isclose(occ.getMass(dim, a), occ.getMass(dim, b), rtol=1e-6, atol=1e-12)
+
+    if not meme_mesure(3, nouveau, volume):
+        return None
+    parents = {}
+    for tag in np.concatenate(occ.getSurfaceLoops(nouveau)[1]).tolist():
+        possibles = [f for f in faces if np.linalg.norm(centre(f) - centre(tag)) <= tol
+                     and meme_mesure(2, f, tag)
+                     and np.allclose(occ.getMatrixOfInertia(2, f), occ.getMatrixOfInertia(2, tag),
+                                     rtol=1e-5, atol=tol * occ.getMass(2, f) * longueur)]
+        if len(possibles) != 1:
+            return None
+        parents[tag] = possibles[0]
+    if len(parents) != len(faces) or set(parents.values()) != set(faces):
+        return None
+    return parents
+
+
+def _revolution_collee(gmsh, volumes, lignes, faces_origine, taille):
+    """OG18. Balayer les profils fragmentés en un seul appel OCC. Conserver
+    les solides importés jusqu'à vérification de toutes les faces communes."""
+    import numpy as np
+
+    modele = gmsh.model
+    occ = modele.occ
+    demandes = {}
+    for ligne in lignes:
+        if not ligne["actif"]:
+            continue
+        for f in ligne["faces"]:
+            for tag, parents in faces_origine.items():
+                if f["face"] not in parents:
+                    continue
+                for v in modele.getAdjacencies(2, tag)[0]:
+                    if v not in volumes:
+                        continue
+                    if v in demandes or ligne["genre"] != "revolution" or not ligne["complet"]:
+                        return None
+                    demandes[int(v)] = (tag, ligne)
+    if set(demandes) != set(volumes):
+        return None
+
+    profils, cibles, imposees = [], [], set()
+    couches = 0
+    for v in volumes:
+        source, ligne = demandes[v]
+        params = _secteur(gmsh, v, source, ligne, ligne["taille"] or taille)
+        if params is None:
+            return None
+        p, d, a, n, cible = params
+        if not profils:
+            origine, axe, angle = p, d, a
+            copies = round(2 * np.pi / abs(angle))
+            if copies < 2 or abs(copies * abs(angle) - 2 * np.pi) > 1e-6:
+                return None
+        # Les lignes peuvent désigner des coupes opposées.
+        if np.allclose(d * a, -axe * angle, atol=1e-8):
+            source, cible = cible, source
+        elif not np.allclose(d * a, axe * angle, atol=1e-8):
+            return None
+        if np.linalg.norm(np.cross(p - origine, axe)) > 1e-6:
+            return None
+        profils.append((2, source))
+        cibles.append(cible)
+        couches = max(couches, n)
+        if ligne["couches"]:
+            imposees.add(n)
+    if len(imposees) > 1:
+        raise RuntimeError("MAILLAGE révolutions collées : choisir le même nombre de couches ou le mode auto")
+
+    copies_profils = occ.copy(profils)
+    nouveaux = []
+    garder = False
+    try:
+        sortie = occ.revolve(copies_profils, *origine, *axe, angle,
+                             numElements=[next(iter(imposees), couches)], recombine=True)
+        nouveaux = [t for dim, t in sortie if dim == 3]
+        if len(nouveaux) != len(volumes):
+            return None
+        parents = {}
+        for ancien, nouveau in zip(volumes, nouveaux):
+            carte = _correspondance_secteur(gmsh, ancien, nouveau)
+            if carte is None:
+                return None
+            for tag, face in carte.items():
+                if parents.setdefault(tag, face) != face:
+                    return None
+        # Une face partagée doit encore être une seule entité OCC.
+        if len(set(parents.values())) != len(parents):
+            return None
+        sources = [faces_origine[f][0] for _, f in profils]
+        destinations = [faces_origine[f][0] for f in cibles]
+        garder = True
+        return (dict(zip(volumes, nouveaux)), parents, copies_profils,
+                (sources, destinations, origine, axe, angle, copies))
+    finally:
+        occ.remove([(3, v) for v in (volumes if garder else nouveaux)], recursive=True)
+        occ.synchronize()
+
+
+def _revolution_explicite(gmsh, volume, source, ligne, taille):
+    """OG17. Refaire le secteur depuis sa coupe si le balayage automatique
+    échoue (par exemple plusieurs tronçons sur l'axe). Garder le STEP tant
+    que la correspondance des faces n'est pas bijective."""
+    modele = gmsh.model
+    occ = modele.occ
+    faces = modele.getBoundary([(3, volume)], oriented=False)
+    if any(len(modele.getAdjacencies(2, f)[0]) != 1 for _, f in faces):
+        return None
+    params = _secteur(gmsh, volume, source, ligne, taille)
+    if params is None:
+        return None
+    origine, axe, angle, couches, _ = params
     copie = occ.copy([(2, source)])
     nouveau = None
     garder = False
@@ -483,18 +610,8 @@ def _revolution_explicite(gmsh, volume, source, ligne, taille):
         sortie = occ.revolve(copie, *origine, *axe, angle, numElements=[couches], recombine=True)
         occ.synchronize()
         nouveau = next(t for d, t in sortie if d == 3)
-        if not meme_mesure(3, nouveau, volume):
-            return None
-        parents = {}
-        for _, tag in modele.getBoundary([(3, nouveau)], oriented=False):
-            possibles = [f for f in faces if np.linalg.norm(centre(f) - centre(tag)) <= tol
-                         and meme_mesure(2, f, tag)
-                         and np.allclose(occ.getMatrixOfInertia(2, f), occ.getMatrixOfInertia(2, tag),
-                                         rtol=1e-5, atol=tol * occ.getMass(2, f) * longueur)]
-            if len(possibles) != 1:
-                return None
-            parents[tag] = possibles[0]
-        if len(parents) != len(faces) or set(parents.values()) != set(faces):
+        parents = _correspondance_secteur(gmsh, volume, nouveau)
+        if parents is None:
             return None
         garder = True
         return nouveau, parents, copie[0][1]
@@ -517,6 +634,7 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     _dire("AVANCEMENT", "lecture")
     gmsh.option.setNumber("Geometry.OCCImportLabels", 1)                 # OG8
     collees = [(int(l["a"]), int(l["b"])) for l in reglages.get("liaisons", []) if l.get("genre") == "collee"]
+    a_coller = []
     if collees:                                                          # OG15 : copie telle quelle
         gmsh.model.add("reference")
         gmsh.model.occ.importShapes(str(entree))
@@ -555,6 +673,29 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
                 if len(origines) > 1:
                     _dire("AVERTISSEMENT", f"pièces {', '.join(map(str, origines))} : elles se chevauchent, "
                                            f"leur partie commune est comptée dans la pièce {origines[0]}")
+    lignes = mc.balayages_lus(reglages)
+    groupe = None
+    communs = set()
+    if len(a_coller) >= 2 and all(volumes_origine.get(v) == [v] for v in a_coller):
+        resultat = _revolution_collee(gmsh, a_coller, lignes, faces_origine, reglages["taille"])
+        if resultat:
+            remplaces, parents, profils, groupe = resultat
+            for ancien, nouveau in remplaces.items():
+                volumes[volumes.index(ancien)] = nouveau
+                volumes_origine[nouveau] = volumes_origine.pop(ancien)
+                communs.add(nouveau)
+            for tag, face in parents.items():
+                faces_origine[tag] = faces_origine.pop(face)
+            for _, profil in profils:
+                # Un nombre pair de segments favorise les quadrangles jusque
+                # sur les petites arêtes. Laisser la priorité aux tailles locales.
+                if not reglages.get("raffinements"):
+                    for arete in gmsh.model.getAdjacencies(2, profil)[1]:
+                        longueur = gmsh.model.occ.getMass(1, int(arete))
+                        paires = max(1, int(np.ceil(longueur / (2 * reglages["taille"]))))
+                        gmsh.model.mesh.setTransfiniteCurve(int(arete), 1 + 2 * paires)
+                gmsh.model.mesh.setAlgorithm(2, profil, 8)
+                gmsh.model.mesh.setRecombine(2, profil)
     enfants: dict[int, list[int]] = {}                                   # face d'origine -> faces maillées
     for nouvelle, parents in faces_origine.items():
         for parent in parents:
@@ -576,10 +717,9 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     appliquer_raffinements()
     # OG16 : une ligne de balayage = un appel à setExtrudedAutomatic, avec ses
     # couches et sa taille ; les anciens réglages (hexas, couches…) en font une.
-    lignes = mc.balayages_lus(reglages)
     rapport: dict[str, dict] = {}
     balayes: set[int] = set()
-    explicites = set()
+    explicites = communs.copy()
     pris: dict[int, str] = {}                            # volume -> ligne qui le balaie
     if lignes:
         _dire("AVANCEMENT", "balayage")
@@ -601,10 +741,12 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
                                    f"« {pris[volume]} » et par « {nom} » ; une seule ligne par pièce")
             pris[volume] = nom
         couches = int(ligne.get("couches", 0))
+        auto = tous - communs
         ceux_ci = set(gmsh.model.mesh.setExtrudedAutomatic(
-            [(3, v) for v in sorted(tous)] + [(2, f) for f in hexas],
+            [(3, v) for v in sorted(auto)] + [(2, f) for f in hexas if visees[f] & auto],
             numElements=[couches] if couches > 0 else [], recombine=True,
-            size=float(ligne.get("taille") or reglages["taille"]) if couches <= 0 else 0.)) if tous else set()
+            size=float(ligne.get("taille") or reglages["taille"]) if couches <= 0 else 0.)) if auto else set()
+        ceux_ci |= tous & communs
         if ligne["genre"] == "revolution" and not collees:
             for volume in sorted(tous - ceux_ci):
                 sources = [f for f, touches in visees.items() if volume in touches]
@@ -632,7 +774,7 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
         # Recombinée APRÈS le tri : une source dont le volume n'est pas un
         # balayage resterait en quadrangles et donnerait des pyramides (OG12).
         for face, touches in visees.items():          # (pas « volumes » : déjà la liste de tous)
-            if touches and touches <= ceux_ci:
+            if touches and touches <= ceux_ci and not touches & communs:
                 gmsh.model.mesh.setRecombine(2, face)
         rapport[nom] = {"balayes": sorted({o for v in ceux_ci for o in volumes_origine.get(v, [v])}),
                         "tetras": sorted({o for v in tous - ceux_ci for o in volumes_origine.get(v, [v])}),
@@ -740,11 +882,16 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
                    if l.get("actif", True) and l["genre"] == "revolution" and l.get("complet")]
     if revolutions:                                                      # OG14, par ligne (OG16)
         _dire("AVANCEMENT", "revolution")
+    if groupe:
+        maillage = mc.completer_revolution(maillage, a_coller, *groupe)
     for nom, ligne in revolutions:
         balayes_origine = set(rapport.get(nom, {}).get("balayes", []))
         for source in (int(f["face"]) for f in ligne["faces"]):
             for volume in volumes_de_face.get(source, []):
                 if volume not in balayes_origine:
+                    continue
+                if groupe and volume in a_coller:
+                    maillage.rapport[nom]["completes"].append(int(volume))
                     continue
                 trouve = mc.trouver_revolution(maillage, volume, source, ligne.get("axe"))
                 if trouve is None:
