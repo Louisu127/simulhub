@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
+VERSION : 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
 Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
@@ -23,7 +23,7 @@ from mailleur.hub_force_distribuee import DISTRIBUEE, aires_nodales, contour
 from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 # Rangs Gmsh -> ordre du Starter (composés avec la permutation du convertisseur).
 SOLIDES = {
@@ -39,30 +39,98 @@ def entiers(ids):
     return "".join(f"{int(i):10d}" for i in ids)
 
 
-def controler(m):
-    """Refuse les connectivités invalides avant tout accès par indice."""
+def controler(m, pieces=None):
+    """ER2. Refuse les tableaux incohérents avant tout accès par indice."""
     for ids in (m.noeuds_ids, m.elements_ids):
-        if (not len(ids) or ids.dtype.kind not in "iu" or ids.min() <= 0 or ids.max() > 9999999999
-                or len(np.unique(ids)) != len(ids)):
+        if (ids.ndim != 1 or not ids.size or ids.dtype.kind not in "iu"
+                or ids.min() <= 0 or ids.max() > 9999999999 or len(np.unique(ids)) != len(ids)):
             raise ValueError(tr("Numéros de nœuds ou éléments absents, invalides ou dupliqués."))
-    if (m.noeuds.shape != (len(m.noeuds_ids), 3) or not np.isfinite(m.noeuds).all()
-            or len(m.elements_ids) != len(m.elements) or len(m.elements_types) != len(m.elements)
-            or len(m.elements_pieces) != len(m.elements) or m.elements_pieces.min() <= 0):
+    n, e = len(m.noeuds_ids), len(m.elements_ids)
+    if (m.noeuds.shape != (n, 3) or m.noeuds.dtype.kind not in "fiu" or not np.isfinite(m.noeuds).all()
+            or m.elements.ndim != 2 or m.elements.shape[0] != e or m.elements.dtype.kind not in "iu"
+            or m.elements_types.shape != (e,) or m.elements_types.dtype.kind not in "iu"
+            or m.elements_pieces.shape != (e,) or m.elements_pieces.dtype.kind not in "iu"
+            or m.elements_pieces.min() <= 0):
         raise ValueError(tr("Maillage incohérent."))
-    if len(m.qualites) and (len(m.qualites) != len(m.elements) or not np.isfinite(m.qualites).all()
-                            or (m.qualites <= 0).any()):
+    if m.qualites.shape not in ((0,), (e,)) or m.qualites.dtype.kind not in "fiu" or (
+            not np.isfinite(m.qualites).all() or (m.qualites <= 0).any()):
         raise ValueError(tr("Qualité minSICN invalide ou non positive. Vérifiez le maillage."))
+    if pieces is not None:
+        absentes = set(m.elements_pieces.tolist()) - set(pieces)
+        if absentes:
+            raise ValueError("\n".join(tr("Pièce {piece} : absente de la géométrie.").format(piece=tag)
+                                       for tag in sorted(absentes)))
     for k in np.unique(m.elements_types):
         if k not in SOLIDES or k > m.elements.shape[1]:
             raise ValueError(tr("Type de solide non pris en charge ({k} nœuds).").format(k=k))
         t = m.elements[m.elements_types == k, :k]
-        if (t.min() < 0 or t.max() >= len(m.noeuds_ids) or (np.diff(np.sort(t), axis=1) == 0).any()):
+        if (t.min() < 0 or t.max() >= n or (np.diff(np.sort(t), axis=1) == 0).any()):
             raise ValueError(tr("Connectivité d’élément invalide."))
+    # La peau et les listes de nœuds par face sont indépendantes : vérifier
+    # les deux. Les nœuds intérieurs et les faces vides sont autorisés.
+    tags, debuts, noeuds, peau, faces = (m.faces_tags, m.faces_debuts, m.faces_noeuds, m.peau, m.peau_faces)
+    if (any(v.ndim != 1 for v in (tags, debuts, noeuds, faces))
+            or any(v.dtype.kind not in "iu" for v in (tags, debuts, noeuds, peau, faces))
+            or len(np.unique(tags)) != len(tags) or (tags <= 0).any()
+            or debuts.shape != (len(tags)+1,) or debuts[0] != 0 or debuts[-1] != len(noeuds)
+            or (debuts[1:] < debuts[:-1]).any() or (noeuds < 0).any() or (noeuds >= n).any()
+            or peau.shape != (len(faces), 4) or (peau[:, :3] < 0).any()
+            or (peau[:, 3] < -1).any() or (peau >= n).any()
+            or (np.diff(np.sort(peau, axis=1), axis=1) == 0).any()
+            or not np.isin(faces, tags).all()):
+        raise ValueError(tr("Maillage de surface incohérent."))
+
+
+def problemes_affectations(definitions, types, ressources, provisoire=False):
+    """ER2. Contrôles communs au bilan CAO et à la génération, sans écrire de carte.
+
+    Les identifiants sont les tags des volumes CAO, avant numérotation RAD.
+    La composition conserve ses propres contrôles sur les cartes effectives.
+    """
+    from radcoeur import rad_contacts as rk
+    motifs = [tr("Volume {tag} : séparez les BRIC20 des autres solides.").format(tag=tag)
+              for tag, genres in sorted(types.items()) if 20 in genres and len(genres) != 1]
+    sans = set(types) - {p for mat in definitions.materiaux if mat["actif"] for p in mat["pieces"]}
+    if sans and not provisoire:
+        motifs.append(tr("Volumes sans matériau actif : {tags}.").format(tags=sorted(sans)))
+    for ligne in definitions.materiaux + definitions.proprietes + definitions.conditions + definitions.contacts:
+        if not ligne["actif"]:
+            continue
+        volumes = set(ligne.get("pieces", ())) | {p for v in ligne.get("roles", {}).values() for p in v}
+        for p in sorted(volumes - set(types)):
+            motifs.append(tr("{ligne} : pièce {piece} absente du starter (pas maillée ?).").format(
+                ligne=ligne["nom"], piece=p))
+    actifs_m = [m for m in definitions.materiaux if m["actif"]]
+    actifs_c = [c for c in definitions.contacts if c["actif"]]
+    if (actifs_m or actifs_c) and getattr(ressources, "catalogue", None) is None:
+        motifs.append(getattr(ressources, "motif_catalogue", "") or getattr(ressources, "motif_materiaux", "")
+                      or tr("Catalogue des cartes indisponible. Vérifiez cfg_radioss dans rad_config.ini."))
+    materiaux = {x.nom for x in (getattr(ressources, "materiaux", None) or ())}
+    for m in actifs_m:
+        if m["materiau"] and m["materiau"] not in materiaux:
+            motifs.append(tr("{ligne} : « {materiau} » n'est pas dans la bibliothèque.").format(
+                ligne=m["nom"], materiau=m["materiau"]))
+    biblio = getattr(ressources, "contacts", None)
+    recettes = {x.nom: x for x in (biblio.contacts if biblio else ())}
+    recensement = rk.Recensement(pieces_bric20={tag for tag, genres in types.items() if 20 in genres})
+    for c in actifs_c:
+        recette = recettes.get(c["recette"])
+        if recette is None:
+            if c["recette"]:
+                motifs.append(tr("{ligne} : recette « {recette} » absente de la bibliothèque.").format(
+                    ligne=c["nom"], recette=c["recette"]))
+            continue
+        motifs.extend(f"{c['nom']} : {motif}" for motif in rk.controler_surfaces_maillage(recette, c["roles"], recensement))
+    return motifs
 
 
 def base_starter(nom, m, pieces, selections, definitions, liaisons=(), pieces_de_face=None, aires=None):
     """Modèle de base. FD2 : renseigne les aires des seules sélections demandées."""
-    controler(m)
+    controler(m, pieces)
+    return _base_starter(nom, m, pieces, selections, definitions, liaisons, pieces_de_face, aires)
+
+
+def _base_starter(nom, m, pieces, selections, definitions, liaisons, pieces_de_face, aires):
     empreinte = m.empreinte() if any(s.de_maillage() for s in selections) else ""
     for s in selections:
         s.verifier_maillage(empreinte)
@@ -239,13 +307,14 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
     for f in attendus:
         if f not in autoriser and dc.etat_starter(f) == dc.RETOUCHE:
             raise ValueError(tr("Remplacement non confirmé pour {nom}.").format(nom=f.name))
+    controler(m, pieces)
+    types = hp.types_par_piece(m)
     noms_selections = [s.nom for s in selections]
     actifs = [r["nom"] for r in definitions.references if r["actif"]]
     erreurs = definitions.problemes(set(pieces), noms_selections)
     erreurs += calcul.problemes(projet.stem, noms_selections + actifs)
-    sans = set(m.elements_pieces.tolist()) - {p for mat in definitions.materiaux if mat["actif"] for p in mat["pieces"]}
-    if sans and not calcul.provisoire:
-        erreurs.append(tr("Volumes sans matériau actif : {tags}.").format(tags=sorted(sans)))
+    erreurs += problemes_affectations(definitions, types, ressources, calcul.provisoire)
+    sans = set(types) - {p for mat in definitions.materiaux if mat["actif"] for p in mat["pieces"]}
     if erreurs:
         raise ValueError("\n".join(erreurs))
     if verifier_source:
@@ -253,7 +322,7 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
     engine = calcul.engine(projet.stem)
     aires = {c["selection"]: None for c in calcul.charges
              if c.get("actif", True) and c["genre"] == DISTRIBUEE and c.get("repartition") == "aire"}
-    base, noms, cibles, surfaces, noeuds = base_starter(
+    base, noms, cibles, surfaces, noeuds = _base_starter(
         projet.stem, m, pieces, selections, definitions, liaisons, pieces_de_face, aires)
     erreurs = calcul.problemes(projet.stem, cibles, surfaces)
     if erreurs:

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.2 (2026-12-20, accès permanent aux bibliothèques) ; 2.1 (2026-12-19 : règle du .inp du mailleur passée à l'onglet CAO, GM19, lot M3) ; 2.0 (2026-12-19 : fichier modèle SimulHub .shm ouvert dans la page, GM19, lot M2 du chantier mailleur) ; 1.9 (2026-12-19 : chantier mailleur, lot M1 — un fichier CAO
+VERSION : 2.3 (2026-12-21 : libération du trièdre) ; 2.2 (2026-12-20, accès permanent aux bibliothèques) ; 2.1 (2026-12-19 : règle du .inp du mailleur passée à l'onglet CAO, GM19, lot M3) ; 2.0 (2026-12-19 : fichier modèle SimulHub .shm ouvert dans la page, GM19, lot M2 du chantier mailleur) ; 1.9 (2026-12-19 : chantier mailleur, lot M1 — un fichier CAO
           s'ouvre dans un onglet de géométrie, GM18) ;
           1.8 (2026-12-19 : lot M0 du chantier mailleur, mode « face
           entière » avec angle limite, GM17) ;
@@ -195,7 +195,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "2.2"
+__version__ = "2.3"
 
 # Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
 TITRE_PAGE = marquer("Modèle")
@@ -264,7 +264,12 @@ class OngletModele(QWidget):
         self.chemin = Path(chemin)
         self.zone = fabrique_zone()
         self.vue = hub_modele.VueModele(fenetre=self.zone.fenetre, incrustations=True)
-        self.vue.ouvrir(self.chemin)       # ErreurMaillage remonte à la page
+        try:
+            self.vue.ouvrir(self.chemin)
+        except Exception:
+            self.vue.fermer_repere()
+            self.zone.fermer()
+            raise  # L'erreur de lecture remonte à la page.
         self._appui: tuple[int, int] | None = None
         self.mode = DESIGNER                                 # GM16
         self.choix_noeuds: set[int] = set()
@@ -1062,6 +1067,7 @@ class OngletModele(QWidget):
 
     def fermer(self) -> None:
         """Libère la fenêtre OpenGL (U6)."""
+        self.vue.fermer_repere()
         self.zone.fermer()
 
 

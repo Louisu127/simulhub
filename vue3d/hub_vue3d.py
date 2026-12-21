@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.9 (2026-12-17 : refonte RF2 — sans champ, chaque pièce a sa
+VERSION : 1.10 (2026-12-21 : trièdre d’orientation dans les vues de bureau) ; 1.9 (2026-12-17 : refonte RF2 — sans champ, chaque pièce a sa
           couleur (P20)) ;
           1.8 (2026-12-17 : échelle de couleur réglable (palette, bandes,
           inversion, hors plage, log, étiquettes), vues selon les axes (P18, P19)) ;
@@ -181,7 +181,8 @@ from vtkmodules.vtkFiltersGeneral import vtkTableBasedClipDataSet
 from vtkmodules.vtkFiltersGeometry import vtkDataSetSurfaceFilter
 from vtkmodules.vtkIOHDF import vtkHDFReader
 from vtkmodules.vtkIOImage import vtkPNGWriter
-from vtkmodules.vtkRenderingAnnotation import vtkCaptionActor2D, vtkScalarBarActor
+from vtkmodules.vtkRenderingAnnotation import vtkAxesActor, vtkCaptionActor2D, vtkScalarBarActor
+from vtkmodules.vtkInteractionWidgets import vtkOrientationMarkerWidget
 from vtkmodules.vtkRenderingCore import (
     vtkActor, vtkCellPicker, vtkPolyDataMapper, vtkRenderer, vtkRenderWindow, vtkRenderWindowInteractor,
     vtkTextActor, vtkWindowToImageFilter,
@@ -195,7 +196,7 @@ import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.9"
+__version__ = "1.10"
 
 CHAMP_EROSION = "Erosion_status"
 # Noms écrits par le convertisseur Kitware (format, pas règle de nommage).
@@ -447,8 +448,46 @@ class Vue3D:
         self.montrer_incrustations = True
         self.barre: vtkScalarBarActor | None = None
         self.texte: vtkTextActor | None = None
+        self.repere: vtkOrientationMarkerWidget | None = None
         if incrustations:
             self._creer_incrustations()
+            self._creer_repere()
+
+    def _creer_repere(self) -> None:
+        """Trièdre global dans le coin inférieur droit, indépendant du modèle.
+
+        Le widget VTK suit la caméra de la scène et ne capte pas les clics.
+        Une fenêtre de test sans interacteur ne reçoit pas de widget.
+        """
+        if self.interacteur is None or self.repere is not None:
+            return
+        axes = vtkAxesActor()
+        axes.SetAxisLabels(True)
+        for acteur, couleur in (
+                (axes.GetXAxisCaptionActor2D(), (1., .30, .30)),
+                (axes.GetYAxisCaptionActor2D(), (.35, .9, .35)),
+                (axes.GetZAxisCaptionActor2D(), (.40, .65, 1.))):
+            texte = acteur.GetCaptionTextProperty()
+            texte.SetColor(*couleur)
+            texte.BoldOn()
+            texte.ItalicOff()
+            texte.ShadowOff()
+        repere = vtkOrientationMarkerWidget()
+        repere.SetOrientationMarker(axes)
+        repere.SetInteractor(self.interacteur)
+        repere.SetCurrentRenderer(self.renderer)
+        repere.SetViewport(.80, .01, .99, .20)
+        repere.SetEnabled(1)
+        repere.InteractiveOff()
+        self.repere = repere
+
+    def fermer_repere(self) -> None:
+        """Détache le renderer et les observateurs avant Finalize du widget Qt."""
+        if self.repere is not None:
+            self.repere.SetEnabled(0)
+            self.repere.SetInteractor(None)
+            self.repere.SetOrientationMarker(None)
+            self.repere = None
 
     def _creer_incrustations(self) -> None:
         """Barre d'échelle à droite, titre et temps en haut à gauche (P10)."""
@@ -457,9 +496,9 @@ class Vue3D:
         self.barre.SetNumberOfLabels(self.nombre_etiquettes)
         self.barre.SetLabelFormat(NOTATIONS["auto"])
         self.barre.SetMaximumWidthInPixels(110)
-        self.barre.GetPositionCoordinate().SetValue(0.88, 0.12)
+        self.barre.GetPositionCoordinate().SetValue(0.88, 0.23)
         self.barre.SetWidth(0.10)
-        self.barre.SetHeight(0.66)
+        self.barre.SetHeight(0.55)
         # Sans écart, le titre chevauche l'étiquette du haut.
         self.barre.SetVerticalTitleSeparation(14)
         self.barre.UnconstrainedFontSizeOn()
