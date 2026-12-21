@@ -1,5 +1,10 @@
 # Journal de reprise partagé
 
+## 2026-12-21 — Codex — Maillage par pièce — en cours
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/prismes-quadratiques...gpt6/maillage-par-piece). Base `283b019` (PR 61), intégration après la PR 61.
+- Fiche par volume dans hub_gui_geometrie, réglages et identités .shm, exécution Gmsh, tests, catalogue. Préserver les interfaces communes des pièces collées.
+
 ## 2026-12-21 — Codex — M8, prismes quadratiques — en revue
 
 - [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/prismes-quadratiques). Départ `d32badd` après PR 60, cible `gpt6/chantier-preprocesseur`.
