@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — ouvrier_gmsh.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
+VERSION : 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
 ================================================================================
 
 ROLE DU MODULE
@@ -416,6 +416,96 @@ def verifier_faces_importees(gmsh, attendues: dict) -> None:
         raise RuntimeError("Les faces importées ne correspondent plus à la géométrie affichée : relisez la CAO")
 
 
+def _revolution_explicite(gmsh, volume, source, ligne, taille):
+    """OG17. Refaire le secteur depuis sa coupe si le balayage automatique
+    échoue (par exemple plusieurs tronçons sur l'axe). Garder le STEP tant
+    que la correspondance des faces n'est pas bijective."""
+    import numpy as np
+
+    modele = gmsh.model
+    occ = modele.occ
+    faces = [f for _, f in modele.getBoundary([(3, volume)], oriented=False)]
+    if modele.getType(2, source) != "Plane" or any(len(modele.getAdjacencies(2, f)[0]) != 1 for f in faces):
+        return None
+
+    def centre(f):
+        return np.array(occ.getCenterOfMass(2, f))
+
+    def meme_mesure(dim, a, b):
+        return np.isclose(occ.getMass(dim, a), occ.getMass(dim, b), rtol=1e-6, atol=1e-12)
+
+    p = centre(source)
+    normale = modele.getNormal(source, [0., 0.])
+    sommets = modele.getBoundary([(2, source)], oriented=False, recursive=True)
+    points = np.array([modele.getValue(0, t, []) for _, t in sommets])
+    if not len(points):
+        return None
+    longueur = np.linalg.norm(np.ptp(points, axis=0))
+    tol = max(1e-8, longueur * 1e-6)
+    candidats = []
+    for cible in faces:
+        if cible == source or modele.getType(2, cible) != "Plane" or not meme_mesure(2, source, cible):
+            continue
+        q = centre(cible)
+        if ligne.get("axe") is not None:
+            origine, fin = np.asarray(ligne["axe"], dtype=float)
+            axe = fin - origine
+        else:
+            autre = modele.getNormal(cible, [0., 0.])
+            axe = np.cross(normale, autre)
+            if np.linalg.norm(axe) < 1e-9:
+                continue
+            origine = np.linalg.solve([normale, autre, axe], [normale @ p, autre @ q, axe @ p])
+        if np.linalg.norm(axe) < 1e-12:
+            continue
+        axe = axe / np.linalg.norm(axe)
+        a = p - origine - axe * ((p - origine) @ axe)
+        b = q - origine - axe * ((q - origine) @ axe)
+        rayon = np.linalg.norm(a)
+        if rayon < tol or abs(rayon - np.linalg.norm(b)) > tol:
+            continue
+        angle = np.arctan2(axe @ np.cross(a, b), a @ b)
+        # Théorème de Pappus : écarter les faux couples de faces planes.
+        attendu = occ.getMass(2, source) * rayon * abs(angle)
+        if abs(angle) < 1e-6 or not np.isclose(attendu, occ.getMass(3, volume), rtol=1e-6, atol=1e-12):
+            continue
+        rmax = np.linalg.norm(np.cross(points - origine, axe), axis=1).max()
+        couches = ligne["couches"] or max(2, int(np.ceil(rmax * abs(angle) / taille)))
+        candidats.append((origine, axe, angle, couches))
+    if len(candidats) != 1:
+        return None
+
+    origine, axe, angle, couches = candidats[0]
+    copie = occ.copy([(2, source)])
+    nouveau = None
+    garder = False
+    try:
+        sortie = occ.revolve(copie, *origine, *axe, angle, numElements=[couches], recombine=True)
+        occ.synchronize()
+        nouveau = next(t for d, t in sortie if d == 3)
+        if not meme_mesure(3, nouveau, volume):
+            return None
+        parents = {}
+        for _, tag in modele.getBoundary([(3, nouveau)], oriented=False):
+            possibles = [f for f in faces if np.linalg.norm(centre(f) - centre(tag)) <= tol
+                         and meme_mesure(2, f, tag)
+                         and np.allclose(occ.getMatrixOfInertia(2, f), occ.getMatrixOfInertia(2, tag),
+                                         rtol=1e-5, atol=tol * occ.getMass(2, f) * longueur)]
+            if len(possibles) != 1:
+                return None
+            parents[tag] = possibles[0]
+        if len(parents) != len(faces) or set(parents.values()) != set(faces):
+            return None
+        garder = True
+        return nouveau, parents, copie[0][1]
+    finally:
+        if garder:
+            occ.remove([(3, volume)], recursive=True)
+        else:
+            occ.remove([(3, nouveau)] if nouveau is not None else copie, recursive=True)
+        occ.synchronize()
+
+
 def mailler_cao(gmsh, entree: Path, reglages: dict):
     """Maillage volumique de la CAO (OG8–OG15) ; rend une
     hub_maillage_cao.MaillageCAO qui ne parle que des numéros de faces et de
@@ -475,16 +565,21 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", int(reglages.get("finesse", 12)))
     gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 1)
     gmsh.option.setNumber("Mesh.Optimize", 1)
-    for raffinement in reglages.get("raffinements", []):                 # OG9
-        faces = [(2, n) for f in raffinement["faces"] for n in enfants.get(int(f), [])]
-        if faces:
-            points = gmsh.model.getBoundary(faces, combined=False, oriented=False, recursive=True)
-            gmsh.model.mesh.setSize([(0, abs(t)) for d, t in points if d == 0], float(raffinement["taille"]))
+
+    def appliquer_raffinements():
+        for raffinement in reglages.get("raffinements", []):                 # OG9
+            faces = [(2, n) for f in raffinement["faces"] for n in enfants.get(int(f), [])]
+            if faces:
+                points = gmsh.model.getBoundary(faces, combined=False, oriented=False, recursive=True)
+                gmsh.model.mesh.setSize([(0, abs(t)) for d, t in points if d == 0], float(raffinement["taille"]))
+
+    appliquer_raffinements()
     # OG16 : une ligne de balayage = un appel à setExtrudedAutomatic, avec ses
     # couches et sa taille ; les anciens réglages (hexas, couches…) en font une.
     lignes = mc.balayages_lus(reglages)
     rapport: dict[str, dict] = {}
     balayes: set[int] = set()
+    explicites = set()
     pris: dict[int, str] = {}                            # volume -> ligne qui le balaie
     if lignes:
         _dire("AVANCEMENT", "balayage")
@@ -510,6 +605,29 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
             [(3, v) for v in sorted(tous)] + [(2, f) for f in hexas],
             numElements=[couches] if couches > 0 else [], recombine=True,
             size=float(ligne.get("taille") or reglages["taille"]) if couches <= 0 else 0.)) if tous else set()
+        if ligne["genre"] == "revolution" and not collees:
+            for volume in sorted(tous - ceux_ci):
+                sources = [f for f, touches in visees.items() if volume in touches]
+                if len(sources) != 1:
+                    continue
+                resultat = _revolution_explicite(gmsh, volume, sources[0], ligne,
+                                                  float(ligne["taille"] or reglages["taille"]))
+                if resultat is None:
+                    continue
+                nouveau, parents, profil = resultat
+                volumes[volumes.index(volume)] = nouveau
+                volumes_origine[nouveau] = volumes_origine.pop(volume)
+                for tag, origine in parents.items():
+                    faces_origine[tag] = faces_origine.pop(origine)
+                    enfants[origine] = [tag]
+                pris[nouveau] = nom
+                tous.remove(volume)
+                tous.add(nouveau)
+                ceux_ci.add(nouveau)
+                explicites.add(nouveau)
+                # Front de Delaunay pour quadrangles sur la coupe seule.
+                gmsh.model.mesh.setAlgorithm(2, profil, 8)
+                gmsh.model.mesh.setRecombine(2, profil)
         balayes |= ceux_ci
         # Recombinée APRÈS le tri : une source dont le volume n'est pas un
         # balayage resterait en quadrangles et donnerait des pyramides (OG12).
@@ -535,6 +653,8 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
                             f"MAILLAGE pièce {nom} en hexas collée à la pièce {autre} en tétraèdres : "
                             f"l'interface demanderait des pyramides, que inp2rad ne lit pas. Maillez aussi "
                             f"la pièce {autre} en hexas, ou remplacez la liaison collée par un contact")
+    if explicites:
+        appliquer_raffinements()  # Les profils reconstruits ont de nouveaux sommets.
     _dire("AVANCEMENT", "maillage")
     gmsh.model.mesh.generate(3)
     if ordre == 2:
@@ -556,6 +676,11 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
             if acceptes.get(int(genre)) != n:
                 raise RuntimeError(f"MAILLAGE éléments non pris en charge ({nom_type}, {len(liste_ids)}) "
                                    f"dans le volume {volume}")
+            if volume in explicites:
+                connectivite = np.asarray(liste).reshape(-1, n)
+                if np.any(np.diff(np.sort(connectivite, axis=1), axis=1) == 0):
+                    raise RuntimeError(f"MAILLAGE pièce {volumes_origine[volume][0]} : élément dégénéré "
+                                       "sur l'axe de révolution, modifiez la taille du maillage du profil")
             ids.append(np.asarray(liste_ids, dtype=np.int64))
             elements.append(rang[np.asarray(liste, dtype=np.int64)].reshape(-1, n))
             pieces.append(np.full(len(liste_ids), volumes_origine.get(volume, [volume])[0], dtype=np.int64))

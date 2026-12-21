@@ -11,6 +11,7 @@
 | M5 | Matériaux, propriétés, rupture | Comparer les paramètres LAW42 saisis et les champs écrits avec un modèle de référence. |
 | M6 | Contacts et liaisons | Vérifier les rôles, surfaces, groupes et options des interfaces. |
 | M7 | Paramétrage Engine | Étendre les contrôles de temps et de sorties. Examiner aussi la conversion TH sur Windows. |
+| Mailleur | Révolution de deux secteurs STEP | [OG17 en revue](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/correctif-revolution), essai Windows sur le STEP original à faire. |
 | M8 | Familles d’éléments | Vérifier l’ordre des nœuds BRIC20. Distinguer les C3D15 d’INP2RAD de l’export natif. |
 | M9 | Ergonomie et performances 3D | Tester les parcours usuels sur des assemblages représentatifs. |
 | M10 | Études de démonstration modifiables | Reporté. Poutre en flexion, compression d’un élastomère, bille sur plaque, assemblage mécanique. |
