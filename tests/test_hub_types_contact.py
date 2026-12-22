@@ -372,6 +372,21 @@ def test_editeur_protege_les_types_employes(editeur, monkeypatch):
     assert boite.enregistrer()
 
 
+LIVREE = Path(__file__).resolve().parents[1] / "bibliotheques" / "contacts_courants.json"
+
+
+def test_bibliotheque_livree():
+    """Le fichier à importer contient les types du TOML, lisibles, sans défaut signalé."""
+    echange = rk.lire_echange(LIVREE)
+    assert not echange.avertissement
+    types = {t.nom: t for t in rk.types_courants()}
+    assert {c.nom for c in echange.contacts} == set(types) and len(echange.contacts) == len(types)
+    for c in echange.contacts:
+        brut = types[c.nom].brut
+        assert [r.nom for r in c.roles] == [r["nom"] for r in brut["roles"]]
+        assert [i.mot_cle for i in c.interfaces] == [i["carte"] for i in brut["interfaces"]]
+
+
 # --- catalogue installé, s'il est donné ----------------------------------------------
 
 def test_catalogue_reel():
@@ -386,6 +401,7 @@ def test_catalogue_reel():
         contact = rk.recette_du_type(cat, t)
         assert not rk.problemes(contact, cat, UNITES), t.nom
         assert composer(contact, cat)
+        assert contact == next(c for c in rk.lire_echange(LIVREE).contacts if c.nom == t.nom)
     exclues = rk.cartes_hors_modele()
     for alias in rk.alias_d_interfaces(cat):
         if "/INTER/" + alias in exclues:

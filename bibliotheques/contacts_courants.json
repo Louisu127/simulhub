@@ -1,0 +1,2713 @@
+{
+  "format": 1,
+  "version_fichier": "1.0 (2026-12-22)",
+  "contacts": [
+    {
+      "nom": "Contact entre deux corps",
+      "categorie": "contact",
+      "description": "Deux corps qui peuvent se toucher. Surfaces symétriques, sans auto-contact.",
+      "version_radioss": "radioss2026",
+      "avec_commentaires": true,
+      "roles": [
+        {
+          "nom": "corps_a",
+          "libelle": "Corps A",
+          "description": ""
+        },
+        {
+          "nom": "corps_b",
+          "libelle": "Corps B",
+          "description": ""
+        }
+      ],
+      "parametres": [
+        {
+          "nom": "frottement",
+          "libelle": "Coefficient de frottement",
+          "unite": "-",
+          "type": "reel",
+          "defaut": null,
+          "description": "Fric (Coulomb). Vide : sans frottement."
+        },
+        {
+          "nom": "inacti",
+          "libelle": "Pénétrations initiales (Inacti)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "idel",
+          "libelle": "Éléments supprimés (Idel)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "istf",
+          "libelle": "Calcul de la raideur (Istf)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "debut",
+          "libelle": "Activation",
+          "unite": "ms",
+          "type": "reel",
+          "defaut": null,
+          "description": "Tstart"
+        },
+        {
+          "nom": "fin",
+          "libelle": "Désactivation",
+          "unite": "ms",
+          "type": "reel",
+          "defaut": null,
+          "description": "Tstop"
+        }
+      ],
+      "groupes": [
+        {
+          "role": "corps_a",
+          "mot_cle": "/SURF/PART/EXT"
+        },
+        {
+          "role": "corps_b",
+          "mot_cle": "/SURF/PART/EXT"
+        }
+      ],
+      "interfaces": [
+        {
+          "nom": "Corps A - corps B",
+          "mot_cle": "/INTER/TYPE25",
+          "lignes": [
+            {
+              "format": "%-100s",
+              "champs": [
+                "TITLE"
+              ],
+              "sources": [
+                "@titre"
+              ]
+            },
+            {
+              "format": "%10d%10d%10d%10d%10d%10d%10s%10d%10d%10d",
+              "champs": [
+                "secondaryentityids",
+                "mainentityids",
+                "Istf",
+                "Ithe",
+                "IGAP",
+                "Irem_i2",
+                "_BLANK_",
+                "TYPE24_Idel",
+                "TYPE24_Iedge",
+                "IPSTIF"
+              ],
+              "sources": [
+                "@groupe:corps_a:/SURF/PART/EXT",
+                "@groupe:corps_b:/SURF/PART/EXT",
+                "@parametre:istf",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:idel",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10s%20lg%20lg%20lg%20lg",
+              "champs": [
+                "GRNOD_ID",
+                "_BLANK_",
+                "Gap_scale",
+                "PrMesh_Size",
+                "GAP1",
+                "GAP2"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%10d%10d%20lg%20lg",
+              "champs": [
+                "STMIN",
+                "STMAX",
+                "Igap",
+                "Ishape",
+                "TYPE24_Edge_Angle",
+                "STFAC_MDT"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "STFAC",
+                "FRIC",
+                "Tpressfit",
+                "TSTART",
+                "TSTOP"
+              ],
+              "sources": [
+                "",
+                "@parametre:frottement",
+                "",
+                "@parametre:debut",
+                "@parametre:fin"
+              ]
+            },
+            {
+              "format": "%7s%1d%1d%1d%10s%10d%10d%20lg%10d%10s%20lg",
+              "champs": [
+                "_BLANK_",
+                "Deactivate_X_BC",
+                "Deactivate_Y_BC",
+                "Deactivate_Z_BC",
+                "_BLANK_",
+                "IVIS2",
+                "INACTIV",
+                "STIFF_DC",
+                "Ithick",
+                "_BLANK_",
+                "Pmax"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:inacti",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10d%20lg%10s%10d%20lg%10s%10d",
+              "champs": [
+                "Ifric",
+                "Ifiltr",
+                "Xfreq",
+                "_BLANK_",
+                "ISENSOR",
+                "DTSTIF",
+                "_BLANK_",
+                "Fric_ID"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+                "C5"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg",
+              "champs": [
+                "C6"
+              ],
+              "sources": [
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg",
+              "champs": [
+                "ViscFluid",
+                "SigMaxAdh",
+                "ViscAdhFact"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%10s%10d%20lg%10s%10d%20lg",
+              "champs": [
+                "Kthe",
+                "_BLANK_",
+                "fct_ID_k",
+                "T_Initial",
+                "_BLANK_",
+                "IFORM1",
+                "Crx"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%10s%10d",
+              "champs": [
+                "F_RAD",
+                "D_RAD",
+                "Fmax",
+                "HEAT_AL",
+                "_BLANK_",
+                "FRIC_FUN"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10s%10d%20lg",
+              "champs": [
+                "_BLANK_",
+                "F_COND",
+                "D_COND"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg",
+              "champs": [
+                "THICK_S",
+                "THICK_S_SCALE",
+                "THICK_M",
+                "THICK_M_SCALE"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Auto-contact d'un corps",
+      "categorie": "contact",
+      "description": "Un corps qui se replie ou s'écrase sur lui-même.",
+      "version_radioss": "radioss2026",
+      "avec_commentaires": true,
+      "roles": [
+        {
+          "nom": "corps",
+          "libelle": "Corps",
+          "description": ""
+        }
+      ],
+      "parametres": [
+        {
+          "nom": "frottement",
+          "libelle": "Coefficient de frottement",
+          "unite": "-",
+          "type": "reel",
+          "defaut": null,
+          "description": "Fric (Coulomb). Vide : sans frottement."
+        },
+        {
+          "nom": "inacti",
+          "libelle": "Pénétrations initiales (Inacti)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "idel",
+          "libelle": "Éléments supprimés (Idel)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "istf",
+          "libelle": "Calcul de la raideur (Istf)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "debut",
+          "libelle": "Activation",
+          "unite": "ms",
+          "type": "reel",
+          "defaut": null,
+          "description": "Tstart"
+        },
+        {
+          "nom": "fin",
+          "libelle": "Désactivation",
+          "unite": "ms",
+          "type": "reel",
+          "defaut": null,
+          "description": "Tstop"
+        }
+      ],
+      "groupes": [
+        {
+          "role": "corps",
+          "mot_cle": "/SURF/PART/EXT"
+        }
+      ],
+      "interfaces": [
+        {
+          "nom": "Auto-contact",
+          "mot_cle": "/INTER/TYPE25",
+          "lignes": [
+            {
+              "format": "%-100s",
+              "champs": [
+                "TITLE"
+              ],
+              "sources": [
+                "@titre"
+              ]
+            },
+            {
+              "format": "%10d%10d%10d%10d%10d%10d%10s%10d%10d%10d",
+              "champs": [
+                "secondaryentityids",
+                "mainentityids",
+                "Istf",
+                "Ithe",
+                "IGAP",
+                "Irem_i2",
+                "_BLANK_",
+                "TYPE24_Idel",
+                "TYPE24_Iedge",
+                "IPSTIF"
+              ],
+              "sources": [
+                "@groupe:corps:/SURF/PART/EXT",
+                "",
+                "@parametre:istf",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:idel",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10s%20lg%20lg%20lg%20lg",
+              "champs": [
+                "GRNOD_ID",
+                "_BLANK_",
+                "Gap_scale",
+                "PrMesh_Size",
+                "GAP1",
+                "GAP2"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%10d%10d%20lg%20lg",
+              "champs": [
+                "STMIN",
+                "STMAX",
+                "Igap",
+                "Ishape",
+                "TYPE24_Edge_Angle",
+                "STFAC_MDT"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "STFAC",
+                "FRIC",
+                "Tpressfit",
+                "TSTART",
+                "TSTOP"
+              ],
+              "sources": [
+                "",
+                "@parametre:frottement",
+                "",
+                "@parametre:debut",
+                "@parametre:fin"
+              ]
+            },
+            {
+              "format": "%7s%1d%1d%1d%10s%10d%10d%20lg%10d%10s%20lg",
+              "champs": [
+                "_BLANK_",
+                "Deactivate_X_BC",
+                "Deactivate_Y_BC",
+                "Deactivate_Z_BC",
+                "_BLANK_",
+                "IVIS2",
+                "INACTIV",
+                "STIFF_DC",
+                "Ithick",
+                "_BLANK_",
+                "Pmax"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:inacti",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10d%20lg%10s%10d%20lg%10s%10d",
+              "champs": [
+                "Ifric",
+                "Ifiltr",
+                "Xfreq",
+                "_BLANK_",
+                "ISENSOR",
+                "DTSTIF",
+                "_BLANK_",
+                "Fric_ID"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+                "C5"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg",
+              "champs": [
+                "C6"
+              ],
+              "sources": [
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg",
+              "champs": [
+                "ViscFluid",
+                "SigMaxAdh",
+                "ViscAdhFact"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%10s%10d%20lg%10s%10d%20lg",
+              "champs": [
+                "Kthe",
+                "_BLANK_",
+                "fct_ID_k",
+                "T_Initial",
+                "_BLANK_",
+                "IFORM1",
+                "Crx"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%10s%10d",
+              "champs": [
+                "F_RAD",
+                "D_RAD",
+                "Fmax",
+                "HEAT_AL",
+                "_BLANK_",
+                "FRIC_FUN"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10s%10d%20lg",
+              "champs": [
+                "_BLANK_",
+                "F_COND",
+                "D_COND"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg",
+              "champs": [
+                "THICK_S",
+                "THICK_S_SCALE",
+                "THICK_M",
+                "THICK_M_SCALE"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Impact avec auto-contact des deux corps",
+      "categorie": "contact",
+      "description": "Contact entre deux corps, plus l'auto-contact de chacun.",
+      "version_radioss": "radioss2026",
+      "avec_commentaires": true,
+      "roles": [
+        {
+          "nom": "projectile",
+          "libelle": "Projectile",
+          "description": ""
+        },
+        {
+          "nom": "cible",
+          "libelle": "Cible",
+          "description": ""
+        }
+      ],
+      "parametres": [
+        {
+          "nom": "frottement",
+          "libelle": "Frottement entre les corps",
+          "unite": "-",
+          "type": "reel",
+          "defaut": null,
+          "description": "Fric (Coulomb), interface entre les deux corps. Vide : sans frottement."
+        },
+        {
+          "nom": "frottement_auto",
+          "libelle": "Frottement des auto-contacts",
+          "unite": "-",
+          "type": "reel",
+          "defaut": null,
+          "description": "Fric (Coulomb), auto-contacts. Vide : sans frottement."
+        },
+        {
+          "nom": "inacti",
+          "libelle": "Pénétrations initiales (Inacti)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "idel",
+          "libelle": "Éléments supprimés (Idel)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "istf",
+          "libelle": "Calcul de la raideur (Istf)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        }
+      ],
+      "groupes": [
+        {
+          "role": "projectile",
+          "mot_cle": "/SURF/PART/EXT"
+        },
+        {
+          "role": "cible",
+          "mot_cle": "/SURF/PART/EXT"
+        }
+      ],
+      "interfaces": [
+        {
+          "nom": "Projectile - cible",
+          "mot_cle": "/INTER/TYPE25",
+          "lignes": [
+            {
+              "format": "%-100s",
+              "champs": [
+                "TITLE"
+              ],
+              "sources": [
+                "@titre"
+              ]
+            },
+            {
+              "format": "%10d%10d%10d%10d%10d%10d%10s%10d%10d%10d",
+              "champs": [
+                "secondaryentityids",
+                "mainentityids",
+                "Istf",
+                "Ithe",
+                "IGAP",
+                "Irem_i2",
+                "_BLANK_",
+                "TYPE24_Idel",
+                "TYPE24_Iedge",
+                "IPSTIF"
+              ],
+              "sources": [
+                "@groupe:projectile:/SURF/PART/EXT",
+                "@groupe:cible:/SURF/PART/EXT",
+                "@parametre:istf",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:idel",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10s%20lg%20lg%20lg%20lg",
+              "champs": [
+                "GRNOD_ID",
+                "_BLANK_",
+                "Gap_scale",
+                "PrMesh_Size",
+                "GAP1",
+                "GAP2"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%10d%10d%20lg%20lg",
+              "champs": [
+                "STMIN",
+                "STMAX",
+                "Igap",
+                "Ishape",
+                "TYPE24_Edge_Angle",
+                "STFAC_MDT"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "STFAC",
+                "FRIC",
+                "Tpressfit",
+                "TSTART",
+                "TSTOP"
+              ],
+              "sources": [
+                "",
+                "@parametre:frottement",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%7s%1d%1d%1d%10s%10d%10d%20lg%10d%10s%20lg",
+              "champs": [
+                "_BLANK_",
+                "Deactivate_X_BC",
+                "Deactivate_Y_BC",
+                "Deactivate_Z_BC",
+                "_BLANK_",
+                "IVIS2",
+                "INACTIV",
+                "STIFF_DC",
+                "Ithick",
+                "_BLANK_",
+                "Pmax"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:inacti",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10d%20lg%10s%10d%20lg%10s%10d",
+              "champs": [
+                "Ifric",
+                "Ifiltr",
+                "Xfreq",
+                "_BLANK_",
+                "ISENSOR",
+                "DTSTIF",
+                "_BLANK_",
+                "Fric_ID"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+                "C5"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg",
+              "champs": [
+                "C6"
+              ],
+              "sources": [
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg",
+              "champs": [
+                "ViscFluid",
+                "SigMaxAdh",
+                "ViscAdhFact"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%10s%10d%20lg%10s%10d%20lg",
+              "champs": [
+                "Kthe",
+                "_BLANK_",
+                "fct_ID_k",
+                "T_Initial",
+                "_BLANK_",
+                "IFORM1",
+                "Crx"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%10s%10d",
+              "champs": [
+                "F_RAD",
+                "D_RAD",
+                "Fmax",
+                "HEAT_AL",
+                "_BLANK_",
+                "FRIC_FUN"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10s%10d%20lg",
+              "champs": [
+                "_BLANK_",
+                "F_COND",
+                "D_COND"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg",
+              "champs": [
+                "THICK_S",
+                "THICK_S_SCALE",
+                "THICK_M",
+                "THICK_M_SCALE"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "nom": "Auto-contact projectile",
+          "mot_cle": "/INTER/TYPE25",
+          "lignes": [
+            {
+              "format": "%-100s",
+              "champs": [
+                "TITLE"
+              ],
+              "sources": [
+                "@titre"
+              ]
+            },
+            {
+              "format": "%10d%10d%10d%10d%10d%10d%10s%10d%10d%10d",
+              "champs": [
+                "secondaryentityids",
+                "mainentityids",
+                "Istf",
+                "Ithe",
+                "IGAP",
+                "Irem_i2",
+                "_BLANK_",
+                "TYPE24_Idel",
+                "TYPE24_Iedge",
+                "IPSTIF"
+              ],
+              "sources": [
+                "@groupe:projectile:/SURF/PART/EXT",
+                "",
+                "@parametre:istf",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:idel",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10s%20lg%20lg%20lg%20lg",
+              "champs": [
+                "GRNOD_ID",
+                "_BLANK_",
+                "Gap_scale",
+                "PrMesh_Size",
+                "GAP1",
+                "GAP2"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%10d%10d%20lg%20lg",
+              "champs": [
+                "STMIN",
+                "STMAX",
+                "Igap",
+                "Ishape",
+                "TYPE24_Edge_Angle",
+                "STFAC_MDT"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "STFAC",
+                "FRIC",
+                "Tpressfit",
+                "TSTART",
+                "TSTOP"
+              ],
+              "sources": [
+                "",
+                "@parametre:frottement_auto",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%7s%1d%1d%1d%10s%10d%10d%20lg%10d%10s%20lg",
+              "champs": [
+                "_BLANK_",
+                "Deactivate_X_BC",
+                "Deactivate_Y_BC",
+                "Deactivate_Z_BC",
+                "_BLANK_",
+                "IVIS2",
+                "INACTIV",
+                "STIFF_DC",
+                "Ithick",
+                "_BLANK_",
+                "Pmax"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:inacti",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10d%20lg%10s%10d%20lg%10s%10d",
+              "champs": [
+                "Ifric",
+                "Ifiltr",
+                "Xfreq",
+                "_BLANK_",
+                "ISENSOR",
+                "DTSTIF",
+                "_BLANK_",
+                "Fric_ID"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+                "C5"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg",
+              "champs": [
+                "C6"
+              ],
+              "sources": [
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg",
+              "champs": [
+                "ViscFluid",
+                "SigMaxAdh",
+                "ViscAdhFact"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%10s%10d%20lg%10s%10d%20lg",
+              "champs": [
+                "Kthe",
+                "_BLANK_",
+                "fct_ID_k",
+                "T_Initial",
+                "_BLANK_",
+                "IFORM1",
+                "Crx"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%10s%10d",
+              "champs": [
+                "F_RAD",
+                "D_RAD",
+                "Fmax",
+                "HEAT_AL",
+                "_BLANK_",
+                "FRIC_FUN"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10s%10d%20lg",
+              "champs": [
+                "_BLANK_",
+                "F_COND",
+                "D_COND"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg",
+              "champs": [
+                "THICK_S",
+                "THICK_S_SCALE",
+                "THICK_M",
+                "THICK_M_SCALE"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "nom": "Auto-contact cible",
+          "mot_cle": "/INTER/TYPE25",
+          "lignes": [
+            {
+              "format": "%-100s",
+              "champs": [
+                "TITLE"
+              ],
+              "sources": [
+                "@titre"
+              ]
+            },
+            {
+              "format": "%10d%10d%10d%10d%10d%10d%10s%10d%10d%10d",
+              "champs": [
+                "secondaryentityids",
+                "mainentityids",
+                "Istf",
+                "Ithe",
+                "IGAP",
+                "Irem_i2",
+                "_BLANK_",
+                "TYPE24_Idel",
+                "TYPE24_Iedge",
+                "IPSTIF"
+              ],
+              "sources": [
+                "@groupe:cible:/SURF/PART/EXT",
+                "",
+                "@parametre:istf",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:idel",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10s%20lg%20lg%20lg%20lg",
+              "champs": [
+                "GRNOD_ID",
+                "_BLANK_",
+                "Gap_scale",
+                "PrMesh_Size",
+                "GAP1",
+                "GAP2"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%10d%10d%20lg%20lg",
+              "champs": [
+                "STMIN",
+                "STMAX",
+                "Igap",
+                "Ishape",
+                "TYPE24_Edge_Angle",
+                "STFAC_MDT"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "STFAC",
+                "FRIC",
+                "Tpressfit",
+                "TSTART",
+                "TSTOP"
+              ],
+              "sources": [
+                "",
+                "@parametre:frottement_auto",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%7s%1d%1d%1d%10s%10d%10d%20lg%10d%10s%20lg",
+              "champs": [
+                "_BLANK_",
+                "Deactivate_X_BC",
+                "Deactivate_Y_BC",
+                "Deactivate_Z_BC",
+                "_BLANK_",
+                "IVIS2",
+                "INACTIV",
+                "STIFF_DC",
+                "Ithick",
+                "_BLANK_",
+                "Pmax"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:inacti",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10d%20lg%10s%10d%20lg%10s%10d",
+              "champs": [
+                "Ifric",
+                "Ifiltr",
+                "Xfreq",
+                "_BLANK_",
+                "ISENSOR",
+                "DTSTIF",
+                "_BLANK_",
+                "Fric_ID"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+                "C5"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg",
+              "champs": [
+                "C6"
+              ],
+              "sources": [
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg",
+              "champs": [
+                "ViscFluid",
+                "SigMaxAdh",
+                "ViscAdhFact"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%10s%10d%20lg%10s%10d%20lg",
+              "champs": [
+                "Kthe",
+                "_BLANK_",
+                "fct_ID_k",
+                "T_Initial",
+                "_BLANK_",
+                "IFORM1",
+                "Crx"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%10s%10d",
+              "champs": [
+                "F_RAD",
+                "D_RAD",
+                "Fmax",
+                "HEAT_AL",
+                "_BLANK_",
+                "FRIC_FUN"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10s%10d%20lg",
+              "champs": [
+                "_BLANK_",
+                "F_COND",
+                "D_COND"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg",
+              "champs": [
+                "THICK_S",
+                "THICK_S_SCALE",
+                "THICK_M",
+                "THICK_M_SCALE"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Perforation avec érosion",
+      "categorie": "contact",
+      "description": "Contact entre deux corps et auto-contact de chacun, sur toutes les faces, pour suivre la matière mise à nu quand des éléments sont supprimés.",
+      "version_radioss": "radioss2026",
+      "avec_commentaires": true,
+      "roles": [
+        {
+          "nom": "projectile",
+          "libelle": "Projectile",
+          "description": ""
+        },
+        {
+          "nom": "cible",
+          "libelle": "Cible",
+          "description": ""
+        }
+      ],
+      "parametres": [
+        {
+          "nom": "gap",
+          "libelle": "Jeu minimal (Gapmin)",
+          "unite": "mm",
+          "type": "reel",
+          "defaut": null,
+          "description": "Gapmin. Vide : calculé par RADIOSS."
+        },
+        {
+          "nom": "frottement",
+          "libelle": "Coefficient de frottement",
+          "unite": "-",
+          "type": "reel",
+          "defaut": null,
+          "description": "Fric (Coulomb). Vide : sans frottement."
+        },
+        {
+          "nom": "idel",
+          "libelle": "Éléments supprimés (Idel)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": 1,
+          "description": "1 : un segment disparaît quand tous ses éléments sont supprimés."
+        },
+        {
+          "nom": "inacti",
+          "libelle": "Pénétrations initiales (Inacti)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "istf",
+          "libelle": "Calcul de la raideur (Istf)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        }
+      ],
+      "groupes": [
+        {
+          "role": "projectile",
+          "mot_cle": "/SURF/PART/ALL"
+        },
+        {
+          "role": "cible",
+          "mot_cle": "/SURF/PART/ALL"
+        }
+      ],
+      "interfaces": [
+        {
+          "nom": "Projectile - cible",
+          "mot_cle": "/INTER/TYPE19",
+          "lignes": [
+            {
+              "format": "%-100s",
+              "champs": [
+                "TITLE"
+              ],
+              "sources": [
+                "@titre"
+              ]
+            },
+            {
+              "format": "%10d%10d%10d%10d%10d%10d%10d%10d%10d",
+              "champs": [
+                "secondaryentityids",
+                "mainentityids",
+                "type7_Istf",
+                "Ithe",
+                "Igap",
+                "Iedge_Type19",
+                "Ibag",
+                "Idel7",
+                "Icurv"
+              ],
+              "sources": [
+                "@groupe:projectile:/SURF/PART/ALL",
+                "@groupe:cible:/SURF/PART/ALL",
+                "@parametre:istf",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:idel",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg",
+              "champs": [
+                "GAPSCALE",
+                "GAPMAX",
+                "EDGE_SCALE_GAP"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%10d%10d",
+              "champs": [
+                "STMIN",
+                "STMAX",
+                "PrMesh_Size",
+                "Tmin",
+                "Irem_Gap",
+                "Irem_i2"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10d",
+              "champs": [
+                "TYPE7_N1",
+                "TYPE7_N2"
+              ],
+              "sources": [
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "TYPE7_SCALE",
+                "FRIC",
+                "GAP",
+                "TSTART",
+                "TSTOP"
+              ],
+              "sources": [
+                "",
+                "@parametre:frottement",
+                "@parametre:gap",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%7s%1d%1d%1d%10s%10s%10d%20lg%20lg%20lg",
+              "champs": [
+                "_BLANK_",
+                "Deactivate_X_BC",
+                "Deactivate_Y_BC",
+                "Deactivate_Z_BC",
+                "_BLANK_",
+                "_BLANK_",
+                "INACTIV",
+                "STIFF_DC",
+                "FRIC_DC",
+                "SORT_FACT"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:inacti",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10d%20lg%10d%10d%10s%10s%10s%10d",
+              "champs": [
+                "Ifric",
+                "Ifiltr",
+                "Xfreq",
+                "IFORM",
+                "ISENSOR",
+                "_BLANK_",
+                "_BLANK_",
+                "_BLANK_",
+                "Fric_ID"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+                "C5"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg",
+              "champs": [
+                "C6"
+              ],
+              "sources": [
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%10d%10s%20lg%10d%20lg",
+              "champs": [
+                "Kthe",
+                "fct_ID_k",
+                "_BLANK_",
+                "T_Initial",
+                "IFORM1",
+                "Crx"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg",
+              "champs": [
+                "F_RAD",
+                "D_RAD",
+                "Fmax",
+                "HEAT_AL"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "nom": "Auto-contact projectile",
+          "mot_cle": "/INTER/TYPE19",
+          "lignes": [
+            {
+              "format": "%-100s",
+              "champs": [
+                "TITLE"
+              ],
+              "sources": [
+                "@titre"
+              ]
+            },
+            {
+              "format": "%10d%10d%10d%10d%10d%10d%10d%10d%10d",
+              "champs": [
+                "secondaryentityids",
+                "mainentityids",
+                "type7_Istf",
+                "Ithe",
+                "Igap",
+                "Iedge_Type19",
+                "Ibag",
+                "Idel7",
+                "Icurv"
+              ],
+              "sources": [
+                "@groupe:projectile:/SURF/PART/ALL",
+                "",
+                "@parametre:istf",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:idel",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg",
+              "champs": [
+                "GAPSCALE",
+                "GAPMAX",
+                "EDGE_SCALE_GAP"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%10d%10d",
+              "champs": [
+                "STMIN",
+                "STMAX",
+                "PrMesh_Size",
+                "Tmin",
+                "Irem_Gap",
+                "Irem_i2"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10d",
+              "champs": [
+                "TYPE7_N1",
+                "TYPE7_N2"
+              ],
+              "sources": [
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "TYPE7_SCALE",
+                "FRIC",
+                "GAP",
+                "TSTART",
+                "TSTOP"
+              ],
+              "sources": [
+                "",
+                "@parametre:frottement",
+                "@parametre:gap",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%7s%1d%1d%1d%10s%10s%10d%20lg%20lg%20lg",
+              "champs": [
+                "_BLANK_",
+                "Deactivate_X_BC",
+                "Deactivate_Y_BC",
+                "Deactivate_Z_BC",
+                "_BLANK_",
+                "_BLANK_",
+                "INACTIV",
+                "STIFF_DC",
+                "FRIC_DC",
+                "SORT_FACT"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:inacti",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10d%20lg%10d%10d%10s%10s%10s%10d",
+              "champs": [
+                "Ifric",
+                "Ifiltr",
+                "Xfreq",
+                "IFORM",
+                "ISENSOR",
+                "_BLANK_",
+                "_BLANK_",
+                "_BLANK_",
+                "Fric_ID"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+                "C5"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg",
+              "champs": [
+                "C6"
+              ],
+              "sources": [
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%10d%10s%20lg%10d%20lg",
+              "champs": [
+                "Kthe",
+                "fct_ID_k",
+                "_BLANK_",
+                "T_Initial",
+                "IFORM1",
+                "Crx"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg",
+              "champs": [
+                "F_RAD",
+                "D_RAD",
+                "Fmax",
+                "HEAT_AL"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "nom": "Auto-contact cible",
+          "mot_cle": "/INTER/TYPE19",
+          "lignes": [
+            {
+              "format": "%-100s",
+              "champs": [
+                "TITLE"
+              ],
+              "sources": [
+                "@titre"
+              ]
+            },
+            {
+              "format": "%10d%10d%10d%10d%10d%10d%10d%10d%10d",
+              "champs": [
+                "secondaryentityids",
+                "mainentityids",
+                "type7_Istf",
+                "Ithe",
+                "Igap",
+                "Iedge_Type19",
+                "Ibag",
+                "Idel7",
+                "Icurv"
+              ],
+              "sources": [
+                "@groupe:cible:/SURF/PART/ALL",
+                "",
+                "@parametre:istf",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:idel",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg",
+              "champs": [
+                "GAPSCALE",
+                "GAPMAX",
+                "EDGE_SCALE_GAP"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%10d%10d",
+              "champs": [
+                "STMIN",
+                "STMAX",
+                "PrMesh_Size",
+                "Tmin",
+                "Irem_Gap",
+                "Irem_i2"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10d",
+              "champs": [
+                "TYPE7_N1",
+                "TYPE7_N2"
+              ],
+              "sources": [
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "TYPE7_SCALE",
+                "FRIC",
+                "GAP",
+                "TSTART",
+                "TSTOP"
+              ],
+              "sources": [
+                "",
+                "@parametre:frottement",
+                "@parametre:gap",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%7s%1d%1d%1d%10s%10s%10d%20lg%20lg%20lg",
+              "champs": [
+                "_BLANK_",
+                "Deactivate_X_BC",
+                "Deactivate_Y_BC",
+                "Deactivate_Z_BC",
+                "_BLANK_",
+                "_BLANK_",
+                "INACTIV",
+                "STIFF_DC",
+                "FRIC_DC",
+                "SORT_FACT"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:inacti",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10d%20lg%10d%10d%10s%10s%10s%10d",
+              "champs": [
+                "Ifric",
+                "Ifiltr",
+                "Xfreq",
+                "IFORM",
+                "ISENSOR",
+                "_BLANK_",
+                "_BLANK_",
+                "_BLANK_",
+                "Fric_ID"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+                "C5"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg",
+              "champs": [
+                "C6"
+              ],
+              "sources": [
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%10d%10s%20lg%10d%20lg",
+              "champs": [
+                "Kthe",
+                "fct_ID_k",
+                "_BLANK_",
+                "T_Initial",
+                "IFORM1",
+                "Crx"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg",
+              "champs": [
+                "F_RAD",
+                "D_RAD",
+                "Fmax",
+                "HEAT_AL"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Noeuds contre une surface",
+      "categorie": "contact",
+      "description": "Les nœuds d'un corps contre la surface d'un autre. Un seul sens de contrôle : le côté principal est de préférence le plus raide ou le moins finement maillé.",
+      "version_radioss": "radioss2026",
+      "avec_commentaires": true,
+      "roles": [
+        {
+          "nom": "noeuds",
+          "libelle": "Noeuds (secondaire)",
+          "description": ""
+        },
+        {
+          "nom": "surface",
+          "libelle": "Surface (principal)",
+          "description": ""
+        }
+      ],
+      "parametres": [
+        {
+          "nom": "gap",
+          "libelle": "Jeu minimal (Gapmin)",
+          "unite": "mm",
+          "type": "reel",
+          "defaut": null,
+          "description": "Gapmin. Vide : calculé par RADIOSS."
+        },
+        {
+          "nom": "frottement",
+          "libelle": "Coefficient de frottement",
+          "unite": "-",
+          "type": "reel",
+          "defaut": null,
+          "description": "Fric (Coulomb). Vide : sans frottement."
+        },
+        {
+          "nom": "inacti",
+          "libelle": "Pénétrations initiales (Inacti)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "idel",
+          "libelle": "Éléments supprimés (Idel)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "istf",
+          "libelle": "Calcul de la raideur (Istf)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "debut",
+          "libelle": "Activation",
+          "unite": "ms",
+          "type": "reel",
+          "defaut": null,
+          "description": "Tstart"
+        },
+        {
+          "nom": "fin",
+          "libelle": "Désactivation",
+          "unite": "ms",
+          "type": "reel",
+          "defaut": null,
+          "description": "Tstop"
+        }
+      ],
+      "groupes": [
+        {
+          "role": "noeuds",
+          "mot_cle": "/GRNOD/PART"
+        },
+        {
+          "role": "surface",
+          "mot_cle": "/SURF/PART/EXT"
+        }
+      ],
+      "interfaces": [
+        {
+          "nom": "Noeuds - surface",
+          "mot_cle": "/INTER/TYPE7",
+          "lignes": [
+            {
+              "format": "%-100s",
+              "champs": [
+                "TITLE"
+              ],
+              "sources": [
+                "@titre"
+              ]
+            },
+            {
+              "format": "%10d%10d%10d%10d%10d%10s%10d%10d%10d%10d",
+              "champs": [
+                "secondaryentityids",
+                "mainentityids",
+                "type7_Istf",
+                "I_TH",
+                "Igap",
+                "empty_string",
+                "Ibag",
+                "Idel7",
+                "Icurv",
+                "Iadm"
+              ],
+              "sources": [
+                "@groupe:noeuds:/GRNOD/PART",
+                "@groupe:surface:/SURF/PART/EXT",
+                "@parametre:istf",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:idel",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20s%10d%10d",
+              "champs": [
+                "GAPSCALE",
+                "GAPMAX",
+                "FpenMax",
+                "empty_string",
+                "Itied",
+                "Ists"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%10d%10d",
+              "champs": [
+                "STMIN",
+                "STMAX",
+                "PrMesh_Size",
+                "Tmin",
+                "IKREM",
+                "ICOG"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10d",
+              "champs": [
+                "TYPE7_N1",
+                "TYPE7_N2"
+              ],
+              "sources": [
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "TYPE7_SCALE",
+                "FRIC",
+                "GAP",
+                "TSTART",
+                "TSTOP"
+              ],
+              "sources": [
+                "",
+                "@parametre:frottement",
+                "@parametre:gap",
+                "@parametre:debut",
+                "@parametre:fin"
+              ]
+            },
+            {
+              "format": "%7s%1d%1d%1d%20s%10d%20lg%20lg%20lg",
+              "champs": [
+                "empty_string",
+                "Deactivate_X_BC",
+                "Deactivate_Y_BC",
+                "Deactivate_Z_BC",
+                "empty_string",
+                "INACTIV",
+                "STIFF_DC",
+                "FRIC_DC",
+                "SORT_FACT"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:inacti",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10d%20lg%10d%10d%10d%20lg%10d",
+              "champs": [
+                "Ifric",
+                "Ifiltr",
+                "Xfreq",
+                "IFORM",
+                "ISENSOR",
+                "Crx_Fun",
+                "scale1",
+                "Fric_ID"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+                "C5"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg",
+              "champs": [
+                "C6"
+              ],
+              "sources": [
+                ""
+              ]
+            },
+            {
+              "format": "%10d%20lg%20lg",
+              "champs": [
+                "NRadm",
+                "Padm",
+                "Angladm"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%10d%10s%20lg%10d%20lg",
+              "champs": [
+                "R_TH",
+                "fct_ID_k",
+                "empty_string",
+                "T_Initial",
+                "IFORM1",
+                "Crx"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg",
+              "champs": [
+                "F_RAD",
+                "D_RAD",
+                "Fmax",
+                "HEAT_AL"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Collage de deux maillages",
+      "categorie": "assemblage",
+      "description": "Attache les nœuds d'un corps à la surface d'un autre, sans nœuds communs. Les maillages peuvent être différents.",
+      "version_radioss": "radioss2026",
+      "avec_commentaires": true,
+      "roles": [
+        {
+          "nom": "noeuds",
+          "libelle": "Noeuds attachés (secondaire)",
+          "description": ""
+        },
+        {
+          "nom": "surface",
+          "libelle": "Surface support (principal)",
+          "description": ""
+        }
+      ],
+      "parametres": [
+        {
+          "nom": "distance",
+          "libelle": "Distance de recherche",
+          "unite": "mm",
+          "type": "reel",
+          "defaut": null,
+          "description": "dsearch. Vide : calculée par RADIOSS."
+        },
+        {
+          "nom": "formulation",
+          "libelle": "Formulation (Spotflag)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "ignore",
+          "libelle": "Nœuds sans surface en face (Ignore)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        }
+      ],
+      "groupes": [
+        {
+          "role": "noeuds",
+          "mot_cle": "/GRNOD/PART"
+        },
+        {
+          "role": "surface",
+          "mot_cle": "/SURF/PART/EXT"
+        }
+      ],
+      "interfaces": [
+        {
+          "nom": "Collage",
+          "mot_cle": "/INTER/TYPE2",
+          "lignes": [
+            {
+              "format": "%-100s",
+              "champs": [
+                "TITLE"
+              ],
+              "sources": [
+                "@titre"
+              ]
+            },
+            {
+              "format": "%10d%10d%10d%10d%10d%10d%10d%10d%20lg",
+              "champs": [
+                "secondaryentityids",
+                "mainentityids",
+                "SECONDARY_NODES_TO_DELETE",
+                "WFLAG",
+                "LEVEL",
+                "Isearch",
+                "NodDel2",
+                "secondarysurfids",
+                "dsearch"
+              ],
+              "sources": [
+                "@groupe:noeuds:/GRNOD/PART",
+                "@groupe:surface:/SURF/PART/EXT",
+                "@parametre:ignore",
+                "@parametre:formulation",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:distance"
+              ]
+            },
+            {
+              "format": "%10d%10d%10d%10d%10d%10d%20lg%20lg",
+              "champs": [
+                "RUPT",
+                "Ifiltr",
+                "FUNCT_ID_sr",
+                "FUNCT_ID_sn",
+                "FUNCT_ID_st",
+                "Ismstr",
+                "MAX_N_DIST",
+                "MAX_T_DIST"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "FScale11",
+                "FScale22",
+                "FScale33",
+                "Alpha",
+                "AREA"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg                    %10d",
+              "champs": [
+                "STFAC",
+                "MAT_MaxVisc",
+                "Istf"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%20lg",
+              "champs": [
+                "I_TH",
+                "Kthe"
+              ],
+              "sources": [
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%20lg                                                            %10d",
+              "champs": [
+                "I_TH",
+                "Kthe",
+                "Iproj"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

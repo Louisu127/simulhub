@@ -14,7 +14,9 @@ paramètres de l’étude.
 
 Six types courants sont proposés par **Types courants…** dans l’éditeur de
 la bibliothèque. Ils sont composés à partir du catalogue installé, puis
-modifiables comme les autres. Rien n’est ajouté sans demande.
+modifiables comme les autres. Rien n’est ajouté sans demande. Les six sont aussi
+livrés dans un fichier à importer en une fois :
+[bibliotheques/contacts_courants.json](../bibliotheques/README.md).
 
 | Type courant | Interfaces | Rôles |
 | --- | --- | --- |

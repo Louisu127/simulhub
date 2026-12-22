@@ -175,6 +175,7 @@ le nombre de cartes peut atteindre le nombre de nœuds ciblés.
 - Un contact se définit par son **Type de contact**, pris dans la
   bibliothèque. La fiche indique les interfaces qui le modélisent. Si la
   bibliothèque est vide, **Gérer…** puis **Types courants…** en propose six.
+  **Importer…** les ajoute en une fois depuis `bibliotheques/contacts_courants.json`.
 - Dans la fiche d'un contact, choisir les pièces dans la vue et cliquer
   sur **Affecter les pièces sélectionnées** sous le rôle voulu. La liste de
   ce rôle est remplacée. Les couleurs représentent les rôles de la recette

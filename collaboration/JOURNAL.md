@@ -1,5 +1,11 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — Bibliothèque de contacts livrée — en revue
+
+- Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `ff903a7`. Demande de Louis : la bibliothèque de contacts manquait dans la PR.
+- Nouveau dossier `bibliotheques/` : `contacts_courants.json`, les six types courants à importer en une fois. Aucun code modifié. La bibliothèque personnelle `rad_contacts.json` reste hors du dépôt.
+- test_hub_types_contact réussi, catalogue réel compris. Import non essayé sous Windows, cartes non lues par un Starter.
+
 ## 2026-12-22 — Claude — M9, ergonomie et performances 3D — en revue
 
 - Branche `claude/project-thread-w3pqan` → `gpt6/chantier-preprocesseur`, base `d6ece9b`, PR 73 reprise. Consigne [M9_M8.md](M9_M8.md). [Changements, mesures, limites et essais manuels](ERGONOMIE.md).
