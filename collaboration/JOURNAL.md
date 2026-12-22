@@ -1,5 +1,10 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Coordination — M9 confié à Claude, M8 phase 2 à Codex
+
+- PR 71 et 72 intégrées ; cible `80e5689`. [Mission M9 et contrats partagés](M9_M8.md) ; départ de la tête actuelle du chantier, branches indépendantes et PR par milestone.
+- Coordination documentaire uniquement. M9 traite les parcours et les performances d'affichage ; M8 garde le maillage, les connectivités, les formulations et l'export. Validation Louis indispensable avant main.
+
 ## 2026-12-22 — Codex — Rapprochement PR 71 après M6 (PR 72)
 
 - Cible `d7c7c78`. Conservation des deux lots dans les cinq fichiers en conflit : en-têtes de hub_gui_geometrie et hub_export_rad, journal, feuille de route et catalogue anglais. Versions 1.18 et 1.14 respectivement.
