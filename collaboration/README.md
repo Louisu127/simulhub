@@ -12,6 +12,7 @@ Git ne synchronise pas les conversations. Une modification locale reste invisibl
 
 ## Répartition actuelle
 
+- [Finalisation M6 — instructions Claude](M6_FINALISATION.md) : périmètre complet, priorités, contrats M7, tests et critères de clôture.
 - [Travail parallèle M6 / M7](M6_M7.md) : mission de Claude (contacts et liaisons), mission de Codex (Engine), contrats communs et critères de livraison. À lire avant de commencer l’un des deux lots.
 
 ## Modèle d’entrée à copier en tête du journal
