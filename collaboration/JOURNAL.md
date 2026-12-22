@@ -6,7 +6,7 @@
 - Fichiers : ouvrier_gmsh 1.12 (OG19), hub_maillage_pieces 1.2, hub_lanceur 1.6, catalogue anglais, test_hub_m8_transitions (nouveau), test_hub_geometrie. Aucun changement du .shm, du .npz ni de l'export.
 - Livré : une pièce en hexas peut être collée à une pièce en tétraèdres ; pyramides à l'interface, nœuds communs. Refus clairs au second ordre et en révolution complète. [Détails et limites](ELEMENTS.md).
 - Tests : Linux, Python 3.13, Gmsh 5.0.0, Qt et VTK hors écran, suite `tests/` : 2054 réussis, 7 ignorés, 2 échecs déjà connus de test_hub_config_serveur. Windows, Starter et Engine non exécutés.
-- Prochaine action : essai Starter de Louis sur le cas fourni, puis décision sur les coques.
+- Prochaine action : essai Starter de Louis sur le cas fourni. Décision de Louis (22/12) : M8 est clos sur les solides, coques dans un lot à part.
 
 ## 2026-12-22 — Claude — Correctif, conversion VTKHDF illisible — en revue
 

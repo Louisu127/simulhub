@@ -69,5 +69,5 @@ Les nœuds restent communs, aucune carte de liaison n'est écrite. Règle OG19 d
 
 Pyramides quadratiques, coques, poutres et SPH ne sont pas produits par le mailleur.
 Afficher une carte importée ne veut pas dire que le préprocesseur sait la générer.
-Les coques demandent une décision de Louis : une surface moyenne, une épaisseur par
+Décision de Louis (22/12) : les coques feront un lot à part, après la fiabilisation. À prévoir : une surface moyenne, une épaisseur par
 pièce, /SHELL et /SH3N, /PROP/SHELL, et des contacts qui tiennent compte de l'épaisseur.
