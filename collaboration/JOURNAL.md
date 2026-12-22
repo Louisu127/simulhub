@@ -1,5 +1,10 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Codex — Finalisation M7 — en cours
+
+- Branche `gpt6/m7-finalisation` → `gpt6/chantier-preprocesseur`, base `6632c76`. Décision Louis : AMS, historiques éléments et contacts, sections de mesure ; optimisation et autres fonctions Engine reportées après intégration main et fiabilisation physique.
+- Contrat M6 : `hub_definitions_cao.composer` recevra un paramètre facultatif `interfaces_sorties` (dict fourni par le seul export natif, nom de contact logique → IDs d'INTER réellement composés). Aucun changement des recettes ni des cartes de contact. Préserver ce paramètre dans M6, coordonner les éventuels changements de noms de contacts ; `hub_export_rad` transmet les sélections et ce registre à Calcul. M7 possède les sections et historiques ; M6 conserve sa topologie. Pas de nouveau numéro de .shm.
+
 ## 2026-12-22 — Codex — M7, rapprochement après M6
 
 - [PR 68](https://github.com/Louisu127/simulhub/pull/68) intégrée (8e1acde). Rapprochement de la [PR 67](https://github.com/Louisu127/simulhub/pull/67) : conserver les entrées M6 et M7, réunir la feuille de route et le catalogue anglais. Aucun changement de code fonctionnel par rapport aux deux lots.

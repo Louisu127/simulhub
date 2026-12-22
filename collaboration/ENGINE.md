@@ -29,3 +29,7 @@ La phase conversion_courbes appelle déjà th_to_csv_win64.exe (ou th_to_csv cô
 Essai utilisateur : rouvrir une étude existante, choisir le pas nodal puis le mass scaling, définir la fenêtre ANIM, une sortie de masse et un historique, générer ; vérifier les cartes des deux fichiers, lancer un petit calcul, contrôler les sorties, Txx et _TITLES, conversion CSV et lecture dans Courbes. Ne pas conclure sur la validation physique à partir du seul succès de génération.
 
 Non couverts nativement à ce stade : les phases Engine multiples/restart, AMS, pas de temps par groupe, cartes spécifiques aux interfaces et demandes TH sur sections/contacts/éléments. Coordonner leurs références Starter avec M6 avant de les introduire. RadEdit Legacy permet les compléments manuels.
+
+## Décision de finalisation (Louis, 22 décembre 2026)
+
+Périmètre restant : AMS, historiques d'éléments et contacts, sections de mesure et historiques associés. Le calcul multiphase, restart, contrôle du pas par groupe et autres optimisations sont reportés après intégration à main et fiabilisation physique. Ne pas élargir le lot.
