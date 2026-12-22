@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
+VERSION : 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
 Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
@@ -26,7 +26,7 @@ from mailleur.hub_force_distribuee import DISTRIBUEE, aires_nodales, contour
 from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 # Rangs Gmsh -> ordre du Starter (composés avec la permutation du convertisseur).
 SOLIDES = {
@@ -86,13 +86,15 @@ def controler(m, pieces=None):
         raise ValueError(tr("Maillage de surface incohérent."))
 
 
-def problemes_affectations(definitions, types, ressources, provisoire=False):
+def problemes_affectations(definitions, types, ressources, provisoire=False, *, verifier_materiaux=True):
     """ER2. Contrôles communs au bilan CAO et à la génération, sans écrire de carte.
 
     Les identifiants sont les tags des volumes CAO, avant numérotation RAD.
-    La composition conserve ses propres contrôles sur les cartes effectives.
+    Les matériaux sont composés à blanc pour le bilan. La génération
+    vérifie réellement les cartes et leurs identifiants, sans seconde composition.
     """
-    from radcoeur import rad_contacts as rk
+    from radcoeur import rad_contacts as rk, rad_unites
+    from radcoeur.rad_cartes import ErreurRadEdit
     motifs = [tr("Volume {tag} : séparez les BRIC20 des autres solides.").format(tag=tag)
               for tag, genres in sorted(types.items()) if hp.BRIC20.intersection(genres) and set(genres) - hp.BRIC20]
     sans = set(types) - {p for mat in definitions.materiaux if mat["actif"] for p in mat["pieces"]}
@@ -110,11 +112,25 @@ def problemes_affectations(definitions, types, ressources, provisoire=False):
     if (actifs_m or actifs_c) and getattr(ressources, "catalogue", None) is None:
         motifs.append(getattr(ressources, "motif_catalogue", "") or getattr(ressources, "motif_materiaux", "")
                       or tr("Catalogue des cartes indisponible. Vérifiez cfg_radioss dans rad_config.ini."))
-    materiaux = {x.nom for x in (getattr(ressources, "materiaux", None) or ())}
+    materiaux = {x.nom: x for x in (getattr(ressources, "materiaux", None) or ())}
+    catalogue = getattr(ressources, "catalogue", None)
+    schema = getattr(ressources, "schema", None)
     for m in actifs_m:
-        if m["materiau"] and m["materiau"] not in materiaux:
-            motifs.append(tr("{ligne} : « {materiau} » n'est pas dans la bibliothèque.").format(
-                ligne=m["nom"], materiau=m["materiau"]))
+        bib = materiaux.get(m["materiau"])
+        if bib is None:
+            if m["materiau"]:
+                motifs.append(tr("{ligne} : « {materiau} » n'est pas dans la bibliothèque.").format(
+                    ligne=m["nom"], materiau=m["materiau"]))
+            continue
+        if not verifier_materiaux or catalogue is None:
+            continue
+        if schema is None:
+            motifs.append(f"{m['nom']} : {getattr(ressources, 'motif_materiaux', '') or tr('Schéma de matériaux indisponible.')}")
+            continue
+        try:
+            dc.controler_materiau(schema, catalogue, bib, m, rad_unites.systeme("Mg", "mm", "s"))
+        except (ErreurRadEdit, dc.ErreurDefinitions) as erreur:
+            motifs.append(f"{m['nom']} : {erreur}")
     biblio = getattr(ressources, "contacts", None)
     recettes = {x.nom: x for x in (biblio.contacts if biblio else ())}
     recensement = rk.Recensement(pieces_bric20={tag for tag, genres in types.items() if hp.BRIC20.intersection(genres)})
@@ -321,7 +337,7 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
     actifs = [r["nom"] for r in definitions.references if r["actif"]]
     erreurs = definitions.problemes(set(pieces), noms_selections)
     erreurs += calcul.problemes(projet.stem, noms_selections + actifs, pivots=definitions.pivots())
-    erreurs += problemes_affectations(definitions, types, ressources, calcul.provisoire)
+    erreurs += problemes_affectations(definitions, types, ressources, calcul.provisoire, verifier_materiaux=False)
     sans = set(types) - {p for mat in definitions.materiaux if mat["actif"] for p in mat["pieces"]}
     if erreurs:
         raise ValueError("\n".join(erreurs))

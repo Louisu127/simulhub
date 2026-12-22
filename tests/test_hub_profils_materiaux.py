@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — choix de modèles, bibliothèque et Starter natif.
-VERSION : 1.0 (2026-12-21)
+VERSION : 1.1 (2026-12-22, bilan préalable) ; 1.0 (2026-12-21)
 """
 import json
 
@@ -11,7 +11,7 @@ from radcoeur import rad_materiaux as rm
 from test_hub_definitions_cao import _module_d_essai, ressources_d_essai
 from test_hub_export_rad import solide
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 exemples = _module_d_essai("test_rad_materiaux")
 
@@ -57,13 +57,18 @@ def test_champs_du_schema():
     assert "l36_courbes" in schema.modeles["law36"].elements()
 
 
-def exporter(tmp_path, materiau, **locaux):
+def exporter(tmp_path, materiau, *, erreur_bilan="", **locaux):
     r = ressources_d_essai()
     r.materiaux = [materiau]
     ligne = dc.materiau("A", materiau.nom, pieces=[2], **materiau.profil,
                         parametres={k: dict(valeur=v, unite=r.schema.parametres[k].unite)
                                     for k, v in locaux.items()})
     d = dc.Definitions.de_dict(dc.Definitions(materiaux=[ligne]).en_dict())
+    motifs = ex.problemes_affectations(d, {2: {4}}, r)
+    if erreur_bilan:
+        assert erreur_bilan in "\n".join(motifs)
+    else:
+        assert not motifs, motifs
     chemin = tmp_path / "cas.shm"
     resultat = ex.generer(chemin, solide(), {2: "Bloc"}, [], d, r, ca.Calcul(), ex.empreintes(chemin))
     assert "/RUN/cas/1" in resultat.moteur.read_text()
@@ -136,5 +141,22 @@ def test_faisceau_incompatible(tmp_path):
     e = rm.lire_echange(exemples.SCHEMA, f)
     assert "l36_courbes" in e.avertissement and not e.materiaux[0].faisceaux
     with pytest.raises(dc.ErreurDefinitions, match="obligatoires"):
-        exporter(tmp_path, e.materiaux[0])
+        exporter(tmp_path, e.materiaux[0], erreur_bilan="obligatoires")
+    assert not list(tmp_path.glob("*.rad"))
+
+
+def test_bilan_courbe_et_options_invalides(tmp_path):
+    m = exemples.acier_tabule()
+    m.profil = {"loi": "law36"}
+    m.faisceaux["l36_courbes"][1].points = [(0., 400.), (0., 500.)]
+    with pytest.raises(dc.ErreurDefinitions, match="strictement"):
+        exporter(tmp_path, m, erreur_bilan="strictement")
+    assert not list(tmp_path.glob("*.rad"))
+
+
+def test_bilan_viscosite_incompatible(tmp_path):
+    m = exemples.avec_prony(exemples.caoutchouc())
+    m.profil = {"loi": "mooney_rivlin", "viscosite": "visc_prony"}
+    with pytest.raises(dc.ErreurDefinitions, match="ne s'applique pas"):
+        exporter(tmp_path, m, erreur_bilan="ne s'applique pas")
     assert not list(tmp_path.glob("*.rad"))

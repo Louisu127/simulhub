@@ -177,6 +177,7 @@ INVARIANTS
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import tempfile
@@ -198,7 +199,8 @@ from .rad_cartes import (
 from .rad_insertion import LigneProposee, composer
 from .rad_unites import SystemeUnites, convertir, formater_nombre
 
-__version__ = "0.8"  # 0.7 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
+__version__ = "0.9"  # 2026-12-22 : contrôle des nombres non finis
+# 0.7 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 NOM_SCHEMA = "rad_materiaux_lois.toml"
 NOM_BIBLIOTHEQUE = "rad_materiaux.json"
@@ -1197,6 +1199,8 @@ def controler_valeur(schema: Schema, parametre: str, nombre: float) -> str:
     lui-même. Les plages usuelles sont dans les descriptions du schéma.
     """
     spec = schema.parametres[parametre]
+    if not math.isfinite(nombre):
+        return f"« {spec.libelle} » : valeur non finie ({nombre})."
     if spec.type == "entier" and float(nombre) != int(float(nombre)):
         return f"« {spec.libelle} » attend un entier."
     if spec.valeurs_admises and int(float(nombre)) not in spec.valeurs_admises:
@@ -1214,6 +1218,9 @@ def controler_points(points: list[tuple[float, float]], libelle: str) -> str:
     """
     if len(points) < 2:
         return f"« {libelle} » : au moins deux points sont nécessaires."
+    for rang, (x, y) in enumerate(points, start=1):
+        if not math.isfinite(x) or not math.isfinite(y):
+            return f"« {libelle} » : valeur non finie (point {rang})."
     abscisses = [x for x, _ in points]
     for rang, (a, b) in enumerate(zip(abscisses, abscisses[1:]), start=2):
         if b <= a:
@@ -2375,6 +2382,9 @@ def _controler_faisceau(ctx: _Contexte, nom: str) -> None:
         _vers_unite(ctx.schema, c.indice, spec.unite_indice, f"indice de « {spec.libelle} »")
         for c in courbes
     ]
+    for rang, indice in enumerate(indices, start=1):
+        if not math.isfinite(indice):
+            raise ErreurMateriaux(f"{ctx.materiau.nom} : « {spec.libelle} » : indice non fini (courbe {rang}).")
     for rang, (a, b) in enumerate(zip(indices, indices[1:]), start=2):
         if b <= a:
             raise ErreurMateriaux(
