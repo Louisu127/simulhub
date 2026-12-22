@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_gui_articulations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-22, M6 : fiche des articulations et des ressorts)
+VERSION : 1.1 (2026-12-22, M9 : un geste = un bilan, nom déjà pris refusé) ; 1.0 (2026-12-22, M6 : fiche des articulations et des ressorts)
 
 ROLE : la fiche d'une ligne « articulation » de l'onglet Modèle. Règles, unités
 et cartes : mailleur/hub_articulations.py (AR1–AR5). Appelée par
@@ -22,11 +22,12 @@ from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QHeaderView, QLineEdit, QTableWidget, QTableWidgetItem,
 )
 
+from bureau.hub_gui_regroupement import groupe
 from bureau.hub_gui_reperes import BoutonRepere
 from coeur.hub_langue import marquer, tr
 from mailleur import hub_articulations as ha
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 ENTETES = {"masse": marquer("Masse (Mg)"), "raideur": marquer("Raideur"), "amortissement": marquer("Amortissement"),
            "min": marquer("Butée basse"), "max": marquer("Butée haute"),
@@ -128,6 +129,7 @@ class FicheArticulation:
                         "point maître ou comme point entraîné. Format écrit d'après la documentation, à vérifier "
                         "dans le Starter."))
 
+    @groupe
     def modifier(self, *_args) -> None:
         """Range la fiche dans la ligne (GD2)."""
         b = self.branche
@@ -145,10 +147,11 @@ class FicheArticulation:
                                    for j, c in enumerate(ha.champs(genre))}
         else:                                                       # garder ce qui reste libre
             reglages = {d: v for d, v in ligne["reglages"].items() if d in ha.degres(genre)}
-        neuve = ha.articulation(self.nom.text().strip() or ligne["nom"], genre, self.points["a"].currentData() or "",
+        neuve = ha.articulation(b._nom_saisi(self.nom, ligne), genre, self.points["a"].currentData() or "",
                                 self.points["b"].currentData() or "", self.axe.currentText(), self.repere.valeur,
                                 self.blocage.text(), reglages, self.actif.isChecked())
         if neuve == ligne:
+            b.maj_bandeau()                                          # un nom refusé est dit (GD17)
             return
         ligne.clear()
         ligne.update(neuve)

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_vue_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-21, rotations RBODY) ; 1.5 (coupe et édition volumique) ; 1.4 (2026-12-20 : points CAO montrés et choisis, références, VG10) ; 1.3 (2026-12-19 : arête sous le clic et arête montrée, VG9, lot M6b) ; 1.2 (2026-12-19 : quadrangles de peau des hexas, VG8, lot M6a) ; 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
+VERSION : 1.7 (2026-12-22, M9 : piquage indexé, entités cachées, cadrage du choix, caméra gardée, VG11–VG14) ; 1.6 (2026-12-21, rotations RBODY) ; 1.5 (coupe et édition volumique) ; 1.4 (2026-12-20 : points CAO montrés et choisis, références, VG10) ; 1.3 (2026-12-19 : arête sous le clic et arête montrée, VG9, lot M6b) ; 1.2 (2026-12-19 : quadrangles de peau des hexas, VG8, lot M6a) ; 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
 ================================================================================
 
 ROLE DU MODULE
@@ -59,6 +59,19 @@ VG10 (1.4) POINTS CAO : `sommet_sous` rend le sommet le plus proche du
     `montrer_sommets` dessine tous les sommets en petits points (mode
     Points), `montrer_points` des points choisis (gros, COULEUR_CHOIX) et
     `montrer_references` les points de référence (losanges orange).
+VG11 (1.7) PIQUAGE INDEXÉ : un capteur et des localisateurs VTK gardés tant
+    que les acteurs ne changent pas. Même entité que le parcours complet,
+    sauf à moins d'un demi-pixel d'une arête, et sur les pyramides, où le
+    parcours complet de VTK rendait souvent un élément caché derrière. Un
+    localisateur n'est construit qu'au premier rayon qui traverse sa pièce.
+VG12 (1.7) CACHÉ = NI MONTRÉ NI DÉSIGNÉ : sommets, points et faces d'une pièce
+    cachée ne sont pas dessinés et ne peuvent pas être pris à la souris. Une
+    entité partagée reste visible si l'une de ses pièces l'est.
+VG13 (1.7) CADRER : `cadrer` vise des points donnés sans tourner la caméra.
+    Relire une géométrie de même encombrement garde la caméra.
+VG14 (1.7) `style_souris` : rotation à gauche, déplacement au milieu, zoom à
+    droite ou à la molette. Les raccourcis clavier internes de VTK sont
+    coupés : « w » passait tout en fil de fer, « a » faisait glisser les pièces.
 ================================================================================
 """
 
@@ -69,14 +82,15 @@ from vtkmodules.util import numpy_support
 from vtkmodules.vtkCommonCore import vtkPoints
 from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPolyData
 from vtkmodules.vtkFiltersCore import vtkPolyDataNormals
-from vtkmodules.vtkRenderingCore import vtkActor, vtkCellPicker, vtkPolyDataMapper
+from vtkmodules.vtkInteractionStyle import vtkInteractorStyleTrackballCamera
+from vtkmodules.vtkRenderingCore import vtkActor, vtkPolyDataMapper
 
 from coeur.hub_langue import tr
 from mailleur.hub_geometrie import Geometrie, libelle_genre
-from vue3d.hub_edition_cao import ROLES, Volumes, symboles
+from vue3d.hub_edition_cao import ROLES, CapteurIndexe, Volumes, symboles
 from vue3d.hub_vue3d import COULEURS_PIECES, Vue3D
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 FACE_ID = "Face_ID"                       # VG3
 COULEUR_ARETES_CAO = (0.08, 0.08, 0.08)
@@ -177,11 +191,20 @@ class VueGeometrie(Vue3D):
         self._roles = []
         self._faces_montrees = []
         self._acteurs_maillage: dict[int, vtkActor] = {}         # VG7 : par pièce
+        self._capteur = CapteurIndexe()                          # VG11
+        self._sommets_montres = False
+        self._points_montres: list[int] = []
+        self._face_survolee: int | None = None
 
     # --- ouverture --------------------------------------------------------------
 
     def ouvrir_geometrie(self, geometrie: Geometrie, titre: str = "") -> None:
         """Construit les acteurs (une fois pour toutes)."""
+        camera = None                                            # VG13
+        if self.geometrie is not None and all(np.allclose(a, b) for a, b in
+                                              zip(self.geometrie.boite(), geometrie.boite())):
+            c = self.renderer.GetActiveCamera()
+            camera = c.GetPosition(), c.GetFocalPoint(), c.GetViewUp(), c.GetParallelScale()
         self._vider()
         self.geometrie = geometrie
         points = vtkPoints()
@@ -204,7 +227,15 @@ class VueGeometrie(Vue3D):
             self.pieces_cao[tag] = _PieceCAO(tag, piece.nom, faces, aretes, couleur, self.renderer)
         self.titre = titre or geometrie.source
         self.mettre_a_jour()
-        self.orienter("iso")
+        if camera is None:
+            self.orienter("iso")
+            return
+        c = self.renderer.GetActiveCamera()
+        c.SetPosition(*camera[0])
+        c.SetFocalPoint(*camera[1])
+        c.SetViewUp(*camera[2])
+        c.SetParallelScale(camera[3])
+        self.renderer.ResetCameraClippingRange()
 
     def _vider(self) -> None:
         for piece in self.pieces_cao.values():
@@ -214,7 +245,11 @@ class VueGeometrie(Vue3D):
         for acteur in self._acteurs_choix.values():
             self.renderer.RemoveActor(acteur)
         self._acteurs_choix = {}
+        self._capteur.vider()
         self._faces_montrees = []
+        self._points_montres = []
+        self._sommets_montres = False
+        self._face_survolee = None
         self._roles = []
         self.montrer_maillage(None)
         self.selection = None
@@ -245,9 +280,26 @@ class VueGeometrie(Vue3D):
             self.volumes.actualiser(self.mode_volume)
             self.volumes.montrer(*self._choix_volume)
         self._actualiser_surfaces()
+        self._actualiser_points()
         self._decouper()
         self.placer_reperes()
         self._incruster()
+
+    # --- visibilité (VG12) --------------------------------------------------------
+
+    def face_visible(self, tag) -> bool:
+        """Vrai si une des pièces de la face est montrée."""
+        face = self.geometrie.faces.get(int(tag)) if self.geometrie is not None else None
+        return face is not None and any(p in self.pieces_cao and self.pieces_cao[p].visible for p in face.pieces)
+
+    def sommet_visible(self, tag) -> bool:
+        """Vrai si une face visible porte ce sommet. Sans cette information
+        (ancien cache de géométrie), le sommet est dit visible."""
+        faces = self.geometrie.sommets_faces.get(int(tag)) if self.geometrie is not None else None
+        return not faces or any(self.face_visible(f) for f in faces)
+
+    def tout_visible(self) -> bool:
+        return all(p.visible for p in self.pieces_cao.values())
 
     def _bornes(self):
         if self.geometrie is None:
@@ -308,7 +360,8 @@ class VueGeometrie(Vue3D):
         self._actualiser_surfaces()
 
     def _actualiser_surfaces(self):
-        self._dessiner("choix", [] if self._roles else self._faces_montrees, COULEUR_CHOIX, .95)
+        self._dessiner("choix", [] if self._roles else self._faces_montrees, COULEUR_CHOIX,
+                       .55 if self._acteurs_maillage else .95)      # le maillage reste lisible dessous
         for i, faces in enumerate(self._roles):
             self._dessiner(f"role_{i}", faces, ROLES[i % len(ROLES)], .85)
 
@@ -321,7 +374,8 @@ class VueGeometrie(Vue3D):
 
     def placer_reperes(self) -> None:
         """Étiquette de la face désignée (même repère que la sonde)."""
-        montrer = bool(self.selection and self.selection.get("position") is not None)
+        montrer = bool(self.selection and self.selection.get("position") is not None
+                       and self.face_visible(self.selection["face"]))
         if montrer or "sonde" in self._reperes:
             repere = self._repere("sonde")
             repere.SetVisibility(montrer)
@@ -334,13 +388,9 @@ class VueGeometrie(Vue3D):
     def face_sous(self, x: float, y: float) -> dict | None:
         """Face CAO sous le pixel (x, y) (pixels VTK, origine en bas à gauche) :
         {"face", "piece", "position"}, ou None."""
-        capteur = vtkCellPicker()
-        capteur.SetTolerance(0.0005)
-        capteur.PickFromListOn()
-        for piece in self.pieces_cao.values():
-            if piece.visible:
-                capteur.AddPickList(piece.acteur)
-        if not capteur.Pick(float(x), float(y), 0.0, self.renderer):
+        capteur = self._capteur.viser(x, y, self.renderer,
+                                      [p.acteur for p in self.pieces_cao.values() if p.visible])
+        if capteur is None:
             return None
         piece = next((p for p in self.pieces_cao.values() if p.acteur is capteur.GetActor()), None)
         if piece is None or capteur.GetCellId() < 0:
@@ -409,8 +459,13 @@ class VueGeometrie(Vue3D):
         if touche is None or self.geometrie is None or not len(self.geometrie.sommets_tags):
             return None
         sommets = np.asarray(self.geometrie.sommets, dtype=float).reshape(-1, 3)
+        # VG12 : seulement les sommets montrés ; un voisin caché peut être plus proche.
         distances = np.linalg.norm(sommets - np.asarray(touche["position"]), axis=1)
+        if not self.tout_visible():
+            distances[[not self.sommet_visible(t) for t in self.geometrie.sommets_tags]] = np.inf
         rang = int(np.argmin(distances))
+        if not np.isfinite(distances[rang]):
+            return None
         ex, ey = self._ecran(sommets[rang])
         if (ex - x) ** 2 + (ey - y) ** 2 > rayon_px ** 2:
             return None
@@ -457,16 +512,48 @@ class VueGeometrie(Vue3D):
 
     def montrer_sommets(self, visibles: bool) -> None:
         """Tous les sommets CAO en petits points (mode Points, VG10)."""
-        self._nuage("sommets", self.geometrie.sommets if visibles and self.geometrie is not None else [],
-                    COULEUR_SOMMETS, 6)
+        self._sommets_montres = bool(visibles)
+        self._actualiser_points()
+
+    def _actualiser_points(self) -> None:
+        """VG12 : sommets et points choisis des pièces montrées."""
+        tags = ([] if self.geometrie is None or not self._sommets_montres
+                else [t for t in self.geometrie.sommets_tags if self.sommet_visible(t)])
+        self._nuage("sommets", self.coordonnees_sommets(tags), COULEUR_SOMMETS, 6)
+        self._nuage("points", self.coordonnees_sommets([t for t in self._points_montres if self.sommet_visible(t)]),
+                    COULEUR_CHOIX, 14)
 
     def montrer_points(self, tags) -> None:
         """Les sommets choisis, en gros (VG10) ; vide : efface."""
-        self._nuage("points", self.coordonnees_sommets(tags), COULEUR_CHOIX, 14)
+        self._points_montres = [int(t) for t in tags]
+        self._actualiser_points()
 
     def montrer_references(self, points) -> None:
         """Points de référence (coordonnées), en orange (VG10)."""
         self._nuage("references", points, COULEUR_REFERENCES, 16)
+
+    # --- caméra et souris (VG13, VG14) ----------------------------------------------
+
+    def cadrer(self, points) -> bool:
+        """Cadre ces points sans tourner la caméra. Rend False s'il n'y en a pas."""
+        points = np.asarray(points, dtype=float).reshape(-1, 3)
+        if not len(points):
+            return False
+        mini, maxi = points.min(axis=0), points.max(axis=0)
+        # Un point ou une petite face : garder un peu de contexte autour.
+        a, b = self.geometrie.boite()
+        marge = np.maximum((maxi - mini) * .1, float(np.linalg.norm(b - a)) * .04)
+        self.renderer.ResetCamera([v for i in range(3) for v in (mini[i] - marge[i], maxi[i] + marge[i])])
+        self.renderer.ResetCameraClippingRange()          # le reste du modèle n'est pas tronqué
+        return True
+
+    @staticmethod
+    def style_souris(interacteur) -> None:
+        """Navigation VTK habituelle, sans ses raccourcis clavier (VG14)."""
+        style = vtkInteractorStyleTrackballCamera()
+        for evenement in ("CharEvent", "KeyPressEvent", "KeyReleaseEvent"):
+            style.AddObserver(evenement, lambda *_: None)
+        interacteur.SetInteractorStyle(style)
 
     # --- repérage (VG5) ---------------------------------------------------------------
 
@@ -476,9 +563,13 @@ class VueGeometrie(Vue3D):
         self._faces_montrees = list(tags)
         self._actualiser_surfaces()
 
-    def montrer_survol(self, tag: int | None) -> None:
-        """Dessine la face survolée ; None : efface."""
+    def montrer_survol(self, tag: int | None) -> bool:
+        """Dessine la face survolée ; None : efface. Rend False si rien ne change."""
+        if tag == self._face_survolee:
+            return False
+        self._face_survolee = tag
         self._dessiner("survol", [] if tag is None else [tag], COULEUR_SURVOL, 0.6)
+        return True
 
     def _dessiner(self, cle: str, tags, couleur, opacite: float) -> None:
         ancien = self._acteurs_choix.pop(cle, None)
@@ -486,8 +577,7 @@ class VueGeometrie(Vue3D):
             self.renderer.RemoveActor(ancien)
         if self.geometrie is None or self._points is None:
             return
-        tags = [f for f in tags if f in self.geometrie.faces and
-                any(t in self.pieces_cao and self.pieces_cao[t].visible for t in self.geometrie.faces[f].pieces)]
+        tags = [f for f in tags if self.face_visible(f)]
         if not tags:
             return
         rangs = self.geometrie.triangles_de_faces(tags)

@@ -1,8 +1,13 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_gui_edition_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-22, M6 : axes des articulations) ; 1.7 (2026-12-22, M6 : choix du type de contact, rôles nommés) ; 1.6 (2026-12-22, M6 : contacts et liaisons depuis la vue) ; 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, mouvements imposés) ; 1.3 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée).
+VERSION : 1.9 (2026-12-22, M9 : cible exacte, visibilité, cadrage, symboles des pièces montrées) ; 1.8 (2026-12-22, M6 : axes des articulations) ; 1.7 (2026-12-22, M6 : choix du type de contact, rôles nommés) ; 1.6 (2026-12-22, M6 : contacts et liaisons depuis la vue) ; 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, mouvements imposés) ; 1.3 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée).
 EC1 Les filtres de vue ne modifient pas le modèle.
 EC2 Le menu de la vue délègue les affectations à la branche Modèle.
+EC3 (1.9) `cible` est la seule règle qui dit sur quoi porte une nouvelle ligne :
+    le choix affiché s'il est nommé, la sélection courante si rien n'est choisi.
+EC4 (1.9) Masquer retire du choix ce qui n'est plus montré, garde le reste, et
+    redessine les symboles des seules pièces montrées. Les cibles enregistrées
+    ne changent jamais.
 """
 from __future__ import annotations
 
@@ -12,6 +17,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QCheckBox, QComboBox, QInputDialog, QLabel, QMenu, QPushButton, QSlider
 
+from bureau.hub_gui_regroupement import groupe
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_maillage_cao as mc
 from mailleur.hub_calcul import GRANDEURS, ROTATIONS, nombre, pic_courbe
@@ -19,7 +25,7 @@ from mailleur.hub_force_distribuee import DISTRIBUEE
 from vue3d.hub_edition_cao import AXES, ROLES
 
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 
 class EditionCAO:
@@ -47,14 +53,46 @@ class EditionCAO:
         self.inverser.setEnabled(False)
         for signal in (self.axe.currentIndexChanged, self.position.valueChanged, self.inverser.toggled):
             signal.connect(self.couper)
-        for titre, action in ((tr("Masquer"), "masquer"), (tr("Isoler"), "isoler"), (tr("Tout afficher"), "tout")):
-            bouton = QPushButton(titre)
+        self.boutons = {}
+        for titre, action, aide in (
+                (tr("Masquer"), "masquer", tr("Cacher les pièces du choix.")),
+                (tr("Isoler"), "isoler", tr("Montrer seulement les pièces du choix.")),
+                (tr("Tout afficher"), "tout", tr("Montrer de nouveau toutes les pièces."))):
+            bouton = self.boutons[action] = QPushButton(titre)
+            bouton.setToolTip(aide)
             bouton.clicked.connect(lambda coche=False, a=action: self.visibilite(a))
             barre.addWidget(bouton)
         self.legende = QLabel()
         self.legende.setWordWrap(True)
         self.legende.setTextFormat(Qt.PlainText)
         self.legende.setProperty("role", "note")
+
+    def maj_commandes(self):
+        """Une commande sans effet possible est grisée."""
+        o = self.o
+        pret = o.geometrie is not None
+        choix = pret and not o.choix_vide()
+        for action in ("masquer", "isoler"):
+            self.boutons[action].setEnabled(choix)
+        self.boutons["tout"].setEnabled(pret and not o.vue.tout_visible())
+        self.axe.setEnabled(pret)
+        for bouton in (o.bouton_recadrer, o.bouton_vues, o.bouton_png):
+            bouton.setEnabled(pret)
+        o.bouton_cadrer.setEnabled(choix)
+
+    def points_du_choix(self):
+        """Coordonnées des entités choisies et montrées, pour le cadrage."""
+        o, g, m = self.o, self.o.geometrie, self.o.maillage
+        pieces = [p for p in o.pieces_choisies if o.vue.pieces_cao[p].visible]
+        faces = [f for f in o.faces_choisies if o.vue.face_visible(f)] + [f for p in pieces for f in g.pieces[p].faces]
+        rendu = [g.points[g.triangles[g.triangles_de_faces(faces)].ravel()],
+                 o.vue.coordonnees_sommets([p for p in o.points_choisis if o.vue.sommet_visible(p)])]
+        if m is not None:
+            rendu.append(m.noeuds[np.isin(m.noeuds_ids, o.noeuds_choisis)])
+            for k in np.unique(m.elements_types) if o.elements_choisis else ():
+                rangs = np.isin(m.elements_ids, o.elements_choisis) & (m.elements_types == k)
+                rendu.append(m.noeuds[m.elements[rangs, :k].ravel()])
+        return np.concatenate([np.asarray(x, dtype=float).reshape(-1, 3) for x in rendu])
 
     def couper(self, *_):
         o = self.o
@@ -74,6 +112,7 @@ class EditionCAO:
         o.vue.mettre_a_jour()
         o.zone.rendre()
 
+    @groupe
     def mode(self):
         o = self.o
         volume = o.mode_choix in ("noeuds", "elements")
@@ -116,11 +155,13 @@ class EditionCAO:
             tags.update(m.elements_pieces[masque].tolist())
         return tags
 
+    @groupe
     def visibilite(self, action, pieces=None):
+        """« masquer », « isoler » les pièces du choix, ou « tout » afficher."""
         o = self.o
         if not o.geometrie:
             return
-        tags = self.pieces() if pieces is None else pieces
+        tags = set(self.pieces() if pieces is None else pieces)
         if action != "tout" and not tags:
             self.legende.setText(tr("Choisissez une pièce, une face ou une entité de maillage."))
             return
@@ -131,9 +172,73 @@ class EditionCAO:
             ligne.setCheckState(0, Qt.Checked if visible else Qt.Unchecked)
             o.vue.montrer_piece(tag, visible)
         o.arbre.blockSignals(False)
-        o.vue.mettre_a_jour()
-        o.vider_choix()
-        o.selection_courante = None
+        self.apres_visibilite()
+
+    @groupe
+    def apres_visibilite(self):
+        """EC4, après un changement de pièces montrées."""
+        o, vue = self.o, self.o.vue
+        vue.montrer_survol(None)
+        vue.mettre_a_jour()
+        pieces = [p for p in o.pieces_choisies if vue.pieces_cao[p].visible]
+        faces = [f for f in o.faces_choisies if vue.face_visible(f)]
+        points = [p for p in o.points_choisis if vue.sommet_visible(p)]
+        noeuds, elements = o.noeuds_choisis, o.elements_choisis
+        if (noeuds or elements) and not vue.tout_visible():
+            m = o.maillage
+            if elements:                                  # les seuls éléments choisis : le maillage peut être gros
+                choisis = np.isin(m.elements_ids, elements)
+                montres = np.isin(m.elements_pieces[choisis], self.pieces_montrees())
+                elements = sorted(m.elements_ids[choisis][montres].tolist())
+            if noeuds:
+                noeuds = sorted(m.noeuds_ids[self.noeuds_montres() & np.isin(m.noeuds_ids, noeuds)].tolist())
+        actuel = (o.pieces_choisies, o.faces_choisies, o.points_choisis, o.noeuds_choisis, o.elements_choisis)
+        if actuel != (pieces, faces, points, noeuds, elements):
+            o.pieces_choisies, o.points_choisis = pieces, points
+            o.noeuds_choisis, o.elements_choisis = noeuds, elements
+            o._appliquer_choix(faces)
+        self.redessiner()
+        self.maj_commandes()
+        o.zone.rendre()
+
+    def pieces_montrees(self) -> list[int]:
+        return [t for t, p in self.o.vue.pieces_cao.items() if p.visible]
+
+    def noeuds_montres(self):
+        """Masque des nœuds portés par au moins une pièce montrée."""
+        m = self.o.maillage
+        rangs = m.elements[np.isin(m.elements_pieces, self.pieces_montrees())]
+        masque = np.zeros(len(m.noeuds_ids), dtype=bool)
+        masque[rangs[rangs >= 0]] = True
+        return masque
+
+    def redessiner(self):
+        """Symboles et rôles de la ligne affichée, sans toucher au choix."""
+        o = self.o
+        arbre = o.onglets_arbres.currentWidget()
+        self.o.vue.effacer_symboles()
+        if arbre is o.branche_modele.arbre:
+            o.branche_modele.dessiner_symboles()
+        elif arbre is o.atelier_calcul.arbre:
+            o.atelier_calcul.dessiner_symboles()
+        o.vue._actualiser_surfaces()
+
+    def actions_visibilite(self, menu):
+        """Masquer, isoler, afficher, cadrer : communes aux arbres et à la vue."""
+        o = self.o
+        choix = not o.choix_vide()
+        menu.addAction(tr("Cadrer le choix"), o.cadrer_choix).setEnabled(choix)
+        menu.addAction(tr("Masquer"), lambda: self.visibilite("masquer")).setEnabled(choix)
+        menu.addAction(tr("Isoler"), lambda: self.visibilite("isoler")).setEnabled(choix)
+        menu.addAction(tr("Tout afficher"), lambda: self.visibilite("tout")).setEnabled(not o.vue.tout_visible())
+
+    def actions_sur_choix(self, menu):
+        """Conditions et chargements posés sur le choix affiché."""
+        pret = self.o.modele is not None and not self.o.choix_vide()
+        for titre, genre in ((tr("Blocage"), dc.BCS), (tr("Vitesse initiale"), dc.INIVEL),
+                             (tr("Force distribuée…"), DISTRIBUEE),
+                             (tr("Ajouter un chargement"), "charges"), (tr("Ajouter un historique"), "suivis")):
+            menu.addAction(titre, lambda coche=False, g=genre: self.sur_choix(g)).setEnabled(pret)
 
     def appuyer(self, inter, _):
         self.appui = tuple(inter.GetEventPosition())
@@ -159,7 +264,12 @@ class EditionCAO:
                 return s
         return None
 
+    def cible(self):
+        """EC3 : sélection nommée visée par une nouvelle ligne, ou None."""
+        return self.o.selection_courante if self.o.choix_vide() else self.selection()
+
     def sur_choix(self, genre):
+        """Nouvelle ligne sur le choix ; demande un nom s'il n'en a pas encore."""
         o = self.o
         cible = self.selection() or o.nommer_choix()
         if cible is None:
@@ -206,10 +316,7 @@ class EditionCAO:
             menu.addAction(tr("Nommer le choix…"), lambda: o.nommer_choix())
             if o.selection_courante:
                 menu.addAction(tr("Remplacer « {nom} »").format(nom=o.selection_courante.nom), o.remplacer_par_choix)
-            for titre, genre in ((tr("Blocage"), dc.BCS), (tr("Vitesse initiale"), dc.INIVEL),
-                                  (tr("Force distribuée…"), DISTRIBUEE),
-                                  (tr("Ajouter un chargement"), "charges"), (tr("Ajouter un historique"), "suivis")):
-                menu.addAction(titre, lambda coche=False, g=genre: self.sur_choix(g))
+            self.actions_sur_choix(menu)
             tags = self.pieces()
             noms = {s.nom for s in o.modele.selections if
                     set(s.numeros()) & set(o.faces_choisies) or set(s.sommets()) & set(o.points_choisis)
@@ -244,11 +351,9 @@ class EditionCAO:
                 menu.addAction(tr("Matériau sur des pièces"), lambda: b.ajouter_materiau())
                 menu.addAction(tr("Propriété solide"), lambda: b.ajouter_propriete())
                 menu.addAction(tr("Contact…"), lambda: b.nouveau_contact())
-                menu.addSeparator()
-                menu.addAction(tr("Masquer"), lambda: self.visibilite("masquer", tags))
-                menu.addAction(tr("Isoler"), lambda: self.visibilite("isoler", tags))
             menu.addAction(tr("Vider le choix"), o.vider_choix)
-        menu.addAction(tr("Tout afficher"), lambda: self.visibilite("tout"))
+            menu.addSeparator()
+        self.actions_visibilite(menu)
         menu.exec(pos)
         menu.deleteLater()
 
@@ -300,15 +405,17 @@ class EditionCAO:
             rangs, vides, perdus = m.noeuds_de_selection(*cibles)
             if vides or perdus:
                 return []
+            if not ref and not o.vue.tout_visible():                          # EC4 ; un point de référence reste montré
+                rangs = np.asarray(rangs)[self.noeuds_montres()[rangs]]
             xyz = m.noeuds[rangs]
         else:
             faces = list(o.faces_choisies)
             if s:
                 faces += [f for tag in s.volumes() if tag in o.geometrie.pieces for f in o.geometrie.pieces[tag].faces]
-            xyz = [o.geometrie.point_de_face(f) for f in faces]
+            xyz = [o.geometrie.point_de_face(f) for f in faces if ref or o.vue.face_visible(f)]
             xyz = [p for p in xyz if p is not None]
             if s:
-                xyz += [p.point for p in s.points if p.point is not None]
+                xyz += [p.point for p in s.points if p.point is not None and (ref or o.vue.sommet_visible(p.sommet))]
             xyz = np.asarray(xyz)
         if ref and len(xyz):
             return [(xyz.min(axis=0) + xyz.max(axis=0)) / 2]
@@ -319,8 +426,9 @@ class EditionCAO:
         if not s or not s.faces or s.de_maillage() or s.points or s.pieces or m is None or o.maillage_perime():
             self.legende.setText(tr("La normale de pression requiert une sélection de faces maillées."))
             return
-        cotes, perdus = mc.faces_d_elements(m, s.numeros(), set(
-            p for f in s.numeros() for p in o.geometrie.faces[f].pieces))
+        faces = [f for f in s.numeros() if o.vue.face_visible(f)]                # EC4
+        cotes, perdus = mc.faces_d_elements(m, faces, set(
+            p for f in faces for p in o.geometrie.faces[f].pieces))
         if perdus or not cotes:
             return
         centres, normales = [], []
@@ -369,7 +477,7 @@ class EditionCAO:
                 libelle = tr("Vitesse angulaire initiale") if genre == dc.INIROT else tr("Vitesse initiale")
                 self.legende.setText(ligne["nom"] + " · " + libelle)
             else:
-                ddl = [axe for axe, bloque in zip(("Tx", "Ty", "Tz", "Rx", "Ry", "Rz"), ligne["ddl"]) if bloque]
+                ddl = [axe for axe, bloque in zip(("Tx", "Ty", "Tz", "Wx", "Wy", "Wz"), ligne["ddl"]) if bloque]
                 self.legende.setText(ligne["nom"] + " · " + ", ".join(ddl) + " · " + tr("X rouge, Y vert, Z bleu"))
             if genre in ROTATIONS:
                 self.legende.setText(tr(GRANDEURS[genre]) + " · " + self.legende.text())  # LG8-ok

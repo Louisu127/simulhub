@@ -1,5 +1,14 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — M9, ergonomie et performances 3D — en revue
+
+- Branche `claude/project-thread-w3pqan` → `gpt6/chantier-preprocesseur`, base `d6ece9b`, PR 73 reprise. Consigne [M9_M8.md](M9_M8.md). [Changements, mesures, limites et essais manuels](ERGONOMIE.md).
+- Fichiers : bureau (hub_gui_geometrie, hub_gui_definitions, hub_gui_calcul, hub_gui_edition_cao, hub_gui_proprietes, hub_gui_articulations, hub_theme ; nouveaux hub_gui_bilan, hub_gui_regroupement, hub_gui_arbres), vue3d (hub_vue_geometrie, hub_edition_cao), catalogue anglais, test_hub_ergonomie.
+- Rien de modifié dans mailleur/ ni dans le format .shm. Même étude, mêmes deux .rad à l'octet avant et après.
+- Pour M8 : le piquage passe par `CapteurIndexe` (hub_edition_cao). Un nouveau type d'élément n'a rien à y ajouter, seul `TYPES` compte. L'ancien piquage désignait souvent un mauvais élément sur les pyramides. Une modification faite pendant un geste passe par `onglet.regroupement`.
+- Linux, Python 3.13, Qt et VTK hors écran, Gmsh 5.0.0, suite `tests/` après reprise de la PR 73 : 2030 réussis, 7 ignorés, 2 échecs déjà connus de test_hub_config_serveur. Windows, Starter et Engine non essayés.
+- Prochaine action : essais de Louis (liste dans le guide). Suite possible : annuler / rétablir, à cadrer.
+
 ## 2026-12-22 — Codex — Refonte des README racine — en revue
 
 - Branche `gpt6/refonte-readme` → `gpt6/chantier-preprocesseur`, base `bd70553`. Refonte complète FR/EN des README racine ; aucun changement métier, installation, M8 ou M9. Fichier commun : journal. La PR 73 est intégrée.

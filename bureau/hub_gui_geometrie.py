@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.18 (M8, pyramides natives) ; 1.17 (2026-12-22, M6 : contact suivi quand sa paire de faces change) ; 1.16 (2026-12-22, M6 : type de contact demandé avant de nommer les faces) ; 1.15 (2026-12-22, M6 : contact du Starter depuis une paire de faces) ; 1.14 (autonomie des fiches de maillage) ; 1.13 (maillage par pièce) ; 1.11 (2026-12-21 : libération du trièdre) ; 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.19 (2026-12-22, M9 : ergonomie, GG23–GG28) ; 1.18 (M8, pyramides natives) ; 1.17 (2026-12-22, M6 : contact suivi quand sa paire de faces change) ; 1.16 (2026-12-22, M6 : type de contact demandé avant de nommer les faces) ; 1.15 (2026-12-22, M6 : contact du Starter depuis une paire de faces) ; 1.14 (autonomie des fiches de maillage) ; 1.13 (maillage par pièce) ; 1.11 (2026-12-21 : libération du trièdre) ; 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -151,6 +151,22 @@ GG22 (1.7, demande de Louis) MODE DE CHOIX « Faces / Points / Pièces »
     touchée ; Ctrl ajoute ou retire dans tous les modes. Le choix mêle les
     trois ; « Nommer le choix » et « Remplacer par le choix » les gardent
     tous (MF13). `choisir_faces` remplace TOUT le choix par ces faces.
+    (1.19) Nœuds et Éléments sont grisés sans maillage à jour. En mode Pièces,
+    une pièce prise dans l'arbre est une pièce entière, comme dans la vue.
+GG23 (1.19, M9) UN GESTE = UN RENDU ET UN BILAN : les gestes passent par
+    `regroupement` (hub_gui_regroupement). `zone.rendre` y est branché.
+GG24 (1.19) CIBLE D'UNE NOUVELLE LIGNE : celle du choix affiché, jamais une
+    ancienne sélection restée courante (EditionCAO.cible). La sélection
+    courante ne sert plus qu'à « Remplacer », « Renommer » et « Supprimer ».
+GG25 (1.19) MASQUER une pièce, par la case, le bouton ou un menu, retire ses
+    entités du choix et redessine les symboles des pièces montrées. La
+    caméra ne bouge pas.
+GG26 (1.19) SUPPRIMER par un menu ou Suppr demande confirmation et dit ce qui
+    utilise la ligne ; les méthodes `supprimer…` agissent sans question.
+GG27 (1.19) FICHE JAMAIS ROGNÉE : la largeur du panneau suit la fiche
+    (PanneauFiche) ; ses listes déroulantes ne l'élargissent pas.
+GG28 (1.19) BILAN : `aller(clé)` ouvre la fiche d'un objet, quel que soit son
+    arbre ; le bandeau au-dessus de la fiche dit ce qui manque à cet objet.
 ================================================================================
 """
 
@@ -159,20 +175,23 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable
 
-from PySide6.QtCore import QThread, QTimer, Qt, Signal
+from PySide6.QtCore import QEvent, QSize, QThread, QTimer, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGridLayout, QHBoxLayout,
+    QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGridLayout, QHBoxLayout,
     QHeaderView, QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox, QPushButton, QScrollArea, QSpinBox,
     QSplitter, QStackedWidget, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
+from bureau import hub_theme
+from bureau.hub_gui_arbres import couleur_etat, etat_arbre, restaurer_arbre, touches_arbre
+from bureau.hub_gui_regroupement import RENDU, Regroupement, groupe
 from bureau.hub_gui_vue3d import VUES, ZoneRendu, zone_rendu_vtk
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.18"
+__version__ = "1.19"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
@@ -243,6 +262,85 @@ def _pastille(couleur: str) -> QIcon:
     return QIcon(image)
 
 
+class ChoixMode(QWidget):
+    """Mode de choix en boutons côte à côte : le mode actif se voit sans ouvrir
+    de liste (GG22). Mêmes méthodes qu'une QComboBox pour les appelants."""
+
+    currentIndexChanged = Signal(int)
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self._rangee = QHBoxLayout(self)
+        self._rangee.setContentsMargins(0, 0, 0, 0)
+        self._rangee.setSpacing(0)
+        self._groupe = QButtonGroup(self)
+        self._donnees: list = []
+        self._rang = 0
+
+    def addItem(self, libelle: str, donnee) -> None:  # noqa: N802
+        bouton = QToolButton()
+        bouton.setText(libelle)
+        bouton.setCheckable(True)
+        bouton.setProperty("role", "segment")
+        rang = len(self._donnees)
+        bouton.setChecked(rang == 0)
+        self._donnees.append(donnee)
+        self._groupe.addButton(bouton, rang)
+        self._rangee.addWidget(bouton)
+        bouton.clicked.connect(lambda _=False: self.setCurrentIndex(rang))
+
+    def findData(self, donnee) -> int:  # noqa: N802
+        return self._donnees.index(donnee) if donnee in self._donnees else -1
+
+    def currentIndex(self) -> int:  # noqa: N802
+        return self._rang
+
+    def currentData(self):  # noqa: N802
+        return self._donnees[self._rang]
+
+    def currentText(self) -> str:  # noqa: N802
+        return self._groupe.button(self._rang).text()
+
+    def setCurrentIndex(self, rang: int) -> None:  # noqa: N802
+        if not 0 <= rang < len(self._donnees) or rang == self._rang:
+            return
+        self._rang = rang
+        self._groupe.button(rang).setChecked(True)
+        self.currentIndexChanged.emit(rang)
+
+    def activer(self, donnee, actif: bool, motif: str = "") -> None:
+        """Grise un mode, avec la raison en infobulle."""
+        bouton = self._groupe.button(self.findData(donnee))
+        bouton.setEnabled(actif)
+        bouton.setToolTip("" if actif else motif)
+
+
+class PanneauFiche(QScrollArea):
+    """Panneau de droite, aussi large que la fiche l'exige (GG27)."""
+
+    LARGEUR_MAXI = 460                     # au-delà, un ascenseur horizontal
+
+    def __init__(self, fiches: QStackedWidget) -> None:
+        super().__init__()
+        self.setWidgetResizable(True)
+        self.setWidget(fiches)
+        fiches.installEventFilter(self)
+        fiches.currentChanged.connect(lambda _rang: self.verticalScrollBar().setValue(0))
+        self.ajuster()
+
+    def ajuster(self) -> None:
+        for combo in self.widget().findChildren(QComboBox):
+            combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(min(combo.minimumContentsLength() or 12, 16))
+        largeur = self.widget().minimumSizeHint().width() + self.verticalScrollBar().sizeHint().width() + 4
+        self.setMinimumWidth(min(largeur, self.LARGEUR_MAXI))
+
+    def eventFilter(self, objet, evenement) -> bool:  # noqa: N802
+        if objet is self.widget() and evenement.type() == QEvent.LayoutRequest:
+            self.ajuster()
+        return super().eventFilter(objet, evenement)
+
+
 class OngletGeometrie(QWidget):
     """Onglet d'un fichier CAO dans la page Modèle (GG1–GG7).
 
@@ -265,6 +363,9 @@ class OngletGeometrie(QWidget):
         from vue3d import hub_vue_geometrie     # U2 : VTK seulement à l'ouverture
         self.chemin = Path(chemin)
         self.zone = fabrique_zone()
+        self.regroupement = Regroupement()                # GG23
+        rendu = self.zone.rendre
+        self.zone.rendre = lambda: self.regroupement.demander(RENDU, rendu)
         self.vue = hub_vue_geometrie.VueGeometrie(fenetre=self.zone.fenetre, incrustations=True)
         self.geometrie = None
         self.faces_choisies: list[int] = []     # dans l'ordre des clics
@@ -318,7 +419,7 @@ class OngletGeometrie(QWidget):
         barre = QHBoxLayout()
         # GG19 : les gestes du maillage en tête, toujours visibles.
         self.bouton_mailler = QPushButton(tr("Mailler"))
-        self.bouton_mailler.setProperty("role", "principal")
+        self.bouton_mailler.setProperty("role", "primaire")
         self.bouton_mailler.setToolTip(tr("Maille la CAO avec les lignes actives de l'arbre Maillage."))
         self.bouton_mailler.clicked.connect(self.lancer_maillage)
         barre.addWidget(self.bouton_mailler)
@@ -331,7 +432,7 @@ class OngletGeometrie(QWidget):
         self.bouton_inp.clicked.connect(self.ecrire_inp)
         barre.addWidget(self.bouton_inp)
         self.bouton_starter = QPushButton(tr("Générer les deux .rad"))
-        self.bouton_starter.setProperty("role", "principal")
+        self.bouton_starter.setProperty("role", "primaire")
         self.bouton_starter.setToolTip(tr("Écrire le Starter et l’Engine de l’onglet Calcul."))
         self.bouton_starter.clicked.connect(self._ecrire_starter)
         barre.addWidget(self.bouton_starter)
@@ -349,9 +450,14 @@ class OngletGeometrie(QWidget):
         self.bouton_ajouter.setMenu(self.menu_ajouter)
         barre.addWidget(self.bouton_ajouter)
         barre.addStretch(1)
-        bouton_recadrer = QPushButton(tr("Recadrer"))
-        bouton_recadrer.clicked.connect(self.recadrer)
-        barre.addWidget(bouton_recadrer)
+        self.bouton_recadrer = QPushButton(tr("Recadrer"))
+        self.bouton_recadrer.setToolTip(tr("Cadrer toutes les pièces montrées (Maj+F)."))
+        self.bouton_recadrer.clicked.connect(self.recadrer)
+        barre.addWidget(self.bouton_recadrer)
+        self.bouton_cadrer = QPushButton(tr("Cadrer le choix"))
+        self.bouton_cadrer.setToolTip(tr("Rapprocher la vue du choix, sans la tourner (F)."))
+        self.bouton_cadrer.clicked.connect(self.cadrer_choix)
+        barre.addWidget(self.bouton_cadrer)
         self.bouton_vues = QToolButton()
         self.bouton_vues.setText(tr("Vues"))
         self.bouton_vues.setPopupMode(QToolButton.InstantPopup)
@@ -366,7 +472,7 @@ class OngletGeometrie(QWidget):
         colonne.addLayout(barre)
         barre = QHBoxLayout()
         barre.addWidget(QLabel(tr("Choisir :")))
-        self.choix_mode = QComboBox()                                          # GG22
+        self.choix_mode = ChoixMode()                                          # GG22
         for mode, libelle in (("faces", tr("Faces")), ("points", tr("Points")), ("pieces", tr("Pièces")),
                               ("noeuds", tr("Nœuds")), ("elements", tr("Éléments"))):
             self.choix_mode.addItem(libelle, mode)
@@ -387,6 +493,9 @@ class OngletGeometrie(QWidget):
         self.case_maillage.toggled.connect(self._maillage_affiche)
         barre.addWidget(self.case_maillage)
         colonne.addLayout(barre)
+        for touche, geste in ((Qt.Key_F, self.cadrer_choix), (Qt.SHIFT | Qt.Key_F, self.recadrer),
+                              (Qt.Key_Escape, self.abandonner)):
+            QShortcut(QKeySequence(touche), self, activated=geste, context=Qt.WidgetWithChildrenShortcut)
 
         # Centre : attente (GG2) ou vue.
         self.pile = QStackedWidget()
@@ -419,6 +528,9 @@ class OngletGeometrie(QWidget):
         self.arbre.setSelectionMode(QTreeWidget.ExtendedSelection)
         self.arbre.itemChanged.connect(self._ligne_cochee)
         self.arbre.itemSelectionChanged.connect(self._selection_arbre)
+        self.arbre.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.arbre.customContextMenuRequested.connect(self._menu_geometrie)
+        touches_arbre(self.arbre, self._renommer_courante, self._demander_suppression_selection)
         self.onglets_arbres.addTab(self.arbre, tr("Géométrie"))
         self.arbre_maillage = QTreeWidget()
         self.arbre_maillage.setHeaderLabels([tr("Maillage"), ""])
@@ -429,6 +541,8 @@ class OngletGeometrie(QWidget):
         self.arbre_maillage.setContextMenuPolicy(Qt.CustomContextMenu)
         self.arbre_maillage.customContextMenuRequested.connect(self._menu_maillage)
         self.arbre_maillage.itemSelectionChanged.connect(self._ligne_maillage_choisie)
+        touches_arbre(self.arbre_maillage, lambda: self.renommer_ligne(self._courante),
+                      lambda: self.demander_suppression_ligne(self._courante))
         self.onglets_arbres.addTab(self.arbre_maillage, tr("Maillage"))
         separateur.addWidget(self.onglets_arbres)
         separateur.addWidget(self.zone.widget)
@@ -451,25 +565,47 @@ class OngletGeometrie(QWidget):
         self.atelier_calcul = AtelierCalcul(self)
         self.onglets_arbres.addTab(self.atelier_calcul.arbre, tr("Calcul"))
         self.onglets_arbres.currentChanged.connect(self._onglet_arbre_change)
-        defilement = QScrollArea()
-        defilement.setWidgetResizable(True)
-        defilement.setWidget(self.fiches)
-        defilement.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        defilement.setMinimumWidth(max(self.fiches.widget(i).sizeHint().width()
-                                       for i in range(self.fiches.count())) + 20)   # jamais rogné à droite
-        separateur.addWidget(defilement)
+        # Place des deux icônes d'alerte réservée d'avance (showEvent) : les quatre onglets restent lisibles
+        # et la vue 3D ne change pas de largeur quand une alerte apparaît (GD15).
+        self.onglets_arbres.setIconSize(QSize(13, 13))
+        self.panneau = PanneauFiche(self.fiches)
+        droite = QWidget()
+        disposition = QVBoxLayout(droite)
+        disposition.setContentsMargins(0, 0, 0, 0)
+        self.bandeau = QLabel()                              # GG28
+        self.bandeau.setWordWrap(True)
+        self.bandeau.setTextFormat(Qt.PlainText)
+        self.bandeau.setProperty("role", "encadre")
+        self.bandeau.setProperty("niveau", "erreur")
+        self.bandeau.hide()
+        disposition.addWidget(self.bandeau)
+        disposition.addWidget(self.panneau, 1)
+        separateur.addWidget(droite)
         separateur.setStretchFactor(1, 1)
-        separateur.setSizes([340, 700, 320])
+        separateur.setSizes([340, 700, 340])
         self.pile.addWidget(separateur)
         colonne.addWidget(self.pile, 1)
         # GG19 : ligne d'état sous la vue (maillage à jour, périmé, en cours).
         self.etiquette_etat = QLabel()
         self.etiquette_etat.setProperty("role", "note")
         self.etiquette_etat.setContentsMargins(8, 2, 8, 2)
+        self.edition.legende.setContentsMargins(8, 2, 8, 0)
+        # Hauteur réservée : la vue 3D ne change pas de taille quand une légende apparaît.
+        self.edition.legende.setMinimumHeight(self.edition.legende.fontMetrics().lineSpacing() + 4)
         colonne.addWidget(self.edition.legende)
         colonne.addWidget(self.etiquette_etat)
         self._maj_faces()
         self._maj_modele()
+
+    def showEvent(self, evenement) -> None:  # noqa: N802 — le style, donc la largeur, n'est connu qu'ici
+        super().showEvent(evenement)
+        a = self.onglets_arbres
+        presentes = [a.tabIcon(i) for i in (2, 3)]
+        for i in (2, 3):                                     # mesurer avec les deux alertes, puis remettre
+            a.setTabIcon(i, hub_theme.icone("alerte"))
+        a.setMinimumWidth(a.tabBar().sizeHint().width() + 4)
+        for i, icone in zip((2, 3), presentes):
+            a.setTabIcon(i, icone)
 
     @staticmethod
     def _fiche(titre: str) -> tuple[QWidget, QVBoxLayout, QLabel]:
@@ -517,7 +653,7 @@ class OngletGeometrie(QWidget):
         self.bouton_renommer = QPushButton(tr("Renommer…"))
         self.bouton_renommer.clicked.connect(lambda: self.renommer_selection())
         self.bouton_supprimer = QPushButton(tr("Supprimer"))
-        self.bouton_supprimer.clicked.connect(self.supprimer_selection)
+        self.bouton_supprimer.clicked.connect(self._demander_suppression_selection)
         for rang, bouton in enumerate((self.bouton_nommer, self.bouton_remplacer,
                                        self.bouton_renommer, self.bouton_supprimer)):
             grille.addWidget(bouton, rang // 2, rang % 2)
@@ -759,6 +895,7 @@ class OngletGeometrie(QWidget):
         self.bouton_arreter.setVisible(False)
         self.bouton_relire.setVisible(True)
 
+    @groupe
     def afficher(self, geometrie) -> None:
         """Affiche une géométrie lue (aussi appelé directement par les tests)."""
         # Une nouvelle lecture invalide tout maillage de l'import précédent.
@@ -825,7 +962,7 @@ class OngletGeometrie(QWidget):
             info = f"{selection.nom} : {selection.resume()}"
             if selection.a_reparer():
                 enfant.setText(1, tr("À réparer"))
-                enfant.setForeground(1, QColor("#b45309"))
+                enfant.setForeground(1, QColor(hub_theme.courant().alerte_texte))
                 info += "\n" + selection.detail_reparation()
             enfant.setToolTip(0, info)
             enfant.setToolTip(1, info)
@@ -841,10 +978,7 @@ class OngletGeometrie(QWidget):
         donnees = ligne.data(0, ROLE)
         if colonne == 0 and donnees and donnees[0] == PIECE:
             self.vue.montrer_piece(donnees[1], ligne.checkState(0) == Qt.Checked)
-            self.vue.effacer_symboles()
-            self.edition.legende.clear()
-            self.vue.mettre_a_jour()
-            self.zone.rendre()
+            self.edition.apres_visibilite()                     # GG25
 
     def _selection_arbre(self) -> None:
         faces = [l.data(0, ROLE)[1] for l in self.arbre.selectedItems()
@@ -869,6 +1003,9 @@ class OngletGeometrie(QWidget):
         self.pieces_choisies = [p for p in pieces_sel if self.geometrie and p in self.geometrie.pieces]
         pieces = [l.data(0, ROLE)[1] for l in self.arbre.selectedItems()
                   if l.data(0, ROLE) and l.data(0, ROLE)[0] == PIECE]
+        if self.mode_choix == "pieces":                         # GG22 : la pièce entière, comme dans la vue
+            self.pieces_choisies += [t for t in pieces if t not in self.pieces_choisies]
+            pieces = []
         for tag in pieces:                                      # une pièce = toutes ses faces
             faces += [f for f in self.geometrie.pieces[tag].faces if f not in faces]
         self._appliquer_choix(faces, depuis_arbre=True)
@@ -971,6 +1108,7 @@ class OngletGeometrie(QWidget):
         self._appliquer_choix(faces)
         return face in self.faces_choisies
 
+    @groupe
     def _appliquer_choix(self, faces: list[int], depuis_arbre: bool = False) -> None:
         connues = self.geometrie.faces if self.geometrie is not None else {}
         self.faces_choisies = [int(f) for f in dict.fromkeys(faces) if int(f) in connues]
@@ -983,15 +1121,24 @@ class OngletGeometrie(QWidget):
                 n=len(self.noeuds_choisis), e=len(self.elements_choisis)))
         self.vue.montrer_points(self.points_choisis)
         self.vue.montrer_entites(self.noeuds_choisis, self.elements_choisis)
-        self.vue.designer(self.faces_choisies[-1] if self.faces_choisies else None)
+        # L'étiquette sert à lire une face ; ailleurs elle cache le maillage et les symboles.
+        self.vue.designer(self.faces_choisies[-1] if len(self.faces_choisies) == 1
+                          and self.onglets_arbres.currentIndex() == 0 else None)
         if not depuis_arbre:
             self.arbre.blockSignals(True)
             self.arbre.clearSelection()
-            for face in self.faces_choisies:
-                ligne = self._lignes_faces.get(face)
-                if ligne is not None:
+            lignes = ([self._lignes_faces.get(f) for f in self.faces_choisies]
+                      + [self._lignes_pieces.get(p) for p in self.pieces_choisies])
+            for ligne in filter(None, lignes):
+                ligne.setSelected(True)
+            # Déplier l'arbre pour montrer la dernière ligne, seulement s'il est devant.
+            if lignes and lignes[-1] is not None and self.onglets_arbres.currentIndex() == 0:
+                self.arbre.scrollToItem(lignes[-1])
+            exacte = self.edition.selection() if self.modele is not None and not self.choix_vide() else None
+            for i in range(self._ligne_selections.childCount() if exacte and self._ligne_selections else 0):
+                ligne = self._ligne_selections.child(i)
+                if ligne.data(0, ROLE)[1] == exacte.nom:
                     ligne.setSelected(True)
-                    self.arbre.scrollToItem(ligne)
             self.arbre.blockSignals(False)
         self._maj_faces()
         self._maj_modele()
@@ -1020,6 +1167,7 @@ class OngletGeometrie(QWidget):
                 lignes.append(f"{titre} ({len(ids)}) · " + ", ".join(map(str, ids[:20])) + ("…" if len(ids) > 20 else ""))
         self.etiquette_faces.setText("\n".join(lignes))
         self.bouton_vider.setEnabled(not self.choix_vide())
+        self.edition.maj_commandes()
 
     def _maj_geometrie(self) -> None:
         self.etiquette_geometrie.setText(texte_geometrie(self.geometrie.resume()))
@@ -1122,10 +1270,12 @@ class OngletGeometrie(QWidget):
                 r["selection"] = selection.nom
         if self.modele.maillage:
             self.modele.maillage = self.reglages().en_dict()
-        self.branche_modele.selection_renommee(ancien, selection.nom)        # GG21, DC9
-        self._apres_changement()
+        with self.regroupement:                                              # GG23, une fois la question posée
+            self.branche_modele.selection_renommee(ancien, selection.nom)    # GG21, DC9
+            self._apres_changement()
         return True
 
+    @groupe
     def supprimer_selection(self) -> None:
         """Retire la sélection courante (GG10)."""
         if self.modele is None or self.selection_courante is None:
@@ -1141,6 +1291,128 @@ class OngletGeometrie(QWidget):
         self.branche_modele.selection_supprimee(nom)                         # GG21, DC9
         self._apres_changement()
 
+    # --- menus et touches de l'arbre Géométrie (GG26) ----------------------------------
+
+    def _menu_geometrie(self, position) -> None:
+        item = self.arbre.itemAt(position)
+        if self.geometrie is None or item is None:
+            return
+        menu = QMenu(self.arbre)
+        self._actions_geometrie(menu, item)
+        menu.exec(self.arbre.viewport().mapToGlobal(position))
+        menu.deleteLater()
+
+    def _actions_geometrie(self, menu: QMenu, item) -> None:
+        """Ce que propose le clic droit sur cette ligne."""
+        genre, cle = item.data(0, ROLE)
+        if not item.isSelected():
+            self.arbre.clearSelection()
+            item.setSelected(True)
+        if genre == SELECTION:
+            pret = self.selection_courante is not None
+            for titre, geste in ((tr("Renommer…"), self._renommer_courante),
+                                 (tr("Remplacer par le choix"), self.remplacer_par_choix),
+                                 (tr("Raffiner le maillage…"), lambda: self.raffiner_selection()),
+                                 (tr("Supprimer…"), self._demander_suppression_selection)):
+                menu.addAction(titre, geste).setEnabled(pret)
+            menu.addSeparator()
+            self.edition.actions_sur_choix(menu)
+        elif genre == BRANCHE_SELECTIONS:
+            menu.addAction(tr("Nommer le choix…"), lambda: self.nommer_choix()).setEnabled(not self.choix_vide())
+        else:
+            menu.addAction(tr("Nommer le choix…"), lambda: self.nommer_choix()).setEnabled(self.modele is not None)
+            if genre == PIECE:
+                menu.addAction(tr("Réglages de maillage"), lambda: self.aller((PIECE, cle)))
+            menu.addSeparator()
+            self.edition.actions_sur_choix(menu)
+        menu.addSeparator()
+        self.edition.actions_visibilite(menu)
+
+    def _renommer_courante(self) -> None:
+        if self.selection_courante is not None:
+            self.renommer_selection()
+
+    def confirmer_suppression(self, nom: str, usages=()) -> bool:
+        """GG26 : « Supprimer X ? », avec ce qui l'utilise (remplacée dans les tests)."""
+        texte = tr("Supprimer « {nom} » ?").format(nom=nom)
+        if usages:
+            texte += "\n\n" + tr("Utilisé par : {liste}. Ces lignes seront à corriger.").format(
+                liste=", ".join(dict.fromkeys(usages)))
+        return QMessageBox.question(self, tr("Supprimer"), texte) == QMessageBox.Yes
+
+    def usages(self, nom: str) -> list[str]:
+        """Lignes qui citent cette sélection ou ce point de référence."""
+        a = nom.lower()
+        d = self.branche_modele.definitions
+        noms = [tr("Raffinement {rang} (supprimé avec elle)").format(rang=i + 1) for i, r in enumerate(self._raffinements)
+                if r["selection"].lower() == a]
+        noms += [c["nom"] for c in d.conditions + d.references if c["selection"].lower() == a]
+        noms += [c["nom"] for c in d.contacts if a in {n.lower() for n in c.get("cibles", {}).values()}]
+        noms += [r["nom"] for r in d.rigides
+                 if a in {n.lower() for n in [r["reference"], *r["selections"], *r.get("points", ())]}]
+        noms += [l["nom"] for l in d.articulations if a in (l["a"].lower(), l["b"].lower())]
+        for ligne in (self.modele.calcul.charges + self.modele.calcul.suivis) if self.modele else []:
+            cites = [ligne.get("cote", ""), *ligne.get("repere_section", ())]
+            if ligne.get("famille") != "INTER":
+                cites.append(ligne["selection"])
+            if a in {n.lower() for n in cites}:
+                noms.append(ligne.get("nom") or tr("historique {genre}").format(genre=ligne["genre"]))
+        return noms
+
+    def _demander_suppression_selection(self, *_args) -> bool:
+        s = self.selection_courante
+        if s is None or not self.confirmer_suppression(s.nom, self.usages(s.nom)):
+            return False
+        self.supprimer_selection()
+        return True
+
+    # --- bilan (GG28) ------------------------------------------------------------------
+
+    def aller(self, cle) -> bool:
+        """Ouvre la fiche de l'objet `cle`, dans l'arbre où il vit."""
+        genre = cle[0]
+        if genre in (SELECTION, FACE):
+            self.onglets_arbres.setCurrentIndex(0)
+            branche = self._ligne_selections
+            item = self._lignes_faces.get(cle[1]) if genre == FACE else next(
+                (branche.child(i) for i in range(branche.childCount())
+                 if branche.child(i).data(0, ROLE)[1] == cle[1]), None)
+            if item is None:
+                return False
+            self.arbre.clearSelection()
+            item.setSelected(True)
+            self.arbre.scrollToItem(item)
+            return True
+        if genre in (PIECE, RAFFINEMENT, BALAYAGE, LIAISON, PAIRES, RESULTAT):
+            return self.choisir_ligne(cle)
+        if genre in ("engine", "export", "charges", "suivis", "cartes"):
+            return self.atelier_calcul.aller(cle)
+        return self.branche_modele.choisir(cle)
+
+    def poser_bandeau(self, motifs) -> None:
+        """Ce qui manque à l'objet de la fiche affichée ; vide : pas de bandeau."""
+        self.bandeau.setText("\n".join(motifs))
+        self.bandeau.setVisible(bool(motifs))
+
+    def abandonner(self) -> None:
+        """Échap : quitte le choix d'un axe, sinon vide le choix."""
+        if self._mode_axe:
+            self._mode_axe = False
+            self._maj_axe()
+        elif self.geometrie is not None:
+            self.vider_choix()
+
+    def cadrer_choix(self) -> bool:
+        """Cadre le choix ; tout le modèle s'il est vide (VG13)."""
+        if self.geometrie is None:
+            return False
+        cadre = self.vue.cadrer(self.edition.points_du_choix())
+        if not cadre:
+            self.vue.recadrer()
+        self.zone.rendre()
+        return cadre
+
+    @groupe
     def _apres_changement(self) -> None:
         self._recalage = None
         self._marquer_modifie()
@@ -1174,6 +1446,7 @@ class OngletGeometrie(QWidget):
         self._maj_modele()
         return chemin
 
+    @groupe
     def _maj_modele(self) -> None:
         """Section SÉLECTIONS NOMMÉES : état du fichier et des boutons."""
         pret = self.modele is not None
@@ -1211,6 +1484,9 @@ class OngletGeometrie(QWidget):
         self._liaisons = [dict(l) for l in reglages.liaisons]
         mini, maxi = self.geometrie.boite()
         self.champ_jeu.setValue(round(float(((maxi - mini) ** 2).sum() ** 0.5) * 1e-3, 4))
+        for champ in (self.champ_taille, self.champ_taille_min, self.champ_taille_raffinement,
+                      self.champ_taille_balayage, self.champ_jeu):
+            champ.setSuffix(f" {self.geometrie.unite}" if self.geometrie.unite else "")
         self._remplissage = False
         if self._migration_tailles:
             self._marquer_modifie()  # rendre la migration enregistrable, sans écrire sur disque
@@ -1245,6 +1521,7 @@ class OngletGeometrie(QWidget):
                                            for b in self._balayages],
                                 liaisons=[dict(l) for l in self._liaisons])
 
+    @groupe
     def _reglage_change(self, *_args) -> None:
         if self._remplissage or self.modele is None:
             return
@@ -1255,7 +1532,9 @@ class OngletGeometrie(QWidget):
 
     # --- arbre Maillage (GG19, GG20) ---------------------------------------------------
 
+    @groupe
     def _onglet_arbre_change(self, index: int) -> None:
+        self.poser_bandeau(())
         if index == 0:
             self.fiches.setCurrentIndex(FICHE_GEOMETRIE)
         elif index == 1:
@@ -1264,6 +1543,7 @@ class OngletGeometrie(QWidget):
             self.branche_modele.poser_fiche()                         # GG21
         elif index == 3:
             self.atelier_calcul.charger()
+        self.branche_modele.maj_bandeau()                             # GG28
 
     @staticmethod
     def _liaison_perdue(liaison):
@@ -1288,6 +1568,7 @@ class OngletGeometrie(QWidget):
             return
         a = self.arbre_maillage
         a.blockSignals(True)
+        etat_affiche = etat_arbre(a)
         a.clear()
         self._lignes_maillage = {}
 
@@ -1300,7 +1581,7 @@ class OngletGeometrie(QWidget):
                 police.setStrikeOut(True)
                 for colonne in (0, 1):
                     item.setFont(colonne, police)
-                    item.setForeground(colonne, QColor("#9ca3af"))
+                    item.setForeground(colonne, QColor(hub_theme.courant().texte_desactive))
             (parent.addChild if parent is not None else a.addTopLevelItem)(item)
             self._lignes_maillage[cle] = item
             return item
@@ -1319,7 +1600,7 @@ class OngletGeometrie(QWidget):
         etat = "" if self.maillage is None else (tr("périmé") if self.maillage_perime() else tr("à jour"))
         branche = ligne(None, [tr("Raffinements et balayages"), etat], (BRANCHE, "reglages"))
         if etat:
-            branche.setForeground(1, QColor("#b45309" if self.maillage_perime() else "#15803d"))
+            branche.setForeground(1, QColor(couleur_etat(self.maillage_perime())))
         for i, r in enumerate(self._raffinements):
             ligne(branche, ["◎ " + tr("Raffinement {rang} · {selection}").format(rang=i + 1, selection=r["selection"]),
                             f"{r['taille']:g}" if r["actif"] else tr("désactivé")], (RAFFINEMENT, i), r["actif"])
@@ -1360,12 +1641,13 @@ class OngletGeometrie(QWidget):
                             f"⚠ {alertes}" if alertes else ""], (RESULTAT, 0))
         if self._message_ecriture:
             ligne(branche, [self.chemin_maillage.name, tr("écrit")], (RESULTAT, 1))
-        a.expandAll()
+        restaurer_arbre(a, etat_affiche)
         courante = self._lignes_maillage.get(self._courante)
         if courante is not None:
             courante.setSelected(True)
         a.blockSignals(False)
 
+    @groupe
     def _ligne_maillage_choisie(self) -> None:
         items = self.arbre_maillage.selectedItems()
         if not items:
@@ -1672,11 +1954,13 @@ class OngletGeometrie(QWidget):
         cle = item.data(0, ROLE) if item is not None else (BRANCHE, "reglages")
         menu = QMenu(self.arbre_maillage)
         if cle[0] in (RAFFINEMENT, BALAYAGE, LIAISON):
+            if cle[0] == BALAYAGE:
+                menu.addAction(tr("Renommer"), lambda: self.renommer_ligne(cle))
             active = self._ligne(cle).get("actif", True)
             menu.addAction(tr("Désactiver") if active else tr("Activer"), lambda: self.basculer_actif(cle))
             if cle[0] != LIAISON:
                 menu.addAction(tr("Dupliquer"), lambda: self.dupliquer_ligne(cle))
-            menu.addAction(tr("Supprimer"), lambda: self.supprimer_ligne(cle))
+            menu.addAction(tr("Supprimer…"), lambda: self.demander_suppression_ligne(cle))
         else:
             self._actions_ajouter(menu)
         menu.exec(self.arbre_maillage.viewport().mapToGlobal(position))
@@ -1684,6 +1968,26 @@ class OngletGeometrie(QWidget):
     def _ligne(self, cle) -> dict:
         return {RAFFINEMENT: self._raffinements, BALAYAGE: self._balayages, LIAISON: self._liaisons}[cle[0]][cle[1]]
 
+    def renommer_ligne(self, cle) -> bool:
+        """F2 : met le curseur dans le nom de la fiche. Les raffinements et les
+        liaisons portent le nom de leurs faces : rien à renommer."""
+        if tuple(cle)[0] != BALAYAGE or not self.choisir_ligne(cle):
+            return False
+        self.champ_nom_balayage.setFocus()
+        self.champ_nom_balayage.selectAll()
+        return True
+
+    def demander_suppression_ligne(self, cle) -> bool:
+        """GG26 : supprime après confirmation."""
+        if self._en_cours() or tuple(cle)[0] not in (RAFFINEMENT, BALAYAGE, LIAISON):
+            return False
+        item = self._lignes_maillage.get(tuple(cle))
+        if item is None or not self.confirmer_suppression(item.toolTip(0)):
+            return False
+        self.supprimer_ligne(cle)
+        return True
+
+    @groupe
     def _apres_ligne(self, cle) -> None:
         """Après un ajout ou un changement de ligne : enregistré, arbre, ligne choisie."""
         self._courante = tuple(cle)
@@ -2017,6 +2321,7 @@ class OngletGeometrie(QWidget):
             return
         self.recevoir_maillage(maillage, self._signature_lancee)
 
+    @groupe
     def recevoir_maillage(self, maillage, signature: str | None = None) -> None:
         """Garde et montre un maillage (aussi appelé directement par les tests)."""
         self.maillage = maillage
@@ -2118,7 +2423,14 @@ class OngletGeometrie(QWidget):
         self.bouton_mailler.setEnabled(pret)
         self.bouton_mailler.setVisible(not en_cours)
         self.bouton_arreter_maillage.setVisible(en_cours)
-        self.bouton_inp.setEnabled(pret and self.maillage is not None and not self.maillage_perime())
+        utilisable = pret and self.maillage is not None and not self.maillage_perime()
+        self.bouton_inp.setEnabled(utilisable)
+        for mode in ("noeuds", "elements"):                  # GG22
+            self.choix_mode.activer(mode, utilisable, tr("Maillage à générer ou à actualiser."))
+        if self.mode_choix in ("noeuds", "elements") and self.maillage is not None and not utilisable:
+            self.choix_mode.setCurrentIndex(0)
+        self.case_maillage.setEnabled(self.maillage is not None)
+        self.edition.maj_commandes()
         if en_cours:
             return
         alertes = self._chevauchements()
@@ -2173,6 +2485,7 @@ class OngletGeometrie(QWidget):
         interacteur = self.zone.fenetre.GetInteractor()
         if interacteur is None:
             return
+        self.vue.style_souris(interacteur)                                   # VG14
         for evenement, geste in (("LeftButtonPressEvent", self._clic_appuye),
                                  ("LeftButtonReleaseEvent", self._clic_relache),
                                  ("RightButtonPressEvent", self.edition.appuyer),
@@ -2242,8 +2555,8 @@ class OngletGeometrie(QWidget):
             return
         x, y = self._survol_en_attente
         touche = self.vue.face_sous(x, y)
-        self.vue.montrer_survol(touche["face"] if touche else None)
-        self.zone.rendre()
+        if self.vue.montrer_survol(touche["face"] if touche else None):      # même face : rien à redessiner
+            self.zone.rendre()
 
     # --- vue ---------------------------------------------------------------------------
 

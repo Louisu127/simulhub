@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_gui_proprietes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-22, M6 : choix documentés des indicateurs de contact, GP4) ; 1.0 (2026-12-20)
+VERSION : 1.2 (2026-12-22, M9 : un geste = un bilan, nom déjà pris refusé) ; 1.1 (2026-12-22, M6 : choix documentés des indicateurs de contact, GP4) ; 1.0 (2026-12-20)
 
 GP1 La fiche utilise les pièces du choix 3D et les mécanismes de la branche
     Modèle pour le surlignage, les pièces orphelines et le stockage .shm.
@@ -20,10 +20,11 @@ from PySide6.QtWidgets import (
     QLineEdit, QMessageBox, QPushButton, QTableWidget, QVBoxLayout,
 )
 
+from bureau.hub_gui_regroupement import groupe
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_proprietes as hp
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 
 class FichePropriete:
@@ -117,6 +118,7 @@ class FichePropriete:
             self.branche._cocher_pieces(self.liste, tags)
             self.modifier()
 
+    @groupe
     def modifier(self, *_args):
         b = self.branche
         if self.chargement or b._remplissage or b.onglet.fiches.currentWidget() is not self.fiche:
@@ -127,7 +129,7 @@ class FichePropriete:
         self.actualiser()
         reglages = {cle: combo.currentData() for cle, combo in self.choix.items()}
         reglages.update({cle: champ.text().strip() for cle, champ in self.champs.items()})
-        ligne.update(nom=self.nom.text().strip() or ligne["nom"], pieces=b._cochees(self.liste),
+        ligne.update(nom=b._nom_saisi(self.nom, ligne), pieces=b._cochees(self.liste),
                      actif=self.actif.isChecked(), reglages=reglages)
         b._ranger()
         b._montrer()

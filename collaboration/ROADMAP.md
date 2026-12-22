@@ -14,7 +14,7 @@
 | Mailleur | Révolution de deux secteurs STEP | [OG17 intégré](https://github.com/Louisu127/simulhub/pull/59), [OG18 intégré](https://github.com/Louisu127/simulhub/pull/60). Essai bureau Windows à faire. |
 | M8 | Familles d’éléments | [PR 61 C3D15 et C3D20 intégrée](https://github.com/Louisu127/simulhub/pull/61). Phase 1 intégrée ([PR 71](https://github.com/Louisu127/simulhub/pull/71)) : pyramides linéaires natives, [audit des familles et limites](ELEMENTS.md). Phase 2 confiée à Codex : transitions conformes Gmsh, interactions et contrôles Starter réels. Coques/familles non volumiques à cadrer. |
 | Mailleur | Paramètres par pièce | [PR 63 intégrée](https://github.com/Louisu127/simulhub/pull/63), non validée par Louis. [PR 66 correctif autonomie intégrée](https://github.com/Louisu127/simulhub/pull/66) : migration automatique des tailles par pièce, raffinements prioritaires, tailles de balayage locales. Essais Gmsh/Windows requis ; formats 6 et 7 compatibles. |
-| M9 | Ergonomie et performances 3D | Confié à Claude en parallèle de M8. [Mission et contrats M8/M9](M9_M8.md). Ergonomie prioritaire, performances mesurées, essais représentatifs et non-régression. |
+| M9 | Ergonomie et performances 3D | En revue (Claude). [Changements, mesures, limites et essais manuels](ERGONOMIE.md), [mission et contrats M8/M9](M9_M8.md). Essais Windows de Louis à faire. Annuler / rétablir non couvert. |
 | M10 | Études de démonstration modifiables | Reporté. Poutre en flexion, compression d’un élastomère, bille sur plaque, assemblage mécanique. |
 | M11 | Essais de Louis et intégration | En attente de couverture fonctionnelle et de validation explicite de Louis après utilisation. |
 

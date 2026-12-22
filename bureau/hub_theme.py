@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_theme.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-18 : bouton « primaire » grisé quand il est désactivé, lot 6a) ; 1.6 (2026-12-17 : refonte RF3 — rôle « barre_outils » déclaré) ; 1.5 (2026-12-17 : refonte RF2 — rôles « section_titre » et « arbre_etabli ») ; 1.4 (2026-12-17 : refonte RF1 — rôles « rail_groupe », « barre_etude », « barre_etude_titre », « barre_etude_fichier ») ; 1.3 (2026-12-16 : libellés des thèmes marqués pour la traduction) ; 1.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.1
+VERSION : 1.8 (2026-12-22, M9 : rôle « segment », mode de choix de la vue 3D) ; 1.7 (2026-12-18 : bouton « primaire » grisé quand il est désactivé, lot 6a) ; 1.6 (2026-12-17 : refonte RF3 — rôle « barre_outils » déclaré) ; 1.5 (2026-12-17 : refonte RF2 — rôles « section_titre » et « arbre_etabli ») ; 1.4 (2026-12-17 : refonte RF1 — rôles « rail_groupe », « barre_etude », « barre_etude_titre », « barre_etude_fichier ») ; 1.3 (2026-12-16 : libellés des thèmes marqués pour la traduction) ; 1.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.1
 ================================================================================
 
 ROLE DU MODULE
@@ -105,7 +105,7 @@ from bureau import hub_icones
 
 from coeur.hub_langue import marquer
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 # Les trois choix offerts à l'utilisateur (préférence « theme » de
 # hub_reglages, qui garde sa propre copie de cette liste pour rester sans Qt ;
@@ -365,6 +365,8 @@ def palette(jetons: Jetons) -> QPalette:
     for role in (QPalette.ColorRole.Text, QPalette.ColorRole.WindowText,
                  QPalette.ColorRole.ButtonText):
         p.setColor(QPalette.ColorGroup.Disabled, role, QColor(jetons.texte_desactive))
+    # Un curseur désactivé garde sinon sa piste en couleur d'accent, comme s'il était actif.
+    p.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Highlight, QColor(jetons.bordure))
     return p
 
 
@@ -525,6 +527,13 @@ def feuille_de_style(jetons: Jetons) -> str:
         f"border-radius: 6px; padding: 5px 7px; }}",
         f"QToolButton[role=\"icone\"]:hover {{ background: {j.survol}; }}",
         "QToolButton[role=\"icone\"]::menu-indicator { image: none; width: 0px; }",
+        # Mode de choix de la vue 3D : boutons accolés, le mode actif en couleur d'accent.
+        f"QToolButton[role=\"segment\"] {{ border: 1px solid {j.bordure}; border-radius: 0px; "
+        f"background: {j.surface}; padding: 3px 9px; margin-right: -1px; }}",
+        f"QToolButton[role=\"segment\"]:hover {{ background: {j.survol}; }}",
+        f"QToolButton[role=\"segment\"]:checked {{ color: {j.lien}; "
+        f"background: {j.accent_doux}; border-color: {j.accent_bord}; font-weight: 600; }}",
+        f"QToolButton[role=\"segment\"]:disabled {{ color: {j.texte_desactive}; }}",
         f"QToolButton[role=\"zone\"] {{ color: {j.texte2}; font-weight: 600; padding: 2px 4px; }}",
         "QToolButton[role=\"puce\"] { border: none; border-radius: 11px; padding: 3px 10px; "
         "font-weight: 600; }",
