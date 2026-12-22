@@ -1,5 +1,11 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Codex — Mailleur, autonomie des réglages — en cours
+
+- Branche `gpt6/mailleur-independance-correctif` → `gpt6/chantier-preprocesseur`, base `bf291dc` (PR 65 intégrée).
+- Reprendre migration des réglages historiques, fiche d'arbre, bornes Gmsh, raffinements locaux et taille des balayages. Fichiers communs : bureau/hub_gui_geometrie.py, mailleur/hub_maillage_cao.py, hub_maillage_pieces.py, ouvrier_gmsh.py, tests et catalogue.
+- Critère Louis : aucun réglage général pilotant les autres pièces. Les interfaces collées restent conformes ; une transition locale de taille est nécessaire. Pas de modification des matériaux ni du format .shm.
+
 ## 2026-12-22 — Codex — M5, contrôles des affectations — en revue
 
 - Branche `gpt6/m5-controles-materiaux`, cible `gpt6/chantier-preprocesseur`, base `2aa6b4a`. PR 61 à 64 intégrées.
