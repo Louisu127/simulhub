@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — ouvrier_gmsh.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.9 (maillage par pièce) ; 1.8 (M8, prismes quadratiques) ; 1.7 (OG18, révolutions collées) ; 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
+VERSION : 1.10 (tailles et balayages locaux) ; 1.9 (maillage par pièce) ; 1.8 (M8, prismes quadratiques) ; 1.7 (OG18, révolutions collées) ; 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
 ================================================================================
 
 ROLE DU MODULE
@@ -114,7 +114,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-__version__ = "1.9"
+__version__ = "1.10"
 
 FINESSE_PAR_DEFAUT = 16          # OG4 : éléments par tour de courbure
 CODE_OK, CODE_ECHEC, CODE_SANS_GMSH, CODE_ARGUMENTS = 0, 2, 3, 4
@@ -640,6 +640,7 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
     import numpy as np
 
     from mailleur import hub_maillage_cao as mc
+    from mailleur.hub_maillage_pieces import balayages_automatiques, taille_volume, tailles_heterogenes, tailles_locales
 
     _dire("AVANCEMENT", "lecture")
     gmsh.option.setNumber("Geometry.OCCImportLabels", 1)                 # OG8
@@ -693,7 +694,7 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
     groupe = None
     communs = set()
     if len(a_coller) >= 2 and all(volumes_origine.get(v) == [v] for v in a_coller):
-        tailles = {v: locaux.get(v, reglages)["taille"] for v in a_coller}
+        tailles = {v: taille_volume(reglages, volumes_origine[v]) for v in a_coller}
         resultat = _revolution_collee(gmsh, a_coller, lignes, faces_origine, tailles)
         if resultat:
             remplaces, parents, profils, groupe = resultat
@@ -724,7 +725,12 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
     gmsh.option.setNumber("Mesh.MeshSizeMax", float(reglages["taille"]))
     gmsh.option.setNumber("Mesh.MeshSizeMin", float(reglages["taille_min"]))
     gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", int(reglages.get("finesse", 12)))
-    gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 1)
+    # Dans un groupe collé hétérogène, ne pas interpoler la plus petite
+    # taille des frontières dans toutes les pièces. Les contraintes locales
+    # et la transition conforme sont portées par le callback.
+    gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 0 if tailles_heterogenes(reglages) else 1)
+    gmsh.option.setNumber("Mesh.MeshSizeFromPoints", 0 if locaux else 1)
+    gmsh.option.setNumber("Mesh.MeshSizeFactor", 1)
     gmsh.option.setNumber("Mesh.Optimize", 1)
 
     def appliquer_raffinements():
@@ -734,7 +740,8 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
                 points = gmsh.model.getBoundary(faces, combined=False, oriented=False, recursive=True)
                 gmsh.model.mesh.setSize([(0, abs(t)) for d, t in points if d == 0], float(raffinement["taille"]))
 
-    appliquer_raffinements()
+    if not locaux:
+        appliquer_raffinements()
     # OG16 : une ligne de balayage = un appel à setExtrudedAutomatic, avec ses
     # couches et sa taille ; les anciens réglages (hexas, couches…) en font une.
     rapport: dict[str, dict] = {}
@@ -760,14 +767,8 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
                 raise RuntimeError(f"MAILLAGE volume {volumes_origine.get(volume, [volume])[0]} : balayé par "
                                    f"« {pris[volume]} » et par « {nom} » ; une seule ligne par pièce")
             pris[volume] = nom
-        couches = int(ligne.get("couches", 0))
         auto = tous - communs
-        taille_auto = min((locaux.get(t, reglages)["taille"] for v in auto for t in volumes_origine[v]),
-                          default=reglages["taille"])
-        ceux_ci = set(gmsh.model.mesh.setExtrudedAutomatic(
-            [(3, v) for v in sorted(auto)] + [(2, f) for f in hexas if visees[f] & auto],
-            numElements=[couches] if couches > 0 else [], recombine=True,
-            size=float(ligne.get("taille") or taille_auto) if couches <= 0 else 0.)) if auto else set()
+        ceux_ci = balayages_automatiques(gmsh, reglages, auto, visees, volumes_origine, ligne)
         ceux_ci |= tous & communs
         if ligne["genre"] == "revolution" and not collees:
             for volume in sorted(tous - ceux_ci):
@@ -775,7 +776,7 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
                 if len(sources) != 1:
                     continue
                 resultat = _revolution_explicite(gmsh, volume, sources[0], ligne,
-                                                  float(ligne["taille"] or reglages["taille"]))
+                                                  float(ligne["taille"] or taille_volume(reglages, volumes_origine[volume])))
                 if resultat is None:
                     continue
                 nouveau, parents, profil = resultat
@@ -817,11 +818,10 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
                             f"MAILLAGE pièce {nom} en hexas collée à la pièce {autre} en tétraèdres : "
                             f"l'interface demanderait des pyramides, que inp2rad ne lit pas. Maillez aussi "
                             f"la pièce {autre} en hexas, ou remplacez la liaison collée par un contact")
-    if explicites:
+    if explicites and not locaux:
         appliquer_raffinements()  # Les profils reconstruits ont de nouveaux sommets.
     _dire("AVANCEMENT", "maillage")
-    from mailleur.hub_maillage_pieces import tailles_locales
-    rappel = tailles_locales(gmsh, reglages, volumes_origine)
+    rappel = tailles_locales(gmsh, reglages, volumes_origine, faces_origine)
     try:
         gmsh.model.mesh.generate(3)
     finally:

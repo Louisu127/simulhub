@@ -1,5 +1,13 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Codex — Mailleur, autonomie des réglages — en revue
+
+- Branche `gpt6/mailleur-independance-correctif` → `gpt6/chantier-preprocesseur`, base `bf291dc` ; PR 65 intégrée.
+- Les anciennes tailles générales sont remplacées à la réouverture par des tailles automatiques selon la boîte de chaque pièce ; l'ordre et la finesse historiques sont copiés une seule fois. Les fiches format 7 existantes sont conservées. Message de migration, enregistrement explicite. Le parent Raffinements et balayages ne peut plus ouvrir une fiche de pièce ; aucun champ général.
+- Les balayages automatiques sont répartis selon les tailles des volumes, sans minimum de groupe imposé à chaque volume. Les faces raffinées et leurs sous-entités conservent la consigne explicite, même sous la taille mini usuelle. La propagation des tailles de bord dans un groupe collé hétérogène est désactivée ; la plus petite taille reste prioritaire sur les entités communes. Le nombre de couches conforme d'une révolution collée reste une contrainte partagée.
+- Linux Python 3.12 : 45 tests unittest réussis (autonomie, identités, export, preflight), 1 ignoré Qt ; compilation Python et catalogue anglais vérifiés. Les doubles Gmsh contrôlent les tailles transmises, pas la qualité du maillage. Test Gmsh réel de deux volumes collés et test Qt ajoutés, non exécutés (liaisons Python Gmsh, pytest et PySide6 absentes). Ne pas déclarer la régression validée avant essais de Louis.
+- Reste à comparer sur une étude Windows les densités des faces éloignées, l'interface et les balayages des pièces ayant des tailles différentes. Puis M6 contacts et liaisons.
+
 ## 2026-12-22 — Codex — Mailleur, autonomie des réglages — en cours
 
 - Branche `gpt6/mailleur-independance-correctif` → `gpt6/chantier-preprocesseur`, base `bf291dc` (PR 65 intégrée).
