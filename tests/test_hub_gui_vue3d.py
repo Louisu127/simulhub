@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.9 (2026-12-17 : passerelle vers la page Courbes, U24) ; 1.8 (2026-12-17 : établi commun, arbre et sections repliables, U23) ; 1.7 (2026-12-17 : nouvel agencement U20, échelle de couleur, vues) ; 1.6 (2026-12-17 : panneau des courbes, U19) ; 1.5 (2026-12-17 : courbe de la sonde, U17–U18) ; 1.4 (2026-12-17 : lot 4, section Analyse, U14–U16) ; 1.3 (2026-12-17 : repli de codec vidéo, U13 1.4) ; 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
+VERSION : 1.10 (2026-12-22 : délai sur les sous-processus, suite sous Windows) ; 1.9 (2026-12-17 : passerelle vers la page Courbes, U24) ; 1.8 (2026-12-17 : établi commun, arbre et sections repliables, U23) ; 1.7 (2026-12-17 : nouvel agencement U20, échelle de couleur, vues) ; 1.6 (2026-12-17 : panneau des courbes, U19) ; 1.5 (2026-12-17 : courbe de la sonde, U17–U18) ; 1.4 (2026-12-17 : lot 4, section Analyse, U14–U16) ; 1.3 (2026-12-17 : repli de codec vidéo, U13 1.4) ; 1.2 (2026-12-16 : vidéo, nouvelle tentative d'envoi ; r2 du .ini
           écrit avec « / ») ; 1.1 (2026-12-16 : lot 3, animation, échelle figée, temps, exports, U10–U13) ; 1.0
 ================================================================================
 Tests de la page Vue 3D de bureau (hub_gui_vue3d, U1–U9) et de son
@@ -37,7 +37,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QWidget  # noqa: E402
 
 from bureau import hub_gui_vue3d as g  # noqa: E402
 
-__version__ = "1.7"
+__version__ = "1.10"
 
 RACINE = Path(__file__).resolve().parents[1]
 FICHIER = RACINE / "jeux_essai" / "vue3d" / "Impact.vtkhdf"
@@ -121,7 +121,7 @@ def test_importer_la_page_ne_charge_pas_vtk():
             "print(any(m.startswith(('vtkmodules', 'vue3d.')) for m in sys.modules))")
     sortie = subprocess.run([sys.executable, "-c", code], cwd=RACINE, capture_output=True,
                             text=True, env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
-                            check=True)
+                            check=True, timeout=120)
     assert sortie.stdout.strip() == "False"
 
 

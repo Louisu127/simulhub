@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — tests VR1–VR4, sans exécutable OpenRADIOSS.
-VERSION : 1.0 (2026-12-21). Les processus Python simulent le protocole de
+VERSION : 1.1 (2026-12-22 : rapport.json lu en UTF-8, suite sous Windows) ; 1.0 (2026-12-21). Les processus Python simulent le protocole de
 lancement et de contrôle, pas le comportement mécanique du solveur.
 """
 import importlib.util
@@ -16,7 +16,7 @@ from jeux_essai.reference import lancer as vr
 from mailleur import hub_cas_reference as cr
 from radcoeur import rad_ressources, rad_materiaux
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 def ressources_d_essai():
@@ -156,7 +156,7 @@ class Reference(unittest.TestCase):
         self.assertEqual(r["statut"], "reussi", r)
         self.assertTrue(all(m["ok"] for m in r["mesures"]))
         self.assertEqual(len(r["phases"]), 3)
-        self.assertEqual(json.loads((self.dossier / "cas" / "rapport.json").read_text())["statut"], "reussi")
+        self.assertEqual(json.loads((self.dossier / "cas" / "rapport.json").read_text(encoding="utf-8"))["statut"], "reussi")
 
     def test_generation_sans_solveur(self):
         r = vr.lancer_cas("rigide", self.ressources, None, self.dossier / "cas", 10, True)

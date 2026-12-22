@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_vtkhdf.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-22 : titres accentués, échecs jamais annoncés comme réussis)
+VERSION : 1.2 (2026-12-22 : délai sur les sous-processus, suite sous Windows) ; 1.1 (2026-12-22 : titres accentués, échecs jamais annoncés comme réussis)
 ================================================================================
 
 Tests de l'enveloppe outils/VTKHDF/AnimToVTKHDF.py, version 1.1 : le
@@ -33,7 +33,7 @@ from pathlib import Path
 
 import pytest
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 DOSSIER = Path(__file__).resolve().parent.parent / "outils" / "VTKHDF"
 DONNEES = DOSSIER / "openradioss-to-vtkhdf" / "testing" / "data"
@@ -57,7 +57,7 @@ def test_import_depuis_la_copie_livree():
     """Le contrôle d'import passe sans pip install ni PYTHONPATH."""
     pytest.importorskip("h5py")
     commande = _isole(_enveloppe().commande_python(module_principal=False))
-    assert subprocess.run(commande).returncode == 0
+    assert subprocess.run(commande, timeout=120).returncode == 0
 
 
 def test_conversion_d_une_animation_reelle(tmp_path):
@@ -69,7 +69,7 @@ def test_conversion_d_une_animation_reelle(tmp_path):
     sortie = tmp_path / "cube.vtkhdf"
     commande = _isole(_enveloppe().commande_python(module_principal=True))
     resultat = subprocess.run([*commande, "-q", str(anim), str(sortie)],
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, timeout=300)
     assert resultat.returncode == 0, resultat.stdout + resultat.stderr
     with h5py.File(sortie) as fichier:
         assert "VTKHDF" in fichier

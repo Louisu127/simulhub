@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — Suite de tests sous Windows : blocage de plusieurs heures — en revue
+
+- Branche `claude/tests-windows-blocage-1797974632` → `gpt6/chantier-preprocesseur`, base `3b12c21`. Fichiers : tests/conftest.py 1.2, pytest.ini 1.2, test_hub_config_serveur 1.4 (copie exacte de la PR 56), test_hub_vtkhdf 1.2, test_hub_gui_vue3d 1.10, test_hub_maillage 1.3, test_hub_cas_reference 1.1, test_hub_boites_modales 1.0 (nouveau), docs/etat_versions. Aucun module de l'application modifié.
+- Cause : les fenêtres des tests s'accumulaient jusqu'à la fin de la session ; à test_hub_gui.py, 38 000 widgets repassés à chaque application du thème. Toute la suite dans un seul processus : plus de 25 min sous Linux, des heures sous Windows.
+- **Pour Codex : conftest détruit désormais les fenêtres de premier niveau créées par chaque test, et fait échouer un test qui ouvre une boîte modale non remplacée (QMessageBox, QDialog.exec, QFileDialog...).** Une fixture partagée (module, classe, session) ne doit donc pas créer de fenêtre ; un test qui attend une boîte doit la remplacer (monkeypatch).
+- Linux, toute la suite dans un seul processus : 2118 réussis, 16 ignorés, aucun échec, 1 min 54. Windows non essayé.
+
 ## 2026-12-22 — Claude — Correctif, révolution complète d'une section carrée — en revue
 
 - Branche `claude/project-thread-90mfl8` → `gpt6/chantier-preprocesseur`, base `afa910b`. Fichiers : ouvrier_gmsh 1.13 (OG20), test_hub_geometrie 1.15, docs/etat_versions. Aucun changement du .shm, du .npz ni de l'interface. **Pour Codex : ce lot touche la révolution des PR 59 et 60, OG17 et OG18 sont conservées.**
