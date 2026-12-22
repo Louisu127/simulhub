@@ -1,5 +1,11 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Codex — M7 Engine — en revue
+
+- Branche `gpt6/m7-engine` → `gpt6/chantier-preprocesseur`. Réglages /DT, /DT/NODA, /DT/NODA/CST/0, /STOP, /PRINT et fenêtre/intervalle ANIM ; variables ANIM et TH/NODE supplémentaires, clé facultative `calcul.reglages_engine` (sans changement de numéro .shm). Retour à l'automatique sans carte /DT. Les anciens blocs /DT et /STOP actifs sont protégés contre les doublons. Aucun changement dans les modules M6.
+- 42 tests réussis, 3 ignorés (Qt) : unittest M7 (9 réussis), export natif (14), préflight (7), identités (11), bibliothèques (1). Compilation Python et catalogue anglais vérifiés. pytest, PySide6 et Gmsh indisponibles ; suites pytest non exécutées. Le test M7 vérifie aussi la conservation des deux .rad après échec et du Starter lors d'un changement Engine valide.
+- Voir [guide M7](ENGINE.md) : cartes et limitations, essai Windows/solveur et localisation de la sortie TH CSV à confirmer avec les exécutables réels, pas de validation physique. Les demandes TH de sections/contacts et les variantes Engine avancées non couvertes restent à coordonner avec M6. Aucune fusion vers main.
+
 ## 2026-12-22 — Codex — M7 Engine — en cours
 
 - Branche `gpt6/m7-engine` → `gpt6/chantier-preprocesseur`, base `f7c3390` (PR 66 fusionnée).

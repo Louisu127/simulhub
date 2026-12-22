@@ -10,7 +10,7 @@
 | M4 | Conditions, chargements et repères | Repères cartésiens intégrés par la [PR 57](https://github.com/Louisu127/simulhub/pull/57). [Translations intégrées par la PR 58](https://github.com/Louisu127/simulhub/pull/58). [PR 62 rotations et moments sur RBODY](https://github.com/Louisu127/simulhub/pull/62) intégrée ; essais Windows à faire. |
 | M5 | Matériaux, propriétés, rupture | [PR 64 profils intégrée](https://github.com/Louisu127/simulhub/pull/64). [PR 65 contrôle préalable intégrée](https://github.com/Louisu127/simulhub/pull/65) ; vérifier les CFG réels et les unités. |
 | M6 | Contacts et liaisons | Vérifier les rôles, surfaces, groupes et options des interfaces. |
-| M7 | Paramétrage Engine | Étendre les contrôles de temps et de sorties. Examiner aussi la conversion TH sur Windows. |
+| M7 | Paramétrage Engine | Codex, [réglages natifs et contrôles](ENGINE.md) en revue ; essais Qt, solveur et conversion TH Windows à faire. |
 | Mailleur | Révolution de deux secteurs STEP | [OG17 intégré](https://github.com/Louisu127/simulhub/pull/59), [OG18 intégré](https://github.com/Louisu127/simulhub/pull/60). Essai bureau Windows à faire. |
 | M8 | Familles d’éléments | [PR 61 C3D15 et C3D20 intégrée](https://github.com/Louisu127/simulhub/pull/61). Contrôler les BRIC20 dégénérés dans le solveur. |
 | Mailleur | Paramètres par pièce | [PR 63 intégrée](https://github.com/Louisu127/simulhub/pull/63), non validée par Louis. Correctif autonomie en revue : migration automatique des tailles par pièce, raffinements prioritaires, tailles de balayage locales. Essais Gmsh/Windows requis ; formats 6 et 7 compatibles. |

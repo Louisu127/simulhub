@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — calcul explicite — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-21, rotations RBODY) ; 1.3 (2026-12-21, mouvements imposés) ; 1.2 (2026-12-21, repères cartésiens fixes) ; 1.1 (2026-12-20, force distribuée). Données du .shm et écriture Engine sans Qt.
+VERSION : 1.5 (2026-12-22, réglages Engine M7) ; 1.4 (2026-12-21, rotations RBODY) ; 1.3 (2026-12-21, mouvements imposés) ; 1.2 (2026-12-21, repères cartésiens fixes) ; 1.1 (2026-12-20, force distribuée). Données du .shm et écriture Engine sans Qt.
 Les temps sont exprimés en secondes. Les charges utilisent les noms des
 sélections, jamais les numéros de groupes d'un maillage antérieur.
 """
@@ -16,22 +16,37 @@ from coeur.hub_langue import tr, marquer
 from mailleur.hub_force_distribuee import DISTRIBUEE, coefficients, verifier_repartition
 from radcoeur import rad_edition as ed
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 SORTIES = {
     "VECT/DISP": marquer("Déplacement"), "VECT/VEL": marquer("Vitesse"),
     "VECT/ACC": marquer("Accélération"), "VECT/FREAC": marquer("Réaction aux appuis"),
     "VECT/CONT": marquer("Force de contact"), "VECT/PCONT": marquer("Pression de contact"),
+    "VECT/CONT2": marquer("Force de liaison collée"), "VECT/PCONT2": marquer("Pression de liaison collée"),
+    "VECT/FINT": marquer("Forces internes"), "VECT/FEXT": marquer("Forces externes"),
+    "VECT/MREAC": marquer("Moments de réaction"), "VECT/FOPT": marquer("Forces et moments des entités rigides"),
     "BRICK/TENS/STRESS": marquer("Tenseur des contraintes"),
     "ELEM/VONM": marquer("Contrainte de von Mises"), "ELEM/EPSP": marquer("Déformation plastique"),
     "ELEM/ENER": marquer("Énergie"), "ELEM/HOURG": marquer("Énergie de hourglass"),
+    "ELEM/DENS": marquer("Masse volumique"), "MASS": marquer("Masse"),
     "ELEM/DT": marquer("Pas de temps élémentaire"), "NODA/DT": marquer("Pas de temps nodal"),
     "NODA/DMAS": marquer("Masse ajoutée"),
 }
 HISTORIQUES = {
+    "XYZ": marquer("Coordonnées"), "DR": marquer("Rotations"),
+    "VR": marquer("Vitesses angulaires"), "AR": marquer("Accélérations angulaires"),
+    "TEMP": marquer("Température nodale"),
     "D": marquer("Déplacements"), "V": marquer("Vitesses"), "A": marquer("Accélérations"),
     "REAC": marquer("Réactions aux appuis"), "MOM": marquer("Moments de réaction"),
 }
+MODES_DT = {"solveur": marquer("Automatique (défaut solveur)"),
+            "element": marquer("Pas élémentaire"), "nodal": marquer("Pas nodal sans ajout de masse"),
+            "masse": marquer("Pas nodal avec mass scaling")}
+REGLAGES_ENGINE = dict(mode_dt="solveur", facteur_dt="0.9", minimum_dt="",
+                       debut_anim="0", fin_anim="", pas_anim="",
+                       cycles_print=100, lignes_print=50, console=True,
+                       limite_energie="", limite_masse="")
+
 CHARGES = {"GRAV": marquer("Accélération volumique (mm/s²)"), "PLOAD": marquer("Pression (MPa)"),
            "CLOAD": marquer("Force par nœud (N)"), "IMPDISP": marquer("Déplacement imposé (mm)"),
            "IMPVEL": marquer("Vitesse imposée (mm/s)"),
@@ -151,6 +166,7 @@ class Calcul:
     bilan_pieces: bool = False
     suivis: list = field(default_factory=list)
     nom: str = ""
+    reglages_engine: dict = field(default_factory=dict)
 
     def projet(self, chemin):
         """Le dossier est imposé par l’étude. Seul le préfixe est personnalisable."""
@@ -171,30 +187,94 @@ class Calcul:
                 raise ValueError(tr("Chargements ou cartes illisibles."))
         if any(not isinstance(c[k], str) for c in obj.charges for k in ("debut", "arret") if k in c):
             raise ValueError(tr("Chargements ou cartes illisibles."))
+        obj.options_engine()
         return obj
 
     def en_dict(self):
-        return asdict(self)
+        donnees = asdict(self)
+        # Les études sans réglage supplémentaire restent lisibles par les anciens lecteurs.
+        if not self.reglages_engine:
+            donnees.pop("reglages_engine")
+        return donnees
 
-    def engine(self, nom):
-        """Une phase explicite, sorties facultatives, aucune modification de masse implicite."""
+    def options_engine(self):
+        """Schéma additif du calcul, indépendant du numéro de format .shm."""
+        options = self.reglages_engine
+        if (not isinstance(options, dict) or options.keys() - REGLAGES_ENGINE.keys()
+                or any(type(v) is not type(REGLAGES_ENGINE[k]) for k, v in options.items())):
+            raise ValueError(tr("Paramètres Engine illisibles."))
+        return dict(REGLAGES_ENGINE, **options)
+
+    def plan_engine(self):
+        """Intervalles en secondes, réglages explicites et contrôles sans Qt."""
+        o = self.options_engine()
         fin = nombre(self.fin)
-        if fin <= 0 or not 1 <= self.intervalles <= 1000000 or fin / self.intervalles == 0:
+        if fin <= 0 or type(self.intervalles) is not int or not 1 <= self.intervalles <= 1000000:
             raise ValueError(tr("Durée positive et 1 à 1 000 000 intervalles attendus."))
         if set(self.sorties) - SORTIES.keys():
             raise ValueError(tr("Sortie d’animation inconnue."))
-        lignes = ["#RADIOSS ENGINE", "/PRINT/-100/50", f"/RUN/{racine(self.nom or nom)}/1", f"{fin:.16g}"]
+        if o["mode_dt"] not in MODES_DT:
+            raise ValueError(tr("Mode de pas de temps inconnu."))
+        for k in ("cycles_print", "lignes_print"):
+            if not 1 <= o[k] <= 1000000:
+                raise ValueError(tr("Fréquence du journal : 1 à 1 000 000 attendus."))
+        if o["mode_dt"] != "solveur":
+            facteur = nombre(o["facteur_dt"])
+            if not 0 < facteur <= 1:
+                raise ValueError(tr("Le facteur de pas de temps doit être dans ]0, 1]."))
+            if o["mode_dt"] == "masse":
+                mini = nombre(o["minimum_dt"])
+                if not 0 < mini <= fin:
+                    raise ValueError(tr("Le pas cible du mass scaling doit être positif et inférieur ou égal à la durée."))
+            else:
+                mini = 0.0
+        else:
+            facteur, mini = None, None
+        for cle in ("limite_energie", "limite_masse"):
+            if o[cle].strip() and not 0 < nombre(o[cle]) < 1e30:
+                raise ValueError(tr("Les seuils d’arrêt doivent être des rapports strictement positifs, pas des pourcentages."))
+        debut, arret, pas = 0.0, fin, fin / self.intervalles
         if self.sorties:
-            lignes += ["/ANIM/DT", f"0 {fin / self.intervalles:.16g}"]
+            debut = nombre(o["debut_anim"])
+            arret = nombre(o["fin_anim"]) if o["fin_anim"].strip() else fin
+            pas = nombre(o["pas_anim"]) if o["pas_anim"].strip() else (arret - debut) / self.intervalles
+            if not 0 <= debut < arret <= fin or not 0 < pas <= arret - debut:
+                raise ValueError(tr("Fenêtre ANIM invalide : début, arrêt et intervalle doivent respecter la durée."))
+        return o, fin, facteur, mini, debut, arret, pas
+
+    def engine(self, nom):
+        """Une phase explicite ; le mass scaling reste un choix volontaire."""
+        o, fin, facteur, mini, debut, arret, pas = self.plan_engine()
+        cycles = -o["cycles_print"] if o["console"] else o["cycles_print"]
+        lignes = ["#RADIOSS ENGINE", f"/PRINT/{cycles}/{o['lignes_print']}",
+                  f"/RUN/{racine(self.nom or nom)}/1", f"{fin:.16g}"]
+        if facteur is not None:
+            mot = {"element": "/DT", "nodal": "/DT/NODA", "masse": "/DT/NODA/CST/0"}[o["mode_dt"]]
+            lignes += [mot, reel(facteur) + reel(mini)]
+        if self.sorties:
+            # Conserver le format historique lorsque la fenêtre n'est pas personnalisée.
+            intervalle = f"{debut:.16g} {pas:.16g}"
+            if o["fin_anim"].strip():
+                intervalle += f" {arret:.16g}"
+            lignes += ["/ANIM/DT", intervalle]
             lignes += ["/ANIM/" + cle for cle in SORTIES if cle in self.sorties]
         if self.historique.strip():
             pas = nombre(self.historique)
             if not 0 < pas <= fin:
                 raise ValueError(tr("L’intervalle TH doit être positif et inférieur ou égal à la durée."))
             lignes += ["/TFILE/4", f"{pas:.16g}", "/TH/TITLE"]
+        stop = any(o[k].strip() for k in ("limite_energie", "limite_masse"))
+        if stop:
+            seuils = [nombre(o[k]) if o[k].strip() else 1e30 for k in ("limite_energie", "limite_masse")]
+            lignes += ["/STOP", "".join(reel(v) for v in (*seuils, 1e30)) +
+                       f"{int(bool(self.historique.strip())):10}{int(bool(self.sorties)):10}{0:10}"]
         for carte in self.cartes:
             if carte.get("actif", True) and carte["destination"] == "Engine":
-                verifier_bloc(carte["texte"], "Engine")
+                mot = verifier_bloc(carte["texte"], "Engine")
+                if facteur is not None and (mot == "/DT" or mot.startswith("/DT/")):
+                    raise ValueError(tr("Un ancien bloc /DT est actif : désactivez-le avant de régler le pas de temps."))
+                if stop and mot == "/STOP":
+                    raise ValueError(tr("Un ancien bloc /STOP est actif : désactivez-le avant de régler les seuils d’arrêt."))
                 lignes.append(carte["texte"].rstrip("\n"))
         return "\n".join(lignes) + "\n"
 
@@ -339,9 +419,9 @@ class Calcul:
                 continue
             compteurs["TH"] += 1
             cle, cible = suivi["genre"], suivi["selection"]
-            variables = {"REAC": ("REACX", "REACY", "REACZ"), "MOM": ("REACXX", "REACYY", "REACZZ")}
+            variables = {"REAC": ("REACX", "REACY", "REACZ"), "MOM": ("REACXX", "REACYY", "REACZZ"), "DR": ("DRX", "DRY", "DRZ")}
             lignes += [f"/TH/NODE/{compteurs['TH']}", f"{cle} - {cible}"[:100],
                        "".join(f"{v:<10}" for v in variables.get(cle, (cle,)))]
             # /TH/NODE attend un identifiant de nœud par ligne, pas un GRNOD.
-            lignes.extend(f"{n:10}{0:10}" for n in noeuds[cible])
+            lignes.extend(f"{n:10}{0:10}" for n in sorted(set(noeuds[cible])))
         return "\n".join([corps, *reperes.lignes, *lignes, "/END", ""])
