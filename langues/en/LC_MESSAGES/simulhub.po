@@ -1089,7 +1089,7 @@ msgstr "Invalid template: curve {numero} refers to an unknown source (\"{source}
 msgid "Modèle invalide : la courbe « {identifiant} » désigne une courbe inconnue (« {ident} »)."
 msgstr "Invalid template: curve \"{identifiant}\" refers to an unknown curve (\"{ident}\")."
 
-#: coeur/hub_courbes.py bureau/hub_bib_contacts.py bureau/hub_gui_articulations.py bureau/hub_gui_edition_cao.py
+#: coeur/hub_courbes.py bureau/hub_bib_contacts.py bureau/hub_gui_articulations.py bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
 msgid "aucun"
 msgstr "none"
 
@@ -1801,7 +1801,7 @@ msgstr "From the catalogue…"
 msgid "Dupliquer"
 msgstr "Duplicate"
 
-#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui_calcul.py bureau/hub_gui_geometrie.py
 msgid "Supprimer"
 msgstr "Delete"
 
@@ -3181,7 +3181,7 @@ msgstr "Kind"
 msgid "Axe"
 msgstr "Axis"
 
-#: bureau/hub_gui_articulations.py
+#: bureau/hub_gui_articulations.py bureau/hub_gui_definitions.py
 msgid "automatique"
 msgstr "automatic"
 
@@ -3216,6 +3216,22 @@ msgstr "(choose)"
 #: bureau/hub_gui_articulations.py
 msgid "Degrés libres dans le repère local, X étant l'axe choisi : {libres}. Unités : N/mm et N·s/mm en translation, N·mm/rad et N·mm·s/rad en rotation, butées en mm ou en degrés. Vide : zéro."
 msgstr "Free degrees of freedom in the local system, X being the chosen axis: {libres}. Units: N/mm and N·s/mm for translations, N·mm/rad and N·mm·s/rad for rotations, stops in mm or degrees. Empty: zero."
+
+#: bureau/hub_gui_bilan.py
+msgid "Bilan avant génération"
+msgstr "Checks before generation"
+
+#: bureau/hub_gui_bilan.py
+msgid "À corriger avant de générer ({n})"
+msgstr "To fix before generating ({n})"
+
+#: bureau/hub_gui_bilan.py
+msgid "À vérifier ({n})"
+msgstr "To check ({n})"
+
+#: bureau/hub_gui_bilan.py
+msgid "Cliquer pour ouvrir la fiche."
+msgstr "Click to open the panel."
 
 #: bureau/hub_gui_calcul.py
 msgid "Réglages Engine"
@@ -3373,7 +3389,7 @@ msgstr "Open the files on disk. Manual edits stay in the .rad file and are not c
 msgid "Durée et sorties"
 msgstr "Duration and outputs"
 
-#: bureau/hub_gui_calcul.py
+#: bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py
 msgid "Vérifier et générer"
 msgstr "Check and generate"
 
@@ -3469,26 +3485,6 @@ msgstr "Time histories"
 msgid "Anciennes cartes du projet"
 msgstr "Existing project cards"
 
-#: bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py bureau/hub_gui_geometrie.py
-msgid "Maillage à générer ou à actualiser."
-msgstr "Generate or update the mesh."
-
-#: bureau/hub_gui_calcul.py
-msgid "Cartes avancées · vérifier manuellement les références numériques."
-msgstr "Advanced cards · check numeric references manually."
-
-#: bureau/hub_gui_calcul.py
-msgid "AMS sur tout le modèle. Vérifiez la convergence et les incompatibilités du solveur."
-msgstr "AMS across the entire model. Check convergence and solver incompatibilities."
-
-#: bureau/hub_gui_calcul.py
-msgid "Matériau provisoire autorisé pour les essais."
-msgstr "Temporary material enabled for testing."
-
-#: bureau/hub_gui_calcul.py
-msgid "Contrôles préliminaires réussis."
-msgstr "Preliminary checks passed."
-
 #: bureau/hub_gui_calcul.py
 msgid "CHARGEMENTS"
 msgstr "LOADS"
@@ -3500,6 +3496,10 @@ msgstr "ADVANCED CARDS"
 #: bureau/hub_gui_calcul.py
 msgid " (copie)"
 msgstr " (copy)"
+
+#: bureau/hub_gui_calcul.py
+msgid "AMS sur tout le modèle. Vérifiez la convergence et les incompatibilités du solveur."
+msgstr "AMS across the entire model. Check convergence and solver incompatibilities."
 
 #: bureau/hub_gui_calcul.py
 msgid "Temps absolus du calcul. Le début ne décale pas la courbe. Laissez les deux champs vides pour toute la durée."
@@ -3522,6 +3522,18 @@ msgid "Animations désactivées"
 msgstr "Animations disabled"
 
 #: bureau/hub_gui_calcul.py
+msgid "Cartes avancées · vérifier manuellement les références numériques."
+msgstr "Advanced cards · check numeric references manually."
+
+#: bureau/hub_gui_calcul.py
+msgid "Matériau provisoire autorisé pour les essais."
+msgstr "Temporary material enabled for testing."
+
+#: bureau/hub_gui_calcul.py
+msgid "Contrôles préliminaires réussis."
+msgstr "Preliminary checks passed."
+
+#: bureau/hub_gui_calcul.py
 msgid "Historiques sur les nœuds, solides, contacts ou sections."
 msgstr "Time histories for nodes, solids, contacts or sections."
 
@@ -3542,16 +3554,16 @@ msgid "Ouvrir {nom} dans RadEdit Legacy"
 msgstr "Open {nom} in RadEdit Legacy"
 
 #: bureau/hub_gui_calcul.py
+msgid "Génération bloquée : {n} point(s) à corriger. Cliquez sur une ligne pour ouvrir sa fiche."
+msgstr "Generation blocked: {n} item(s) to fix. Click a line to open its panel."
+
+#: bureau/hub_gui_calcul.py
 msgid "Appliquer une courbe à une sélection nommée ou à un point de référence."
 msgstr "Apply a curve to a named selection or a reference point."
 
 #: bureau/hub_gui_calcul.py
 msgid "Blocs conservés en lecture seule. Pour modifier le fichier généré, ouvrir RadEdit Legacy."
 msgstr "Read-only blocks. To edit the generated file, open RadEdit Legacy."
-
-#: bureau/hub_gui_calcul.py
-msgid "Supprimer cette ligne ?"
-msgstr "Delete this row?"
 
 #: bureau/hub_gui_calcul.py
 msgid "Accélération prescrite aux nœuds de la cible. "
@@ -3580,6 +3592,10 @@ msgstr "ANIM interval · {pas} s"
 #: bureau/hub_gui_calcul.py
 msgid "De {debut} à {fin} s"
 msgstr "From {debut} to {fin} s"
+
+#: bureau/hub_gui_calcul.py
+msgid "Contrôles préliminaires réussis, {n} point(s) à vérifier."
+msgstr "Preliminary checks passed, {n} item(s) to check."
 
 #: bureau/hub_gui_calcul.py
 msgid "Par aire"
@@ -4809,6 +4825,10 @@ msgstr "Automatic"
 msgid "Starter"
 msgstr "Starter"
 
+#: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
+msgid "PIÈCE"
+msgstr "PART"
+
 #: bureau/hub_gui_definitions.py
 msgid "Paramètres de l’étude…"
 msgstr "Study parameters…"
@@ -4824,6 +4844,10 @@ msgstr "INITIAL ANGULAR VELOCITY (/INIVEL/ROT)"
 #: bureau/hub_gui_definitions.py
 msgid "Choisissez des pièces, des faces ou des nœuds en 3D puis affectez-les à un rôle. Une liaison du Starter (/INTER/TYPE2) relie deux maillages distincts ; une paire « Collée » a déjà des nœuds communs. Les retouches manuelles du fichier se font dans RadEdit Legacy."
 msgstr "Pick parts, faces or nodes in 3D, then assign them to a role. A Starter tie (/INTER/TYPE2) joins two separate meshes; a “Glued” pair already shares its nodes. Manual edits of the file are made in RadEdit Legacy."
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py bureau/hub_gui_geometrie.py
+msgid "Maillage à générer ou à actualiser."
+msgstr "Generate or update the mesh."
 
 #: bureau/hub_gui_definitions.py
 msgid "Contact désactivé."
@@ -4865,37 +4889,13 @@ msgstr "Pick faces, nodes or elements first."
 msgid "Les sélections cochées forment un seul groupe de nœuds."
 msgstr "The checked selections form a single node group."
 
-#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
-msgid "Matériau sur des pièces"
-msgstr "Material on parts"
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "Renommer"
+msgstr "Rename"
 
-#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
-msgid "Propriété solide"
-msgstr "Solid property"
-
-#: bureau/hub_gui_definitions.py
-msgid "Blocage (condition aux limites)"
-msgstr "Fixed (boundary condition)"
-
-#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py bureau/hub_gui_modele.py
-msgid "Vitesse initiale"
-msgstr "Initial velocity"
-
-#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
-msgid "Vitesse angulaire initiale"
-msgstr "Initial angular velocity"
-
-#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
-msgid "Contact…"
-msgstr "Contact…"
-
-#: bureau/hub_gui_definitions.py
-msgid "Liaison rigide"
-msgstr "Rigid link"
-
-#: bureau/hub_gui_definitions.py
-msgid "Articulation ou ressort"
-msgstr "Joint or spring"
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "Supprimer…"
+msgstr "Delete…"
 
 #: bureau/hub_gui_definitions.py
 msgid "À corriger avant d'écrire :"
@@ -4904,6 +4904,18 @@ msgstr "To fix before writing:"
 #: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
 msgid "Bibliothèques"
 msgstr "Libraries"
+
+#: bureau/hub_gui_definitions.py
+msgid "Nom refusé : « {nom} » est déjà pris."
+msgstr "Name refused: “{nom}” is already used."
+
+#: bureau/hub_gui_definitions.py
+msgid "Choisissez une pièce, ou affectez le choix de la vue 3D."
+msgstr "Choose a part, or assign the 3D view selection."
+
+#: bureau/hub_gui_definitions.py
+msgid "L'ajout porte sur le choix de la vue 3D, ou sur la sélection nommée choisie."
+msgstr "New items apply to what is picked in the 3D view, or to the chosen named selection."
 
 #: bureau/hub_gui_definitions.py
 msgid "Paramètres de l’étude"
@@ -4936,6 +4948,38 @@ msgstr " (and {n} more)"
 #: bureau/hub_gui_definitions.py
 msgid "Pièces cochées"
 msgstr "Ticked parts"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
+msgid "Matériau sur des pièces"
+msgstr "Material on parts"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
+msgid "Propriété solide"
+msgstr "Solid property"
+
+#: bureau/hub_gui_definitions.py
+msgid "Blocage (condition aux limites)"
+msgstr "Fixed (boundary condition)"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py bureau/hub_gui_modele.py
+msgid "Vitesse initiale"
+msgstr "Initial velocity"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
+msgid "Vitesse angulaire initiale"
+msgstr "Initial angular velocity"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
+msgid "Contact…"
+msgstr "Contact…"
+
+#: bureau/hub_gui_definitions.py
+msgid "Liaison rigide"
+msgstr "Rigid link"
+
+#: bureau/hub_gui_definitions.py
+msgid "Articulation ou ressort"
+msgstr "Joint or spring"
 
 #: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
 msgid "Désactiver"
@@ -4974,6 +5018,14 @@ msgid "{n} pièce(s)"
 msgstr "{n} part(s)"
 
 #: bureau/hub_gui_definitions.py
+msgid "Matériau : {nom}"
+msgstr "Material: {nom}"
+
+#: bureau/hub_gui_definitions.py
+msgid "Propriété solide : {nom}"
+msgstr "Solid property: {nom}"
+
+#: bureau/hub_gui_definitions.py
 msgid "⚠ {nom} (pièce non reconnue)"
 msgstr "⚠ {nom} (unrecognised part)"
 
@@ -4985,6 +5037,22 @@ msgstr "Choose a contact type."
 msgid "La bibliothèque est vide. « Gérer… » puis « Types courants… » propose des contacts prêts à régler."
 msgstr "The library is empty. “Manage…” then “Common types…” offers contacts ready to be set up."
 
+#: bureau/hub_gui_definitions.py mailleur/hub_export_rad.py
+msgid "Volumes sans matériau actif : {tags}."
+msgstr "Volumes without an active material: {tags}."
+
+#: bureau/hub_gui_definitions.py
+msgid "Pièces sans matériau actif : {noms}."
+msgstr "Parts without an active material: {noms}."
+
+#: bureau/hub_gui_definitions.py
+msgid "Des lignes sont à corriger avant de générer."
+msgstr "Some items must be fixed before generating."
+
+#: bureau/hub_gui_definitions.py
+msgid "Utilisée par : {liste}"
+msgstr "Used by: {liste}"
+
 #: bureau/hub_gui_definitions.py
 msgid "(par défaut : {loi})"
 msgstr "(default: {loi})"
@@ -4992,6 +5060,10 @@ msgstr "(default: {loi})"
 #: bureau/hub_gui_definitions.py
 msgid "« {nom} » n'est pas dans la bibliothèque."
 msgstr "“{nom}” is not in the library."
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "historique {genre}"
+msgstr "history {genre}"
 
 #: bureau/hub_gui_definitions.py
 msgid "Starter écrit : {fichier}"
@@ -5004,6 +5076,10 @@ msgstr "Engine written: {fichier}"
 #: bureau/hub_gui_definitions.py
 msgid "Ancienne copie sauvegardée : {chemin}"
 msgstr "Previous copy backed up: {chemin}"
+
+#: bureau/hub_gui_definitions.py
+msgid "Ouvrir « {nom} »"
+msgstr "Open “{nom}”"
 
 #: bureau/hub_gui_definitions.py
 msgid "Le point de référence est le nœud maître ; masse et inerties calculées depuis les nœuds liés (ICOG = 3). Le centre de gravité est posé à ce point : placez-le au centre du corps, et utilisez un point entraîné pour une articulation ailleurs."
@@ -5021,6 +5097,18 @@ msgstr "The reference point is the dependent node: it follows the weighted avera
 msgid "ce type n'a que {n} rôle(s)."
 msgstr "this type has only {n} role(s)."
 
+#: bureau/hub_gui_definitions.py
+msgid "{n} ligne(s) à corriger"
+msgstr "{n} item(s) to fix"
+
+#: bureau/hub_gui_definitions.py mailleur/hub_definitions_cao.py mailleur/hub_export_rad.py
+msgid "Pièce {piece} : absente de la géométrie."
+msgstr "Part {piece}: not in the geometry."
+
+#: bureau/hub_gui_definitions.py mailleur/hub_export_rad.py
+msgid "Volume {tag} : séparez les BRIC20 des autres solides."
+msgstr "Volume {tag}: separate BRIC20 elements from other solids."
+
 #: bureau/hub_gui_edition_cao.py
 msgid "Par numéro…"
 msgstr "By ID…"
@@ -5036,10 +5124,6 @@ msgstr "Reverse"
 #: bureau/hub_gui_edition_cao.py
 msgid "Numéros séparés par des espaces ou des virgules"
 msgstr "IDs separated by spaces or commas"
-
-#: bureau/hub_gui_edition_cao.py
-msgid "Tout afficher"
-msgstr "Show all"
 
 #: bureau/hub_gui_edition_cao.py
 msgid "cyan"
@@ -5061,13 +5145,37 @@ msgstr "purple"
 msgid "Masquer"
 msgstr "Hide"
 
+#: bureau/hub_gui_edition_cao.py
+msgid "Cacher les pièces du choix."
+msgstr "Hide the picked parts."
+
 #: bureau/hub_gui_edition_cao.py bureau/hub_gui_modele.py
 msgid "Isoler"
 msgstr "Isolate"
 
 #: bureau/hub_gui_edition_cao.py
+msgid "Montrer seulement les pièces du choix."
+msgstr "Show only the picked parts."
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Tout afficher"
+msgstr "Show all"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Montrer de nouveau toutes les pièces."
+msgstr "Show all parts again."
+
+#: bureau/hub_gui_edition_cao.py
 msgid "Générez le maillage pour choisir ses entités."
 msgstr "Generate the mesh to select its entities."
+
+#: bureau/hub_gui_edition_cao.py bureau/hub_gui_modele.py
+msgid "Blocage"
+msgstr "Fixation"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Force distribuée…"
+msgstr "Distributed force…"
 
 #: bureau/hub_gui_edition_cao.py bureau/hub_gui_geometrie.py
 msgid "Nommer le choix…"
@@ -5089,13 +5197,9 @@ msgstr "Ctrl to add or remove. The section keeps elements whose centers are visi
 msgid "Vérifiez les numéros dans le maillage courant."
 msgstr "Check IDs against the current mesh."
 
-#: bureau/hub_gui_edition_cao.py bureau/hub_gui_modele.py
-msgid "Blocage"
-msgstr "Fixation"
-
-#: bureau/hub_gui_edition_cao.py
-msgid "Force distribuée…"
-msgstr "Distributed force…"
+#: bureau/hub_gui_edition_cao.py bureau/hub_gui_geometrie.py
+msgid "Cadrer le choix"
+msgstr "Fit selection"
 
 #: bureau/hub_gui_edition_cao.py
 msgid "X rouge, Y vert, Z bleu"
@@ -5460,6 +5564,14 @@ msgstr "+ Add"
 msgid "Recadrer"
 msgstr "Reset view"
 
+#: bureau/hub_gui_geometrie.py
+msgid "Cadrer toutes les pièces montrées (Maj+F)."
+msgstr "Fit all visible parts (Shift+F)."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Rapprocher la vue du choix, sans la tourner (F)."
+msgstr "Zoom to the selection without rotating the view (F)."
+
 #: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Vues"
 msgstr "Views"
@@ -5805,6 +5917,10 @@ msgid "Renommer la sélection"
 msgstr "Rename the selection"
 
 #: bureau/hub_gui_geometrie.py
+msgid "Supprimer « {nom} » ?"
+msgstr "Delete “{nom}”?"
+
+#: bureau/hub_gui_geometrie.py
 msgid "périmé"
 msgstr "outdated"
 
@@ -5887,6 +6003,14 @@ msgstr "Geometry not read.\n\n{motif}"
 #: bureau/hub_gui_geometrie.py
 msgid "À réparer"
 msgstr "Needs repair"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Raffiner le maillage…"
+msgstr "Refine the mesh…"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Raffinement {rang} (supprimé avec elle)"
+msgstr "Refinement {rang} (deleted with it)"
 
 #: bureau/hub_gui_geometrie.py
 msgid "MAILLAGE · {piece}"
@@ -5983,6 +6107,14 @@ msgstr "{nombre} CAD point(s): {liste}"
 #: bureau/hub_gui_geometrie.py
 msgid "Pièce(s) entière(s) : {liste}"
 msgstr "Whole part(s): {liste}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Réglages de maillage"
+msgstr "Mesh settings"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Utilisé par : {liste}. Ces lignes seront à corriger."
+msgstr "Used by: {liste}. These items will need fixing."
 
 #: bureau/hub_gui_geometrie.py
 msgid "désactivé"
@@ -6323,10 +6455,6 @@ msgstr "Not read (not shown):"
 #: bureau/hub_gui_modele.py
 msgid "Avertissements :"
 msgstr "Warnings:"
-
-#: bureau/hub_gui_modele.py
-msgid "PIÈCE"
-msgstr "PART"
 
 #: bureau/hub_gui_modele.py
 msgid "Matériau de la bibliothèque…"
@@ -9933,10 +10061,6 @@ msgstr "{nom}: choose the reference point."
 msgid "{nom} : choisissez au moins une sélection à lier."
 msgstr "{nom}: choose at least one selection to link."
 
-#: mailleur/hub_definitions_cao.py mailleur/hub_export_rad.py
-msgid "Pièce {piece} : absente de la géométrie."
-msgstr "Part {piece}: not in the geometry."
-
 #: mailleur/hub_definitions_cao.py
 msgid "{ligne} : groupe de la sélection « {selection} » absent du starter (sélection sans nœud ?)."
 msgstr "{ligne}: group of selection \"{selection}\" missing from the starter (selection without nodes?)."
@@ -10020,14 +10144,6 @@ msgstr "Missing, invalid or duplicate node or element IDs."
 #: mailleur/hub_export_rad.py
 msgid "Connectivité d’élément invalide."
 msgstr "Invalid element connectivity."
-
-#: mailleur/hub_export_rad.py
-msgid "Volume {tag} : séparez les BRIC20 des autres solides."
-msgstr "Volume {tag}: separate BRIC20 elements from other solids."
-
-#: mailleur/hub_export_rad.py
-msgid "Volumes sans matériau actif : {tags}."
-msgstr "Volumes without an active material: {tags}."
 
 #: mailleur/hub_export_rad.py
 msgid "Type de solide non pris en charge ({k} nœuds)."
@@ -10833,6 +10949,9 @@ msgstr "Three points O, Y and Z are required."
 msgid "Repère local invalide. Choisissez trois points distincts et non alignés."
 msgstr "Invalid local coordinate system. Choose three distinct non-collinear points."
 
+#~ msgid "Supprimer cette ligne ?"
+#~ msgstr "Delete this row?"
+
 #~ msgid "Le point de référence est le nœud maître ; masse et inerties calculées depuis les nœuds liés (ICOG = 3)."
 #~ msgstr "The reference point is the main node; mass and inertia computed from the linked nodes (ICOG = 3)."
 
@@ -10859,9 +10978,6 @@ msgstr "Invalid local coordinate system. Choose three distinct non-collinear poi
 
 #~ msgid "{nom} : chaque rôle doit avoir au moins une pièce."
 #~ msgstr "{nom}: each role needs at least one part."
-
-#~ msgid "Réglages de maillage"
-#~ msgstr "Mesh settings"
 
 #~ msgid "RÉGLAGES GÉNÉRAUX"
 #~ msgstr "GENERAL SETTINGS"

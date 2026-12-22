@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — atelier Calcul — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (M7, AMS et historiques) ; 1.7 (2026-12-22, réglages Engine M7) ; 1.6 (2026-12-21, rotations RBODY) ; 1.5 (2026-12-21, mouvements imposés) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée). Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
+VERSION : 1.9 (2026-12-22, M9 : bilan cliquable, alertes dans l’arbre, suppression confirmée, cible du choix) ; 1.8 (M7, AMS et historiques) ; 1.7 (2026-12-22, réglages Engine M7) ; 1.6 (2026-12-21, rotations RBODY) ; 1.5 (2026-12-21, mouvements imposés) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée). Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
 les chargements et les cartes. L'écriture n'utilise aucun widget.
 """
 from __future__ import annotations
@@ -9,7 +9,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 from PySide6.QtCore import Qt, QProcess
-from PySide6.QtGui import QFontDatabase
+from PySide6.QtGui import QColor, QFontDatabase
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
     QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPlainTextEdit,
@@ -21,9 +21,13 @@ from mailleur.hub_force_distribuee import DISTRIBUEE, verifier_repartition
 from mailleur.hub_calcul import MOUVEMENTS, ROTATIONS, periode, GRANDEURS, SORTIES, HISTORIQUES, MODES_DT, REGLAGES_ENGINE, nombre, points_courbe
 from mailleur.hub_export_rad import sorties
 from mailleur import hub_historiques as hist
+from bureau import hub_theme
+from bureau.hub_gui_arbres import desactiver_ligne, etat_arbre, restaurer_arbre, touches_arbre
+from bureau.hub_gui_bilan import ListeBilan, Motif
+from bureau.hub_gui_regroupement import groupe
 from bureau.hub_gui_reperes import BoutonRepere
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 ROLE = Qt.UserRole
 
@@ -332,6 +336,8 @@ class AtelierCalcul:
         self.arbre.itemDoubleClicked.connect(self.ouvrir)
         self.arbre.setContextMenuPolicy(Qt.CustomContextMenu)
         self.arbre.customContextMenuRequested.connect(self.menu)
+        touches_arbre(self.arbre, lambda: self.editer(False) if self.cle[1] >= 0 else None,
+                      lambda: self.action("supprimer") if self.cle[1] >= 0 else None)
         self.cle = ("engine", -1)
         self.pose = False
         self.fiche, d, _ = onglet._fiche(tr("CALCUL EXPLICITE"))
@@ -382,6 +388,7 @@ class AtelierCalcul:
         self.bloc.setReadOnly(True)
         d.addWidget(self.bloc)
         self.ajout = QPushButton()
+        self.ajout.setProperty("role", "primaire")
         self.ajout.clicked.connect(lambda: self.editer(True))
         d.addWidget(self.ajout)
         self.actions = []
@@ -398,8 +405,11 @@ class AtelierCalcul:
         onglet.fiches.addWidget(self.bilan)
         self.fichiers = onglet._texte(d)
         self.etat = onglet._texte(d)
+        self.liste = ListeBilan()                                   # BL1–BL3
+        self.liste.demande.connect(onglet.aller)
+        d.addWidget(self.liste)
         self.generer = QPushButton(tr("Générer les deux .rad"))
-        self.generer.setProperty("role", "principal")
+        self.generer.setProperty("role", "primaire")
         self.generer.clicked.connect(lambda: self.branche.ecrire_starter())
         d.addWidget(self.generer)
         self.rapport = onglet._texte(d, note=True)
@@ -475,14 +485,17 @@ class AtelierCalcul:
         self.pose = False
         self.remplir()
 
+    @groupe
     def remplir(self):
+        repli = etat_arbre(self.arbre)
         self.arbre.blockSignals(True)
         self.arbre.clear()
         calc = self.o.modele.calcul
-        items = {}
+        items = self._lignes = {}
         def ajouter(parent, cle, texte, detail):
             item = QTreeWidgetItem(parent, [texte, detail])
             item.setData(0, ROLE, cle)
+            item.setData(1, ROLE, detail)                    # détail sans alerte, repris par `_marquer`
             item.setToolTip(0, texte)
             items[cle] = item
             return item
@@ -502,19 +515,18 @@ class AtelierCalcul:
                     titre, detail = ligne["texte"].partition("\n")[0], ligne["destination"]
                 enfant = ajouter(parent, (famille, i), titre, detail)
                 if not ligne.get("actif", True):
-                    police = enfant.font(0)
-                    police.setStrikeOut(True)
-                    enfant.setFont(0, police)
-            parent.setExpanded(True)
+                    desactiver_ligne(enfant)
         ajouter(self.arbre, ("export", -1), tr("Vérifier et générer"), ".rad")
         if self.cle not in items:
             self.cle = ("engine", -1)
         self.arbre.setCurrentItem(items[self.cle])
+        restaurer_arbre(self.arbre, repli)
         self.arbre.blockSignals(False)
         self.actualiser()
         if self.o.onglets_arbres.currentWidget() is self.arbre:
             self.afficher()
 
+    @groupe
     def modifier(self, *_):
         if self.pose or self.o.modele is None:
             return
@@ -529,6 +541,7 @@ class AtelierCalcul:
         self.o._maj_modele()
 
     def actualiser(self):
+        """Textes de la fiche Durée et sorties, puis bilan (GD15)."""
         if self.o.modele is None:
             return
         c = self.o.modele.calcul
@@ -560,32 +573,80 @@ class AtelierCalcul:
             self.fichiers.setText("\n".join(f.name for f in sorties(projet)))
         except ValueError:
             self.fichiers.clear()
-        erreurs = self.branche.problemes_export()
-        if self.o.maillage is None or self.o.maillage_perime():
-            erreurs.insert(0, tr("Maillage à générer ou à actualiser."))
-        notes = self.branche.definitions.avertissements()
-        if any(carte.get("actif", True) for carte in c.cartes):
-            notes.append(tr("Cartes avancées · vérifier manuellement les références numériques."))
-        if c.reglages_engine.get("mode_dt") == "ams":
-            notes.append(tr("AMS sur tout le modèle. Vérifiez la convergence et les incompatibilités du solveur."))
-        if c.reglages_engine.get("mode_dt") == "masse":
-            notes.append(tr("Le mass scaling ajoute de la masse au modèle. Contrôlez la masse ajoutée et le bilan énergétique."))
-        if c.provisoire:
-            notes.append(tr("Matériau provisoire autorisé pour les essais."))
-        self.etat.setText("\n".join(["⚠ " + e for e in erreurs] + notes) or tr("Contrôles préliminaires réussis."))
-        self.generer.setEnabled(self.branche.peut_ecrire() and not erreurs)
-        self.rapport.setText(self.branche.dernier_rapport)
+        self.branche._maj_starter()
 
+    def poser_bilan(self, refus, remarques):
+        """Motifs du dernier bilan (GD15) : liste, bouton et lignes de l'arbre."""
+        if self.o.modele is None:
+            return
+        c = self.o.modele.calcul
+        notes = list(remarques)
+        if any(carte.get("actif", True) for carte in c.cartes):
+            notes.append(Motif(tr("Cartes avancées · vérifier manuellement les références numériques."),
+                               False, (("cartes", -1),)))
+        if c.reglages_engine.get("mode_dt") == "ams":
+            notes.append(Motif(tr("AMS sur tout le modèle. Vérifiez la convergence et les incompatibilités du solveur."),
+                               False, (("engine", -1),)))
+        if c.reglages_engine.get("mode_dt") == "masse":
+            notes.append(Motif(tr("Le mass scaling ajoute de la masse au modèle. Contrôlez la masse ajoutée et le bilan énergétique."),
+                               False, (("engine", -1),)))
+        if c.provisoire:
+            notes.append(Motif(tr("Matériau provisoire autorisé pour les essais."), False, (("engine", -1),)))
+        self.liste.poser(list(refus) + notes)
+        self.liste.setVisible(bool(refus or notes))
+        self.etat.setText(
+            tr("Génération bloquée : {n} point(s) à corriger. Cliquez sur une ligne pour ouvrir sa fiche.").format(
+                n=len(refus)) if refus else
+            tr("Contrôles préliminaires réussis, {n} point(s) à vérifier.").format(n=len(notes)) if notes else
+            tr("Contrôles préliminaires réussis."))
+        self.generer.setEnabled(self.branche.peut_ecrire() and not refus)
+        self.rapport.setText(self.branche.dernier_rapport)
+        self._marquer(refus)
+
+    def _marquer(self, refus):
+        """Alerte sur les lignes en cause et sur leur famille."""
+        rouge = QColor(hub_theme.courant().erreur_texte)
+        fautives = {cle for m in refus for cle in m.cles}
+        for cle, item in getattr(self, "_lignes", {}).items():
+            famille, i = cle
+            detail = item.data(1, ROLE)
+            motifs = [m.texte for m in refus if cle in m.cles]
+            n = sum(1 for f, rang in fautives if f == famille and rang >= 0) if i < 0 else 0
+            if cle == ("export", -1):
+                n = len(refus)
+            texte = f"⚠ {n}" if n and i < 0 else ("⚠ " + detail if motifs else detail)
+            item.setText(1, texte)
+            item.setToolTip(1, "\n".join(motifs) or detail)
+            if texte != detail:
+                item.setForeground(1, rouge)
+            elif i < 0 or getattr(self.o.modele.calcul, famille)[i].get("actif", True):
+                item.setData(1, Qt.ForegroundRole, None)
+
+    def aller(self, cle):
+        """Ouvre la fiche `cle` (GG28). Faux si la ligne n'existe plus."""
+        item = getattr(self, "_lignes", {}).get(tuple(cle))
+        if item is None:
+            return False
+        self.cle = tuple(cle)
+        if self.o.onglets_arbres.currentWidget() is self.arbre:
+            self.arbre.setCurrentItem(item)
+        else:
+            self.o.onglets_arbres.setCurrentWidget(self.arbre)      # `charger` refait l'arbre sur self.cle
+        return True
+
+    @groupe
     def choisir(self, item, *_):
         if item is not None:
             self.cle = tuple(item.data(0, ROLE))
             self.afficher()
+            self.branche.maj_bandeau()
 
     def ouvrir(self, item, *_):
         self.choisir(item)
         if self.cle[0] in ("charges", "suivis"):
             self.editer(self.cle[1] < 0)
 
+    @groupe
     def afficher(self):
         if not self.o.modele:
             return
@@ -629,29 +690,39 @@ class AtelierCalcul:
                 self.bloc.setPlainText(ligne.get("courbe", ""))
                 s = self.o.modele.selection(ligne["selection"])
                 if famille == "suivis" and ligne.get("famille") == "INTER":
-                    contact = next((c for c in self.branche.definitions.contacts
-                                    if c["nom"] == ligne["selection"] and c["actif"]), None)
                     self.o.choisir_faces([])
-                    if contact:
-                        self.o.edition.roles(self.branche._faces_roles(contact))
                 elif s:
                     self.o.montrer_selection(s)
                 else:
                     self.o.choisir_faces([])
-                if charge:
-                    self.o.edition.physique(ligne, s)
+                self.dessiner_symboles()
             else:
                 self.description.setText(ligne["destination"])
                 self.bloc.setPlainText(ligne["texte"])
         self.o.fiches.setCurrentWidget(self.detail)
 
+    def dessiner_symboles(self):
+        """Symboles de la ligne courante, sans toucher au choix (EC4)."""
+        famille, i = self.cle
+        if self.o.modele is None or i < 0 or famille not in ("charges", "suivis"):
+            return
+        ligne = getattr(self.o.modele.calcul, famille)[i]
+        if famille == "charges":
+            self.o.edition.physique(ligne, self.o.modele.selection(ligne["selection"]))
+        elif ligne.get("famille") == "INTER":
+            contact = next((c for c in self.branche.definitions.contacts
+                            if c["nom"] == ligne["selection"] and c["actif"]), None)
+            if contact:
+                self.o.edition.roles(self.branche._faces_roles(contact))
+
     def editer(self, nouveau, grandeur="CLOAD"):
         famille, i = self.cle
         c = self.o.modele.calcul
         lignes = getattr(c, famille)
+        cible = self.o.edition.cible()                              # EC3
         if famille == "charges":
             defaut = dict(nom=tr("Chargement {n}").format(n=len(lignes)+1), genre=grandeur,
-                          selection=self.o.selection_courante.nom if self.o.selection_courante else "",
+                          selection=cible.nom if cible else "",
                           axe="Z", courbe="0 0\n" + c.fin + " 0", actif=True)
             surfaces = {s.nom for s in self.o.modele.selections
                         if s.faces and not s.points and not s.pieces and not s.de_maillage() and not s.a_reparer()}
@@ -659,7 +730,7 @@ class AtelierCalcul:
                               self.branche.definitions.pivots())
         elif famille == "suivis":
             defaut = dict(genre="REAC", actif=True,
-                          selection=self.o.selection_courante.nom if self.o.selection_courante else "")
+                          selection=cible.nom if cible else "")
             elements = [s.nom for s in self.o.modele.selections
                         if (s.elements or s.pieces) and not (s.faces or s.points or s.noeuds or s.a_reparer())]
             contacts = [c["nom"] for c in self.branche.definitions.contacts if c["actif"]]
@@ -687,12 +758,15 @@ class AtelierCalcul:
         elif action == "actif":
             lignes[i]["actif"] = not lignes[i].get("actif", True)
         else:
-            if QMessageBox.question(self.o, tr("Supprimer"), tr("Supprimer cette ligne ?")) != QMessageBox.Yes:
+            ligne = lignes[i]
+            nom = ligne.get("nom") or ligne.get("selection") or ligne.get("texte", "").partition("\n")[0]
+            if not self.o.confirmer_suppression(nom):
                 return
             del lignes[i]
             self.cle = famille, -1
         self.changement()
 
+    @groupe
     def changement(self):
         self.o._marquer_modifie()
         self.remplir()

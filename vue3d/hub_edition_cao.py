@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Piquage du maillage volumique et symboles de modélisation, sans Qt.
 
-VERSION : 1.3 (M8, pyramide linéaire) ; 1.2 (2026-12-21, ordres mixtes par pièce) ; 1.1 (2026-12-21, flèches de rotation).
+VERSION : 1.4 (2026-12-22, M9 : piquage indexé, sans changer les entités rendues) ; 1.3 (M8, pyramide linéaire) ; 1.2 (2026-12-21, ordres mixtes par pièce) ; 1.1 (2026-12-21, flèches de rotation).
 Ordres mixtes par pièce, y compris les prismes à 15 nœuds.
 Les rangs VTK sont locaux à chaque bloc de cellules. Seuls les numéros du
 maillage sont renvoyés à l'interface, même après une coupe par éléments.
@@ -12,7 +12,7 @@ import numpy as np
 from vtkmodules.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray
 from vtkmodules.vtkCommonCore import vtkPoints
 from vtkmodules.vtkCommonDataModel import (
-    vtkCellArray, vtkPolyData, vtkUnstructuredGrid, VTK_TETRA, VTK_HEXAHEDRON,
+    vtkCellArray, vtkCellLocator, vtkPolyData, vtkUnstructuredGrid, VTK_TETRA, VTK_HEXAHEDRON,
     VTK_PYRAMID, VTK_WEDGE, VTK_QUADRATIC_WEDGE, VTK_QUADRATIC_TETRA, VTK_QUADRATIC_HEXAHEDRON,
 )
 from vtkmodules.vtkFiltersCore import vtkAppendPolyData, vtkGlyph3D, vtkTubeFilter
@@ -26,6 +26,57 @@ TYPES = {4: VTK_TETRA, 5: VTK_PYRAMID, 6: VTK_WEDGE, 8: VTK_HEXAHEDRON,
 ROLES = ((0.0, .8, 1.), (1., .42, .05), (.36, .94, .46), (.8, .47, 1.))
 AXES = ((1., .26, .24), (.25, .92, .4), (.22, .58, 1.))
 CHOIX = (1., .14, .75)
+
+
+def traverse(bornes, a, b) -> bool:
+    """Vrai si le segment a-b coupe la boîte VTK, élargie de 1 % (tolérance de piquage)."""
+    bornes = np.asarray(bornes, dtype=float).reshape(3, 2)
+    marge = np.linalg.norm(bornes[:, 1] - bornes[:, 0]) * .01
+    sens = np.where(np.abs(b - a) < 1e-300, 1e-300, b - a)
+    t = np.sort(((bornes + (-marge, marge)) - a[:, None]) / sens[:, None], axis=1)
+    return bool(max(t[:, 0].max(), 0.) <= min(t[:, 1].min(), 1.))
+
+
+class CapteurIndexe:
+    """Piquage avec un localisateur par acteur, gardé entre deux clics.
+
+    Sans lui, vtkCellPicker essaie toutes les cellules des pièces sous la souris.
+    Un localisateur n'est construit que pour une pièce dont la boîte est
+    traversée par le rayon : ouvrir un gros assemblage ne coûte rien de plus.
+    """
+
+    def __init__(self):
+        self._index = {}                     # acteur -> localisateur
+        self._capteur = None
+
+    def vider(self):
+        """À appeler quand des acteurs disparaissent."""
+        self._index.clear()
+        self._capteur = None
+
+    def viser(self, x, y, renderer, acteurs):
+        """Capteur VTK après un tir réussi sur un de ces acteurs, ou None."""
+        if self._capteur is None:
+            self._capteur = vtkCellPicker()
+            self._capteur.SetTolerance(.0005)
+            self._capteur.PickFromListOn()
+        capteur = self._capteur
+        capteur.InitializePickList()
+        rayon = []
+        for z in (0., 1.):
+            renderer.SetDisplayPoint(float(x), float(y), z)
+            renderer.DisplayToWorld()
+            p = np.array(renderer.GetWorldPoint())
+            rayon.append(p[:3] / p[3] if p[3] else p[:3])
+        for acteur in acteurs:
+            capteur.AddPickList(acteur)
+            if acteur not in self._index and traverse(acteur.GetBounds(), *rayon):
+                index = vtkCellLocator()
+                index.SetDataSet(acteur.GetMapper().GetInput())
+                index.BuildLocator()
+                capteur.AddLocator(index)
+                self._index[acteur] = index
+        return capteur if capteur.Pick(float(x), float(y), 0., renderer) else None
 
 
 def points_vtk(xyz):
@@ -61,6 +112,7 @@ class Volumes:
         self.blocs = []
         self.choix = []
         self.cle = None
+        self.capteur = CapteurIndexe()
 
     @property
     def points(self):
@@ -72,6 +124,7 @@ class Volumes:
         for acteur, _, _ in self.blocs:
             self.vue.renderer.RemoveActor(acteur)
         self.blocs.clear()
+        self.capteur.vider()
         self.effacer_choix()
         self.cle = None
 
@@ -105,13 +158,8 @@ class Volumes:
             acteur.SetVisibility(actif and v.pieces_cao[tag].visible)
 
     def sous(self, x, y, noeud):
-        capteur = vtkCellPicker()
-        capteur.PickFromListOn()
-        capteur.SetTolerance(.0005)
-        for acteur, _, _ in self.blocs:
-            if acteur.GetVisibility():
-                capteur.AddPickList(acteur)
-        if not capteur.Pick(float(x), float(y), 0., self.vue.renderer):
+        capteur = self.capteur.viser(x, y, self.vue.renderer, [a for a, _, _ in self.blocs if a.GetVisibility()])
+        if capteur is None:
             return None
         for acteur, rangs, tag in self.blocs:
             local = capteur.GetCellId()

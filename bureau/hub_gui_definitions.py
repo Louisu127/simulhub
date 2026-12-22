@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.13 (2026-12-22, M6 : articulations, points entraînés, contrôle des jeux, GD14) ; 1.12 (2026-12-22, M6 : choix d'un type de contact, GD13) ; 1.11 (2026-12-22, M6 : rôles de contact sur des sélections, GD12) ; 1.10 (2026-12-21, rotations RBODY) ; 1.9 (2026-12-21, repères cartésiens fixes) ; 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
+VERSION : 1.14 (2026-12-22, M9 : bilan cliquable, états dans l'arbre, fiches de branche et de pièce, GD15–GD18) ; 1.13 (2026-12-22, M6 : articulations, points entraînés, contrôle des jeux, GD14) ; 1.12 (2026-12-22, M6 : choix d'un type de contact, GD13) ; 1.11 (2026-12-22, M6 : rôles de contact sur des sélections, GD12) ; 1.10 (2026-12-21, rotations RBODY) ; 1.9 (2026-12-21, repères cartésiens fixes) ; 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
 ================================================================================
 
@@ -82,6 +82,19 @@ GD14 (1.13, M6) ARTICULATIONS ET RESSORTS (DC18) : fiche dans
     hub_gui_articulations. La fiche d'un /RBODY coche ses points entraînés
     (DC17). « Contrôler les jeux » mesure à la demande (hub_jeux) et choisit
     dans la vue les nœuds déjà dans la matière ; rien n'est corrigé.
+GD15 (1.14, M9) UN SEUL BILAN PAR GESTE : `_bilan` appelle `problemes_export`
+    une fois, marque les lignes, les branches et les onglets, puis donne les
+    mêmes motifs à l'atelier Calcul et au bandeau. Aucun autre appel pour
+    l'affichage ; `ecrire_starter` recontrôle.
+GD16 (1.14) CIBLE D'UN AJOUT : EC3 (`edition.cible`). Depuis un menu
+    (`nouvelle_condition`), des faces, points, nœuds ou éléments sans nom sont
+    d'abord nommés ; la pièce entière n'est jamais prise à leur place.
+GD17 (1.14) Deux lignes d'une même famille ne portent pas le même nom : la
+    saisie est refusée, avec le motif dans le bandeau. Un ancien fichier qui
+    en contient reste lisible et modifiable.
+GD18 (1.14) Une branche montre ses ajouts possibles, une pièce ce qui lui est
+    affecté. La suppression demandée par l'utilisateur est confirmée (GG26),
+    puis la branche de la famille reste choisie.
 GD11 Les propriétés solides utilisent la même sélection que les matériaux.
     La topologie est recalculée seulement quand le maillage change.
 ================================================================================
@@ -92,22 +105,26 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QThread, Qt, Slot
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QRadioButton, QTreeWidget,
     QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
+from bureau import hub_theme
+from bureau.hub_gui_arbres import desactiver_ligne, etat_arbre, restaurer_arbre, touches_arbre
 from bureau.hub_gui_articulations import FicheArticulation
 from bureau.hub_gui_proprietes import FichePropriete, dialogue_parametres
+from bureau.hub_gui_bilan import Motif, rattacher
+from bureau.hub_gui_regroupement import BILAN, groupe
 from bureau.hub_gui_type_contact import BoiteTypeContact, choix_de_recette, modelise_par
 from mailleur import hub_proprietes as hp
 from coeur.hub_langue import marquer, tr
 from mailleur import hub_articulations as ha, hub_jeux as hj
 from mailleur import hub_definitions_cao as dc, hub_export_rad as export, hub_liaisons as hl
 
-__version__ = "1.13"
+__version__ = "1.14"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
@@ -121,6 +138,10 @@ LIBELLES_BRANCHES = {
     dc.BCS: marquer("Conditions aux limites"), dc.INIVEL: marquer("Conditions initiales"),
     "contacts": marquer("Contacts"), "references": marquer("Points de référence"),
     "rigides": marquer("Liaisons rigides"), "articulations": marquer("Articulations et ressorts")}
+# Branche où se range chaque genre de ligne (les conditions : `_branche_de`).
+BRANCHES = {PIECE: "pieces", MATERIAU: "materiaux", PROPRIETE: "proprietes", CONTACT: "contacts",
+            REFERENCE: "references", RIGIDE: "rigides", ARTICULATION: "articulations"}
+ALERTE = "⚠"
 LIBELLES_RIGIDES = {dc.RBODY: marquer("Corps rigide (/RBODY)"), dc.RBE2: marquer("Liaison cinématique (/RBE2)"),
                     dc.RBE3: marquer("Répartition (/RBE3)")}
 DDL = ("Tx", "Ty", "Tz", "Wx", "Wy", "Wz")
@@ -168,6 +189,10 @@ class BrancheModele(QObject):
         self.arbre.setContextMenuPolicy(Qt.CustomContextMenu)
         self.arbre.customContextMenuRequested.connect(self._menu)
         self.arbre.itemSelectionChanged.connect(self._ligne_choisie)
+        touches_arbre(self.arbre, lambda: self.renommer(self.courante),
+                      lambda: self.demander_suppression(self.courante))
+        self.motifs: list[Motif] = []                                      # GD15, dernier bilan
+        self._avis = ""                                                    # GD17, dit dans le bandeau
         self.fiche_materiau = self._construire_fiche_materiau()
         self.solide = FichePropriete(self)
         self.fiche_condition = self._construire_fiche_condition()
@@ -176,6 +201,11 @@ class BrancheModele(QObject):
         self.fiche_rigide = self._construire_fiche_rigide()                # GD10
         self.articulation = FicheArticulation(self)                        # GD14
         self.fiche_starter = self._construire_fiche_starter()
+        self.fiche_apercu = self._construire_fiche_apercu()                # GD18
+        self._champs_nom = {MATERIAU: self.champ_nom_materiau, PROPRIETE: self.solide.nom,
+                            CONDITION: self.champ_nom_condition, CONTACT: self.champ_nom_contact,
+                            REFERENCE: self.champ_nom_reference, RIGIDE: self.champ_nom_rigide,
+                            ARTICULATION: self.articulation.nom}
 
     # --- ressources (GD4) ----------------------------------------------------------------
 
@@ -441,9 +471,20 @@ class BrancheModele(QObject):
         fiche, disposition, _formulaire = self._fiche(tr("STARTER"))
         self.etiquette_starter = self.onglet._texte(disposition)
         self.bouton_starter_fiche = QPushButton(tr("Générer les deux .rad"))
+        self.bouton_starter_fiche.setProperty("role", "primaire")
         self.bouton_starter_fiche.clicked.connect(lambda: self.ecrire_starter())
         disposition.addWidget(self.bouton_starter_fiche)
         self.etiquette_rapport = self.onglet._texte(disposition, note=True)
+        disposition.addStretch(1)
+        self.onglet.fiches.addWidget(fiche)
+        return fiche
+
+    def _construire_fiche_apercu(self) -> QWidget:
+        """Fiche d'une branche ou d'une pièce : un texte et des gestes (GD18)."""
+        fiche, disposition, self.titre_apercu = self.onglet._fiche("")
+        self.etiquette_apercu = self.onglet._texte(disposition)
+        self.zone_gestes = QVBoxLayout()
+        disposition.addLayout(self.zone_gestes)
         disposition.addStretch(1)
         self.onglet.fiches.addWidget(fiche)
         return fiche
@@ -461,6 +502,7 @@ class BrancheModele(QObject):
             self.erreur_lecture = self.dernier_rapport = str(erreur)
         self.remplir()
 
+    @groupe
     def _ranger(self) -> None:
         """GD1 : dans le .shm (en mémoire), modèle modifié, arbre redessiné."""
         if self.onglet.modele is None:
@@ -469,6 +511,17 @@ class BrancheModele(QObject):
         self.onglet._marquer_modifie()
         self.onglet._maj_modele()
         self.remplir()
+
+    def _nom_saisi(self, champ: QLineEdit, ligne: dict) -> str:
+        """Nom à garder pour `ligne` ; le champ est remis si la saisie est refusée (GD17)."""
+        ancien, nom = ligne["nom"], champ.text().strip()
+        self._avis = ""
+        if nom != ancien and nom.lower() in {l["nom"].lower() for l in self._liste(self.courante[0]) if l is not ligne}:
+            self._avis = tr("Nom refusé : « {nom} » est déjà pris.").format(nom=nom)
+            nom = ""
+        if not nom:
+            champ.setText(ancien)
+        return nom or ancien
 
     def _pieces(self) -> dict:
         geometrie = self.onglet.geometrie
@@ -537,31 +590,23 @@ class BrancheModele(QObject):
     def remplir(self) -> None:
         """Redessine l'arbre Modèle et garde la ligne choisie."""
         self._remplissage = True
+        repli = etat_arbre(self.arbre)
         self.arbre.clear()
         self._lignes = {}
-        problemes = self.problemes()
 
         def ligne(parent, textes, cle, active=True):
             item = QTreeWidgetItem(parent, [str(t) for t in textes])
             item.setData(0, ROLE, cle)
+            item.setData(1, ROLE, str(textes[1]))            # texte sans alerte, repris par `_marquer`
             item.setToolTip(0, textes[0])
             if not active:
-                police = item.font(0)
-                police.setStrikeOut(True)
-                item.setFont(0, police)
-                item.setForeground(0, QColor("#8a8a8a"))
-            nom = self.ligne(cle)["nom"] if self.ligne(cle) else None
-            motifs = [p for p in problemes if nom and p.startswith(nom + " :")]
-            if motifs:
-                item.setText(1, "⚠")
-                item.setToolTip(1, "\n".join(motifs))
+                desactiver_ligne(item)
             self._lignes[cle] = item
             return item
 
         branches = {}
         for cle, libelle in LIBELLES_BRANCHES.items():
             branches[cle] = ligne(self.arbre, [tr(libelle), ""], (BRANCHE, cle))  # LG8-ok : marquer()
-            branches[cle].setExpanded(True)
         for tag, piece in sorted(self._pieces().items()):
             porteur = self.definitions.materiau_de_piece(tag)
             ligne(branches["pieces"], [piece.nom, porteur["nom"] if porteur else "—"], (PIECE, tag))
@@ -573,8 +618,7 @@ class BrancheModele(QObject):
             ligne(branches["proprietes"], [p["nom"], detail], (PROPRIETE, i), p["actif"])
         for i, c in enumerate(self.definitions.conditions):
             cible = c["selection"] or tr("{n} pièce(s)").format(n=len(c["pieces"]))
-            branche = dc.INIVEL if c["genre"] in (dc.INIROT, dc.INIVEL) else dc.BCS
-            ligne(branches[branche], [c["nom"], cible], (CONDITION, i), c["actif"])
+            ligne(branches[self._branche_de((CONDITION, i))], [c["nom"], cible], (CONDITION, i), c["actif"])
         for i, c in enumerate(self.definitions.contacts):
             ligne(branches["contacts"], [c["nom"], c["recette"] or "?"], (CONTACT, i), c["actif"])
         for i, r in enumerate(self.definitions.references):                          # GD9
@@ -586,34 +630,50 @@ class BrancheModele(QObject):
         for i, l in enumerate(self.definitions.articulations):                       # GD14
             ligne(branches["articulations"], [l["nom"], tr(ha.LIBELLES.get(l["genre"], l["genre"]))],  # LG8-ok
                   (ARTICULATION, i), l["actif"])
-        ligne(self.arbre, [tr("Starter"), "⚠" if problemes else ""], (STARTER, 0))
+        for item in branches.values():
+            compte = str(item.childCount() or "")
+            item.setText(1, compte)
+            item.setData(1, ROLE, compte)
+        ligne(self.arbre, [tr("Starter"), ""], (STARTER, 0))
         item = self._lignes.get(self.courante)
         if item is not None:
-            item.setSelected(True)                       # sans toucher aux faces choisies
+            self.arbre.setCurrentItem(item)              # sans toucher aux faces choisies
+        restaurer_arbre(self.arbre, repli)
         self._remplissage = False
         self._maj_starter()
 
+    def _branche_de(self, cle) -> str:
+        """Nom de la branche où se range la ligne `cle`."""
+        if cle[0] == CONDITION and self.ligne(cle):
+            return dc.BCS if self.ligne(cle)["genre"] not in (dc.INIROT, dc.INIVEL) else dc.INIVEL
+        return BRANCHES.get(cle[0], "pieces")
+
+    @groupe
     def choisir(self, cle) -> bool:
         """Choisit la ligne `cle` (onglet Modèle mis devant). Rend False si absente."""
         item = self._lignes.get(tuple(cle))
         if item is None:
             return False
         self.onglet.onglets_arbres.setCurrentWidget(self.arbre)
+        self._remplissage = True                         # un seul signal, pour la ligne demandée
         self.arbre.clearSelection()
-        item.setSelected(True)
+        self._remplissage = False
+        self.arbre.setCurrentItem(item)
         self.arbre.scrollToItem(item)
         return True
 
+    @groupe
     def _ligne_choisie(self) -> None:
         if self._remplissage:
             return
         items = self.arbre.selectedItems()
         if not items:
             return
-        self.courante = tuple(items[0].data(0, ROLE))
+        self.courante, self._avis = tuple(items[0].data(0, ROLE)), ""
         self.poser_fiche()
         self._montrer()
 
+    @groupe
     def poser_fiche(self) -> None:
         """Montre la fiche de la ligne courante (GD2)."""
         genre = self.courante[0]
@@ -640,11 +700,51 @@ class BrancheModele(QObject):
             elif genre == ARTICULATION and self.ligne(self.courante):
                 self.articulation.poser(self.ligne(self.courante))
                 self.onglet.fiches.setCurrentWidget(self.articulation.fiche)
+            elif genre in (BRANCHE, PIECE):
+                self._poser_apercu(self.courante)
+                self.onglet.fiches.setCurrentWidget(self.fiche_apercu)
             else:
                 self.onglet.fiches.setCurrentWidget(self.fiche_starter)
         finally:
             self._remplissage = False
         self._maj_starter()
+
+    def _poser_apercu(self, cle) -> None:
+        """GD18 : ajouts possibles d'une branche, affectations d'une pièce."""
+        genre, rang = cle
+        gestes = self._ajouts("pieces" if genre == PIECE else rang)
+        if genre == PIECE:
+            piece, d = self._pieces().get(rang), self.definitions
+            self.titre_apercu.setText(tr("PIÈCE"))
+            materiau = d.materiau_de_piece(rang)
+            propriete = next((p for p in d.proprietes if p["actif"] and rang in p["pieces"]), None)
+            autres = [c["nom"] for c in d.conditions if c["actif"] and rang in c["pieces"]]
+            autres += [c["nom"] for c in d.contacts if c["actif"] and any(rang in t for t in c["roles"].values())]
+            lignes = [piece.nom if piece else str(rang),
+                      tr("Matériau : {nom}").format(nom=materiau["nom"] if materiau else tr("aucun")),
+                      tr("Propriété solide : {nom}").format(nom=propriete["nom"] if propriete else tr("automatique"))]
+            if autres:
+                lignes.append(tr("Utilisée par : {liste}").format(liste=", ".join(autres)))
+            self.etiquette_apercu.setText("\n".join(lignes))
+            for porteur, liste, type_ in ((materiau, d.materiaux, MATERIAU), (propriete, d.proprietes, PROPRIETE)):
+                if porteur is not None:                  # déjà affectée : ouvrir la ligne plutôt qu'en créer une
+                    vers = (type_, next(i for i, l in enumerate(liste) if l is porteur))
+                    gestes[int(type_ == PROPRIETE)] = (
+                        tr("Ouvrir « {nom} »").format(nom=porteur["nom"]), lambda v=vers: self.choisir(v))
+        else:
+            self.titre_apercu.setText(tr(LIBELLES_BRANCHES.get(rang, LIBELLES_BRANCHES["pieces"])).upper())  # LG8-ok
+            self.etiquette_apercu.setText(
+                tr("Choisissez une pièce, ou affectez le choix de la vue 3D.") if rang == "pieces" else
+                tr("L'ajout porte sur le choix de la vue 3D, ou sur la sélection nommée choisie."))
+        while self.zone_gestes.count():
+            bouton = self.zone_gestes.takeAt(0).widget()
+            bouton.hide()
+            bouton.deleteLater()
+        for libelle, geste in gestes:
+            bouton = QPushButton(libelle)
+            bouton.clicked.connect(lambda _=False, g=geste: g())
+            bouton.setEnabled(self.onglet.modele is not None and self.onglet.geometrie is not None)
+            self.zone_gestes.addWidget(bouton)
 
     def _faces(self) -> list[int]:
         """Faces à montrer pour la ligne courante (GD7)."""
@@ -687,6 +787,7 @@ class BrancheModele(QObject):
             rendu[role] = faces + [f for t in tags if t in pieces for f in pieces[t].faces]
         return rendu
 
+    @groupe
     def _montrer(self) -> None:
         """GD7, seulement quand l'onglet Modèle est devant."""
         if self.onglet.geometrie is None or self.onglet.onglets_arbres.currentWidget() is not self.arbre:
@@ -699,8 +800,13 @@ class BrancheModele(QObject):
             o.montrer_selection(s)
         else:
             o.choisir_faces(self._faces())
+        self.dessiner_symboles()
+
+    def dessiner_symboles(self) -> None:
+        """Symboles de la ligne courante, sans toucher au choix (EC4)."""
+        o, genre, ligne = self.onglet, self.courante[0], self.ligne(self.courante)
         if genre == CONDITION and ligne:
-            o.edition.physique(ligne, s)
+            o.edition.physique(ligne, o.modele.selection(ligne["selection"]) if o.modele else None)
         if genre == CONTACT and ligne and ligne["actif"]:
             o.edition.roles(self._faces_roles(ligne))
         if genre == ARTICULATION and ligne:
@@ -863,12 +969,13 @@ class BrancheModele(QObject):
         self._remplissage = False
         self._fiche_materiau_changee()
 
+    @groupe
     def _fiche_materiau_changee(self, *_args) -> None:
         if self._remplissage or self.courante[0] != MATERIAU:
             return
         m = self.ligne(self.courante)
         anciens = (m["loi"], m["rupture"], m["viscosite"])
-        m.update(nom=self.champ_nom_materiau.text().strip() or m["nom"],
+        m.update(nom=self._nom_saisi(self.champ_nom_materiau, m),
                  actif=self.case_actif_materiau.isChecked(),
                  materiau=self.choix_materiau.currentData() or "", loi=self.choix_loi.currentData() or "",
                  viscosite=self.choix_viscosite.currentData() or "",
@@ -929,12 +1036,13 @@ class BrancheModele(QObject):
             + (tr("Vitesse dans les unités du starter (mm/s), écrite telle quelle.")
                if c["genre"] == dc.INIVEL else ""))
 
+    @groupe
     def _fiche_condition_changee(self, *_args) -> None:
         if self._remplissage or self.courante[0] != CONDITION:
             return
         c = self.ligne(self.courante)
         sur_selection = self.radio_selection.isChecked()
-        c.update(nom=self.champ_nom_condition.text().strip() or c["nom"],
+        c.update(nom=self._nom_saisi(self.champ_nom_condition, c),
                  actif=self.case_actif_condition.isChecked(),
                  selection=(self.choix_selection_condition.currentData() or "") if sur_selection else "",
                  pieces=[] if sur_selection else self._cochees(self.liste_pieces_condition),
@@ -1087,12 +1195,13 @@ class BrancheModele(QObject):
         self._remplissage = False
         self._fiche_contact_changee()
 
+    @groupe
     def _fiche_contact_changee(self, *_args) -> None:
         if self._remplissage or self.courante[0] != CONTACT:
             return
         c = self.ligne(self.courante)
         ancien = c["nom"]
-        c.update(nom=self.champ_nom_contact.text().strip() or c["nom"],
+        c.update(nom=self._nom_saisi(self.champ_nom_contact, c),
                  actif=self.case_actif_contact.isChecked(),
                  recette=self.choix_recette.currentData() or "",
                  roles={r: [] if self.cibles_roles[r].currentData() else self._cochees(l)
@@ -1136,12 +1245,13 @@ class BrancheModele(QObject):
                "boîte englobant ses nœuds, recalculé à chaque écriture. Seul, sans liaison ni condition, "
                "il n'a pas de masse."))
 
+    @groupe
     def _fiche_reference_changee(self, *_args) -> None:
         if self._remplissage or self.courante[0] != REFERENCE:
             return
         r = self.ligne(self.courante)
         ancien = r["nom"]
-        nouveau = self.champ_nom_reference.text().strip() or r["nom"]
+        nouveau = self._nom_saisi(self.champ_nom_reference, r)
         centre = self.radio_centre.isChecked()
         r.update(nom=nouveau, actif=self.case_actif_reference.isChecked(),
                  mode=dc.CENTRE if centre else dc.COORDONNEES,
@@ -1217,11 +1327,12 @@ class BrancheModele(QObject):
                         "liés (translations de ces nœuds seulement, poids 1)."),
         }.get(r["genre"], "") + "\n" + tr("Les sélections cochées forment un seul groupe de nœuds."))
 
+    @groupe
     def _fiche_rigide_changee(self, *_args) -> None:
         if self._remplissage or self.courante[0] != RIGIDE:
             return
         r = self.ligne(self.courante)
-        r.update(nom=self.champ_nom_rigide.text().strip() or r["nom"], actif=self.case_actif_rigide.isChecked(),
+        r.update(nom=self._nom_saisi(self.champ_nom_rigide, r), actif=self.case_actif_rigide.isChecked(),
                  genre=self.choix_genre_rigide.currentData() or dc.RBODY,
                  reference=self.choix_reference_rigide.currentData() or "",
                  selections=[self.liste_selections_rigide.item(i).data(ROLE)
@@ -1243,19 +1354,28 @@ class BrancheModele(QObject):
 
     # --- ajouter, clic droit (GD2) -------------------------------------------------------------
 
-    def actions_ajouter(self, menu: QMenu) -> None:
-        """Les « Nouveau … » de l'onglet Modèle, ajoutés à un menu."""
+    def _ajouts(self, branche: str = "") -> list[tuple]:
+        """(libellé, geste) des ajouts d'une branche ; sans nom : tous."""
+        tous = {
+            "materiaux": [(tr("Matériau sur des pièces"), self.ajouter_materiau)],
+            "proprietes": [(tr("Propriété solide"), self.ajouter_propriete)],
+            dc.BCS: [(tr("Blocage (condition aux limites)"), lambda: self.nouvelle_condition(dc.BCS))],
+            dc.INIVEL: [(tr("Vitesse initiale"), lambda: self.nouvelle_condition(dc.INIVEL)),
+                        (tr("Vitesse angulaire initiale"), lambda: self.nouvelle_condition(dc.INIROT))],
+            "contacts": [(tr("Contact…"), self.nouveau_contact)],
+            "references": [(tr("Point de référence"), self.ajouter_reference)],
+            "rigides": [(tr("Liaison rigide"), self.ajouter_rigide)],
+            "articulations": [(tr("Articulation ou ressort"), self.ajouter_articulation)]}
+        tous["pieces"] = tous["materiaux"] + tous["proprietes"]
+        if branche in tous:
+            return list(tous[branche])
+        return [ajout for cle, ajouts in tous.items() if cle != "pieces" for ajout in ajouts]
+
+    def actions_ajouter(self, menu: QMenu, branche: str = "") -> None:
+        """Les « Nouveau … » de l'onglet Modèle (ou d'une branche), ajoutés à un menu."""
         pret = self.onglet.modele is not None and self.onglet.geometrie is not None
-        for libelle, appel in ((tr("Matériau sur des pièces"), self.ajouter_materiau),
-                               (tr("Propriété solide"), self.ajouter_propriete),
-                               (tr("Blocage (condition aux limites)"), lambda: self.ajouter_condition(dc.BCS)),
-                               (tr("Vitesse initiale"), lambda: self.ajouter_condition(dc.INIVEL)),
-                               (tr("Vitesse angulaire initiale"), lambda: self.ajouter_condition(dc.INIROT)),
-                               (tr("Contact…"), self.nouveau_contact),
-                               (tr("Point de référence"), self.ajouter_reference),
-                               (tr("Liaison rigide"), self.ajouter_rigide),
-                               (tr("Articulation ou ressort"), self.ajouter_articulation)):
-            menu.addAction(libelle, appel).setEnabled(pret)
+        for libelle, appel in self._ajouts(branche):
+            menu.addAction(libelle, lambda _=False, g=appel: g()).setEnabled(pret)
 
     def _pieces_choisies(self) -> list[int]:
         """Pièces des faces choisies dans la vue."""
@@ -1264,8 +1384,9 @@ class BrancheModele(QObject):
             return []
         return sorted(self.onglet.edition.pieces())
 
+    @groupe
     def _apres_ajout(self, genre: str, rang: int) -> None:
-        self.courante = (genre, rang)
+        self.courante, self._avis = (genre, rang), ""
         self._ranger()
         self.choisir(self.courante)
 
@@ -1289,10 +1410,20 @@ class BrancheModele(QObject):
         self._apres_ajout(PROPRIETE, len(lignes) - 1)
         return len(lignes) - 1
 
+    def nouvelle_condition(self, genre: str) -> None:
+        """GD16 : ajout demandé par un menu ou un bouton. Un choix fin sans nom est nommé d'abord."""
+        o = self.onglet
+        fin = o.faces_choisies or o.points_choisis or o.noeuds_choisis or o.elements_choisis
+        if genre != dc.INIROT and fin and o.edition.selection() is None:
+            o.edition.sur_choix(genre)
+        else:
+            self.ajouter_condition(genre)
+
     def ajouter_condition(self, genre: str) -> int:
         """Nouveau blocage (tout bloqué) ou vitesse initiale, sur la sélection
-        courante s'il y en a une, sinon sur les pièces des faces choisies."""
-        selection = self.onglet.selection_courante.nom if self.onglet.selection_courante is not None else ""
+        nommée du choix (EC3), sinon sur les pièces choisies."""
+        cible = self.onglet.edition.cible()
+        selection = cible.nom if cible is not None else ""
         if genre == dc.INIROT:
             selection = ""
         self.definitions.conditions.append(dc.condition(
@@ -1348,8 +1479,8 @@ class BrancheModele(QObject):
         if onglet.points_choisis:
             xyz = onglet.vue.coordonnees_sommets(onglet.points_choisis[-1:])
             ligne = dc.reference(nom, xyz=[f"{float(v):.6g}" for v in xyz[0]] if len(xyz) else ("0", "0", "0"))
-        elif onglet.selection_courante is not None:
-            ligne = dc.reference(nom, dc.CENTRE, selection=onglet.selection_courante.nom)
+        elif onglet.edition.cible() is not None:
+            ligne = dc.reference(nom, dc.CENTRE, selection=onglet.edition.cible().nom)
         else:
             ligne = dc.reference(nom)
         self.definitions.references.append(ligne)
@@ -1359,10 +1490,11 @@ class BrancheModele(QObject):
         return rang
 
     def ajouter_rigide(self, genre: str = dc.RBODY) -> int:
-        """Nouvelle liaison rigide (GD10) : dernier point de référence, sélection courante."""
+        """Nouvelle liaison rigide (GD10) : dernier point de référence, cible du choix (EC3)."""
         onglet = self.onglet
         reference_ = self.definitions.references[-1]["nom"] if self.definitions.references else ""
-        selections = [onglet.selection_courante.nom] if onglet.selection_courante is not None else []
+        cible = onglet.edition.cible()
+        selections = [cible.nom] if cible is not None else []
         self.definitions.rigides.append(dc.rigide(self.definitions.nom_libre("rigides"), genre, reference_,
                                                   selections))
         rang = len(self.definitions.rigides) - 1
@@ -1386,15 +1518,39 @@ class BrancheModele(QObject):
         item = self.arbre.itemAt(position)
         cle = tuple(item.data(0, ROLE)) if item is not None else (BRANCHE, "")
         menu = QMenu(self.arbre)
+        self._actions_ligne(menu, cle)
+        menu.exec(self.arbre.viewport().mapToGlobal(position))
+        menu.deleteLater()
+
+    def _actions_ligne(self, menu: QMenu, cle) -> None:
+        """Ce que propose le clic droit sur la ligne `cle` (GD2)."""
         if self.ligne(cle) is not None:
             active = self.ligne(cle)["actif"]
+            menu.addAction(tr("Renommer"), lambda: self.renommer(cle))
             menu.addAction(tr("Désactiver") if active else tr("Activer"), lambda: self.basculer_actif(cle))
             menu.addAction(tr("Dupliquer"), lambda: self.dupliquer(cle))
-            menu.addAction(tr("Supprimer"), lambda: self.supprimer(cle))
+            menu.addAction(tr("Supprimer…"), lambda: self.demander_suppression(cle))
+            menu.addSeparator()
+        elif cle[0] == STARTER:
+            menu.addAction(tr("Vérifier et générer"), self.bilan_calcul).setEnabled(self.onglet.modele is not None)
+            return
         else:
-            self.actions_ajouter(menu)
-        menu.exec(self.arbre.viewport().mapToGlobal(position))
+            self.actions_ajouter(menu, "pieces" if cle[0] == PIECE else cle[1])
+            menu.addSeparator()
+        if cle[0] != BRANCHE:                            # la ligne visée devient le choix à cadrer ou à isoler
+            self.choisir(cle)
+        self.onglet.edition.actions_visibilite(menu)
 
+    def renommer(self, cle) -> bool:
+        """F2 : met le curseur dans le nom de la fiche."""
+        if self.ligne(tuple(cle)) is None or not self.choisir(cle):
+            return False
+        champ = self._champs_nom[cle[0]]
+        champ.setFocus()
+        champ.selectAll()
+        return True
+
+    @groupe
     def basculer_actif(self, cle) -> bool:
         """Désactive ou réactive une ligne (DC1). Rend le nouvel état."""
         ligne = self.ligne(cle)
@@ -1402,6 +1558,7 @@ class BrancheModele(QObject):
         self.courante = tuple(cle)
         self._ranger()
         self.poser_fiche()
+        self._montrer()
         return ligne["actif"]
 
     def dupliquer(self, cle) -> tuple:
@@ -1419,17 +1576,37 @@ class BrancheModele(QObject):
         self._apres_ajout(genre, rang + 1)
         return (genre, rang + 1)
 
+    def demander_suppression(self, cle) -> bool:
+        """GD18 : confirmation, avec ce qui utilise la ligne."""
+        cle = tuple(cle)
+        ligne = self.ligne(cle)
+        if ligne is None:
+            return False
+        usages = []
+        if cle[0] == REFERENCE:
+            usages = self.onglet.usages(ligne["nom"])
+        elif cle[0] == CONTACT:
+            usages = [tr("historique {genre}").format(genre=s["genre"]) for s in self.onglet.modele.calcul.suivis
+                      if s.get("famille") == "INTER" and s["selection"].lower() == ligne["nom"].lower()]
+        if not self.onglet.confirmer_suppression(ligne["nom"], usages):
+            return False
+        self.supprimer(cle)
+        return True
+
+    @groupe
     def supprimer(self, cle) -> None:
-        """Retire une ligne."""
+        """Retire une ligne, sans question ; sa branche devient la ligne choisie."""
         genre, rang = cle
+        branche = self._branche_de(cle)
         if genre == REFERENCE:
             self.onglet.modele.renommer_cible(self._liste(genre)[rang]["nom"], "")
         if genre == CONTACT:
             self.onglet.modele.renommer_contact(self._liste(genre)[rang]["nom"], "")
         del self._liste(genre)[rang]
-        self.courante = (BRANCHE, "pieces")
+        self.courante, self._avis = (BRANCHE, branche), ""
         self._ranger()
         self.poser_fiche()
+        self._montrer()
 
     # --- sélections nommées (GD8, DC9) -------------------------------------------------------
 
@@ -1498,6 +1675,111 @@ class BrancheModele(QObject):
         return refus
 
     def _maj_starter(self) -> None:
+        """Demande le bilan (GD15) : tout de suite, ou une fois à la fin du geste."""
+        self.onglet.regroupement.demander(BILAN, self._bilan)
+
+    def _bilan(self) -> None:
+        """GD15 : contrôle la mise en données et le montre partout où il sert."""
+        o = self.onglet
+        problemes = self.problemes_export()
+        candidats = self._candidats()
+        self.motifs = [self._motif(p, candidats) for p in problemes]
+        if o.geometrie is not None and (o.maillage is None or o.maillage_perime()):
+            self.motifs.insert(0, Motif(tr("Maillage à générer ou à actualiser."), True, (("resultat", 0),)))
+        remarques = self.definitions.avertissements()
+        self.remarques = [Motif(p, False, rattacher(p, candidats)) for p in remarques]
+        self._marquer()
+        self._dire_starter(problemes)
+        if hasattr(o, "atelier_calcul"):
+            o.atelier_calcul.poser_bilan(self.motifs, self.remarques)
+        self.maj_bandeau()
+
+    def _candidats(self) -> list[tuple]:
+        """[(clé, nom)] des objets qu'un motif peut citer (BL3)."""
+        def sujet(phrase):                               # « Pièce 3 » dans « Pièce 3 : absente… », toutes langues
+            return phrase.partition(":")[0].strip()
+
+        rendu = [((genre, i), l["nom"]) for genre in self._champs_nom for i, l in enumerate(self._liste(genre))]
+        for tag, piece in self._pieces().items():        # les contrôles citent les pièces par leur numéro
+            rendu += [((PIECE, tag), nom) for nom in (
+                sujet(tr("Pièce {piece} : absente de la géométrie.").format(piece=tag)),
+                sujet(tr("Volume {tag} : séparez les BRIC20 des autres solides.").format(tag=tag)), piece.nom)]
+        modele = self.onglet.modele
+        if modele is not None:
+            c = modele.calcul
+            rendu += [(("charges", i), x["nom"]) for i, x in enumerate(c.charges)]
+            rendu += [(("suivis", i), x["selection"]) for i, x in enumerate(c.suivis)]
+            rendu += [(("cartes", i), str(i + 1)) for i in range(len(c.cartes))]
+            rendu += [(("selection", x.nom), x.nom) for x in modele.selections]
+        return rendu
+
+    def _motif(self, texte: str, candidats) -> Motif:
+        """Motif de refus rattaché à son objet. Les pièces sans matériau sont nommées."""
+        types, _ = self._analyse_maillage()
+        sans = sorted(t for t in types or () if self.definitions.materiau_de_piece(t) is None)
+        if sans and texte == tr("Volumes sans matériau actif : {tags}.").format(tags=sans):
+            pieces = self._pieces()
+            noms = ", ".join(pieces[t].nom if t in pieces else str(t) for t in sans)
+            return Motif(tr("Pièces sans matériau actif : {noms}.").format(noms=noms), True,
+                         tuple((PIECE, t) for t in sans))
+        cles = rattacher(texte, candidats)
+        if not cles and self.onglet.modele is not None:
+            try:
+                self.onglet.modele.calcul.engine(self.onglet.chemin_maillage.stem)
+            except ValueError as exc:
+                cles = (("engine", -1),) if str(exc) == texte else ()
+        return Motif(texte, True, cles)
+
+    def motifs_de(self, cle) -> list[str]:
+        """Refus du dernier bilan qui concernent l'objet `cle`."""
+        return [m.texte for m in self.motifs if cle in m.cles]
+
+    def _marquer(self) -> None:
+        """GD3 : alerte sur les lignes, leurs branches, et les onglets d'arbre."""
+        jetons = hub_theme.courant()
+        fautives = {cle for m in self.motifs for cle in m.cles}
+        for cle, item in self._lignes.items():
+            motifs = self.motifs_de(cle)
+            if cle[0] == BRANCHE:
+                enfants = [item.child(i) for i in range(item.childCount())]
+                n = sum(tuple(e.data(0, ROLE)) in fautives for e in enfants)
+                texte = f"{ALERTE} {n} / {len(enfants)}" if n else item.data(1, ROLE)
+                motifs = [tr("{n} ligne(s) à corriger").format(n=n)] if n else []
+            elif cle[0] == STARTER:
+                motifs = [m.texte for m in self.motifs]
+                texte = ALERTE if motifs else ""
+            else:                                        # une pièce garde son matériau, ou « — »
+                texte = ALERTE if motifs and cle[0] != PIECE else item.data(1, ROLE)
+            item.setText(1, texte)
+            item.setToolTip(1, "\n".join(motifs) or item.data(1, ROLE) or "")
+            ligne = self.ligne(cle)
+            if ligne is None or ligne["actif"]:
+                item.setData(1, Qt.ForegroundRole, QColor(jetons.erreur_texte) if motifs else None)
+        onglets = self.onglet.onglets_arbres
+        calcul = {"engine", "charges", "suivis", "cartes"}
+        genres = {cle[0] for cle in fautives}
+        for arbre, alerte in ((self.arbre, bool(genres & {PIECE, *self._champs_nom})),
+                              (getattr(getattr(self.onglet, "atelier_calcul", None), "arbre", None),
+                               bool(genres & calcul))):
+            rang = onglets.indexOf(arbre) if arbre is not None else -1
+            if rang >= 0:
+                onglets.setTabIcon(rang, hub_theme.icone("alerte", jetons.erreur_texte) if alerte else QIcon())
+                onglets.setTabToolTip(rang, tr("Des lignes sont à corriger avant de générer.") if alerte else "")
+
+    def maj_bandeau(self) -> None:
+        """GG28 : ce qui manque à l'objet de la fiche affichée."""
+        o = self.onglet
+        devant = o.onglets_arbres.currentWidget()
+        if devant is self.arbre:
+            o.poser_bandeau([self._avis] * bool(self._avis) + self.motifs_de(self.courante))
+        elif hasattr(o, "atelier_calcul") and devant is o.atelier_calcul.arbre:
+            o.poser_bandeau(self.motifs_de(o.atelier_calcul.cle))
+        elif o.onglets_arbres.currentIndex() == 0 and o.selection_courante is not None:
+            o.poser_bandeau(self.motifs_de(("selection", o.selection_courante.nom)))
+        else:
+            o.poser_bandeau(())
+
+    def _dire_starter(self, problemes) -> None:
         """Fiche Starter et bouton de la barre (GD3)."""
         copie = self.copie_starter()
         # Cache d’affichage seulement. L’écriture recontrôle les deux contenus.
@@ -1516,10 +1798,9 @@ class BrancheModele(QObject):
                   {dc.ABSENT: tr("pas encore écrit"), dc.GENERE: tr("tel que SimulHub l'a écrit"),
                    dc.RETOUCHE: tr("retouché depuis (à la main ou dans la page Modèle du .rad) : il sera "
                                    "sauvegardé dans _radedit/ puis remplacé, après confirmation")}[etat]]
-        problemes = self.problemes_export()
         if problemes:
             lignes.append(tr("À corriger avant d'écrire :"))
-            lignes += ["⚠ " + p for p in problemes]
+            lignes += ["⚠ " + m.texte for m in self.motifs]
         en_cours = self.tache is not None and self.tache.isRunning()
         if en_cours:
             lignes.append(tr("Génération du Starter et de l’Engine…"))
@@ -1530,8 +1811,6 @@ class BrancheModele(QObject):
         bouton = getattr(self.onglet, "bouton_starter", None)
         if bouton is not None:
             bouton.setEnabled(pret)
-        if hasattr(self.onglet, "atelier_calcul"):
-            self.onglet.atelier_calcul.actualiser()
 
     def peut_ecrire(self) -> bool:
         """Maillage à jour, rien en cours (GD5)."""
@@ -1601,6 +1880,7 @@ class BrancheModele(QObject):
         atelier.remplir()
 
     @Slot()
+    @groupe
     def _starter_fini(self) -> None:
         rendu, message = self.tache.rendu, self.tache.message
         self.tache.deleteLater()

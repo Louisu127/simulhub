@@ -1,11 +1,13 @@
 # Journal de reprise partagé
 
-## 2026-12-22 — Claude — M9, ergonomie et performances 3D — en cours
+## 2026-12-22 — Claude — M9, ergonomie et performances 3D — en revue
 
-- Branche `claude/project-thread-w3pqan` → `gpt6/chantier-preprocesseur`, base `d6ece9b` (PR 71 et 72 intégrées). Consigne [M9_M8.md](M9_M8.md).
-- Fichiers prévus : bureau/hub_gui_geometrie, hub_gui_definitions, hub_gui_edition_cao, hub_gui_reperes, hub_gui_calcul ; vue3d/hub_vue_geometrie, hub_edition_cao ; tests Qt et VTK, catalogue anglais, un guide M9.
-- Zones réservées à Codex non modifiées : ouvrier_gmsh, hub_maillage_cao, hub_maillage_pieces, hub_export_rad, hub_proprietes. Aucun changement prévu du format .shm, des tables de types ni de la sémantique du piquage.
-- Dépendance : rapprocher M8 phase 2 avant la fusion si elle est intégrée entre-temps.
+- Branche `claude/project-thread-w3pqan` → `gpt6/chantier-preprocesseur`, base `d6ece9b`, PR 73 reprise. Consigne [M9_M8.md](M9_M8.md). [Changements, mesures, limites et essais manuels](ERGONOMIE.md).
+- Fichiers : bureau (hub_gui_geometrie, hub_gui_definitions, hub_gui_calcul, hub_gui_edition_cao, hub_gui_proprietes, hub_gui_articulations, hub_theme ; nouveaux hub_gui_bilan, hub_gui_regroupement, hub_gui_arbres), vue3d (hub_vue_geometrie, hub_edition_cao), catalogue anglais, test_hub_ergonomie.
+- Rien de modifié dans mailleur/ ni dans le format .shm. Même étude, mêmes deux .rad à l'octet avant et après.
+- Pour M8 : le piquage passe par `CapteurIndexe` (hub_edition_cao). Un nouveau type d'élément n'a rien à y ajouter, seul `TYPES` compte. L'ancien piquage désignait souvent un mauvais élément sur les pyramides. Une modification faite pendant un geste passe par `onglet.regroupement`.
+- Linux, Python 3.13, Qt et VTK hors écran, Gmsh 5.0.0 : résultats dans la PR. Windows, Starter et Engine non essayés.
+- Prochaine action : essais de Louis (liste dans le guide). Suite possible : annuler / rétablir, à cadrer.
 
 ## 2026-12-22 — Coordination — M9 confié à Claude, M8 phase 2 à Codex
 
