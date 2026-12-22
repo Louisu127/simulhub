@@ -18,7 +18,7 @@ Constaté par Louis : `Lancer_tests.bat` reste bloqué des heures sur un test, a
 - **2 échecs connus de `test_hub_config_serveur.py`** : repris de la PR 56 (1.4, différences de préparation bureau / serveur énumérées) ; passe sur la branche de chantier.
 - Délais ajoutés aux sous-processus des tests : `test_hub_vtkhdf.py` 1.2, `test_hub_gui_vue3d.py` 1.10, `test_hub_maillage.py` 1.3. `test_hub_cas_reference.py` 1.1 : `rapport.json` lu en UTF-8. Nouveau `test_hub_boites_modales.py` 1.0 (4 tests des gardes).
 - Suite sous Linux, un seul processus : **2118 passés, 16 ignorés, aucun échec**.
-- **Après fusion (PR 82), sous Windows chez Louis** : la suite termine en 3 min 10 (2072 passés, 42 ignorés). Restaient 13 erreurs de `test_hub_etude_exemple.py` : la fixture exigeait que `exemples/` ne contienne QUE le projet exemple, et Louis y a un projet « test2 ». **`test_hub_etude_exemple.py` 2.1** : projet cherché par son nom ; un test de plus (autre projet à côté).
+- **Après fusion (PR 82), sous Windows chez Louis** : la suite termine en 3 min 10 (2072 passés, 42 ignorés). Restaient 13 erreurs de `test_hub_etude_exemple.py` : la fixture exigeait que `exemples/` ne contienne QUE le projet exemple, et Louis y a un projet « test2 ». **`test_hub_etude_exemple.py` 2.1** : projet cherché par son nom ; un test de plus (autre projet à côté). Ce test comptait les projets et échouait encore chez Louis (« test2 ») : **2.2**, il vérifie seulement que les deux projets sont présents.
 
 ### v7.5 en cours — préprocesseur, révolution complète d'une section carrée (2026-12-22)
 
@@ -971,7 +971,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `exemples/Exemple SimulHub/Etude 1/` | étude exemple réelle (Louis, 2026-12-17, remplace Impact SIR-X) ; `.vtkhdf` non distribué (à régénérer) |
 | `jeux_essai/listings/`, `jeux_essai/rad/` | jeux d'essai réels figés tirés de l'ancienne étude exemple Impact SIR-X, LISEZMOI 1.0 |
 | `docs/etude_exemple.md` | **2.0** (nouvelle étude « Etude 1 » ; 1.2 : racine déclarée, source des courbes corrigée) |
-| `test_hub_etude_exemple.py` | **2.1** (autres projets tolérés dans exemples/ ; 2.0 : nouvelle étude exemple ; 1.2 : livré lu sans le local ; 1.1 : X4) |
+| `test_hub_etude_exemple.py` | **2.2** (test du cas limite sans compte exact ; 2.1 : autres projets tolérés dans exemples/ ; 2.0 : nouvelle étude exemple ; 1.2 : livré lu sans le local ; 1.1 : X4) |
 | `.gitattributes` | **1.0** (nouveau : pas de conversion de fins de ligne des données) |
 | `serveur/docker/docker-compose.yml` | **2.1** (PrePoMax en écriture sur son dossier, C8) |
 | `serveur/docker/proxy/Caddyfile` | **1.1** (dans l'image simulhub-proxy) |
