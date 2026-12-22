@@ -71,7 +71,11 @@ class BinReader:
         return [self.readString(stringSize) for _ in range(numberOfStrings)]
 
     def readString(self, size: int) -> str:
-        return self.getBytes(size).decode("ascii").strip().rstrip("\x00")
+        # Modifie par SimulHub (2026-12-22) : latin-1 au lieu de ascii. Le Starter
+        # recopie les titres du .rad (latin-1) dans l'animation ; un seul accent
+        # (piece, materiau, propriete, corps rigide) arretait la conversion.
+        # En latin-1, tout octet est valide : ce decodage ne peut pas echouer.
+        return self.getBytes(size).decode("latin-1").strip().rstrip("\x00")
 
     def getBytes(self, size: int) -> bytes:
         raw = self.data[self.cursor : self.cursor + size]

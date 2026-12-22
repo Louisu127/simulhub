@@ -1,3 +1,4 @@
+import unicodedata
 from typing import Any
 import h5py as h5
 import numpy as np
@@ -265,7 +266,10 @@ class HDFWriter:
         firstCellIndex = 0 if blockId == 0 else partsLastIndices[blockId - 1]
         lastCellIndex = partsLastIndices[blockId] - 1
         numCells = lastCellIndex - firstCellIndex + 1
-        if numCells < 0:
+        # Modifie par SimulHub (2026-12-22) : « <= » au lieu de « < ». Une piece
+        # sans element etait ecrite sans connectivite, et VTK refusait alors
+        # d'ouvrir tout le fichier.
+        if numCells <= 0:
             self.log(
                 f"Warning: incorrect first ({firstCellIndex}) & last ({lastCellIndex}) cell indices, ignoring block {group.name}",
                 bold=True,
@@ -728,6 +732,9 @@ class HDFWriter:
             id, name = transformed.split(":")
             transformed = f"{name}_{id}"
 
+        # Modifie par SimulHub (2026-12-22) : « Piece » pour « Pièce », et non
+        # « Pice ». Les noms de blocs restent en ASCII, comme VTK le demande.
+        transformed = unicodedata.normalize("NFKD", transformed)
         transformed = "".join(char for char in transformed if char in AUTHORIZED_CHARS)
 
         if not transformed:

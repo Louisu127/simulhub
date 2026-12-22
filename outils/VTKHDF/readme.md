@@ -1,6 +1,6 @@
 # OpenRadioss ANIM → VTKHDF
 
-_Version 1.2 (2026-12-22 : manifeste standard) ; 1.1 (2026-12-17) : installation automatique dans SimulHub (Python embeddable)._
+_Version 1.3 (2026-12-22 : titres accentués acceptés, plus de fichier incomplet annoncé comme réussi) ; 1.2 (2026-12-22 : manifeste standard) ; 1.1 (2026-12-17) : installation automatique dans SimulHub (Python embeddable)._
 
 Outil Windows permettant de convertir automatiquement une série de fichiers ANIM OpenRadioss en un fichier VTKHDF unique.
 
