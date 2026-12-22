@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_definitions_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-22, contacts sur des sélections nommées, DC16) ; 1.6 (2026-12-22, contrôle préalable des matériaux) ; 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.3 (2026-12-20, contrôle du catalogue avant composition) ; 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
+VERSION : 1.8 (2026-12-22, articulations, points entraînés, DC17–DC18) ; 1.7 (2026-12-22, contacts sur des sélections nommées, DC16) ; 1.6 (2026-12-22, contrôle préalable des matériaux) ; 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.3 (2026-12-20, contrôle du catalogue avant composition) ; 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, DC1–DC9)
 ================================================================================
 
@@ -45,7 +45,9 @@ FORMAT (clé « definitions » du .shm)
      "references": [{"nom", "actif", "mode": "coordonnees" | "centre",
                      "xyz": ["", "", ""], "selection": ""}],             (1.1)
      "rigides":    [{"nom", "actif", "genre": "RBODY" | "RBE2" | "RBE3",
-                     "reference": "", "selections": [noms], "ddl": [6]}]} (1.1)
+                     "reference": "", "selections": [noms], "ddl": [6],
+                     "points": [points de référence]}],        (1.8, si non vide)
+     "articulations": [voir hub_articulations]}                (1.8, si non vide)
 
 INVARIANTS
 ----------
@@ -105,6 +107,15 @@ DC16 (1.7, M6) UN RÔLE DE CONTACT reçoit des pièces OU une sélection nommée
     « roles » : un SimulHub antérieur, qui ignore « cibles », refuse de
     générer au lieu d'écrire un contact partiel. Le format du .shm ne change
     pas. Seule la génération native sait relier ces groupes.
+DC17 (1.8, M6) UN CORPS RIGIDE /RBODY A UN POINT MAÎTRE ET DES POINTS
+    ENTRAÎNÉS (clé facultative « points ») : d'autres points de référence,
+    ajoutés à son groupe de nœuds. Avec ICOG = 3 le centre de gravité est
+    posé au point maître ; une articulation ailleurs passe donc par un point
+    entraîné. Un point n'appartient qu'à un corps (`corps_des_points`).
+DC18 (1.8, M6) ARTICULATIONS ET RESSORTS : règles et cartes dans
+    hub_articulations. Leur présence, ou celle de points entraînés, donne au
+    .shm le format 8 (MF16) : un SimulHub antérieur refuse l'étude au lieu
+    d'écrire un mécanisme incomplet.
 DC9 RECALAGE DES NOMS : renommer une sélection renomme ses citations ;
     la supprimer retire la cible des conditions qui la citaient (elles
     deviennent invalides, dites, jamais effacées).
@@ -122,10 +133,10 @@ from coeur.hub_core import ErreurSimulHub
 from mailleur import hub_proprietes as hp
 from mailleur.hub_calcul import nombre
 import math
-from mailleur import hub_reperes as rp
+from mailleur import hub_articulations as ha, hub_reperes as rp
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 BCS, INIVEL = "BCS", "INIVEL"
 INIROT = "INIROT"
@@ -137,7 +148,8 @@ NOMS_PAR_DEFAUT = {"proprietes": marquer("Propriété {numero}"),
                    "materiaux": marquer("Matériau {numero}"), BCS: marquer("Blocage {numero}"),
                    INIROT: marquer("Vitesse angulaire initiale {numero}"),
                    INIVEL: marquer("Vitesse initiale {numero}"), "contacts": marquer("Contact {numero}"),
-                   "references": marquer("RP {numero}"), "rigides": marquer("Liaison rigide {numero}")}
+                   "references": marquer("RP {numero}"), "rigides": marquer("Liaison rigide {numero}"),
+                   "articulations": marquer("Articulation {numero}")}
 SUFFIXE_EMPREINTE = ".simulhub"                  # DC8 : _inp2rad/<nom>.simulhub
 
 # États de la copie de travail (DC8).
@@ -201,9 +213,10 @@ def reference(nom: str, mode: str = COORDONNEES, xyz=("0", "0", "0"), selection:
 
 
 def rigide(nom: str, genre: str = RBODY, reference_: str = "", selections=(), ddl=(True,) * 6,
-           actif: bool = True) -> dict:
-    """Une liaison rigide (DC11)."""
-    return {"nom": str(nom), "actif": bool(actif), "genre": str(genre), "reference": str(reference_),
+           actif: bool = True, points=()) -> dict:
+    """Une liaison rigide (DC11) ; `points` : points de référence entraînés (DC17)."""
+    return {**({"points": [str(n) for n in points]} if points else {}),
+            "nom": str(nom), "actif": bool(actif), "genre": str(genre), "reference": str(reference_),
             "selections": [str(n) for n in selections], "ddl": [bool(d) for d in ddl]}
 
 
@@ -221,6 +234,7 @@ class Definitions:
     rigides: list[dict] = field(default_factory=list)             # DC11
 
     proprietes: list[dict] = field(default_factory=list)       # DC14
+    articulations: list[dict] = field(default_factory=list)       # DC18
     # Remarques lues dans le maillage (LI3 de hub_liaisons), jamais enregistrées.
     remarques: list[str] = field(default_factory=list, compare=False, repr=False)
 
@@ -246,25 +260,31 @@ class Definitions:
                                       r.get("selection", ""), r.get("actif", True))
                             for r in donnees.get("references", [])],
                 rigides=[rigide(r["nom"], r.get("genre", RBODY), r.get("reference", ""), r.get("selections", ()),
-                                r.get("ddl", (True,) * 6), r.get("actif", True))
-                         for r in donnees.get("rigides", [])])
-        except (KeyError, TypeError, ValueError, hp.ErreurPropriete) as erreur:
+                                r.get("ddl", (True,) * 6), r.get("actif", True), r.get("points", ()))
+                         for r in donnees.get("rigides", [])],
+                articulations=[ha.articulation(**a) for a in donnees.get("articulations", [])])
+        except (KeyError, TypeError, ValueError, AttributeError, hp.ErreurPropriete) as erreur:
             raise ErreurDefinitions(tr("Définitions du modèle abîmées : {erreur}").format(erreur=erreur)) from erreur
 
     def en_dict(self) -> dict:
         """Pour la clé « definitions » du .shm."""
-        return {cle: deepcopy(getattr(self, cle)) for cle in
-                ("materiaux", "conditions", "contacts", "references", "rigides", "proprietes")}
+        donnees = {cle: deepcopy(getattr(self, cle)) for cle in
+                   ("materiaux", "conditions", "contacts", "references", "rigides", "proprietes")}
+        if self.articulations:                                                   # DC18
+            donnees["articulations"] = deepcopy(self.articulations)
+        return donnees
 
     def vide(self) -> bool:
         """Aucune ligne."""
-        return not (self.proprietes or self.materiaux or self.conditions or self.contacts or self.references or self.rigides)
+        return not (self.proprietes or self.materiaux or self.conditions or self.contacts or self.references or self.rigides
+                    or self.articulations)
 
     def nom_libre(self, cle: str, pris=()) -> str:
         """Premier « Matériau n », « Blocage n »… pas encore pris (cle : materiaux, BCS, INIVEL,
-        contacts, references, rigides) ; `pris` : autres noms à éviter (sélections, DC10)."""
+        contacts, references, rigides, articulations) ; `pris` : autres noms à éviter (sélections, DC10)."""
         autres = {n.lower() for n in pris}
-        pris = {l["nom"] for l in self.proprietes + self.materiaux + self.conditions + self.contacts + self.references + self.rigides}
+        pris = {l["nom"] for l in self.proprietes + self.materiaux + self.conditions + self.contacts + self.references + self.rigides
+                + self.articulations}
         numero = 1
         while (tr(NOMS_PAR_DEFAUT[cle]).format(numero=numero) in pris  # LG8-ok : marquer()
                or tr(NOMS_PAR_DEFAUT[cle]).format(numero=numero).lower() in autres):  # LG8-ok
@@ -285,6 +305,60 @@ class Definitions:
                 liens.setdefault(r["reference"].lower(), []).append(r["genre"])
         return [r["nom"] for r in self.references
                 if r["actif"] and liens.get(r["nom"].lower()) == [RBODY]]
+
+    def corps_des_points(self) -> dict[str, str]:
+        """{point de référence en minuscules: nom de son /RBODY actif} (DC17)."""
+        actifs = {r["nom"].lower() for r in self.references if r["actif"]}
+        return {n.lower(): r["nom"] for r in self.rigides if r["actif"] and r["genre"] == RBODY
+                for n in (r["reference"], *r.get("points", ())) if n.lower() in actifs}
+
+    def points_entraines(self) -> list[str]:
+        """Points de référence rattachés à un /RBODY actif sans en être le maître (DC17)."""
+        return [n for r in self.rigides if r["actif"] and r["genre"] == RBODY for n in r.get("points", ())]
+
+    def renommer_reference(self, ancien: str, nouveau: str) -> None:
+        """Les lignes qui citaient ce point de référence suivent son nouveau nom.
+        Un nouveau nom vide retire la citation : la ligne devient invalide, dite (DC9)."""
+        a = ancien.lower()
+        for c in self.conditions:
+            if c["selection"].lower() == a:
+                c["selection"] = nouveau
+        for r in self.rigides:
+            if r["reference"].lower() == a:
+                r["reference"] = nouveau
+            points = [nouveau if n.lower() == a else n for n in r.pop("points", ())]
+            if any(points):
+                r["points"] = [n for n in points if n]
+        for l in self.articulations:
+            for cote in ("a", "b"):
+                if l[cote].lower() == a:
+                    l[cote] = nouveau
+
+    def _motifs_points(self) -> list[str]:
+        """DC17 : points entraînés inconnus, partagés, ou hors d'un /RBODY."""
+        motifs, tenus = [], {}
+        actifs = {r["nom"].lower() for r in self.references if r["actif"]}
+        actives = [r for r in self.rigides if r["actif"]]
+        maitres = {r["reference"].lower(): r["nom"] for r in actives}
+        for r in actives:
+            points = r.get("points", ())
+            if points and r["genre"] != RBODY:
+                motifs.append(tr("{nom} : seul un corps rigide /RBODY entraîne des points de référence.").format(
+                    nom=r["nom"]))
+            for n in points:
+                autre = maitres.get(n.lower()) or tenus.get(n.lower())
+                if n.lower() not in actifs:
+                    motifs.append(tr("{nom} : pas de point de référence actif « {ref} ».").format(nom=r["nom"], ref=n))
+                elif autre:
+                    motifs.append(tr("{nom} : le point « {ref} » appartient déjà à « {autre} ».").format(
+                        nom=r["nom"], ref=n, autre=autre))
+                tenus[n.lower()] = r["nom"]
+        return motifs
+
+    def _bloques_en_translation(self) -> list[str]:
+        """Cibles des blocages actifs qui tiennent les trois translations (AR2)."""
+        return [c["selection"] for c in self.conditions
+                if c["actif"] and c["genre"] == BCS and c["selection"] and all(c["ddl"][:3])]
 
     def reference_nommee(self, nom: str) -> dict | None:
         """Le point de référence de ce nom (sans la casse), ou None."""
@@ -338,9 +412,14 @@ class Definitions:
         """DC12 : remarques non bloquantes."""
         cites = {r["reference"].lower() for r in self.rigides if r["actif"]}
         cites |= {c["selection"].lower() for c in self.conditions if c["actif"] and c["selection"]}
+        cites |= {n.lower() for n in self.points_entraines()}
+        cites |= {l[c].lower() for l in self.articulations if l["actif"] for c in ("a", "b")}
         return [tr("{nom} : ni liaison ni condition ; seul, un point de référence n'a pas de masse.").format(
                     nom=r["nom"]) for r in self.references if r["actif"] and r["nom"].lower() not in cites
-                ] + list(self.remarques)
+                ] + [tr("{nom} : agit sur le point entraîné « {ref} ». Visez plutôt le point maître de son corps "
+                        "rigide.").format(nom=c["nom"], ref=c["selection"]) for c in self.conditions
+                     if c["actif"] and c["selection"].lower() in {n.lower() for n in self.points_entraines()}
+                     ] + list(self.remarques)
 
     # --- DC3 --------------------------------------------------------------------------
 
@@ -455,6 +534,9 @@ class Definitions:
                     deja[n.lower()] = r["nom"]
             if r["genre"] in (RBE2, RBE3) and not any(r["ddl"]):
                 motifs.append(tr("{nom} : cochez au moins un degré de liberté.").format(nom=r["nom"]))
+        motifs += self._motifs_points()                                          # DC17
+        motifs += ha.problemes(self.articulations, self.corps_des_points(),      # DC18
+                               self._bloques_en_translation(), self.points_entraines())
         if pieces is not None:
             citees = ({p for m in self.materiaux for p in m["pieces"]} | {p for c in self.conditions for p in c["pieces"]}
                       | {p for c in self.contacts for v in c["roles"].values() for p in v})
@@ -611,6 +693,8 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources, reper
                 ligne=ligne, piece=volume))
         return parts[nom]
 
+    if reperes is None and (any(l["actif"] for l in definitions.articulations) or definitions.points_entraines()):
+        raise ErreurDefinitions(tr("Utilisez la génération native des deux .rad pour les articulations."))   # DC18
     attente: list = []
     recit: list[str] = []
     for m in (m for m in definitions.materiaux if m["actif"]):
@@ -710,6 +794,20 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources, reper
         except ErreurRadEdit as erreur:
             raise ErreurDefinitions(f"{r['nom']} : {erreur}") from erreur
         recit.append(f"{r['nom']} : /{ajout.genre}/{ajout.ids_de(ajout.genre)[0]} ({ajout.cible})")
+    noeuds_rp = {k.lower(): v["noeud"] for k, v in noms_inp.get("references", {}).items()}
+    for l in (l for l in definitions.articulations if l["actif"]):                 # DC18
+        try:
+            propriete, lignes = ha.cartes(l, reperes)
+            ajout = rad_edition.composer_ressort(
+                modele, attente, l["nom"], (noeuds_rp[l["a"].lower()], noeuds_rp[l["b"].lower()]), propriete, lignes)
+            attente = modele.ajouter(attente, ajout)
+        except KeyError as erreur:
+            raise ErreurDefinitions(tr("{nom} : pas de point de référence actif « {ref} ».").format(
+                nom=l["nom"], ref=erreur.args[0])) from erreur
+        except (ErreurRadEdit, ValueError) as erreur:
+            raise ErreurDefinitions(f"{l['nom']} : {erreur}") from erreur
+        recit.append(f"{l['nom']} : /PROP/{propriete}/{ajout.ids_de('PROP')[0]}, "
+                     f"/SPRING/{ajout.ids_de('SPRING')[0]} ({ajout.cible})")
     return attente, recit
 
 

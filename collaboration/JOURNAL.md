@@ -1,5 +1,10 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Codex — Rapprochement PR 71 après M6 (PR 72)
+
+- Cible `d7c7c78`. Conservation des deux lots dans les cinq fichiers en conflit : en-têtes de hub_gui_geometrie et hub_export_rad, journal, feuille de route et catalogue anglais. Versions 1.18 et 1.14 respectivement.
+- Sur l'arbre rapproché : 74 tests ciblés, 72 réussis et 2 ignorés ; contrôle ponctuel VTK du diagnostic M6 sur la pyramide M8 (orientation des cinq faces, volume et distance signée) réussi. Catalogue anglais et compilation vérifiés. Pas d'essai Qt/Gmsh, Windows ou solveur ; pytest absent. Pas de nouvelle fonctionnalité ni de fusion vers main.
+
 ## 2026-12-22 — Codex — M8 familles solides, phase 1 — en revue
 
 - Branche `gpt6/m8-familles-solides` → `gpt6/chantier-preprocesseur`, base `825a383`.
@@ -8,7 +13,16 @@
 - Linux Python 3.12 : 74 tests ciblés, 72 réussis, 2 ignorés ; 7 nouveaux tests dont rendu VTK réel et mixte synthétique. Compilation et catalogue anglais vérifiés. La suite pytest n’a pas pu être lancée (pytest absent), Gmsh et Qt absents ; solveur et Windows non testés.
 - Suite après M6 : transitions conformes Gmsh, interactions et Starter réel, puis cadrage des coques et autres familles non volumiques. Aucun changement de format ni de recettes M6. Ne pas fusionner main sans validation Louis.
 
-## 2026-12-22 — Claude — Finalisation M6, 1re partie : contacts — en revue
+## 2026-12-22 — Claude — Finalisation M6, 2e partie : liaisons et contrôles — intégrée par la [PR 72](https://github.com/Louisu127/simulhub/pull/72)
+
+- Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `825a383` (PR 69 et 70 intégrées).
+- Livré : neuf articulations (/PROP/TYPE45) et un ressort-amortisseur (/PROP/TYPE4) entre points de référence, points entraînés par un corps rigide, contrôles de cumul des /INTER/TYPE2 et des mouvements imposés, estimation des jeux et pénétrations, mise à jour d’un contact quand sa paire de faces change. Couverture et limites dans [CONTACTS.md](CONTACTS.md).
+- **Pour Codex** : nouveau format .shm 8, écrit seulement si l’étude contient la clé `articulations` ou une clé `points` dans une liaison rigide. `hub_liaisons.interactions` reçoit un paramètre facultatif `charges`. `interfaces_sorties` et l’export Engine ne changent pas. Aucune sortie TH n’est proposée pour les ressorts.
+- Décision de Louis (22/12) : les 13 cartes /INTER écartées sont exclues pour l’instant ; contacts fluides à prévoir plus tard pour les matières explosives.
+- Formats des articulations et ressorts écrits d’après la documentation Altair, non lus dans les CFG : l’accès donné par Louis au dépôt OpenCourant ne concerne que les contacts.
+- Tests : suite complète Linux, Qt hors écran, 2719 réussis, 9 ignorés, 2 échecs connus de test_hub_config_serveur. Catalogue anglais et compilation vérifiés. Windows, Starter et Engine non exécutés.
+
+## 2026-12-22 — Claude — Finalisation M6, 1re partie : contacts — intégrée par la [PR 70](https://github.com/Louisu127/simulhub/pull/70)
 
 - Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `6632c76`. Deux PR au lieu d’une : les contacts d’abord, pour corriger vite l’écriture des recettes ; les liaisons articulées et élastiques, les cumuls et les jeux ensuite.
 - Consigne de Louis (22/12) : l’utilisateur choisit un type de contact dans la bibliothèque, modélisé par une ou plusieurs interfaces. CFG réels d’OpenCourant à consulter pour les contacts seulement ; ils ne sont pas recopiés dans le dépôt.

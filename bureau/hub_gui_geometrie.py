@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.17 (M8, pyramides natives) ; 1.16 (2026-12-22, M6 : type de contact demandé avant de nommer les faces) ; 1.15 (2026-12-22, M6 : contact du Starter depuis une paire de faces) ; 1.14 (autonomie des fiches de maillage) ; 1.13 (maillage par pièce) ; 1.11 (2026-12-21 : libération du trièdre) ; 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.18 (M8, pyramides natives) ; 1.17 (2026-12-22, M6 : contact suivi quand sa paire de faces change) ; 1.16 (2026-12-22, M6 : type de contact demandé avant de nommer les faces) ; 1.15 (2026-12-22, M6 : contact du Starter depuis une paire de faces) ; 1.14 (autonomie des fiches de maillage) ; 1.13 (maillage par pièce) ; 1.11 (2026-12-21 : libération du trièdre) ; 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -172,7 +172,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.17"
+__version__ = "1.18"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
@@ -913,6 +913,12 @@ class OngletGeometrie(QWidget):
         actuel[:] = sorted(set(actuel).symmetric_difference(map(int, ids)))
         self._appliquer_choix(self.faces_choisies if ajouter else [])
 
+    def montrer_noeuds(self, noeuds) -> None:
+        """Choisit ces nœuds du maillage, en mode Nœuds (contrôle des jeux, GD14)."""
+        self.choix_mode.setCurrentIndex(self.choix_mode.findData("noeuds"))
+        self.noeuds_choisis = []
+        self.choisir_entites("noeuds", noeuds)
+
     def montrer_selection(self, s):
         self.noeuds_choisis, self.elements_choisis = [], []
         self.points_choisis = s.sommets()
@@ -1548,11 +1554,53 @@ class OngletGeometrie(QWidget):
             return False
         from mailleur.hub_fichier_modele import _en_dict
         ligne = self._liaisons[self._courante[1]]
-        ligne["a"], ligne["b"] = [_en_dict(f) for f in self._faces_retenues()]
+        contacts = self._contacts_de_paire(ligne)
+        nouvelles = self._faces_retenues()
+        # Le côté A reste sur sa pièce, quel que soit l'ordre des clics : les rôles du contact en dépendent.
+        def pieces(repere):
+            face = self.geometrie.faces.get(int(repere["face"])) if not repere.get("perdue") else None
+            return set(face.pieces) - {0} if face else set()
+        neuves = [set(self.geometrie.faces[f.face].pieces) for f in nouvelles]
+        if neuves[0] & pieces(ligne["b"]) or neuves[1] & pieces(ligne["a"]):
+            nouvelles.reverse()
+        ligne["a"], ligne["b"] = [_en_dict(f) for f in nouvelles]
+        if contacts and self._confirmer_contacts([c for c, _ in contacts], ligne):
+            for _, selections in contacts:
+                for selection, face in zip(selections, nouvelles):
+                    self.modele.remplacer_faces(selection, [face])
+            self._apres_changement()
         self._reglage_change()
         self._remplir_paires()
         self._poser_fiche(self._courante)
         return True
+
+    def _contacts_de_paire(self, ligne) -> list:
+        """[(nom du contact, (sélection A, sélection B))] des contacts posés sur cette paire (GG14, GD12).
+
+        Reconnus par leurs sélections : chacune ne contient que la face d'un
+        côté, perdue ou non. Une sélection retouchée n'est donc pas concernée."""
+        def une_face(s):
+            faces = [*s.faces, *s.faces_perdues]
+            if len(faces) != 1 or s.points or s.points_perdus or s.pieces or s.de_maillage():
+                return None
+            return int(faces[0].face)
+        cotes = [int(ligne[c]["face"]) for c in ("a", "b")]
+        rendu = []
+        for c in self.branche_modele.definitions.contacts:
+            citees = [self.modele.selection(n) for n in c.get("cibles", {}).values()]
+            par_face = {une_face(s): s for s in citees if s is not None}
+            if all(f in par_face for f in cotes):
+                rendu.append((c["nom"], tuple(par_face[f] for f in cotes)))
+        return rendu
+
+    def _confirmer_contacts(self, noms, ligne) -> bool:
+        """Question avant de changer des sélections déjà employées dans Modèle."""
+        return QMessageBox.question(
+            self, tr("Contact défini sur cette paire"),
+            tr("{contacts} emploie les anciennes faces de cette paire. Remplacer aussi les faces de ses "
+               "sélections ? Côté A : face {a}. Côté B : face {b}. Les autres réglages du contact sont conservés.").format(
+                   contacts=", ".join(noms), a=ligne["a"]["face"], b=ligne["b"]["face"]),
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes
 
     def _maj_fiche_balayage(self) -> None:
         """Faces, axe et état de la ligne de balayage courante (GG20)."""

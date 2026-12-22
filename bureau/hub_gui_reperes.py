@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — RL3. Éditeur partagé des repères locaux fixes.
-VERSION : 1.0 (2026-12-21)
+VERSION : 1.1 (2026-12-22, copie depuis une articulation) ; 1.0 (2026-12-21)
 """
 from copy import deepcopy
 from PySide6.QtCore import Signal
@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox,
 from coeur.hub_langue import tr
 from mailleur import hub_reperes as rp
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 class DialogueRepere(QDialog):
@@ -27,7 +27,8 @@ class DialogueRepere(QDialog):
             for s in modele.selections:
                 if len(s.points) == 3 and not s.a_reparer() and all(p.point is not None for p in s.points):
                     self.sources.addItem(s.nom, [list(p.point) for p in s.points])
-            for c in [*modele.definitions.get("conditions", []), *modele.calcul.charges]:
+            for c in [*modele.definitions.get("conditions", []), *modele.definitions.get("articulations", []),
+                      *modele.calcul.charges]:
                 if c.get("repere") is not None:
                     self.sources.addItem(tr("Copier depuis « {nom} »").format(nom=c["nom"]), c["repere"])
         cadre.addWidget(self.sources)

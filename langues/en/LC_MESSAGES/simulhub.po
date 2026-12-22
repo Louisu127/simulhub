@@ -1089,7 +1089,7 @@ msgstr "Invalid template: curve {numero} refers to an unknown source (\"{source}
 msgid "Modèle invalide : la courbe « {identifiant} » désigne une courbe inconnue (« {ident} »)."
 msgstr "Invalid template: curve \"{identifiant}\" refers to an unknown curve (\"{ident}\")."
 
-#: coeur/hub_courbes.py bureau/hub_bib_contacts.py
+#: coeur/hub_courbes.py bureau/hub_bib_contacts.py bureau/hub_gui_articulations.py bureau/hub_gui_edition_cao.py
 msgid "aucun"
 msgstr "none"
 
@@ -3133,6 +3133,90 @@ msgstr "{libelle} — failed ({explication})"
 msgid "{libelle} — code de retour {code}"
 msgstr "{libelle} — return code {code}"
 
+#: bureau/hub_gui_articulations.py
+msgid "Masse (Mg)"
+msgstr "Mass (Mg)"
+
+#: bureau/hub_gui_articulations.py
+msgid "Raideur"
+msgstr "Stiffness"
+
+#: bureau/hub_gui_articulations.py
+msgid "Amortissement"
+msgstr "Damping"
+
+#: bureau/hub_gui_articulations.py
+msgid "Butée basse"
+msgstr "Lower stop"
+
+#: bureau/hub_gui_articulations.py
+msgid "Butée haute"
+msgstr "Upper stop"
+
+#: bureau/hub_gui_articulations.py
+msgid "Raideur de butée"
+msgstr "Stop stiffness"
+
+#: bureau/hub_gui_articulations.py
+msgid "Frottement"
+msgstr "Friction"
+
+#: bureau/hub_gui_articulations.py
+msgid "ARTICULATION"
+msgstr "JOINT"
+
+#: bureau/hub_gui_articulations.py bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_proprietes.py
+msgid "Nom"
+msgstr "Name"
+
+#: bureau/hub_gui_articulations.py bureau/hub_gui_definitions.py bureau/hub_gui_proprietes.py
+msgid "Active"
+msgstr "Active"
+
+#: bureau/hub_gui_articulations.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "Genre"
+msgstr "Kind"
+
+#: bureau/hub_gui_articulations.py
+msgid "Axe"
+msgstr "Axis"
+
+#: bureau/hub_gui_articulations.py
+msgid "automatique"
+msgstr "automatic"
+
+#: bureau/hub_gui_articulations.py
+msgid "Raideur des degrés bloqués (Kn). Vide : calculée par RADIOSS."
+msgstr "Stiffness of the blocked degrees of freedom (Kn). Empty: computed by RADIOSS."
+
+#: bureau/hub_gui_articulations.py
+msgid "Raideur de blocage (N/mm)"
+msgstr "Blocking stiffness (N/mm)"
+
+#: bureau/hub_gui_articulations.py
+msgid "Point A"
+msgstr "Point A"
+
+#: bureau/hub_gui_articulations.py
+msgid "Point B"
+msgstr "Point B"
+
+#: bureau/hub_gui_articulations.py
+msgid "Le ressort agit le long de la ligne A–B. Unités : Mg, N/mm, N·s/mm."
+msgstr "The spring acts along the A–B line. Units: Mg, N/mm, N·s/mm."
+
+#: bureau/hub_gui_articulations.py
+msgid "Placez les deux points au même endroit. Chacun appartient à un corps rigide /RBODY, comme point maître ou comme point entraîné. Format écrit d'après la documentation, à vérifier dans le Starter."
+msgstr "Place both points at the same location. Each one belongs to an /RBODY rigid body, as its main point or as a carried point. Format written from the documentation, to be checked in the Starter."
+
+#: bureau/hub_gui_articulations.py bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py
+msgid "(choisir)"
+msgstr "(choose)"
+
+#: bureau/hub_gui_articulations.py
+msgid "Degrés libres dans le repère local, X étant l'axe choisi : {libres}. Unités : N/mm et N·s/mm en translation, N·mm/rad et N·mm·s/rad en rotation, butées en mm ou en degrés. Vide : zéro."
+msgstr "Free degrees of freedom in the local system, X being the chosen axis: {libres}. Units: N/mm and N·s/mm for translations, N·mm/rad and N·mm·s/rad for rotations, stops in mm or degrees. Empty: zero."
+
 #: bureau/hub_gui_calcul.py
 msgid "Réglages Engine"
 msgstr "Engine settings"
@@ -3161,17 +3245,9 @@ msgstr "Also print log to console"
 msgid "Chargement temporel"
 msgstr "Time-dependent load"
 
-#: bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_proprietes.py
-msgid "Nom"
-msgstr "Name"
-
 #: bureau/hub_gui_calcul.py bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
 msgid "Grandeur"
 msgstr "Quantity"
-
-#: bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py
-msgid "(choisir)"
-msgstr "(choose)"
 
 #: bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py
 msgid "Cible"
@@ -3393,7 +3469,7 @@ msgstr "Time histories"
 msgid "Anciennes cartes du projet"
 msgstr "Existing project cards"
 
-#: bureau/hub_gui_calcul.py bureau/hub_gui_edition_cao.py bureau/hub_gui_geometrie.py
+#: bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py bureau/hub_gui_geometrie.py
 msgid "Maillage à générer ou à actualiser."
 msgstr "Generate or update the mesh."
 
@@ -4594,6 +4670,10 @@ msgid "Liaisons rigides"
 msgstr "Rigid links"
 
 #: bureau/hub_gui_definitions.py
+msgid "Articulations et ressorts"
+msgstr "Joints and springs"
+
+#: bureau/hub_gui_definitions.py
 msgid "Corps rigide (/RBODY)"
 msgstr "Rigid body (/RBODY)"
 
@@ -4616,10 +4696,6 @@ msgstr "Open the library to import, export or edit its entries."
 #: bureau/hub_gui_definitions.py
 msgid "MATÉRIAU"
 msgstr "MATERIAL"
-
-#: bureau/hub_gui_definitions.py bureau/hub_gui_proprietes.py
-msgid "Active"
-msgstr "Active"
 
 #: bureau/hub_gui_definitions.py bureau/hub_gui_proprietes.py
 msgid "Bibliothèque"
@@ -4658,6 +4734,14 @@ msgid "Type de contact"
 msgstr "Contact type"
 
 #: bureau/hub_gui_definitions.py
+msgid "Contrôler les jeux"
+msgstr "Check gaps"
+
+#: bureau/hub_gui_definitions.py
+msgid "Estime sur le maillage les pénétrations et le jeu mini avant calcul."
+msgstr "Estimates penetrations and the minimum gap on the mesh before the run."
+
+#: bureau/hub_gui_definitions.py
 msgid "POINT DE RÉFÉRENCE"
 msgstr "REFERENCE POINT"
 
@@ -4685,10 +4769,6 @@ msgstr "Coordinates of the CAD point chosen in the view (Points mode)."
 msgid "LIAISON RIGIDE"
 msgstr "RIGID LINK"
 
-#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
-msgid "Genre"
-msgstr "Kind"
-
 #: bureau/hub_gui_definitions.py
 msgid "Point de référence"
 msgstr "Reference point"
@@ -4696,6 +4776,14 @@ msgstr "Reference point"
 #: bureau/hub_gui_definitions.py
 msgid "SÉLECTIONS LIÉES"
 msgstr "LINKED SELECTIONS"
+
+#: bureau/hub_gui_definitions.py
+msgid "POINTS ENTRAÎNÉS"
+msgstr "CARRIED POINTS"
+
+#: bureau/hub_gui_definitions.py
+msgid "Autres points de référence portés par ce corps, pour y attacher une articulation ou un ressort."
+msgstr "Other reference points carried by this body, to attach a joint or a spring to."
 
 #: bureau/hub_gui_definitions.py
 msgid "STARTER"
@@ -4736,6 +4824,14 @@ msgstr "INITIAL ANGULAR VELOCITY (/INIVEL/ROT)"
 #: bureau/hub_gui_definitions.py
 msgid "Choisissez des pièces, des faces ou des nœuds en 3D puis affectez-les à un rôle. Une liaison du Starter (/INTER/TYPE2) relie deux maillages distincts ; une paire « Collée » a déjà des nœuds communs. Les retouches manuelles du fichier se font dans RadEdit Legacy."
 msgstr "Pick parts, faces or nodes in 3D, then assign them to a role. A Starter tie (/INTER/TYPE2) joins two separate meshes; a “Glued” pair already shares its nodes. Manual edits of the file are made in RadEdit Legacy."
+
+#: bureau/hub_gui_definitions.py
+msgid "Contact désactivé."
+msgstr "Contact disabled."
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_type_contact.py
+msgid "Aucune interface."
+msgstr "No interface."
 
 #: bureau/hub_gui_definitions.py
 msgid "Ce que le rôle reçoit : des pièces entières, ou une sélection nommée."
@@ -4796,6 +4892,10 @@ msgstr "Contact…"
 #: bureau/hub_gui_definitions.py
 msgid "Liaison rigide"
 msgstr "Rigid link"
+
+#: bureau/hub_gui_definitions.py
+msgid "Articulation ou ressort"
+msgstr "Joint or spring"
 
 #: bureau/hub_gui_definitions.py
 msgid "À corriger avant d'écrire :"
@@ -4906,8 +5006,8 @@ msgid "Ancienne copie sauvegardée : {chemin}"
 msgstr "Previous copy backed up: {chemin}"
 
 #: bureau/hub_gui_definitions.py
-msgid "Le point de référence est le nœud maître ; masse et inerties calculées depuis les nœuds liés (ICOG = 3)."
-msgstr "The reference point is the main node; mass and inertia computed from the linked nodes (ICOG = 3)."
+msgid "Le point de référence est le nœud maître ; masse et inerties calculées depuis les nœuds liés (ICOG = 3). Le centre de gravité est posé à ce point : placez-le au centre du corps, et utilisez un point entraîné pour une articulation ailleurs."
+msgstr "The reference point is the main node; mass and inertia are computed from the linked nodes (ICOG = 3). The centre of gravity is set at this point: place it at the centre of the body, and use a carried point for a joint located elsewhere."
 
 #: bureau/hub_gui_definitions.py
 msgid "Le point de référence est le nœud indépendant ; les degrés cochés des nœuds liés le suivent (Iflag = 0)."
@@ -4998,6 +5098,10 @@ msgid "Force distribuée…"
 msgstr "Distributed force…"
 
 #: bureau/hub_gui_edition_cao.py
+msgid "X rouge, Y vert, Z bleu"
+msgstr "X red, Y green, Z blue"
+
+#: bureau/hub_gui_edition_cao.py
 msgid "Coupe {axe}"
 msgstr "Section {axe}"
 
@@ -5014,16 +5118,16 @@ msgid "Affecter à « {nom} »"
 msgstr "Assign to “{nom}”"
 
 #: bureau/hub_gui_edition_cao.py
-msgid "X rouge, Y vert, Z bleu"
-msgstr "X red, Y green, Z blue"
-
-#: bureau/hub_gui_edition_cao.py
 msgid "{nom} · pic total {v} N suivant {axe} à {t} s · longueur symbolique"
 msgstr "{nom} · peak total force {v} N along {axe} at {t} s · symbolic length"
 
 #: bureau/hub_gui_edition_cao.py
 msgid "{nom} · pic {v} à {t} s · longueur symbolique"
 msgstr "{nom} · peak {v} at {t} s · symbolic length"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "degrés libres : {libres}"
+msgstr "free degrees of freedom: {libres}"
 
 #: bureau/hub_gui_etude.py
 msgid "Mo"
@@ -5721,6 +5825,10 @@ msgid "Résultat"
 msgstr "Result"
 
 #: bureau/hub_gui_geometrie.py
+msgid "Contact défini sur cette paire"
+msgstr "Contact defined on this pair"
+
+#: bureau/hub_gui_geometrie.py
 msgid "Aucune face : choisissez les faces de départ dans la vue, puis « Prendre les faces choisies »."
 msgstr "No face: pick the start faces in the view, then \"Use the chosen faces\"."
 
@@ -5883,6 +5991,10 @@ msgstr "disabled"
 #: bureau/hub_gui_geometrie.py
 msgid "Face de contact"
 msgstr "Contact face"
+
+#: bureau/hub_gui_geometrie.py
+msgid "{contacts} emploie les anciennes faces de cette paire. Remplacer aussi les faces de ses sélections ? Côté A : face {a}. Côté B : face {b}. Les autres réglages du contact sont conservés."
+msgstr "{contacts} uses the former faces of this pair. Replace the faces of its selections too? Side A: face {a}. Side B: face {b}. The other contact settings are kept."
 
 #: bureau/hub_gui_geometrie.py
 msgid "Taille sur « {nom} » :"
@@ -7071,10 +7183,6 @@ msgstr "Fixed local coordinate system…"
 #: bureau/hub_gui_reperes.py
 msgid "Copier depuis « {nom} »"
 msgstr "Copy from “{nom}”"
-
-#: bureau/hub_gui_type_contact.py
-msgid "Aucune interface."
-msgstr "No interface."
 
 #: bureau/hub_gui_type_contact.py
 msgid "Modélisé par 1 interface : {liste}"
@@ -9213,6 +9321,114 @@ msgstr "Nodes: "
 msgid "Pièce : {noms}"
 msgstr "Part: {noms}"
 
+#: mailleur/hub_articulations.py
+msgid "Rotule"
+msgstr "Spherical"
+
+#: mailleur/hub_articulations.py
+msgid "Pivot"
+msgstr "Revolute"
+
+#: mailleur/hub_articulations.py
+msgid "Cylindrique"
+msgstr "Cylindrical"
+
+#: mailleur/hub_articulations.py
+msgid "Appui plan"
+msgstr "Planar"
+
+#: mailleur/hub_articulations.py
+msgid "Cardan"
+msgstr "Universal"
+
+#: mailleur/hub_articulations.py
+msgid "Glissière"
+msgstr "Translational"
+
+#: mailleur/hub_articulations.py
+msgid "Oldham"
+msgstr "Oldham"
+
+#: mailleur/hub_articulations.py
+msgid "Fixe (6 degrés bloqués)"
+msgstr "Fixed (6 blocked degrees)"
+
+#: mailleur/hub_articulations.py
+msgid "Élastique (6 degrés)"
+msgstr "Elastic (6 degrees)"
+
+#: mailleur/hub_articulations.py
+msgid "Ressort-amortisseur"
+msgstr "Spring-damper"
+
+#: mailleur/hub_articulations.py
+msgid "la masse du ressort doit être positive."
+msgstr "the spring mass must be positive."
+
+#: mailleur/hub_articulations.py
+msgid "donnez une raideur ou un amortissement positif."
+msgstr "give a positive stiffness or damping."
+
+#: mailleur/hub_articulations.py
+msgid "choisissez deux points différents."
+msgstr "choose two different points."
+
+#: mailleur/hub_articulations.py
+msgid "{degre} : raideurs, amortissement et frottement ne peuvent pas être négatifs."
+msgstr "{degre}: stiffnesses, damping and friction cannot be negative."
+
+#: mailleur/hub_articulations.py
+msgid "{degre} : la butée basse est négative, la butée haute positive."
+msgstr "{degre}: the lower stop is negative, the upper stop positive."
+
+#: mailleur/hub_articulations.py
+msgid "{degre} : une butée ou un frottement demande une raideur de butée."
+msgstr "{degre}: a stop or friction requires a stop stiffness."
+
+#: mailleur/hub_articulations.py
+msgid "les deux points appartiennent au même corps rigide."
+msgstr "both points belong to the same rigid body."
+
+#: mailleur/hub_articulations.py
+msgid "la raideur de blocage ne peut pas être négative."
+msgstr "the blocking stiffness cannot be negative."
+
+#: mailleur/hub_articulations.py
+msgid "donnez au moins une raideur ou un amortissement."
+msgstr "give at least one stiffness or damping value."
+
+#: mailleur/hub_articulations.py
+msgid "un point entraîné n'a pas de masse propre : donnez la raideur de blocage."
+msgstr "a carried point has no mass of its own: give the blocking stiffness."
+
+#: mailleur/hub_articulations.py
+msgid "{nom} : les deux points sont décalés de {d} mm hors de l'axe. RADIOSS conseille des points confondus."
+msgstr "{nom}: the two points are {d} mm apart off the axis. RADIOSS recommends coincident points."
+
+#: mailleur/hub_articulations.py
+msgid "{nom} : articulation « {genre} » inconnue."
+msgstr "{nom}: unknown joint “{genre}”."
+
+#: mailleur/hub_articulations.py
+msgid "axe « {axe} » inconnu."
+msgstr "unknown axis “{axe}”."
+
+#: mailleur/hub_articulations.py
+msgid "un des deux points doit appartenir à un corps rigide."
+msgstr "one of the two points must belong to a rigid body."
+
+#: mailleur/hub_articulations.py
+msgid "{nom} : les deux points sont confondus, le ressort n'a pas de direction."
+msgstr "{nom}: the two points coincide, the spring has no direction."
+
+#: mailleur/hub_articulations.py
+msgid "« {point} » n'appartient à aucun corps rigide /RBODY actif et n'est pas bloqué."
+msgstr "“{point}” belongs to no active /RBODY rigid body and is not fixed."
+
+#: mailleur/hub_articulations.py
+msgid "« {point} » n'appartient à aucun corps rigide /RBODY actif. Pour articuler sur le bâti, bloquez les degrés voulus du point maître."
+msgstr "“{point}” belongs to no active /RBODY rigid body. To hinge on the ground, fix the required degrees of freedom of the main point."
+
 #: mailleur/hub_calcul.py
 msgid "Déplacement"
 msgstr "Displacement"
@@ -9578,6 +9794,10 @@ msgid "Liaison rigide {numero}"
 msgstr "Rigid link {numero}"
 
 #: mailleur/hub_definitions_cao.py
+msgid "Articulation {numero}"
+msgstr "Joint {numero}"
+
+#: mailleur/hub_definitions_cao.py
 msgid "Paramètres locaux illisibles."
 msgstr "Cannot read local parameters."
 
@@ -9588,6 +9808,10 @@ msgstr "Cannot read material options."
 #: mailleur/hub_definitions_cao.py
 msgid "Sélections du contact illisibles."
 msgstr "Unreadable contact selections."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Utilisez la génération native des deux .rad pour les articulations."
+msgstr "Use the native generation of both .rad files for joints."
 
 #: mailleur/hub_definitions_cao.py
 msgid "Utilisez la génération native des deux .rad pour les propriétés solides."
@@ -9626,10 +9850,6 @@ msgid "Composition instable entre l'original et la copie."
 msgstr "Unstable composition between the original and the copy."
 
 #: mailleur/hub_definitions_cao.py
-msgid "{nom} : ni liaison ni condition ; seul, un point de référence n'a pas de masse."
-msgstr "{nom}: no link and no condition; alone, a reference point has no mass."
-
-#: mailleur/hub_definitions_cao.py
 msgid "Paramètre ou unité modifié dans la bibliothèque · {cle}"
 msgstr "Parameter or unit changed in library · {cle}"
 
@@ -9660,6 +9880,18 @@ msgstr "{ligne}: group of linked nodes missing from the starter (selections with
 #: mailleur/hub_definitions_cao.py
 msgid "Définitions du modèle abîmées : {erreur}"
 msgstr "Damaged model definitions: {erreur}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : seul un corps rigide /RBODY entraîne des points de référence."
+msgstr "{nom}: only an /RBODY rigid body can carry reference points."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : ni liaison ni condition ; seul, un point de référence n'a pas de masse."
+msgstr "{nom}: no link and no condition; alone, a reference point has no mass."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : agit sur le point entraîné « {ref} ». Visez plutôt le point maître de son corps rigide."
+msgstr "{nom}: acts on the carried point “{ref}”. Target the main point of its rigid body instead."
 
 #: mailleur/hub_definitions_cao.py
 msgid "{nom} : aucun matériau de la bibliothèque choisi."
@@ -9710,6 +9942,10 @@ msgid "{ligne} : groupe de la sélection « {selection} » absent du starter (s�
 msgstr "{ligne}: group of selection \"{selection}\" missing from the starter (selection without nodes?)."
 
 #: mailleur/hub_definitions_cao.py
+msgid "{nom} : pas de point de référence actif « {ref} »."
+msgstr "{nom}: no active reference point “{ref}”."
+
+#: mailleur/hub_definitions_cao.py
 msgid "{nom} : la sélection « {selection} » n'a aucun nœud."
 msgstr "{nom}: selection “{selection}” has no node."
 
@@ -9734,12 +9970,12 @@ msgid "{nom} : choisissez la sélection dont il prend le centre."
 msgstr "{nom}: choose the selection whose centre it takes."
 
 #: mailleur/hub_definitions_cao.py
-msgid "{nom} : pas de point de référence actif « {ref} »."
-msgstr "{nom}: no active reference point “{ref}”."
-
-#: mailleur/hub_definitions_cao.py
 msgid "{ligne} : la sélection « {selection} » n'a pas de carte /{famille} dans le starter."
 msgstr "{ligne}: the selection “{selection}” has no /{famille} card in the starter."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : le point « {ref} » appartient déjà à « {autre} »."
+msgstr "{nom}: point “{ref}” already belongs to “{autre}”."
 
 #: mailleur/hub_definitions_cao.py
 msgid "Vitesse angulaire initiale déjà définie sur {nom}."
@@ -10133,6 +10369,46 @@ msgstr "Choose an element or part selection."
 msgid "Section : sélection du côté et trois points distincts requis."
 msgstr "Section: a side selection and three distinct points are required."
 
+#: mailleur/hub_jeux.py
+msgid "aucune pénétration détectée, jeu mini de {jeu} mm."
+msgstr "no penetration detected, minimum gap {jeu} mm."
+
+#: mailleur/hub_jeux.py
+msgid "c'est un collage."
+msgstr "it is a tied interface."
+
+#: mailleur/hub_jeux.py
+msgid "c'est un auto-contact."
+msgstr "it is a self-contact."
+
+#: mailleur/hub_jeux.py
+msgid "un côté n'est pas une surface."
+msgstr "one side is not a surface."
+
+#: mailleur/hub_jeux.py
+msgid "contrôle des jeux non applicable, {motif}"
+msgstr "gap check not applicable, {motif}"
+
+#: mailleur/hub_jeux.py
+msgid "{n} nœud(s) déjà dans la matière, jusqu'à {p} mm (nœud {noeud}). Estimation sur le maillage."
+msgstr "{n} node(s) already inside the material, up to {p} mm (node {noeud}). Estimated on the mesh."
+
+#: mailleur/hub_jeux.py
+msgid "aucune pénétration détectée, jeu supérieur à {p} mm."
+msgstr "no penetration detected, gap larger than {p} mm."
+
+#: mailleur/hub_jeux.py
+msgid "jeu mini de {jeu} mm, inférieur au Gapmin de {gap} mm : RADIOSS y verra une pénétration initiale."
+msgstr "minimum gap {jeu} mm, smaller than the {gap} mm Gapmin: RADIOSS will see an initial penetration."
+
+#: mailleur/hub_jeux.py
+msgid "un côté est vide dans ce maillage."
+msgstr "one side is empty in this mesh."
+
+#: mailleur/hub_jeux.py
+msgid "VTK n'est pas disponible."
+msgstr "VTK is not available."
+
 #: mailleur/hub_lanceur.py
 msgid "Gmsh n'est pas installé dans le Python de SimulHub ({detail}). Relancez Installer_dependances.bat (ou « pip install gmsh ») puis rouvrez le fichier."
 msgstr "Gmsh is not installed in SimulHub's Python ({detail}). Run Installer_dependances.bat again (or “pip install gmsh”), then reopen the file."
@@ -10230,6 +10506,14 @@ msgid "rôle « {role} » absent de la recette ; rouvrez la fiche du contact."
 msgstr "role “{role}” is not in the recipe; reopen the contact form."
 
 #: mailleur/hub_liaisons.py
+msgid "{a} et {b} : {n} nœud(s) secondaire(s) communs à deux /INTER/TYPE2."
+msgstr "{a} and {b}: {n} secondary node(s) shared by two /INTER/TYPE2."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} et {b} : ces /INTER/TYPE2 dépendent l'un de l'autre (boucle). Inversez les rôles de l'un des deux."
+msgstr "{a} and {b}: these /INTER/TYPE2 depend on each other (loop). Swap the roles of one of them."
+
+#: mailleur/hub_liaisons.py
 msgid "{a} : {n} nœud(s) déjà lié(s) par « {b} » sur les mêmes degrés de liberté (nœud {exemple}). Séparez les sélections."
 msgstr "{a}: {n} node(s) already tied by “{b}” on the same degrees of freedom (node {exemple}). Separate the selections."
 
@@ -10244,6 +10528,14 @@ msgstr "{a}: this type also follows the inner faces exposed by erosion. With the
 #: mailleur/hub_liaisons.py
 msgid "{a} : les deux côtés du /INTER/TYPE2 ont des nœuds communs. Une paire déjà collée dans le maillage n'a pas besoin de cette liaison."
 msgstr "{a}: both sides of the /INTER/TYPE2 share nodes. A pair already glued in the mesh does not need this tie."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : des nœuds secondaires sont sur la surface principale de « {b} » (chaîne de /INTER/TYPE2). Vérifiez les messages du Starter."
+msgstr "{a}: some secondary nodes are on the main surface of “{b}” (chain of /INTER/TYPE2). Check the Starter messages."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : impose un mouvement à des nœuds liés par « {b} ». Appliquez-le plutôt au point de référence."
+msgstr "{a}: imposes a motion on nodes linked by “{b}”. Apply it to the reference point instead."
 
 #: mailleur/hub_liaisons.py
 msgid "{nom} : « {selection} » doit être une surface maillée d'un seul côté."
@@ -10540,6 +10832,9 @@ msgstr "Three points O, Y and Z are required."
 #: mailleur/hub_reperes.py
 msgid "Repère local invalide. Choisissez trois points distincts et non alignés."
 msgstr "Invalid local coordinate system. Choose three distinct non-collinear points."
+
+#~ msgid "Le point de référence est le nœud maître ; masse et inerties calculées depuis les nœuds liés (ICOG = 3)."
+#~ msgstr "The reference point is the main node; mass and inertia computed from the linked nodes (ICOG = 3)."
 
 #~ msgid "Linéaire (C3D4, C3D6, C3D8)"
 #~ msgstr "Linear (C3D4, C3D6, C3D8)"
