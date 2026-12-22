@@ -1,5 +1,11 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Codex — M8 familles solides, phase 1 — en cours
+
+- Branche `gpt6/m8-familles-solides` → `gpt6/chantier-preprocesseur`, base `825a383`.
+- Audit des familles solides et support pyramide linéaire en maillage natif, propriétés, affichage et export. Pas de changement des recettes M6 ni du contrat des historiques M7. Fichiers communs : hub_maillage_cao, ouvrier_gmsh, hub_export_rad, hub_proprietes, vue3d, catalogue anglais.
+- Les interactions de contact/liaison sur nouvelles familles et leurs essais sont réservées à la phase suivante après M6.
+
 ## 2026-12-22 — Claude — Finalisation M6, 1re partie : contacts — en revue
 
 - Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `6632c76`. Deux PR au lieu d’une : les contacts d’abord, pour corriger vite l’écriture des recettes ; les liaisons articulées et élastiques, les cumuls et les jeux ensuite.
