@@ -28,4 +28,18 @@ La phase conversion_courbes appelle déjà th_to_csv_win64.exe (ou th_to_csv cô
 
 Essai utilisateur : rouvrir une étude existante, choisir le pas nodal puis le mass scaling, définir la fenêtre ANIM, une sortie de masse et un historique, générer ; vérifier les cartes des deux fichiers, lancer un petit calcul, contrôler les sorties, Txx et _TITLES, conversion CSV et lecture dans Courbes. Ne pas conclure sur la validation physique à partir du seul succès de génération.
 
-Non couverts nativement à ce stade : les phases Engine multiples/restart, AMS, pas de temps par groupe, cartes spécifiques aux interfaces et demandes TH sur sections/contacts/éléments. Coordonner leurs références Starter avec M6 avant de les introduire. RadEdit Legacy permet les compléments manuels.
+Reportés : phases Engine multiples/restart, pas de temps par groupe et autres réglages avancés. RadEdit Legacy permet les compléments manuels.
+
+## Décision de finalisation (Louis, 22 décembre 2026)
+
+Périmètre restant : AMS, historiques d'éléments et contacts, sections de mesure et historiques associés. Le calcul multiphase, restart, contrôle du pas par groupe et autres optimisations sont reportés après intégration à main et fiabilisation physique. Ne pas élargir le lot.
+
+## Finalisation M7 — AMS et historiques
+
+- AMS : choisir le mode dans Réglages Engine, indiquer un pas cible positif en secondes et un facteur. Le Starter reçoit /AMS sur tout le modèle et l'Engine /DT/AMS/0 ; pas de cumul avec le mass scaling nodal. La sortie ANIM/ELEM/AMS est disponible. Les formulations tétraédriques à pression nodale moyennée (Itetra4=3) et DT1 (Itetra10=2) sont refusées : sélectionner explicitement leur formulation standard dans les propriétés. Aucun changement de formulation implicite.
+- Historiques : choisir une famille et une grandeur dans Calcul, renseigner l'intervalle TH. Les éléments solides sont choisis via une sélection nommée d'éléments ou de pièces. Une série par élément (/TH/BRIC). Les contacts actifs sont choisis par nom ; une série pour chaque interface réellement générée (/TH/INTER), y compris les recettes multi-interface M6.
+- Section de mesure : créer dans la vue 3D une sélection des éléments traversés par la coupe, puis une sélection de leurs nœuds du côté mesuré, et trois sélections unitaires de nœuds de ce côté : origine, axe X, plan XY. Choisir ces quatre sélections auxiliaires dans l'historique Sections de mesure avec la sélection d'éléments. Le générateur contrôle la cohérence de la coupe et la non-colinéarité du repère, et produit /GRBRIC/BRIC, /SECT et /TH/SECTIO. Le repère est mobile ; les résultats locaux et globaux sont disponibles. La coupe automatique par plan et sa visualisation dédiée sont reportées.
+- Les choix sont conservés dans le .shm ; les identifiants sont réaffectés au moment de la génération. Une sélection invalidée par remaillage est à réparer. Les cartes manuelles restent dans RadEdit Legacy.
+- Sources : [AMS](https://help.altair.com/hwsolvers/rad/topics/solvers/rad/ams_starter_r.htm), [DT/AMS](https://help.altair.com/hwsolvers/rad/topics/solvers/rad/dt_ams_engine_r.htm), [TH/BRIC](https://help.altair.com/hwsolvers/rad/topics/solvers/rad/th_bric_starter_r.htm), [TH/INTER](https://help.altair.com/hwsolvers/rad/topics/solvers/rad/th_inter_starter_r.htm), [SECT](https://help.altair.com/hwsolvers/rad/topics/solvers/rad/sect_starter_r.htm), [TH/SECTIO](https://help.altair.com/hwsolvers/rad/topics/solvers/rad/th_sectio_starter_r.htm).
+
+Essai Windows : générer une paire simple avec AMS et les trois familles d'historiques, exécuter le Starter et l'Engine, vérifier le Txx et les courbes. Pour les sections, une traction sur un bloc est suffisante pour vérifier le signe et la présence de la force, sans constituer une validation physique.

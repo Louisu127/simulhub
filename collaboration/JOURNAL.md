@@ -1,5 +1,13 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Codex — M7 finalisation — en revue
+
+- Branche `gpt6/m7-finalisation`, départ `6632c76`, cible `gpt6/chantier-preprocesseur`.
+- AMS global, TH/BRIC, TH/INTER et SECT + TH/SECTIO. Sections manuelles sur sélections de maillage ; coupe par plan reportée. Voir [ENGINE.md](ENGINE.md).
+- Contrat avec M6 : `dc.composer(..., interfaces_sorties=...)` renseigne les ID réels des interfaces par nom de contact, sans modifier la signature des recettes ni le format .shm. Préserver ce paramètre optionnel lors de l'intégration de M6.
+- 58 tests ciblés, 56 réussis et 2 ignorés (dépendances absentes), dont 9 nouveaux tests. Compilation Python et catalogue anglais vérifiés. Pas d'essai Qt, Windows ni solveur réel dans cet environnement. Ne pas déclarer la validation utilisateur ou physique acquise.
+- Le reste des demandes Engine est reporté après main et fiabilisation physique, selon la décision de Louis. Ne pas ouvrir de nouveau lot d'optimisation M7 avant ce jalon.
+
 ## 2026-12-22 — Codex — M7, rapprochement après M6
 
 - [PR 68](https://github.com/Louisu127/simulhub/pull/68) intégrée (8e1acde). Rapprochement de la [PR 67](https://github.com/Louisu127/simulhub/pull/67) : conserver les entrées M6 et M7, réunir la feuille de route et le catalogue anglais. Aucun changement de code fonctionnel par rapport aux deux lots.
@@ -137,3 +145,4 @@
 - Les PR 54 et 55 sont fusionnées sur la branche de chantier. La PR 56 vers main reste gelée. Toute nouvelle intégration doit reprendre les lots suivants et contrôler les éventuels conflits avec main.
 - Campagne utilisateur précédente : six fins normales Starter et Engine, échec de conversion TH sous Windows. Des écarts sur le cas quadratique et le cas hyperélastique restent à investiguer. La cause n’est pas établie.
 - Le périmètre a changé après la PR 56. Les modèles de démonstration sont reportés et aucune validation physique automatique n’est exigée. Les critères de conformité des fichiers restent applicables.
+
