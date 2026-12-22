@@ -915,3 +915,39 @@ def test_parametre_entier_non_entier_refuse():
     assert "entier" in rk.controler_affectation(balistique(), aff)[0]
     assert rk.controler_affectation(balistique(), affectation(istf=3.0)) == []
 
+
+
+# =============================================================================
+# Groupes existants (K13) et recette proposée (K14) — M6
+# =============================================================================
+
+def test_groupe_existant_cite_sans_etre_recompose(unites):
+    contact, cat = balistique(), catalogue()
+    recensement = rk.recenser("/SURF/SEG/7\n")
+    attribution = rk.attribuer_ids(contact, recensement, 100, 1000, 200, None, {G_CIBLE: 7})
+    assert attribution.groupes[G_CIBLE] == 7 and attribution.groupes[G_PROJ] != 7
+    assert rk.conflits(contact, attribution, recensement)
+    assert not rk.conflits(contact, attribution, recensement, {G_CIBLE: 7})
+    aff = rk.Affectation(pieces={"projectile": [1]}, attribution=attribution, existants={G_CIBLE: 7})
+    texte = rk.composer(contact, cat, MG_MM_S, unites, aff)
+    assert "/SURF/PART/ALL" not in texte and texte.count("/SURF/PART/EXT") == 1
+    aff.pieces = {}
+    with pytest.raises(rk.ErreurContacts):
+        rk.composer(contact, cat, MG_MM_S, unites, aff)
+
+
+def test_recette_proposee_depuis_les_colonnes(unites):
+    cat = catalogue()
+    contact, _ = rk.proposer_recette(cat, "/INTER/TYPE19", "Essai")
+    assert [g.mot_cle for g in contact.groupes] == ["/SURF/PART/EXT"] * 2
+    assert not rk.problemes(contact, cat, unites)
+    aff = rk.affectation_fictive(contact, 100, 1000, 200)
+    assert "/INTER/TYPE19/201" in rk.composer(contact, cat, MG_MM_S, unites, aff)
+
+
+def test_recette_non_proposee_si_colonnes_illisibles():
+    muette = _g("%10d%10d", ["un", "deux"], "#     a     b")
+    with pytest.raises(rk.ErreurContacts, match="colonnes"):
+        rk.proposer_recette(catalogue(type19=(TITRE, muette)), "/INTER/TYPE19", "Essai")
+    with pytest.raises(rk.ErreurContacts, match="inconnu"):
+        rk.proposer_recette(catalogue(), "/INTER/TYPE99", "Essai")

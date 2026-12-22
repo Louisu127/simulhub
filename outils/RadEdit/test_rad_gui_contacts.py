@@ -272,6 +272,18 @@ def test_nouvelle_recette(fenetre):
     assert boite.nom.text() == "New contact" and boite.modifie
 
 
+def test_nouvelle_recette_depuis_le_catalogue(fenetre, monkeypatch):
+    boite = BoiteContacts(fenetre)
+    boite.nouvelle_du_catalogue("TYPE19")
+    assert boite.courant.interfaces[0].mot_cle == "/INTER/TYPE19" and boite.modifie
+    assert [g.mot_cle for g in boite.courant.groupes] == ["/SURF/PART/EXT"] * 2
+    refus = []
+    monkeypatch.setattr(QMessageBox, "warning", staticmethod(lambda *a, **k: refus.append(a)))
+    n = len(boite.bibliotheque.contacts)
+    boite.nouvelle_du_catalogue("TYPE99")
+    assert refus and len(boite.bibliotheque.contacts) == n
+
+
 # =============================================================================
 # Aperçu (E5)
 # =============================================================================

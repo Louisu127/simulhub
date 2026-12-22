@@ -1777,6 +1777,10 @@ msgstr "Import"
 msgid "Nouvelle"
 msgstr "New"
 
+#: bureau/hub_bib_contacts.py
+msgid "Depuis le catalogue…"
+msgstr "From the catalogue…"
+
 #: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui_calcul.py bureau/hub_gui_courbes.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py serveur/appli/hub_web_courbes.py
 msgid "Dupliquer"
 msgstr "Duplicate"
@@ -1852,6 +1856,10 @@ msgstr "Rename…"
 #: bureau/hub_bib_contacts.py bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
 msgid "Retirer"
 msgstr "Remove"
+
+#: bureau/hub_bib_contacts.py
+msgid "Nouvelle recette"
+msgstr "New recipe"
 
 #: bureau/hub_bib_contacts.py
 msgid "(copie)"
@@ -2016,6 +2024,10 @@ msgstr "Refresh"
 #: bureau/hub_bib_contacts.py
 msgid "Nouveau contact"
 msgstr "New contact"
+
+#: bureau/hub_bib_contacts.py
+msgid "Recette non proposée"
+msgstr "No recipe proposed"
 
 #: bureau/hub_bib_contacts.py
 msgid "Supprimer la recette « {nom} » ? Elle ne sera retirée du fichier qu'à l'enregistrement."
@@ -4558,8 +4570,20 @@ msgid "VITESSE ANGULAIRE INITIALE (/INIVEL/ROT)"
 msgstr "INITIAL ANGULAR VELOCITY (/INIVEL/ROT)"
 
 #: bureau/hub_gui_definitions.py
-msgid "Choisissez des pièces en 3D puis affectez-les à un rôle. Les retouches manuelles du fichier se font dans RadEdit Legacy."
-msgstr "Select parts in 3D and assign them to a role. Use RadEdit Legacy to edit the file manually."
+msgid "Choisissez des pièces, des faces ou des nœuds en 3D puis affectez-les à un rôle. Une liaison du Starter (/INTER/TYPE2) relie deux maillages distincts ; une paire « Collée » a déjà des nœuds communs. Les retouches manuelles du fichier se font dans RadEdit Legacy."
+msgstr "Pick parts, faces or nodes in 3D, then assign them to a role. A Starter tie (/INTER/TYPE2) joins two separate meshes; a “Glued” pair already shares its nodes. Manual edits of the file are made in RadEdit Legacy."
+
+#: bureau/hub_gui_definitions.py
+msgid "Ce que le rôle reçoit : des pièces entières, ou une sélection nommée."
+msgstr "What the role receives: whole parts, or a named selection."
+
+#: bureau/hub_gui_definitions.py
+msgid "Affecter les faces ou nœuds choisis"
+msgstr "Assign the picked faces or nodes"
+
+#: bureau/hub_gui_definitions.py
+msgid "Réutilise la sélection nommée du choix 3D, ou en crée une."
+msgstr "Reuses the named selection matching the 3D pick, or creates one."
 
 #: bureau/hub_gui_definitions.py
 msgid "Affecter les pièces sélectionnées"
@@ -4572,6 +4596,10 @@ msgstr "Replace the parts in this role with the ones selected in the view."
 #: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
 msgid "Choisissez une pièce, une face ou une entité de maillage."
 msgstr "Select a part, a face or a mesh entity."
+
+#: bureau/hub_gui_definitions.py
+msgid "Choisissez d'abord des faces, des nœuds ou des éléments."
+msgstr "Pick faces, nodes or elements first."
 
 #: bureau/hub_gui_definitions.py
 msgid "Les sélections cochées forment un seul groupe de nœuds."
@@ -4636,6 +4664,10 @@ msgstr "For a selection, its nodes (/GRNOD/NODE). For parts, all their nodes (/G
 #: bureau/hub_gui_definitions.py
 msgid "Vitesse dans les unités du starter (mm/s), écrite telle quelle."
 msgstr "Velocity in the starter units (mm/s), written as is."
+
+#: bureau/hub_gui_definitions.py
+msgid "Pièces cochées"
+msgstr "Ticked parts"
 
 #: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
 msgid "Désactiver"
@@ -4792,6 +4824,10 @@ msgstr "Fixed Cartesian system"
 #: bureau/hub_gui_edition_cao.py
 msgid "Remplacer « {nom} »"
 msgstr "Replace “{nom}”"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Affecter à « {nom} »"
+msgstr "Assign to “{nom}”"
 
 #: bureau/hub_gui_edition_cao.py
 msgid "X rouge, Y vert, Z bleu"
@@ -5341,6 +5377,14 @@ msgid "Remplacer par les deux faces choisies"
 msgstr "Replace with the two selected faces"
 
 #: bureau/hub_gui_geometrie.py
+msgid "Définir le contact dans Modèle"
+msgstr "Define the contact in Model"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Nomme les deux faces et crée un contact du Starter. Sans lui, la paire « Contact » donne seulement deux surfaces."
+msgstr "Names both faces and creates a Starter contact. Without it, the “Contact” pair only gives two surfaces."
+
+#: bureau/hub_gui_geometrie.py
 msgid "ASSEMBLAGE"
 msgstr "ASSEMBLY"
 
@@ -5651,6 +5695,10 @@ msgstr "Whole part(s): {liste}"
 #: bureau/hub_gui_geometrie.py
 msgid "désactivé"
 msgstr "disabled"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Face de contact"
+msgstr "Contact face"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Taille sur « {nom} » :"
@@ -9206,12 +9254,16 @@ msgid "Options de matériau illisibles."
 msgstr "Cannot read material options."
 
 #: mailleur/hub_definitions_cao.py
+msgid "Sélections du contact illisibles."
+msgstr "Unreadable contact selections."
+
+#: mailleur/hub_definitions_cao.py
 msgid "Utilisez la génération native des deux .rad pour les propriétés solides."
 msgstr "Use native generation of both .rad files for solid properties."
 
 #: mailleur/hub_definitions_cao.py
-msgid "{nom} : ni liaison ni condition ; seul, un point de référence n'a pas de masse."
-msgstr "{nom}: no link and no condition; alone, a reference point has no mass."
+msgid "Utilisez la génération native des deux .rad pour les contacts sur des sélections."
+msgstr "Use the native generation of the two .rad files for contacts on selections."
 
 #: mailleur/hub_definitions_cao.py
 msgid "Option de matériau indisponible · {cles}"
@@ -9240,6 +9292,10 @@ msgstr "No original of the conversion: {chemin}"
 #: mailleur/hub_definitions_cao.py
 msgid "Composition instable entre l'original et la copie."
 msgstr "Unstable composition between the original and the copy."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : ni liaison ni condition ; seul, un point de référence n'a pas de masse."
+msgstr "{nom}: no link and no condition; alone, a reference point has no mass."
 
 #: mailleur/hub_definitions_cao.py
 msgid "Paramètre ou unité modifié dans la bibliothèque · {cle}"
@@ -9334,8 +9390,12 @@ msgid "{nom} : pas de sélection « {selection} »."
 msgstr "{nom}: no selection \"{selection}\"."
 
 #: mailleur/hub_definitions_cao.py
-msgid "{nom} : chaque rôle doit avoir au moins une pièce."
-msgstr "{nom}: each role needs at least one part."
+msgid "{nom} : chaque rôle doit avoir au moins une pièce ou une sélection."
+msgstr "{nom}: each role needs at least one part or a selection."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : la sélection « {selection} » tient deux rôles."
+msgstr "{nom}: the selection “{selection}” holds two roles."
 
 #: mailleur/hub_definitions_cao.py
 msgid "{nom} : choisissez la sélection dont il prend le centre."
@@ -9344,6 +9404,10 @@ msgstr "{nom}: choose the selection whose centre it takes."
 #: mailleur/hub_definitions_cao.py
 msgid "{nom} : pas de point de référence actif « {ref} »."
 msgstr "{nom}: no active reference point “{ref}”."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : la sélection « {selection} » n'a pas de carte /{famille} dans le starter."
+msgstr "{ligne}: the selection “{selection}” has no /{famille} card in the starter."
 
 #: mailleur/hub_definitions_cao.py
 msgid "Vitesse angulaire initiale déjà définie sur {nom}."
@@ -9717,6 +9781,46 @@ msgstr "inp2rad did not convert {fichier} (code {code}):\n{fin}"
 msgid "Gmsh n'a pas pu mailler {fichier} : {motif}"
 msgstr "Gmsh could not mesh {fichier}: {motif}"
 
+#: mailleur/hub_liaisons.py
+msgid "« {nom} » doit contenir uniquement des faces de CAO (le rôle attend une surface)."
+msgstr "“{nom}” must contain CAD faces only (the role expects a surface)."
+
+#: mailleur/hub_liaisons.py
+msgid "« {nom} » doit contenir des éléments du maillage (le rôle attend un groupe de solides)."
+msgstr "“{nom}” must contain mesh elements (the role expects a group of solids)."
+
+#: mailleur/hub_liaisons.py
+msgid "« {nom} » est vide."
+msgstr "“{nom}” is empty."
+
+#: mailleur/hub_liaisons.py
+msgid "rôle « {role} » absent de la recette ; rouvrez la fiche du contact."
+msgstr "role “{role}” is not in the recipe; reopen the contact form."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : {n} nœud(s) déjà lié(s) par « {b} » sur les mêmes degrés de liberté (nœud {exemple}). Séparez les sélections."
+msgstr "{a}: {n} node(s) already tied by “{b}” on the same degrees of freedom (node {exemple}). Separate the selections."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : bloque des nœuds liés par « {b} ». Bloquez plutôt le point de référence."
+msgstr "{a}: fixes nodes tied by “{b}”. Fix the reference point instead."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : les deux côtés du /INTER/TYPE2 ont des nœuds communs. Une paire déjà collée dans le maillage n'a pas besoin de cette liaison."
+msgstr "{a}: both sides of the /INTER/TYPE2 share nodes. A pair already glued in the mesh does not need this tie."
+
+#: mailleur/hub_liaisons.py
+msgid "{nom} : « {selection} » doit être une surface maillée d'un seul côté."
+msgstr "{nom}: “{selection}” must be a surface meshed on one side only."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : la surface « {s} » porte des éléments du second ordre ; ses segments sont écrits sur les nœuds de coin seulement."
+msgstr "{a}: the surface “{s}” lies on second-order elements; its segments are written on corner nodes only."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : des nœuds secondaires du /INTER/TYPE2 sont aussi tenus par « {b} ». Conditions cinématiques à vérifier (Spotflag 27 ou 28)."
+msgstr "{a}: secondary nodes of the /INTER/TYPE2 are also held by “{b}”. Check the kinematic conditions (Spotflag 27 or 28)."
+
 #: mailleur/hub_maillage_cao.py
 msgid "Extrusion {numero}"
 msgstr "Extrusion {numero}"
@@ -9996,6 +10100,12 @@ msgstr "Three points O, Y and Z are required."
 #: mailleur/hub_reperes.py
 msgid "Repère local invalide. Choisissez trois points distincts et non alignés."
 msgstr "Invalid local coordinate system. Choose three distinct non-collinear points."
+
+#~ msgid "Choisissez des pièces en 3D puis affectez-les à un rôle. Les retouches manuelles du fichier se font dans RadEdit Legacy."
+#~ msgstr "Select parts in 3D and assign them to a role. Use RadEdit Legacy to edit the file manually."
+
+#~ msgid "{nom} : chaque rôle doit avoir au moins une pièce."
+#~ msgstr "{nom}: each role needs at least one part."
 
 #~ msgid "Réglages de maillage"
 #~ msgstr "Mesh settings"

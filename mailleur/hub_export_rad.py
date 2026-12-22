@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
+VERSION : 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
 Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
@@ -21,12 +21,13 @@ import numpy as np
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_maillage_cao as mc
 from mailleur.hub_calcul import MOUVEMENTS, ROTATIONS, nombre, reel, racine
+from mailleur import hub_liaisons as hl
 from mailleur import hub_reperes as rp
 from mailleur.hub_force_distribuee import DISTRIBUEE, aires_nodales, contour
 from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
 
-__version__ = "1.9"
+__version__ = "1.10"
 
 # Rangs Gmsh -> ordre du Starter (composés avec la permutation du convertisseur).
 SOLIDES = {
@@ -86,12 +87,15 @@ def controler(m, pieces=None):
         raise ValueError(tr("Maillage de surface incohérent."))
 
 
-def problemes_affectations(definitions, types, ressources, provisoire=False, *, verifier_materiaux=True):
+def problemes_affectations(definitions, types, ressources, provisoire=False, *, verifier_materiaux=True,
+                          selections=()):
     """ER2. Contrôles communs au bilan CAO et à la génération, sans écrire de carte.
 
     Les identifiants sont les tags des volumes CAO, avant numérotation RAD.
     Les matériaux sont composés à blanc pour le bilan. La génération
     vérifie réellement les cartes et leurs identifiants, sans seconde composition.
+    Les contacts suivent la même règle (LI1, LI2 de hub_liaisons) ; `selections` :
+    sélections nommées du modèle, pour contrôler celles données aux rôles.
     """
     from radcoeur import rad_contacts as rk, rad_unites
     from radcoeur.rad_cartes import ErreurRadEdit
@@ -142,6 +146,14 @@ def problemes_affectations(definitions, types, ressources, provisoire=False, *, 
                     ligne=c["nom"], recette=c["recette"]))
             continue
         motifs.extend(f"{c['nom']} : {motif}" for motif in rk.controler_surfaces_maillage(recette, c["roles"], recensement))
+        cibles = [f"{c['nom']} : {motif}" for motif in hl.controler_cibles(c, recette, selections)]
+        motifs.extend(cibles)
+        if cibles or not verifier_materiaux or catalogue is None or schema is None:
+            continue                      # sans schéma, le motif des contacts est dit par les ressources
+        try:
+            hl.controler_contact(c, recette, catalogue, schema.unites, rad_unites.systeme("Mg", "mm", "s"))
+        except (ErreurRadEdit, dc.ErreurDefinitions) as erreur:
+            motifs.append(f"{c['nom']} : {erreur}")
     return motifs
 
 
@@ -337,7 +349,11 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
     actifs = [r["nom"] for r in definitions.references if r["actif"]]
     erreurs = definitions.problemes(set(pieces), noms_selections)
     erreurs += calcul.problemes(projet.stem, noms_selections + actifs, pivots=definitions.pivots())
-    erreurs += problemes_affectations(definitions, types, ressources, calcul.provisoire, verifier_materiaux=False)
+    erreurs += problemes_affectations(definitions, types, ressources, calcul.provisoire, verifier_materiaux=False,
+                                      selections=selections)
+    biblio = getattr(ressources, "contacts", None)
+    refus, remarques = hl.interactions(definitions, m, selections, biblio.contacts if biblio else (), pieces_de_face)
+    erreurs += refus
     sans = set(types) - {p for mat in definitions.materiaux if mat["actif"] for p in mat["pieces"]}
     if erreurs:
         raise ValueError("\n".join(erreurs))
@@ -393,6 +409,7 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
         reperes = rp.Reperes(calcul.cartes)
         attente, rapport = dc.composer(modele, definitions, noms, ressources, reperes)
         texte = calcul.completer(modele.texte_modifie(attente), cibles, surfaces, noeuds, aires, reperes)
+        rapport.extend("⚠ " + r for r in remarques)
         if sans:
             rapport.append(tr("⚠ Matériau provisoire sur les volumes {tags}.").format(tags=sorted(sans)))
         fichiers = {ed.chemin_original(starter): original}

@@ -1,11 +1,16 @@
 # Journal de reprise partagé
 
-## 2026-12-22 — Claude — M6, contacts et liaisons — en cours
+## 2026-12-22 — Claude — M6, contacts et liaisons — en revue
 
-- Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `f7c3390` (PR 66 intégrée). Consigne [M6_M7.md](M6_M7.md).
-- Constat de départ. Un rôle de contact ne reçoit que des pièces entières. Les surfaces d’une paire de faces (Maillage) ne sont reliées à aucune /INTER. Les recettes de contact ne sont pas composées dans le bilan préalable. Le recouvrement de nœuds entre deux liaisons rigides n’est pas détecté.
-- Fichiers prévus : hub_definitions_cao (lignes « contact » et « rigide »), hub_export_rad (Starter seulement), rad_contacts, rad_edition (composer_contact), hub_gui_definitions (fiche contact), hub_gui_edition_cao (menu 3D), hub_gui_geometrie (fiche d’une paire de contact), hub_bib_contacts, tests et catalogue anglais. Ni hub_calcul, ni hub_gui_calcul, ni la composition Engine.
-- Contrat proposé, sans nouveau numéro de format .shm : une ligne de contact peut porter la clé facultative `cibles` {rôle: nom de sélection}. Le rôle garde alors une liste de pièces vide dans `roles`, ce qu’un lecteur antérieur refuse à la génération au lieu de l’ignorer.
+- Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `f7c3390` (PR 66 intégrée). Consigne [M6_M7.md](M6_M7.md). Couverture, parcours et limites dans [CONTACTS.md](CONTACTS.md).
+- Livré : un rôle de contact reçoit des pièces ou une sélection nommée (faces, nœuds, éléments) depuis la fiche ou le menu 3D ; contact créé depuis une paire de faces du maillage ; recettes composées à blanc dans le bilan ; refus des nœuds liés deux fois par RBODY ou RBE2 ; remarques sur les cumuls avec /INTER/TYPE2 ; recette proposée depuis une carte /INTER du catalogue.
+- Contrat .shm : clé facultative `cibles` {rôle: nom de sélection} dans une ligne de contact, écrite seulement si elle sert. Aucun nouveau numéro de format, aucune migration. Un lecteur antérieur voit un rôle vide et refuse de générer ; s’il réenregistre l’étude, la clé est perdue.
+- API : `rad_contacts.Affectation.existants`, `attribuer_ids(existants)`, `rad_edition.composer_contact(existants)`, facultatifs. `hub_export_rad.problemes_affectations(selections=)` facultatif. Nouveau module `mailleur/hub_liaisons.py`. `mc.faces_d_elements` filtre les éléments avant l’index, résultat inchangé.
+- Aucun changement dans hub_calcul, hub_gui_calcul ni dans l’Engine (M7). Le bilan de Calcul affiche les remarques par `Definitions.avertissements()`, déjà appelé.
+- Tests : voir la PR et CONTACTS.md. Suite complète Linux, Python 3.12, Qt hors écran. Deux échecs connus de test_hub_config_serveur (ini bureau et serveur différents), déjà présents avant le lot et adaptés seulement dans la PR 56.
+- Non exécuté : Windows, catalogue CFG réel, bibliothèque réelle de Louis, Starter et Engine.
+- Documentation rétablie depuis main et l’ancien chantier-mailleur : passages C3D15 (PR 45) de docs/etat_versions.md et du journal Claude. Les versions des lots 54 à 66 restent à lire dans les en-têtes de modules et ce journal.
+- Reprise pour Codex : après fusion de M6, fusionner la cible dans M7 et relancer test_hub_liaisons, test_hub_definitions_cao, test_hub_export_rad, test_hub_preflight, test_hub_geometrie et le catalogue anglais. Suite possible après essai : lire Spotflag et les options des cartes avec un catalogue réel.
 
 ## 2026-12-22 — Codex — Mailleur, autonomie des réglages — en revue
 

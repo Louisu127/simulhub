@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.10 (2026-12-21, rotations RBODY) ; 1.9 (2026-12-21, repères cartésiens fixes) ; 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
+VERSION : 1.11 (2026-12-22, M6 : rôles de contact sur des sélections, GD12) ; 1.10 (2026-12-21, rotations RBODY) ; 1.9 (2026-12-21, repères cartésiens fixes) ; 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
 ================================================================================
 
@@ -67,6 +67,11 @@ GD9 (1.1) POINTS DE RÉFÉRENCE (DC10) : fiche nom, actif, « par
 GD10 (1.1) LIAISONS RIGIDES (DC11, choix de Louis : /RBODY, /RBE2, /RBE3) :
     fiche genre, point de référence, sélections cochées, degrés de liberté
     (/RBE2, /RBE3 seulement).
+GD12 (1.11, M6) Un rôle de contact reçoit des pièces cochées OU une sélection
+    nommée (DC16). « Affecter les faces ou nœuds choisis » reprend la
+    sélection exacte du choix 3D, ou en crée une. Les contrôles lus dans le
+    maillage (hub_liaisons) sont gardés tant que ni lui, ni les définitions,
+    ni les sélections, ni les recettes ne changent.
 GD11 Les propriétés solides utilisent la même sélection que les matériaux.
     La topologie est recalculée seulement quand le maillage change.
 ================================================================================
@@ -87,9 +92,9 @@ from PySide6.QtWidgets import (
 from bureau.hub_gui_proprietes import FichePropriete, dialogue_parametres
 from mailleur import hub_proprietes as hp
 from coeur.hub_langue import marquer, tr
-from mailleur import hub_definitions_cao as dc, hub_export_rad as export
+from mailleur import hub_definitions_cao as dc, hub_export_rad as export, hub_liaisons as hl
 
-__version__ = "1.10"
+__version__ = "1.11"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
@@ -316,6 +321,7 @@ class BrancheModele(QObject):
         self.zone_roles = QVBoxLayout()
         disposition.addLayout(self.zone_roles)
         self.listes_roles: dict[str, QListWidget] = {}
+        self.cibles_roles: dict[str, QComboBox] = {}
         self.etiquette_contact = self.onglet._texte(disposition, note=True)
         disposition.addStretch(1)
         self.onglet.fiches.addWidget(fiche)
@@ -603,7 +609,8 @@ class BrancheModele(QObject):
                 return selection.numeros() if selection is not None else []
             tags = c["pieces"]
         elif genre == CONTACT and self.ligne(self.courante):
-            tags = [p for v in self.ligne(self.courante)["roles"].values() for p in v]
+            return list(dict.fromkeys(f for faces in self._faces_roles(self.ligne(self.courante)).values()
+                                      for f in faces))
         elif genre in (REFERENCE, RIGIDE) and self.ligne(self.courante) and self.onglet.modele is not None:
             r = self.ligne(self.courante)
             noms = [r["selection"]] if genre == REFERENCE else r["selections"]
@@ -615,6 +622,17 @@ class BrancheModele(QObject):
                     tags += selection.volumes()
             return faces + [f for t in tags if t in pieces for f in pieces[t].faces]
         return [f for t in tags if t in pieces for f in pieces[t].faces]
+
+    def _faces_roles(self, contact) -> dict[str, list[int]]:
+        """Faces à colorer par rôle : celles des pièces, ou de la sélection (GD12)."""
+        pieces, rendu = self._pieces(), {}
+        for role, tags in contact["roles"].items():
+            nom = contact.get("cibles", {}).get(role)
+            selection = self.onglet.modele.selection(nom) if nom and self.onglet.modele else None
+            faces = selection.numeros() if selection is not None else []
+            tags = list(tags) + (selection.volumes() if selection is not None else [])
+            rendu[role] = faces + [f for t in tags if t in pieces for f in pieces[t].faces]
+        return rendu
 
     def _montrer(self) -> None:
         """GD7, seulement quand l'onglet Modèle est devant."""
@@ -631,8 +649,7 @@ class BrancheModele(QObject):
         if genre == CONDITION and ligne:
             o.edition.physique(ligne, s)
         if genre == CONTACT and ligne and ligne["actif"]:
-            o.edition.roles({role: [f for t in tags if t in self._pieces() for f in self._pieces()[t].faces]
-                             for role, tags in ligne["roles"].items()})
+            o.edition.roles(self._faces_roles(ligne))
         self.montrer_references()
 
     def montrer_references(self) -> None:
@@ -885,7 +902,9 @@ class BrancheModele(QObject):
         self._poser_roles(c)
         self.etiquette_contact.setText(
             (motif + "\n" if motif else "")
-            + tr("Choisissez des pièces en 3D puis affectez-les à un rôle. Les retouches manuelles du fichier se font dans RadEdit Legacy."))
+            + tr("Choisissez des pièces, des faces ou des nœuds en 3D puis affectez-les à un rôle. Une liaison du "
+                 "Starter (/INTER/TYPE2) relie deux maillages distincts ; une paire « Collée » a déjà des nœuds "
+                 "communs. Les retouches manuelles du fichier se font dans RadEdit Legacy."))
 
     def _poser_roles(self, c: dict) -> None:
         while self.zone_roles.count():
@@ -893,18 +912,30 @@ class BrancheModele(QObject):
             if element.widget() is not None:
                 element.widget().hide()
                 element.widget().deleteLater()
-        self.listes_roles = {}
+        self.listes_roles, self.cibles_roles = {}, {}
         recette = next((r for r in self._recettes() if r.nom == c["recette"]), None)
         for role in (recette.roles if recette is not None else []):
             etiquette = QLabel(role.libelle)
             etiquette.setProperty("role", "surtitre")
             self.zone_roles.addWidget(etiquette)
+            cible = QComboBox()
+            cible.setToolTip(tr("Ce que le rôle reçoit : des pièces entières, ou une sélection nommée."))
+            self._poser_combo(cible, [(nom, nom, True) for nom in self._noms_selections()],
+                              c.get("cibles", {}).get(role.nom, ""), vide=tr("Pièces cochées"))
+            cible.currentIndexChanged.connect(self._fiche_contact_changee)
+            self.zone_roles.addWidget(cible)
+            self.cibles_roles[role.nom] = cible
+            choix = QPushButton(tr("Affecter les faces ou nœuds choisis"))
+            choix.setToolTip(tr("Réutilise la sélection nommée du choix 3D, ou en crée une."))
+            choix.clicked.connect(lambda coche=False, nom=role.nom: self.affecter_role_choix(nom))
+            self.zone_roles.addWidget(choix)
             prendre = QPushButton(tr("Affecter les pièces sélectionnées"))
             prendre.setToolTip(tr("Remplacer les pièces de ce rôle par celles choisies dans la vue."))
             prendre.clicked.connect(lambda coche=False, nom=role.nom: self.affecter_role(nom))
             self.zone_roles.addWidget(prendre)
             liste = self._liste_pieces()
             self._cocher_pieces(liste, c["roles"].get(role.nom, []))
+            liste.setEnabled(not cible.currentData())
             liste.itemChanged.connect(self._fiche_contact_changee)
             self.zone_roles.addWidget(liste)
             self.listes_roles[role.nom] = liste
@@ -914,8 +945,27 @@ class BrancheModele(QObject):
         if not tags:
             self.onglet.edition.legende.setText(tr("Choisissez une pièce, une face ou une entité de maillage."))
             return
+        self.cibles_roles[nom].blockSignals(True)
+        self.cibles_roles[nom].setCurrentIndex(0)
+        self.cibles_roles[nom].blockSignals(False)
         self._cocher_pieces(self.listes_roles[nom], sorted(tags))
         self._fiche_contact_changee()
+
+    def affecter_role_choix(self, nom) -> bool:
+        """GD12. Donne au rôle la sélection nommée du choix 3D (créée au besoin)."""
+        o, cle = self.onglet, self.courante
+        if o.modele is None or o.choix_vide():
+            o.edition.legende.setText(tr("Choisissez d'abord des faces, des nœuds ou des éléments."))
+            return False
+        selection = o.edition.selection() or o.nommer_choix()
+        if selection is None:
+            return False
+        c = self.ligne(cle)
+        c["roles"][nom] = []
+        c.setdefault("cibles", {})[nom] = selection.nom
+        self._ranger()
+        self.choisir(cle)
+        return True
 
     def _recette_changee(self, *_args) -> None:
         if self._remplissage:
@@ -928,6 +978,7 @@ class BrancheModele(QObject):
         c["recette"] = self.choix_recette.currentData() or ""
         recette = next((r for r in self._recettes() if r.nom == c["recette"]), None)
         c["roles"] = {r.nom: [] for r in (recette.roles if recette else [])}
+        c.pop("cibles", None)
         self._remplissage = True
         self._poser_roles(c)
         self._remplissage = False
@@ -940,7 +991,18 @@ class BrancheModele(QObject):
         c.update(nom=self.champ_nom_contact.text().strip() or c["nom"],
                  actif=self.case_actif_contact.isChecked(),
                  recette=self.choix_recette.currentData() or "",
-                 roles={r: self._cochees(l) for r, l in self.listes_roles.items()})
+                 roles={r: [] if self.cibles_roles[r].currentData() else self._cochees(l)
+                        for r, l in self.listes_roles.items()})
+        cibles = {r: combo.currentData() for r, combo in self.cibles_roles.items() if combo.currentData()}
+        c.pop("cibles", None)
+        if cibles:
+            c["cibles"] = cibles
+        for role, liste in self.listes_roles.items():
+            liste.setEnabled(role not in cibles)
+            if role in cibles:
+                self._remplissage = True
+                self._cocher_pieces(liste, [])
+                self._remplissage = False
         self._ranger()
         self._montrer()
 
@@ -1119,13 +1181,15 @@ class BrancheModele(QObject):
         self._apres_ajout(CONDITION, rang)
         return rang
 
-    def ajouter_contact(self, recette: str = "") -> int:
-        """Nouveau contact (première recette de la bibliothèque, rôles vides)."""
+    def ajouter_contact(self, recette: str = "", selections=()) -> int:
+        """Nouveau contact (première recette de la bibliothèque), rôles vides ou
+        remplis dans l'ordre par les noms de `selections` (GD12)."""
         recettes = self._recettes()
         choisie = next((r for r in recettes if r.nom == recette), recettes[0] if recettes else None)
         self.definitions.contacts.append(dc.contact(
             self.definitions.nom_libre("contacts"), choisie.nom if choisie else "",
-            {r.nom: [] for r in (choisie.roles if choisie else [])}))
+            {r.nom: [] for r in (choisie.roles if choisie else [])},
+            cibles=dict(zip([r.nom for r in (choisie.roles if choisie else [])], selections))))
         rang = len(self.definitions.contacts) - 1
         self._apres_ajout(CONTACT, rang)
         return rang
@@ -1232,6 +1296,7 @@ class BrancheModele(QObject):
 
     def problemes_export(self):
         problemes = self.problemes()
+        self.definitions.remarques = []
         o = self.onglet
         types, _ = self._analyse_maillage()
         if o.modele and o.maillage is not None:
@@ -1243,12 +1308,30 @@ class BrancheModele(QObject):
             if types is not None:
                 actifs = any(ligne["actif"] for ligne in self.definitions.materiaux + self.definitions.contacts)
                 problemes += export.problemes_affectations(
-                    self.definitions, types, self.ressources() if actifs else None, o.modele.calcul.provisoire)
+                    self.definitions, types, self.ressources() if actifs else None, o.modele.calcul.provisoire,
+                    selections=o.modele.selections)
+                problemes += self._interactions()
         elif any(ligne["actif"] for ligne in self.definitions.materiaux + self.definitions.contacts):
             motif = getattr(self.ressources(), "motif_catalogue", "")
             if motif:
                 problemes.append(motif)
         return problemes
+
+    def _interactions(self) -> list[str]:
+        """GD12. Refus lus dans le maillage ; les remarques vont dans les définitions."""
+        o = self.onglet
+        recettes = self._recettes() if self.definitions.contacts else []
+        cle = (o.empreinte_maillage, repr(self.definitions.en_dict()), repr(o.modele.selections), repr(recettes))
+        if getattr(self, "_cle_interactions", None) != cle:
+            try:
+                self._rendu_interactions = hl.interactions(
+                    self.definitions, o.maillage, o.modele.selections, recettes,
+                    {t: f.pieces for t, f in o.geometrie.faces.items()})
+            except ValueError as exc:
+                self._rendu_interactions = [str(exc)], []
+            self._cle_interactions = cle
+        refus, self.definitions.remarques = self._rendu_interactions
+        return refus
 
     def _maj_starter(self) -> None:
         """Fiche Starter et bouton de la barre (GD3)."""

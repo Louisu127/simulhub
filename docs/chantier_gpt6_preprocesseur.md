@@ -71,7 +71,8 @@ contrôles du maillage et des affectations que l'export natif. Sont vérifiés
 les tableaux de nœuds, connectivités et surfaces, les identifiants de volumes,
 les références de pièces maillées, la couverture des matériaux, la présence
 des entrées de bibliothèque et la compatibilité des groupes de surface
-par pièce avec les BRIC20. Le bilan applique les contrôles de propriétés
+par pièce avec les BRIC20. Chaque recette de contact active est composée
+à blanc, et les nœuds partagés entre liaisons sont recherchés. Le bilan applique les contrôles de propriétés
 et de chargements déjà présents et est actualisé après remaillage.
 L'analyse de la géométrie du maillage est mise en cache pour le bilan ;
 les vérifications sont refaites avant la génération. Une erreur empêche
@@ -91,8 +92,9 @@ l'analyse des diagnostics du solveur restent à intégrer.
 - Le matériau élastique provisoire du Starter de base est réservé aux essais.
   Par défaut, toute pièce maillée doit avoir une affectation active. Les
   options de lois, de rupture et de contact dépendent des bibliothèques
-  installées. Une paire de faces de maillage crée deux surfaces. La définition
-  de l'interface de contact reste une opération distincte.
+  installées. Une paire de faces de maillage crée deux surfaces.
+  **Définir le contact dans Modèle** en fait un contact du Starter ;
+  voir [Contacts et liaisons](../collaboration/CONTACTS.md).
 - Un seul run explicite. Par défaut, durée 0,001 s, 100 intervalles ANIM et
   période TH de 0,000001 s. Décocher toutes les sorties ANIM pour les couper.
   Vider la période TH pour désactiver les historiques sans demande active.
@@ -166,6 +168,10 @@ le nombre de cartes peut atteindre le nombre de nœuds ciblés.
   le filtre conserve les éléments entiers du côté choisi selon leur centre.
   La position du curseur est relative à la boîte du modèle. La visibilité
   et la coupe n'excluent aucune pièce du calcul.
+- Pour affecter des faces, des nœuds ou des éléments à un rôle, utiliser
+  **Affecter les faces ou nœuds choisis**, ou le menu de la vue
+  **Affecter à « … »**. La sélection nommée correspondante est créée au
+  besoin et reste réparable après un nouvel import.
 - Dans la fiche d'un contact, choisir les pièces dans la vue et cliquer
   sur **Affecter les pièces sélectionnées** sous le rôle voulu. La liste de
   ce rôle est remplacée. Les couleurs représentent les rôles de la recette
