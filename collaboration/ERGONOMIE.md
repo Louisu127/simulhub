@@ -19,7 +19,7 @@ Version 1.0 (2026-12-22, Claude). Mission : [M9_M8.md](M9_M8.md). Les règles d�
 | Un nom pouvait servir deux fois dans une famille | Saisie refusée, avec le motif |
 | Touches de VTK actives par erreur dans la vue (w, s, e…) | Retirées |
 
-Touches : `F` cadrer le choix, `Maj+F` cadrer le modèle, `Échap` vider le choix, `F2` renommer (dans Calcul : modifier), `Suppr` supprimer. Le clic droit propose les mêmes gestes dans les arbres et dans la vue.
+Touches : `F` cadrer le choix, `Maj+F` cadrer le modèle, `Échap` ou un clic dans le vide de la vue pour vider le choix (Ctrl le garde), `F2` renommer (dans Calcul : modifier), `Suppr` supprimer. Le clic droit propose les mêmes gestes dans les arbres et dans la vue.
 
 ## Mesures
 
