@@ -1,6 +1,8 @@
 # M6 — Finalisation des contacts et liaisons (mission Claude)
 
-Mission demandée par Louis, 22 décembre 2026 ; critères de finalisation proposés par Codex. Claude est chargé de mener M6 jusqu'à la fin fonctionnelle ; Codex finalise M7 en parallèle. Le socle M6 de la [PR 68](https://github.com/Louisu127/simulhub/pull/68) et le socle M7 de la [PR 67](https://github.com/Louisu127/simulhub/pull/67) sont intégrés dans le chantier. Cette consigne prolonge [M6_M7.md](M6_M7.md) et [CONTACTS.md](CONTACTS.md) ; elle ne remplace ni les [conventions](CONVENTIONS.md) ni les décisions de Louis dans la [roadmap](ROADMAP.md).
+> Consigne terminée, conservée pour l'historique (rangée ici le 2026-12-22). La branche `gpt6/chantier-preprocesseur` citée n'existe plus : le travail part de `main`.
+
+Mission demandée par Louis, 22 décembre 2026 ; critères de finalisation proposés par Codex. Claude est chargé de mener M6 jusqu'à la fin fonctionnelle ; Codex finalise M7 en parallèle. Le socle M6 de la [PR 68](https://github.com/Louisu127/simulhub/pull/68) et le socle M7 de la [PR 67](https://github.com/Louisu127/simulhub/pull/67) sont intégrés dans le chantier. Cette consigne prolonge [M6_M7.md](M6_M7.md) et [CONTACTS.md](../../collaboration/CONTACTS.md) ; elle ne remplace ni les [conventions](../../collaboration/CONVENTIONS.md) ni les décisions de Louis dans la [roadmap](../../collaboration/ROADMAP.md).
 
 ## 1. Démarrage et périmètre
 
