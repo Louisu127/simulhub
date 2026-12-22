@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.12 (autonomie des tailles par pièce) ; 1.11 (maillage par pièce) ; 1.10 (M8, prismes quadratiques) ; 1.8 (OG18, fermeture commune des secteurs collés) ; 1.7 (empreinte et résolution des entités du maillage) ; 1.6 (2026-12-20 : sélections de points et de pièces, points de référence et groupes des liaisons rigides, MC20–MC21) ; 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
+VERSION : 1.13 (M8, pyramide linéaire) ; 1.12 (autonomie des tailles par pièce) ; 1.11 (maillage par pièce) ; 1.10 (M8, prismes quadratiques) ; 1.8 (OG18, fermeture commune des secteurs collés) ; 1.7 (empreinte et résolution des entités du maillage) ; 1.6 (2026-12-20 : sélections de points et de pièces, points de référence et groupes des liaisons rigides, MC20–MC21) ; 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
 ================================================================================
 
 ROLE DU MODULE
@@ -157,7 +157,7 @@ import numpy as np
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.12"
+__version__ = "1.13"
 
 FORMAT = 2                                           # 2 : éléments mélangés, peau à 4 colonnes (MC13, MC14)
 SEUIL_QUALITE = 0.1                                  # MC5
@@ -167,7 +167,7 @@ MATERIAU_PROVISOIRE = "MATERIAU_PROVISOIRE"         # MC8
 # MC4 : rang Gmsh de chaque nœud, dans l'ordre Abaqus.
 ORDRE_C3D10 = [0, 1, 2, 3, 4, 5, 6, 7, 9, 8]
 # MC13 : type Abaqus d'après le nombre de nœuds.
-TYPES_ABAQUS = {4: "C3D4", 10: "C3D10", 8: "C3D8", 6: "C3D6", 15: "C3D15", 20: "C3D20"}
+TYPES_ABAQUS = {4: "C3D4", 5: "C3D5", 10: "C3D10", 8: "C3D8", 6: "C3D6", 15: "C3D15", 20: "C3D20"}
 # MC4 : hexaèdre à 20 nœuds. Milieux Gmsh : 8 (0-1), 9 (0-3), 10 (0-4), 11 (1-2),
 # 12 (1-5), 13 (2-3), 14 (2-6), 15 (3-7), 16 (4-5), 17 (4-7), 18 (5-6), 19 (6-7) ;
 # Abaqus : 9-12 arêtes du bas 1-2, 2-3, 3-4, 4-1 ; 13-16 du haut ; 17-20 verticales.
@@ -642,6 +642,9 @@ FACES_TETRA = {"S1": (0, 1, 2), "S2": (0, 3, 1), "S3": (1, 3, 2), "S4": (2, 3, 0
 # MC14 : faces Abaqus de chaque type, par nombre de nœuds (rangs 0-based des coins).
 FACES_ABAQUS = {
     4: FACES_TETRA, 10: FACES_TETRA,
+    # M8 : base et quatre faces latérales. Les sommets restent dans l'ordre Gmsh.
+    5: {"S1": (0, 1, 2, 3), "S2": (0, 4, 1), "S3": (1, 4, 2),
+        "S4": (2, 4, 3), "S5": (3, 4, 0)},
     20: {"S1": (0, 1, 2, 3), "S2": (4, 7, 6, 5), "S3": (0, 4, 5, 1),
          "S4": (1, 5, 6, 2), "S5": (2, 6, 7, 3), "S6": (3, 7, 4, 0)},
     8: {"S1": (0, 1, 2, 3), "S2": (4, 7, 6, 5), "S3": (0, 4, 5, 1),
@@ -718,6 +721,10 @@ def texte_inp(maillage: MaillageCAO, noms_pieces: dict[int, str],
     `liaisons` : (genre, face A, face B) (MC16). `pieces_de_face` : pièces
     de chaque face CAO, pour ne prendre que le bon côté d'une face commune
     (MC17) ; sans elle, tous les côtés."""
+    # C3D5 est hors du contrat historique avec inp2rad/CalculiX.
+    # Ne pas écrire un .inp qui risquerait de perdre ces éléments.
+    if 5 in maillage.elements_types:
+        raise ErreurMaillageCAO(tr("Les pyramides à 5 nœuds nécessitent la génération native des deux .rad ; l’export .inp historique ne les prend pas en charge."))
     remarques: list[str] = []
     lignes = [MARQUE, "*Heading", ascii_seul(f"SimulHub - maillage de {source}").rstrip(), "**", "*Node"]
     ids = maillage.noeuds_ids

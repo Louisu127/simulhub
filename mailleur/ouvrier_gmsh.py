@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — ouvrier_gmsh.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.10 (tailles et balayages locaux) ; 1.9 (maillage par pièce) ; 1.8 (M8, prismes quadratiques) ; 1.7 (OG18, révolutions collées) ; 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
+VERSION : 1.11 (M8, pyramides linéaires natives) ; 1.10 (tailles et balayages locaux) ; 1.9 (maillage par pièce) ; 1.8 (M8, prismes quadratiques) ; 1.7 (OG18, révolutions collées) ; 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
 ================================================================================
 
 ROLE DU MODULE
@@ -72,9 +72,10 @@ OG11 (1.2) Hexas (MC12 de hub_maillage_cao) : chaque face source est
     tétraèdres et un AVERTISSEMENT le dit. La géométrie n'est jamais
     modifiée (OG8 tient).
 OG12 (1.2) Types acceptés : tétraèdre 4/10, hexaèdre 8/20 (ordre 2 en
-    « serendipity », Mesh.SecondOrderIncomplete), prisme 6/15. Une pyramide
-    ou un autre type est refusé en clair
-    (« MAILLAGE ») : l'inp2rad livré ne les lit pas.
+    « serendipity », Mesh.SecondOrderIncomplete), prisme 6/15 et pyramide 5
+    en export natif. Les pyramides quadratiques et autres types restent
+    refusés en clair (« MAILLAGE »). La transition entre volumes collés
+    hexas/tétras reste à valider séparément après M6.
 OG13 (1.3) ASSEMBLAGE, à la lecture (« geometrie ») d'une CAO à plusieurs
     pièces : faces en vis-à-vis (distance exacte, contrôlée par les
     triangles d'affichage, GT9) et chevauchements (intersection sur des
@@ -114,7 +115,11 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-__version__ = "1.10"
+__version__ = "1.11"
+
+# Identifiants Gmsh (pas le nombre de nœuds) -> taille de connectivité.
+# 7 est la pyramide linéaire ; 14/19 (pyramides d'ordre 2) restent refusés.
+TYPES_SOLIDES_GMSH = {4: 4, 11: 10, 5: 8, 6: 6, 7: 5, 17: 20, 18: 15}
 
 FINESSE_PAR_DEFAUT = 16          # OG4 : éléments par tour de courbure
 CODE_OK, CODE_ECHEC, CODE_SANS_GMSH, CODE_ARGUMENTS = 0, 2, 3, 4
@@ -807,7 +812,7 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
                                    f"depuis la face choisie, reste en tétraèdres")
     if balayes:
         # OG15 : une pièce en hexas collée à une pièce en tétraèdres demanderait
-        # des pyramides à l'interface, que l'inp2rad livré ne lit pas (OG12).
+        # des pyramides à l'interface. Cette transition entre volumes reste à valider (M8 phase 2).
         for volume in sorted(balayes):
             for _d, face in gmsh.model.getBoundary([(3, volume)], combined=False, oriented=False):
                 for voisin in gmsh.model.getAdjacencies(2, abs(face))[0]:
@@ -816,7 +821,7 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
                         autre = volumes_origine.get(int(voisin), [int(voisin)])[0]
                         raise RuntimeError(
                             f"MAILLAGE pièce {nom} en hexas collée à la pièce {autre} en tétraèdres : "
-                            f"l'interface demanderait des pyramides, que inp2rad ne lit pas. Maillez aussi "
+                            f"l'interface demanderait des pyramides ; cette transition entre volumes n'est pas encore validée. Maillez aussi "
                             f"la pièce {autre} en hexas, ou remplacez la liaison collée par un contact")
     if explicites and not locaux:
         appliquer_raffinements()  # Les profils reconstruits ont de nouveaux sommets.
@@ -836,14 +841,12 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
     etiquettes = np.asarray(etiquettes, dtype=np.int64)
     rang = np.full(int(etiquettes.max()) + 1 if len(etiquettes) else 1, -1, dtype=np.int64)
     rang[etiquettes] = np.arange(len(etiquettes))
-    # OG12 : type Gmsh -> nombre de nœuds accepté (4 tétra, 11 tétra 10, 5 hexa 8, 6 prisme 6, 17 hexa 20, 18 prisme 15).
-    acceptes = {4: 4, 11: 10, 5: 8, 6: 6, 17: 20, 18: 15}
     ids, elements, pieces, nombres = [], [], [], []
     for volume in volumes:
         types, numeros, noeuds = gmsh.model.mesh.getElements(3, volume)
         for genre, liste_ids, liste in zip(types, numeros, noeuds):
             nom_type, _dim, _o, n = gmsh.model.mesh.getElementProperties(genre)[:4]
-            if acceptes.get(int(genre)) != n:
+            if TYPES_SOLIDES_GMSH.get(int(genre)) != n:
                 raise RuntimeError(f"MAILLAGE éléments non pris en charge ({nom_type}, {len(liste_ids)}) "
                                    f"dans le volume {volume}")
             if volume in explicites:

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Piquage du maillage volumique et symboles de modélisation, sans Qt.
 
-VERSION : 1.2 (2026-12-21, ordres mixtes par pièce) ; 1.1 (2026-12-21, flèches de rotation).
+VERSION : 1.3 (M8, pyramide linéaire) ; 1.2 (2026-12-21, ordres mixtes par pièce) ; 1.1 (2026-12-21, flèches de rotation).
 Ordres mixtes par pièce, y compris les prismes à 15 nœuds.
 Les rangs VTK sont locaux à chaque bloc de cellules. Seuls les numéros du
 maillage sont renvoyés à l'interface, même après une coupe par éléments.
@@ -13,7 +13,7 @@ from vtkmodules.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray
 from vtkmodules.vtkCommonCore import vtkPoints
 from vtkmodules.vtkCommonDataModel import (
     vtkCellArray, vtkPolyData, vtkUnstructuredGrid, VTK_TETRA, VTK_HEXAHEDRON,
-    VTK_WEDGE, VTK_QUADRATIC_WEDGE, VTK_QUADRATIC_TETRA, VTK_QUADRATIC_HEXAHEDRON,
+    VTK_PYRAMID, VTK_WEDGE, VTK_QUADRATIC_WEDGE, VTK_QUADRATIC_TETRA, VTK_QUADRATIC_HEXAHEDRON,
 )
 from vtkmodules.vtkFiltersCore import vtkAppendPolyData, vtkGlyph3D, vtkTubeFilter
 from vtkmodules.vtkFiltersSources import vtkArrowSource, vtkConeSource, vtkCubeSource, vtkLineSource
@@ -21,7 +21,7 @@ from vtkmodules.vtkRenderingCore import vtkActor, vtkCellPicker, vtkDataSetMappe
 
 from mailleur.hub_maillage_cao import ORDRES_ABAQUS
 
-TYPES = {4: VTK_TETRA, 6: VTK_WEDGE, 8: VTK_HEXAHEDRON,
+TYPES = {4: VTK_TETRA, 5: VTK_PYRAMID, 6: VTK_WEDGE, 8: VTK_HEXAHEDRON,
          10: VTK_QUADRATIC_TETRA, 15: VTK_QUADRATIC_WEDGE, 20: VTK_QUADRATIC_HEXAHEDRON}
 ROLES = ((0.0, .8, 1.), (1., .42, .05), (.36, .94, .46), (.8, .47, 1.))
 AXES = ((1., .26, .24), (.25, .92, .4), (.22, .58, 1.))

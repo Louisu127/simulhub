@@ -1,6 +1,19 @@
 # Journal de reprise partagé
 
-## 2026-12-22 — Claude — Finalisation M6, 2e partie : liaisons et contrôles — en revue
+## 2026-12-22 — Codex — Rapprochement PR 71 après M6 (PR 72)
+
+- Cible `d7c7c78`. Conservation des deux lots dans les cinq fichiers en conflit : en-têtes de hub_gui_geometrie et hub_export_rad, journal, feuille de route et catalogue anglais. Versions 1.18 et 1.14 respectivement.
+- Sur l'arbre rapproché : 74 tests ciblés, 72 réussis et 2 ignorés ; contrôle ponctuel VTK du diagnostic M6 sur la pyramide M8 (orientation des cinq faces, volume et distance signée) réussi. Catalogue anglais et compilation vérifiés. Pas d'essai Qt/Gmsh, Windows ou solveur ; pytest absent. Pas de nouvelle fonctionnalité ni de fusion vers main.
+
+## 2026-12-22 — Codex — M8 familles solides, phase 1 — en revue
+
+- Branche `gpt6/m8-familles-solides` → `gpt6/chantier-preprocesseur`, base `825a383`.
+- Audit des familles solides et support pyramide linéaire en maillage natif, propriétés, affichage et export. Pas de changement des recettes M6 ni du contrat des historiques M7. Fichiers communs : hub_maillage_cao, ouvrier_gmsh, hub_export_rad, hub_proprietes, vue3d, catalogue anglais.
+- Livré : pyramide linéaire Gmsh type 7, cinq nœuds persistants, faces et VTK, /BRICK dégénéré symétrique, propriétés SOLID et lecture RAD/INP. Historique .inp refusé pour C3D5. Le blocage des transitions hexas/tétras entre volumes collés reste en place. [Audit et limites](ELEMENTS.md).
+- Linux Python 3.12 : 74 tests ciblés, 72 réussis, 2 ignorés ; 7 nouveaux tests dont rendu VTK réel et mixte synthétique. Compilation et catalogue anglais vérifiés. La suite pytest n’a pas pu être lancée (pytest absent), Gmsh et Qt absents ; solveur et Windows non testés.
+- Suite après M6 : transitions conformes Gmsh, interactions et Starter réel, puis cadrage des coques et autres familles non volumiques. Aucun changement de format ni de recettes M6. Ne pas fusionner main sans validation Louis.
+
+## 2026-12-22 — Claude — Finalisation M6, 2e partie : liaisons et contrôles — intégrée par la [PR 72](https://github.com/Louisu127/simulhub/pull/72)
 
 - Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `825a383` (PR 69 et 70 intégrées).
 - Livré : neuf articulations (/PROP/TYPE45) et un ressort-amortisseur (/PROP/TYPE4) entre points de référence, points entraînés par un corps rigide, contrôles de cumul des /INTER/TYPE2 et des mouvements imposés, estimation des jeux et pénétrations, mise à jour d’un contact quand sa paire de faces change. Couverture et limites dans [CONTACTS.md](CONTACTS.md).

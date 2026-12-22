@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.17 (2026-12-22, M6 : contact suivi quand sa paire de faces change) ; 1.16 (2026-12-22, M6 : type de contact demandé avant de nommer les faces) ; 1.15 (2026-12-22, M6 : contact du Starter depuis une paire de faces) ; 1.14 (autonomie des fiches de maillage) ; 1.13 (maillage par pièce) ; 1.11 (2026-12-21 : libération du trièdre) ; 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.18 (M8, pyramides natives) ; 1.17 (2026-12-22, M6 : contact suivi quand sa paire de faces change) ; 1.16 (2026-12-22, M6 : type de contact demandé avant de nommer les faces) ; 1.15 (2026-12-22, M6 : contact du Starter depuis une paire de faces) ; 1.14 (autonomie des fiches de maillage) ; 1.13 (maillage par pièce) ; 1.11 (2026-12-21 : libération du trièdre) ; 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -172,7 +172,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.17"
+__version__ = "1.18"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
@@ -544,7 +544,7 @@ class OngletGeometrie(QWidget):
         self.champ_taille.setToolTip(tr("Taille visée des éléments, dans l'unité de la CAO."))
         self.champ_taille_min.setToolTip(tr("Plus petite taille permise (petits détails, courbures)."))
         self.choix_ordre = QComboBox()
-        self.choix_ordre.addItem(tr("Linéaire (C3D4, C3D6, C3D8)"), 1)
+        self.choix_ordre.addItem(tr("Linéaire (C3D4, C3D5, C3D6, C3D8)"), 1)
         self.choix_ordre.addItem(tr("Quadratique (C3D10, C3D15, C3D20)"), 2)
         self.choix_ordre.currentIndexChanged.connect(self._modifier_piece)
         self.champ_finesse = QSpinBox()
@@ -2084,10 +2084,10 @@ class OngletGeometrie(QWidget):
         liaisons = [(l["genre"], int(l["a"]["face"]), int(l["b"]["face"]))
                     for l in self._liaisons if l["actif"]]                                        # MC16, MC18
         pieces_de_face = {t: f.pieces for t, f in self.geometrie.faces.items()}                      # MC17
-        texte, remarques = mc.texte_inp(self.maillage, noms_pieces, selections, self.chemin.name,
-                                        liaisons=liaisons, pieces_de_face=pieces_de_face, noms=noms,
-                                        references=references, rigides=rigides)
         try:
+            texte, remarques = mc.texte_inp(self.maillage, noms_pieces, selections, self.chemin.name,
+                                            liaisons=liaisons, pieces_de_face=pieces_de_face, noms=noms,
+                                            references=references, rigides=rigides)
             chemin = mc.ecrire_inp(self.chemin_maillage, texte)
         except (mc.ErreurMaillageCAO, OSError) as erreur:
             self._avertir(str(erreur))

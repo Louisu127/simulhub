@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_proprietes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (M8, prismes quadratiques) ; 1.0 (2026-12-20)
+VERSION : 1.2 (M8, pyramide linéaire) ; 1.1 (M8, prismes quadratiques) ; 1.0 (2026-12-20)
 
 Réglages /PROP/SOLID du modèle CAO. Utilisé par les fiches du bureau et
 l'export natif, sans Qt. Référence : /PROP/TYPE14, Starter 2025.
@@ -20,7 +20,7 @@ from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 from mailleur.hub_calcul import nombre, reel
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 FORMULATIONS = {
     0: marquer("Automatique selon le maillage"),
@@ -92,7 +92,7 @@ def verifier(reglages, types=None):
             raise ErreurPropriete(tr("BRIC20 exige un volume dédié et Isolid 16 ou automatique."))
         if BRIC20.isdisjoint(types) and formulation == 16:
             raise ErreurPropriete(tr("Isolid 16 exige un maillage BRIC20."))
-        if formulation and not set(types).intersection((6, 8, 15, 20)):
+        if formulation and not set(types).intersection((5, 6, 8, 15, 20)):
             raise ErreurPropriete(tr("Pour les tétraèdres seuls, laissez Isolid automatique et réglez Itetra."))
     valeurs = {}
     for cle in REELS:
@@ -114,7 +114,7 @@ def verifier(reglages, types=None):
 def types_par_piece(maillage):
     """PS2. Ensemble des topologies de chaque volume, en nombre de nœuds."""
     import numpy as np
-    # Six topologies au plus, potentiellement des milliers de volumes.
+    # Sept topologies au plus, potentiellement des milliers de volumes.
     resultat = {}
     for k in np.unique(maillage.elements_types):
         for tag in np.unique(maillage.elements_pieces[maillage.elements_types == k]):
