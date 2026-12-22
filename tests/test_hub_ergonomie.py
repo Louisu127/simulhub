@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-VERSION : 1.0 (2026-12-22)
+VERSION : 1.1 (2026-12-22)
 M9, ergonomie du pré-processeur : un test par invariant (GG23–GG28, GD15–GD18, EC3–EC4, BL1–BL3, RG1–RG3).
 
 Tout se fait hors écran, sur deux cubes et un petit maillage mixte (C3D8, C3D6,
 C3D5 et C3D4). Aucun lancement de Gmsh, du Starter ou de l'Engine."""
 from __future__ import annotations
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 import numpy as np
 import pytest
@@ -172,6 +172,31 @@ def test_masquer_retire_noeuds_elements_et_symboles_caches(onglet):
     onglet.edition.visibilite("masquer", [1])
     assert not len(onglet.edition.positions(c, s)) and not symboles()
     assert b.definitions.conditions[0] == c and s.numeros() == [1]       # la cible enregistrée ne change pas
+
+
+@pytest.mark.parametrize("mode", ["faces", "points", "pieces", "noeuds", "elements"])
+def test_clic_dans_le_vide_vide_la_selection(onglet, monkeypatch, mode):
+    etude_complete(onglet)
+    onglet.choix_mode.setCurrentIndex(onglet.choix_mode.findData(mode))
+    onglet.selection_courante = onglet.modele.selection("Appui")
+    onglet.choisir_faces([1])
+    for nom in ("face_sous", "sommet_sous"):
+        monkeypatch.setattr(onglet.vue, nom, lambda *a: None)
+    monkeypatch.setattr(onglet.vue, "entite_sous", lambda *a: None)
+    onglet.cliquer(0, 0, ajouter=True)
+    assert onglet.faces_choisies == [1]                                  # Ctrl : on garde
+    onglet.cliquer(0, 0)
+    assert onglet.choix_vide() and onglet.edition.cible() is None        # aucune cible oubliée
+    assert onglet.modele.selection("Appui") is not None                  # la sélection nommée existe toujours
+
+
+def test_noeud_trop_loin_sur_un_element_n_est_pas_du_vide(onglet, monkeypatch):
+    etude_complete(onglet)
+    onglet.choix_mode.setCurrentIndex(onglet.choix_mode.findData("noeuds"))
+    onglet.choisir_entites("noeuds", [1])
+    monkeypatch.setattr(onglet.vue, "entite_sous", lambda x, y, noeud: None if noeud else (1, 1))
+    onglet.cliquer(0, 0)
+    assert onglet.noeuds_choisis == [1]
 
 
 def test_cadrer_le_choix_ne_tourne_pas_la_vue(onglet):

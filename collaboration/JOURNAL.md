@@ -6,7 +6,13 @@
 - Nouveau dossier `bibliotheques/` : `contacts_courants.json`, les six types courants à importer en une fois. Aucun code modifié. La bibliothèque personnelle `rad_contacts.json` reste hors du dépôt.
 - test_hub_types_contact réussi, catalogue réel compris. Import non essayé sous Windows, cartes non lues par un Starter.
 
-## 2026-12-22 — Claude — M9, ergonomie et performances 3D — en revue
+## 2026-12-22 — Claude — Retouches M9 après essai de Louis — en revue
+
+- Branche `claude/project-thread-w3pqan` → `gpt6/chantier-preprocesseur`, base `ff903a7`. Fichiers : hub_gui_vue3d, hub_gui_modele, hub_gui_geometrie, tests.
+- Demandes de Louis : page Modèle sans titre, ses boutons au bout des sous-onglets (U26) ; un clic dans le vide de la vue CAO vide la sélection (GG4), sauf avec Ctrl.
+- Linux : 2037 tests réussis, 7 ignorés, 2 échecs connus de test_hub_config_serveur. Windows non essayé.
+
+## 2026-12-22 — Claude — M9, ergonomie et performances 3D — intégré par la [PR 75](https://github.com/Louisu127/simulhub/pull/75)
 
 - Branche `claude/project-thread-w3pqan` → `gpt6/chantier-preprocesseur`, base `d6ece9b`, PR 73 reprise. Consigne [M9_M8.md](M9_M8.md). [Changements, mesures, limites et essais manuels](ERGONOMIE.md).
 - Fichiers : bureau (hub_gui_geometrie, hub_gui_definitions, hub_gui_calcul, hub_gui_edition_cao, hub_gui_proprietes, hub_gui_articulations, hub_theme ; nouveaux hub_gui_bilan, hub_gui_regroupement, hub_gui_arbres), vue3d (hub_vue_geometrie, hub_edition_cao), catalogue anglais, test_hub_ergonomie.
