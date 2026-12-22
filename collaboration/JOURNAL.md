@@ -1,5 +1,13 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — M8 phase 2, transitions hexas / tétras — en revue
+
+- Branche `claude/project-thread-bttq7c` → `gpt6/chantier-preprocesseur`, base `64dd8e9`. Louis a confié la fin de M8 à Claude. **Pour Codex : ne pas reprendre la phase 2.**
+- Fichiers : ouvrier_gmsh 1.12 (OG19), hub_maillage_pieces 1.2, hub_lanceur 1.6, catalogue anglais, test_hub_m8_transitions (nouveau), test_hub_geometrie. Aucun changement du .shm, du .npz ni de l'export.
+- Livré : une pièce en hexas peut être collée à une pièce en tétraèdres ; pyramides à l'interface, nœuds communs. Refus clairs au second ordre et en révolution complète. [Détails et limites](ELEMENTS.md).
+- Tests : Linux, Python 3.13, Gmsh 5.0.0, Qt et VTK hors écran, suite `tests/` : 2054 réussis, 7 ignorés, 2 échecs déjà connus de test_hub_config_serveur. Windows, Starter et Engine non exécutés.
+- Prochaine action : essai Starter de Louis sur le cas fourni, puis décision sur les coques.
+
 ## 2026-12-22 — Claude — Correctif, conversion VTKHDF illisible — en revue
 
 - Branche `claude/project-thread-dta2go` → `gpt6/chantier-preprocesseur`, base `46beb85`. Défaut signalé par Louis. Fichiers : outils/VTKHDF (enveloppe 1.3, copie du convertisseur Kitware), test_hub_vtkhdf, docs/etat_versions. Rien dans mailleur/, bureau/ ni le format .shm.

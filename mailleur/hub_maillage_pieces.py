@@ -1,4 +1,4 @@
-"""SimulHub — maillage indépendant des volumes, version 1.1 (2026-12-22, tailles locales et raffinements).
+"""SimulHub — maillage indépendant des volumes, version 1.2 (2026-12-22, M8 phase 2 : taille progressive près des pyramides ; 1.1 : tailles locales et raffinements).
 
 Gmsh applique setOrder au modèle entier. On isole donc les pièces libres
 et on ne garde ensemble que les volumes reliés par une interface conforme.
@@ -117,13 +117,15 @@ def _fermeture(modele, entites):
             sorted(entites), combined=False, oriented=False)} if any(d for d, _ in entites) else set()
 
 
-def tailles_locales(gmsh, reglages, origines, faces_origine=None):
+def tailles_locales(gmsh, reglages, origines, faces_origine=None, progressifs=()):
     """Contraintes propres aux entités, y compris les raffinements explicites.
 
     La taille la plus fine ne prévaut que sur une entité partagée. Le facteur
     de courbure ne doit pas agrandir un raffinement prescrit sur une face.
     Les volumes de groupes hétérogènes utilisent leur taille propre, sans
-    propager uniformément la taille des surfaces adjacentes.
+    propager uniformément la taille des surfaces adjacentes. Exception :
+    les volumes `progressifs` (pyramides, OG19 de l'ouvrier) suivent la taille
+    de leurs surfaces, sinon de gros tétraèdres touchent de petites pyramides.
     """
     params = reglages.get("par_piece", {})
     if not params:
@@ -150,7 +152,8 @@ def tailles_locales(gmsh, reglages, origines, faces_origine=None):
             return lc
         if dim == 3 and heterogene:
             # La transition des éléments conformes reste assurée par Gmsh.
-            return min(maxi for _, maxi, _ in valeurs)
+            maxi = min(maxi for _, maxi, _ in valeurs)
+            return min(maxi, lc) if tag in progressifs else maxi
         taille = min(max(mini, min(maxi, lc * ratio)) for mini, maxi, ratio in valeurs)
         # Une consigne locale explicite peut descendre sous la taille mini
         # usuelle ; elle ne s'applique qu'à cette face et ses sous-entités.

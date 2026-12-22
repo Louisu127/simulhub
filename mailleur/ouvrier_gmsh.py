@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — ouvrier_gmsh.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.11 (M8, pyramides linéaires natives) ; 1.10 (tailles et balayages locaux) ; 1.9 (maillage par pièce) ; 1.8 (M8, prismes quadratiques) ; 1.7 (OG18, révolutions collées) ; 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
+VERSION : 1.12 (2026-12-22, M8 phase 2 : hexas collés à des tétras, OG19) ; 1.11 (M8, pyramides linéaires natives) ; 1.10 (tailles et balayages locaux) ; 1.9 (maillage par pièce) ; 1.8 (M8, prismes quadratiques) ; 1.7 (OG18, révolutions collées) ; 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
 ================================================================================
 
 ROLE DU MODULE
@@ -74,8 +74,7 @@ OG11 (1.2) Hexas (MC12 de hub_maillage_cao) : chaque face source est
 OG12 (1.2) Types acceptés : tétraèdre 4/10, hexaèdre 8/20 (ordre 2 en
     « serendipity », Mesh.SecondOrderIncomplete), prisme 6/15 et pyramide 5
     en export natif. Les pyramides quadratiques et autres types restent
-    refusés en clair (« MAILLAGE »). La transition entre volumes collés
-    hexas/tétras reste à valider séparément après M6.
+    refusés en clair (« MAILLAGE »).
 OG13 (1.3) ASSEMBLAGE, à la lecture (« geometrie ») d'une CAO à plusieurs
     pièces : faces en vis-à-vis (distance exacte, contrôlée par les
     triangles d'affichage, GT9) et chevauchements (intersection sur des
@@ -101,6 +100,17 @@ OG16 (1.4) LIGNES DE BALAYAGE (MC18 de hub_maillage_cao) : chaque ligne
     son axe. Le rapport par ligne (volumes balayés, restés en tétraèdres,
     complétés) part dans MaillageCAO.rapport. Les anciens réglages (clés
     hexas, couches…) sont lus comme une seule ligne.
+OG19 (1.12) TRANSITION HEXAS / TÉTRAS entre pièces collées. L'interface est
+    en quadrangles ; Gmsh (Delaunay 3D) pose sur chacun une pyramide, DANS la
+    pièce en tétraèdres, et les nœuds restent communs. Les tétraèdres
+    laissés au contact des pyramides sont souvent écrasés (minSICN 0,015 aux
+    essais) : une passe d'optimisation forcée suit, elle ne change ni les
+    hexaèdres ni la surface. Deux refus, avant de mailler :
+    - ordre 2 : la pyramide à 13 nœuds n'existe pas dans RADIOSS (OG12) ;
+    - révolution complète (OG14) : elle recopie la pièce balayée seule, la
+      pièce en tétraèdres resterait un secteur décollé des copies.
+    Une face collée découpée par une voisine plus petite n'est plus un
+    balayage pour Gmsh : la pièce reste en tétraèdres, l'avertissement le dit.
 OG6 Numéros (tags) de Gmsh gardés tels quels (GT2) ; aucun renumérotage.
 OG7 Les noms venus du STEP (Geometry.OCCImportLabels) sont gardés : nom de
     pièce = dernier élément du nom du volume (« Shapes/Ensemble/Bride » ->
@@ -115,7 +125,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-__version__ = "1.11"
+__version__ = "1.12"
 
 # Identifiants Gmsh (pas le nombre de nœuds) -> taille de connectivité.
 # 7 est la pyramide linéaire ; 14/19 (pyramides d'ordre 2) restent refusés.
@@ -516,6 +526,36 @@ def _correspondance_secteur(gmsh, volume, nouveau):
     return parents
 
 
+def _pieces_de_transition(gmsh, balayes, lignes_completes, volumes_origine, ordre) -> set:
+    """OG19. Volumes en tétraèdres qui touchent un volume balayé par une face
+    commune. Refuse les deux cas sans maillage conforme possible.
+
+    `lignes_completes` : volumes balayés dont la ligne demande 360°.
+    """
+    def piece(volume):
+        return volumes_origine.get(volume, [volume])[0]
+
+    transition = set()
+    for volume in sorted(balayes):
+        for _d, face in gmsh.model.getBoundary([(3, volume)], combined=False, oriented=False):
+            for voisin in map(int, gmsh.model.getAdjacencies(2, abs(face))[0]):
+                if voisin in balayes:
+                    continue
+                debut = (f"MAILLAGE pièce {piece(volume)} en hexas collée à la pièce {piece(voisin)} "
+                         f"en tétraèdres : ")
+                if ordre == 2:
+                    raise RuntimeError(
+                        debut + "au second ordre, l'interface demanderait des pyramides à 13 nœuds, que RADIOSS "
+                        "n'a pas. Passez ces pièces en linéaire, maillez les deux en hexas, ou remplacez la "
+                        "liaison collée par un contact collé")
+                if volume in lignes_completes:
+                    raise RuntimeError(
+                        debut + "la révolution complète ne recopierait que la pièce en hexas. Décochez le tour "
+                        "complet, ou balayez aussi l'autre pièce")
+                transition.add(voisin)
+    return transition
+
+
 def _revolution_collee(gmsh, volumes, lignes, faces_origine, tailles):
     """OG18. Balayer les profils fragmentés en un seul appel OCC. Conserver
     les solides importés jusqu'à vérification de toutes les faces communes."""
@@ -751,6 +791,7 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
     # couches et sa taille ; les anciens réglages (hexas, couches…) en font une.
     rapport: dict[str, dict] = {}
     balayes: set[int] = set()
+    completes: set[int] = set()                          # balayés sur 360° (OG14, OG19)
     explicites = communs.copy()
     pris: dict[int, str] = {}                            # volume -> ligne qui le balaie
     if lignes:
@@ -799,39 +840,40 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
                 gmsh.model.mesh.setAlgorithm(2, profil, 8)
                 gmsh.model.mesh.setRecombine(2, profil)
         balayes |= ceux_ci
-        # Recombinée APRÈS le tri : une source dont le volume n'est pas un
-        # balayage resterait en quadrangles et donnerait des pyramides (OG12).
+        if ligne["genre"] == "revolution" and ligne.get("complet"):
+            completes |= ceux_ci
+        # Recombinée APRÈS le tri : une source dont AUCUN volume n'est balayé
+        # resterait en quadrangles et donnerait des pyramides inutiles. Une
+        # source collée à une pièce en tétraèdres est recombinée (OG19), sinon
+        # la pièce balayée sortirait en prismes.
         for face, touches in visees.items():          # (pas « volumes » : déjà la liste de tous)
-            if touches and touches <= ceux_ci and not touches & communs:
+            if touches & ceux_ci and not touches & communs:
                 gmsh.model.mesh.setRecombine(2, face)
         rapport[nom] = {"balayes": sorted({o for v in ceux_ci for o in volumes_origine.get(v, [v])}),
                         "tetras": sorted({o for v in tous - ceux_ci for o in volumes_origine.get(v, [v])}),
                         "completes": []}
         for volume in sorted(tous - ceux_ci):
+            decoupee = any(len(enfants[o]) > 1 for _d, f in gmsh.model.getBoundary([(3, volume)], oriented=False)
+                           for o in faces_origine.get(abs(f), []))               # OG19
             _dire("AVERTISSEMENT", f"{nom} : volume {volumes_origine.get(volume, [volume])[0]} pas un balayage "
-                                   f"depuis la face choisie, reste en tétraèdres")
-    if balayes:
-        # OG15 : une pièce en hexas collée à une pièce en tétraèdres demanderait
-        # des pyramides à l'interface. Cette transition entre volumes reste à valider (M8 phase 2).
-        for volume in sorted(balayes):
-            for _d, face in gmsh.model.getBoundary([(3, volume)], combined=False, oriented=False):
-                for voisin in gmsh.model.getAdjacencies(2, abs(face))[0]:
-                    if int(voisin) != volume and int(voisin) not in balayes:
-                        nom = volumes_origine.get(volume, [volume])[0]
-                        autre = volumes_origine.get(int(voisin), [int(voisin)])[0]
-                        raise RuntimeError(
-                            f"MAILLAGE pièce {nom} en hexas collée à la pièce {autre} en tétraèdres : "
-                            f"l'interface demanderait des pyramides ; cette transition entre volumes n'est pas encore validée. Maillez aussi "
-                            f"la pièce {autre} en hexas, ou remplacez la liaison collée par un contact")
+                                   f"depuis la face choisie, reste en tétraèdres"
+                                   + (" (une pièce collée découpe une de ses faces ; un contact collé, sans nœuds "
+                                      "communs, permet de garder les hexas)" if decoupee else ""))
+    transition = _pieces_de_transition(gmsh, balayes, completes, volumes_origine, ordre)      # OG19
     if explicites and not locaux:
         appliquer_raffinements()  # Les profils reconstruits ont de nouveaux sommets.
     _dire("AVANCEMENT", "maillage")
-    rappel = tailles_locales(gmsh, reglages, volumes_origine, faces_origine)
+    if transition:                                                       # OG19 : voir `progressifs`
+        gmsh.option.setNumber("Mesh.MeshSizeExtendFromBoundary", 1)
+    rappel = tailles_locales(gmsh, reglages, volumes_origine, faces_origine, progressifs=transition)
     try:
         gmsh.model.mesh.generate(3)
     finally:
         if rappel:
             gmsh.model.mesh.removeSizeCallback()
+    if transition:                                                       # OG19
+        _dire("AVANCEMENT", "transition")
+        gmsh.model.mesh.optimize("", force=True)
     if ordre == 2:
         _dire("AVANCEMENT", "ordre2")
         gmsh.option.setNumber("Mesh.SecondOrderIncomplete", 1)      # OG12 : hexa 20, pas 27
