@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_vtkhdf.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17)
+VERSION : 1.2 (2026-12-22 : délai sur les sous-processus, suite sous Windows) ; 1.1 (2026-12-22 : titres accentués, échecs jamais annoncés comme réussis)
 ================================================================================
 
 Tests de l'enveloppe outils/VTKHDF/AnimToVTKHDF.py, version 1.1 : le
@@ -16,6 +16,10 @@ n'était installé dans aucun Python neuf (code 20).
 Le Python embeddable ignore PYTHONPATH (fichier ._pth) : les commandes sont
 lancées ici en mode isolé (-I), qui l'ignore aussi, pour vérifier que le
 chemin passe bien par la commande elle-même.
+
+Constaté par Louis (2026-12-22) : conversion très rapide, fichier illisible,
+phase déclarée réussie. Un titre accentué suffisait : le convertisseur
+s'arrêtait à la première animation et sortait quand même avec le code 0.
 ================================================================================
 """
 
@@ -29,7 +33,7 @@ from pathlib import Path
 
 import pytest
 
-__version__ = "1.0"
+__version__ = "1.2"
 
 DOSSIER = Path(__file__).resolve().parent.parent / "outils" / "VTKHDF"
 DONNEES = DOSSIER / "openradioss-to-vtkhdf" / "testing" / "data"
@@ -53,7 +57,7 @@ def test_import_depuis_la_copie_livree():
     """Le contrôle d'import passe sans pip install ni PYTHONPATH."""
     pytest.importorskip("h5py")
     commande = _isole(_enveloppe().commande_python(module_principal=False))
-    assert subprocess.run(commande).returncode == 0
+    assert subprocess.run(commande, timeout=120).returncode == 0
 
 
 def test_conversion_d_une_animation_reelle(tmp_path):
@@ -65,7 +69,7 @@ def test_conversion_d_une_animation_reelle(tmp_path):
     sortie = tmp_path / "cube.vtkhdf"
     commande = _isole(_enveloppe().commande_python(module_principal=True))
     resultat = subprocess.run([*commande, "-q", str(anim), str(sortie)],
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, timeout=300)
     assert resultat.returncode == 0, resultat.stdout + resultat.stderr
     with h5py.File(sortie) as fichier:
         assert "VTKHDF" in fichier
@@ -87,3 +91,118 @@ def test_config_bat_ne_vise_plus_un_winpython_precis():
     assert not any(l.startswith(b"set") and b"WPy64" in l for l in brut.splitlines())
     assert b"_trouver_python.bat" in brut
     assert brut.count(b"\n") == brut.count(b"\r\n")
+
+
+# --- 1.1 : titres accentués, échecs visibles -----------------------------------
+
+ANIMATIONS = ("cube_TYPE7A001", "cube_TYPE7A684")
+
+
+def _serie(dossier: Path, titre: bytes = b"1:cup") -> Path:
+    """Copie les deux animations de Kitware, avec un autre titre de pièce.
+
+    Le titre garde sa longueur : les champs de l'animation sont de taille fixe.
+    """
+    assert len(titre) == len(b"1:cup")
+    dossier.mkdir()
+    for nom in ANIMATIONS:
+        brut = (DONNEES / nom).read_bytes()
+        assert b"1:cup" in brut
+        (dossier / nom).write_bytes(brut.replace(b"1:cup", titre))
+    return dossier
+
+
+def _convertir(anims: Path, sortie: Path) -> subprocess.CompletedProcess:
+    """Lance l'enveloppe entière, comme le fait AnimToVTKHDF.bat."""
+    return subprocess.run(
+        [sys.executable, str(DOSSIER / "AnimToVTKHDF.py"),
+         str(anims), str(sortie.parent), sortie.name],
+        capture_output=True, encoding="utf-8", errors="replace")
+
+
+def test_titre_accentue_converti(tmp_path):
+    """Un titre en latin-1 (« cùp ») passe ; le bloc garde un nom ASCII lisible."""
+    h5py = pytest.importorskip("h5py")
+    sortie = tmp_path / "cube.vtkhdf"
+    resultat = _convertir(_serie(tmp_path / "anim", "1:cùp".encode("latin-1")), sortie)
+    assert resultat.returncode == 0, resultat.stdout + resultat.stderr
+    with h5py.File(sortie) as fichier:
+        assert "cup_1" in fichier["VTKHDF/Assembly"]
+        assert len(fichier["VTKHDF/cup_1/NumberOfPoints"]) == len(ANIMATIONS)
+    assert not list(tmp_path.glob("*.partiel"))
+
+
+def test_titre_accentue_lu_par_vtk(tmp_path):
+    """Le fichier obtenu s'ouvre avec le lecteur de la Vue 3D et de ParaView."""
+    pytest.importorskip("h5py")
+    lecteurs = pytest.importorskip("vtkmodules.vtkIOHDF")
+    sortie = tmp_path / "cube.vtkhdf"
+    _convertir(_serie(tmp_path / "anim", "1:cùp".encode("latin-1")), sortie)
+    lecteur = lecteurs.vtkHDFReader()
+    assert lecteur.CanReadFile(str(sortie))
+    lecteur.SetFileName(str(sortie))
+    lecteur.Update()
+    assert lecteur.GetNumberOfSteps() == len(ANIMATIONS)
+    assert lecteur.GetOutputDataObject(0).GetNumberOfCells() > 0
+
+
+def test_animation_tronquee_signalee(tmp_path):
+    """Cas limite : dernière animation coupée (calcul arrêté). Code 30, fichier
+    fautif nommé, et le .vtkhdf de la conversion précédente reste intact."""
+    pytest.importorskip("h5py")
+    anims = _serie(tmp_path / "anim")
+    derniere = anims / ANIMATIONS[-1]
+    derniere.write_bytes(derniere.read_bytes()[:5000])
+    sortie = tmp_path / "cube.vtkhdf"
+    sortie.write_bytes(b"conversion precedente")
+    resultat = _convertir(anims, sortie)
+    assert resultat.returncode == 30
+    assert f"{ANIMATIONS[-1]}: " in resultat.stdout
+    assert "completed successfully" not in resultat.stdout
+    assert sortie.read_bytes() == b"conversion precedente"
+    assert not list(tmp_path.glob("*.partiel"))
+
+
+def test_controle_refuse_un_fichier_incomplet(tmp_path):
+    """Le contrôle ne se fie pas au code de retour du convertisseur."""
+    h5py = pytest.importorskip("h5py")
+    controler = _enveloppe().controler_sortie
+    fichier = tmp_path / "essai.partiel"
+    with h5py.File(fichier, "w"):
+        pass
+    assert "empty" in controler(fichier, 2)
+    with h5py.File(fichier, "w") as h5:
+        h5.create_group("VTKHDF/cup_1")
+    assert "last time step" in controler(fichier, 2)
+    fichier.write_bytes(b"pas du HDF5")
+    assert "unreadable" in controler(fichier, 2)
+    sortie = tmp_path / "cube.vtkhdf"
+    _convertir(_serie(tmp_path / "anim"), sortie)
+    assert controler(sortie, 2) == ""
+    assert "instead of 3" in controler(sortie, 3)
+
+
+def test_piece_sans_element_ecartee(tmp_path, monkeypatch):
+    """Cas limite : une pièce vide est écartée au lieu de rendre tout le
+    fichier illisible (VTK exige une connectivité pour chaque bloc)."""
+    h5py = pytest.importorskip("h5py")
+    monkeypatch.syspath_prepend(str(DOSSIER / "openradioss-to-vtkhdf" / "src"))
+    from animreader import AnimReader
+    from vtkhdfwriter import HDFWriter
+
+    sortie = tmp_path / "vide.vtkhdf"
+    ecrivain = HDFWriter(str(sortie), len(ANIMATIONS))
+    for nom in ANIMATIONS:
+        donnees = AnimReader(str(DONNEES / nom)).read()
+        hexas = donnees.hexas
+        donnees.hexahedra_params.numberOfhexaParts += 1
+        hexas.hexaPartNames = [*hexas.hexaPartNames, "99:vide"]
+        # Même dernier indice que la pièce précédente : aucun élément.
+        hexas.hexaPartLastIndices = [*hexas.hexaPartLastIndices,
+                                     hexas.hexaPartLastIndices[-1]]
+        ecrivain.write(donnees)
+    ecrivain.close()
+    assert _enveloppe().controler_sortie(sortie, len(ANIMATIONS)) == ""
+    with h5py.File(sortie) as fichier:
+        assert "vide_99" not in fichier["VTKHDF"]
+        assert "cup_1" in fichier["VTKHDF"]

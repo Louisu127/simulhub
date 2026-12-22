@@ -1,7 +1,8 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.6.1 (2026-12-19 : /BRIC20 rangé avec le maillage, hors arbre) ;
+VERSION : 0.12 (2026-12-22, M5 : matériaux écrits au format du /BEGIN, ED23) ; 0.11 (2026-12-22, articulations et ressorts, ED22) ; 0.10 (2026-12-22, contact sur des groupes existants, ED21) ; 0.9 (2026-12-21, rotations RBODY) ; 0.8 (2026-12-21, repères cartésiens fixes) ; 0.7 (2026-12-20 : liaisons rigides /RBODY, /RBE2, /RBE3, ED20) ;
+          0.6.1 (2026-12-19 : /BRIC20 rangé avec le maillage, hors arbre) ;
           0.6 (2026-12-19 : lot 7, groupes de nœuds et surfaces tirés
           d'une sélection à la souris, conditions sur ces nœuds, ED17–ED19) ;
           0.5 (2026-12-19 : lot 7, blocage /BCS et vitesse initiale
@@ -125,7 +126,7 @@ INVARIANTS
       skew_ID et grnod_ID sur 10), /INIVEL/TRA (Vx Vy Vz sur 20, grnod_ID et
       skew_ID sur 10, puis Tstart et sens_ID sur 10). Ce sont les formes du
       manuel de référence 2022+ et du starter de l'étude exemple (/BEGIN
-      2025). Pas de repère local (skew 0). Un deck d'une version antérieure
+      2025). Repère global par défaut (skew 0). Un deck d'une version antérieure
       à 2022 pourrait refuser la seconde ligne de /INIVEL/TRA.
   ED16 (0.5) LES VALEURS RESTENT DU TEXTE (S2 de rad_insertion) : une vitesse
       saisie « -30000 » est écrite « -30000 », après contrôle que c'est un
@@ -150,6 +151,33 @@ INVARIANTS
       crée le /GRNOD/NODE avec la condition, dans le même ajout (comme le
       /GRNOD/PART des pièces, ED14). Pièces, groupe existant et nœuds sont
       trois cibles EXCLUSIVES.
+  ED20 (0.7) LIAISON RIGIDE : `composer_liaison` écrit un /RBODY, un /RBE2
+      ou un /RBE3 entre UN nœud (maître de /RBODY et /RBE2, nœud de
+      référence, dépendant, de /RBE3) et UN /GRNOD existant (esclaves de
+      /RBODY et /RBE2, nœuds indépendants de /RBE3). Le nœud n'est pas
+      vérifié (ED18). Formats écrits dans le code, d'après la documentation
+      de Radioss (champs de 10 colonnes, réels de 20), NON lus dans les .cfg :
+        /RBODY : RBID ISENS NSKEW ISPHER MASS(20) Gnod_id IKREM ICOG Surf_id,
+                 puis Jxx Jyy Jzz, Jxy Jyz Jxz (0 = calculés), Ioptoff Iexpams
+                 (comme la sortie d'inp2rad, ICOG = 3 par défaut) ;
+        /RBE2  : node_ID Trarot_ref Skew_ID grnd_ID Iflag ;
+        /RBE3  : Node_IDr Trarot_ref N_set(=1) I_modif Iform, puis
+                 WT(20) Trarot_M Skew_ID grnd_ID.
+      Trarot = six 0/1 « TTT RRR » en 10 colonnes, comme /BCS (ED14).
+  ED21 (0.10, M6) CONTACT SUR DES GROUPES EXISTANTS : `composer_contact(...,
+      existants=...)` cite une /SURF, un /GRNOD ou un /GRBRIC déjà écrit au
+      lieu d'en créer un (K13). Son numéro doit exister dans la famille
+      attendue, sinon refus.
+  ED22 (0.11, M6) ARTICULATION OU RESSORT : `composer_ressort` écrit une /PART
+      (matériau 0), sa /PROP et un élément /SPRING entre deux nœuds. Le
+      contenu de la /PROP vient de l'appelant. L'élément porte le numéro de
+      sa /PART : les deux familles n'ont pas d'autre auteur ici.
+  ED23 (0.12, M5) UN MATÉRIAU EST COMPOSÉ AU FORMAT DE LA VERSION DU /BEGIN
+      (C14 de rad_cartes), donc parfois antérieur à celui du catalogue : c'est
+      ainsi que le Starter le relira. Un paramètre qui n'existe pas dans cette
+      version est refusé en le nommant (M4 de rad_materiaux). Les CONTACTS
+      gardent le catalogue courant : leur recette est attachée au format de sa
+      création (K2 de rad_contacts).
 
 ================================================================================
 """
@@ -166,7 +194,7 @@ from pathlib import Path
 from . import rad_contacts, rad_fichier, rad_materiaux, rad_unites
 from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.6.1"
+__version__ = "0.12"
 
 LARGEUR = 10                         # ED1 : champs entiers de /PART
 COLONNE = {"propriete": 0, "materiau": 1}
@@ -369,9 +397,24 @@ class AjoutEnsemble:
         return dict(self.ids).get(famille, ())
 
 
-AJOUTS = (AjoutMateriau, AjoutContact, AjoutCondition, AjoutEnsemble)
+@dataclass(frozen=True)
+class AjoutLiaison:
+    """/RBODY, /RBE2 ou /RBE3 composé, en attente d'insertion (ED20)."""
+
+    genre: str                       # « RBODY », « RBE2 » ou « RBE3 »
+    titre: str
+    texte: str
+    ids: tuple[tuple[str, tuple[int, ...]], ...]
+    cible: str
+
+    def ids_de(self, famille: str) -> tuple[int, ...]:
+        """Identifiants de cette famille pris par l'ajout."""
+        return dict(self.ids).get(famille, ())
+
+
+AJOUTS = (AjoutMateriau, AjoutContact, AjoutCondition, AjoutEnsemble, AjoutLiaison)
 # Ajouts qui prennent des identifiants par famille (ED10, ED11, ED14, ED17).
-AJOUTS_IDS = (AjoutContact, AjoutCondition, AjoutEnsemble)
+AJOUTS_IDS = (AjoutContact, AjoutCondition, AjoutEnsemble, AjoutLiaison)
 
 
 @dataclass(frozen=True)
@@ -744,6 +787,7 @@ def composer_materiau(modele: ModeleEditable, attente: list, schema, catalogue, 
         raise ErreurEdition(
             f"Unités du fichier illisibles : {erreur}. Le matériau n'est converti que dans "
             "les unités écrites dans /BEGIN.") from erreur
+    catalogue = catalogue.pour_version(rad_unites.version_begin(texte))       # ED23
     id_materiau = rad_materiaux.premier_id_libre(
         rad_materiaux.ids_utilises(texte, ("MAT",), avec_type=True))
     id_courbe = rad_materiaux.premier_id_libre(
@@ -774,13 +818,16 @@ def composer_materiau(modele: ModeleEditable, attente: list, schema, catalogue, 
 
 def composer_contact(modele: ModeleEditable, attente: list, catalogue, table_unites,
                      reglages_contacts, contact, pieces: dict[str, list[int]],
-                     valeurs: dict[str, float] | None = None) -> AjoutContact:
+                     valeurs: dict[str, float] | None = None,
+                     existants: dict[str, int] | None = None) -> AjoutContact:
     """Compose une recette de contact pour ce fichier (ED9, ED11).
 
     `table_unites` : table des unités du schéma des matériaux (partagée par
     rad_contacts). `reglages_contacts` : section [contacts] de
     rad_config.ini (bases des identifiants). `pieces` : numéros de pièces par
     nom de rôle. `valeurs` : paramètres saisis, dans l'unité du paramètre.
+    `existants` : numéro d'un groupe déjà écrit dans le fichier principal, par
+    clé de groupe de la recette (ED21, K13 de rad_contacts).
 
     Raises:
         ErreurEdition : unités illisibles, pièce absente du fichier principal.
@@ -800,18 +847,28 @@ def composer_contact(modele: ModeleEditable, attente: list, catalogue, table_uni
         if absentes:
             raise ErreurEdition("Pièce(s) absente(s) du fichier principal : "
                                 + ", ".join(str(n) for n in absentes) + ".")
+    existants = dict(existants or {})
+    for nom, numero in existants.items():                              # ED21
+        groupe = contact.groupe(nom)
+        if groupe is None or numero not in recensement.ids.get(groupe.famille, ()):
+            raise ErreurEdition(f"Groupe {nom} : aucune carte n°{numero} dans le fichier principal.")
+    motifs = rad_contacts.controler_surfaces_maillage(contact, pieces, recensement)
+    if motifs:
+        raise ErreurEdition("Insertion refusée : " + " ; ".join(motifs))
     attribution = rad_contacts.attribuer_ids(
         contact, recensement, reglages_contacts.base_id_surf,
-        reglages_contacts.base_id_grnod, reglages_contacts.base_id_inter)
-    motifs = rad_contacts.conflits(contact, attribution, recensement)
+        reglages_contacts.base_id_grnod, reglages_contacts.base_id_inter,
+        getattr(reglages_contacts, "base_id_grbric", None), existants)
+    motifs = rad_contacts.conflits(contact, attribution, recensement, existants)
     if motifs:
         raise ErreurEdition("Insertion refusée : " + " ; ".join(motifs))
     affectation = rad_contacts.Affectation(pieces={r: list(n) for r, n in pieces.items()},
-                                           attribution=attribution, valeurs=dict(valeurs or {}))
+                                           attribution=attribution, valeurs=dict(valeurs or {}),
+                                           existants=existants)
     bloc = rad_contacts.composer(contact, catalogue, unites, table_unites, affectation)
     ids: dict[str, list[int]] = {f: [] for f in rad_contacts.FAMILLES_IDS}
     for groupe in contact.groupes:
-        if groupe.nom in attribution.groupes:
+        if groupe.nom in attribution.groupes and groupe.nom not in existants:
             ids[groupe.famille].append(attribution.groupes[groupe.nom])
     ids["INTER"] += list(attribution.interfaces.values())
     libelles = []
@@ -850,7 +907,7 @@ def contacts_de_piece(texte: str, piece: int) -> tuple[list[GroupeExistant], lis
         mot = segments[0].strip().upper()
         if mot == "END":
             break
-        if mot not in ("SURF", "GRNOD", "INTER"):
+        if mot not in ("SURF", "GRNOD", "GRBRIC", "INTER"):
             continue
         identifiant = _identifiant(segments)
         if identifiant is None:
@@ -860,7 +917,8 @@ def contacts_de_piece(texte: str, piece: int) -> tuple[list[GroupeExistant], lis
         donnees = utiles[1:]
         if mot == "INTER":
             premiers = _entiers(lignes[donnees[0]])[:2] if donnees else []
-            inters.append((identifiant, _genre(segments), titre, premiers))
+            genre = "/".join(s.upper() for s in segments[1:] if not s.isdigit())
+            inters.append((identifiant, genre, titre, premiers))
             continue
         if len(segments) < 2 or segments[1].strip().upper() != "PART":
             continue                              # /SURF/SEG, /GRNOD/NODE... non suivis
@@ -868,9 +926,20 @@ def contacts_de_piece(texte: str, piece: int) -> tuple[list[GroupeExistant], lis
         if piece in cites:
             sans_id = "/" + "/".join(s.strip() for s in segments if s.strip() != str(identifiant))
             groupes.append(GroupeExistant(mot, identifiant, sans_id, titre))
-    ids_groupes = {g.identifiant for g in groupes}
-    interfaces = [InterfaceExistante(i, genre, titre, tuple(x for x in premiers if x in ids_groupes))
-                  for i, genre, titre, premiers in inters if ids_groupes & set(premiers)]
+    ids_groupes = {g.identifiant for g in groupes if g.famille in ("SURF", "GRNOD")}
+    ids_par_famille = {f: {g.identifiant for g in groupes if g.famille == f}
+                       for f in ("GRNOD", "GRBRIC")}
+    interfaces = []
+    for i, genre, titre, premiers in inters:
+        if genre == "LAGMUL/TYPE16":
+            lies = tuple(x for x, f in zip(premiers, ("GRNOD", "GRBRIC"))
+                         if x in ids_par_famille[f])
+        elif genre in ("LAGMUL/TYPE17", "HERTZ/TYPE17"):
+            lies = tuple(x for x in premiers if x in ids_par_famille["GRBRIC"])
+        else:
+            lies = tuple(x for x in premiers if x in ids_groupes)
+        if lies:
+            interfaces.append(InterfaceExistante(i, genre, titre, lies))
     return groupes, interfaces
 
 
@@ -981,8 +1050,12 @@ BCS, INIVEL = "BCS", "INIVEL"
 LARGEUR_REEL = 20
 DDL = ("Tx", "Ty", "Tz", "Wx", "Wy", "Wz")
 GRNOD, SURF = "GRNOD", "SURF"
+RBODY, RBE2, RBE3 = "RBODY", "RBE2", "RBE3"                            # ED20
+GENRES_LIAISON = (RBODY, RBE2, RBE3)
+SPRING = "SPRING"                      # ED22
 TITRES_PAR_DEFAUT = {BCS: "Blocage", INIVEL: "Vitesse initiale",
-                     GRNOD: "Groupe de noeuds", SURF: "Surface"}
+                     GRNOD: "Groupe de noeuds", SURF: "Surface",
+                     RBODY: "Corps rigide", RBE2: "RBE2", RBE3: "RBE3", SPRING: "Ressort"}
 
 
 def ids_utilises(texte: str, famille: str) -> set[int]:
@@ -1062,8 +1135,8 @@ def _bloc_grnod_part(identifiant: int, titre: str, pieces: list[int]) -> list[st
 def composer_condition(modele: ModeleEditable, attente: list, genre: str, titre: str = "",
                        pieces: list[int] | tuple[int, ...] = (), groupe: int | None = None,
                        ddl: tuple[bool, ...] = (), vitesse: tuple[str, str, str] = ("", "", ""),
-                       noeuds=()) -> AjoutCondition:
-    """Compose un blocage (/BCS) ou une vitesse initiale (/INIVEL/TRA) (ED14–ED16).
+                       noeuds=(), skew: int = 0, rotation: bool = False) -> AjoutCondition:
+    """Compose un blocage (/BCS) ou une vitesse initiale (/INIVEL/TRA ou ROT) (ED14–ED16).
 
     Cible : `pieces` (un /GRNOD/PART est créé) OU `groupe` (/GRNOD existant
     du fichier principal) OU (0.6, ED19) `noeuds`, numéros de nœuds d'une
@@ -1073,7 +1146,9 @@ def composer_condition(modele: ModeleEditable, attente: list, genre: str, titre:
     Raises:
         ErreurEdition : cible absente ou ambiguë, rien à imposer, valeur illisible.
     """
-    if genre not in (BCS, INIVEL):
+    if type(skew) is not int or not 0 <= skew <= 9999999999:
+        raise ErreurEdition("Identifiant de repère incorrect.")
+    if genre not in (BCS, INIVEL) or (rotation and genre != INIVEL):
         raise ErreurEdition(f"Condition inconnue : {genre}.")
     titre = _titre_valide(titre, genre)
     texte = modele.texte_modifie(attente)
@@ -1113,15 +1188,16 @@ def composer_condition(modele: ModeleEditable, attente: list, genre: str, titre:
         tra = "".join("1" if d else "0" for d in ddl[:3])
         rot = "".join("1" if d else "0" for d in ddl[3:])
         lignes += [f"/BCS/{identifiant}", titre, "#  Tra rot   skew_ID  grnod_ID",
-                   f"   {tra} {rot}{0:>{LARGEUR}}{id_groupe:>{LARGEUR}}"]
+                   f"   {tra} {rot}{skew:>{LARGEUR}}{id_groupe:>{LARGEUR}}"]
     else:
         valeurs = [_reel(v, axe) for v, axe in zip(vitesse, ("Vx", "Vy", "Vz"))]
         if len(valeurs) != 3 or all(not v or float(v) == 0 for v in valeurs):
             raise ErreurEdition("Vitesse initiale : au moins une composante non nulle.")
-        lignes += [f"/INIVEL/TRA/{identifiant}", titre,
+        type_vitesse = "ROT" if rotation else "TRA"
+        lignes += [f"/INIVEL/{type_vitesse}/{identifiant}", titre,
                    "#                 Vx                  Vy                  Vz  Grnod_id   Skew_id",
                    "".join(f"{v:>{LARGEUR_REEL}}" for v in valeurs)
-                   + f"{id_groupe:>{LARGEUR}}{0:>{LARGEUR}}",
+                   + f"{id_groupe:>{LARGEUR}}{skew:>{LARGEUR}}",
                    "#   Tstart   sens_ID", f"{'0.0':>{LARGEUR}}{0:>{LARGEUR}}"]
     return AjoutCondition(genre=genre, titre=titre, texte="\n".join(lignes),
                           ids=tuple(ids.items()), cible=cible)
@@ -1201,3 +1277,94 @@ def composer_surface(modele: ModeleEditable, attente: list, faces,
               "#  seg_ID  node_ID1  node_ID2  node_ID3  node_ID4"] + lignes_faces
     return AjoutEnsemble(genre=SURF, titre=titre, texte="\n".join(lignes),
                          ids=((SURF, (identifiant,)),), nombre=len(lignes_faces))
+
+
+# =============================================================================
+# Liaisons rigides (ED20, 0.7)
+# =============================================================================
+
+def _trarot(ddl, nom: str) -> str:
+    """« TTT RRR » sur 10 colonnes (ED20), six booléens."""
+    ddl = tuple(bool(d) for d in ddl)
+    if len(ddl) != 6:
+        raise ErreurEdition(f"{nom} : six degrés de liberté attendus.")
+    return "   " + "".join("1" if d else "0" for d in ddl[:3]) + " " + "".join("1" if d else "0" for d in ddl[3:])
+
+
+def composer_liaison(modele: ModeleEditable, attente: list, genre: str, titre: str, noeud: int,
+                     groupe: int, ddl=(True,) * 6, ddl_independants=(True, True, True, False, False, False),
+                     icog: int = 3, iflag: int = 0, poids: str = "1.0") -> AjoutLiaison:
+    """Compose un /RBODY, /RBE2 ou /RBE3 entre le nœud `noeud` et le
+    /GRNOD `groupe` du fichier principal (ED20).
+
+    `ddl` : Trarot_ref de /RBE2 et /RBE3 (ignoré pour /RBODY) ;
+    `ddl_independants` : Trarot_M de /RBE3 (translations seules par défaut,
+    conseil de la documentation) ; `icog` : ICOG de /RBODY ; `iflag` :
+    formulation de /RBE2 (0 = corps rigide).
+
+    Raises:
+        ErreurEdition : genre inconnu, nœud illisible, groupe absent, rien de lié.
+    """
+    if genre not in GENRES_LIAISON:
+        raise ErreurEdition(f"Liaison inconnue : {genre}.")
+    titre = _titre_valide(titre, genre)
+    texte = modele.texte_modifie(attente)
+    try:
+        noeud = int(noeud)
+    except (TypeError, ValueError) as erreur:
+        raise ErreurEdition(f"Nœud illisible : {noeud}.") from erreur
+    if noeud <= 0 or len(str(noeud)) > LARGEUR:
+        raise ErreurEdition(f"Nœud hors limites : {noeud}.")
+    if groupe not in ids_utilises(texte, GRNOD):
+        raise ErreurEdition(f"Aucun /GRNOD n°{groupe} dans le fichier principal.")
+    identifiant = _suivant(texte, genre)
+    if genre == RBODY:
+        lignes = [f"/RBODY/{identifiant}", titre,
+                  "#     RBID     ISENS     NSKEW    ISPHER                MASS   Gnod_id     IKREM      ICOG   Surf_id",
+                  f"{noeud:>{LARGEUR}}{0:>{LARGEUR}}{0:>{LARGEUR}}{0:>{LARGEUR}}{0:>{LARGEUR_REEL}}"
+                  f"{groupe:>{LARGEUR}}{0:>{LARGEUR}}{int(icog):>{LARGEUR}}{0:>{LARGEUR}}",
+                  "#                Jxx                 Jyy                 Jzz",
+                  f"{0:>{LARGEUR_REEL}}{0:>{LARGEUR_REEL}}{0:>{LARGEUR_REEL}}",
+                  "#                Jxy                 Jyz                 Jxz",
+                  f"{0:>{LARGEUR_REEL}}{0:>{LARGEUR_REEL}}{0:>{LARGEUR_REEL}}",
+                  "#  Ioptoff   Iexpams", f"{0:>{LARGEUR}}{0:>{LARGEUR}}"]
+    elif genre == RBE2:
+        if not any(ddl):
+            raise ErreurEdition("RBE2 : cochez au moins un degré de liberté.")
+        lignes = [f"/RBE2/{identifiant}", titre,
+                  "#  node_ID Trarotref   Skew_ID   grnd_ID     Iflag",
+                  f"{noeud:>{LARGEUR}}{_trarot(ddl, 'RBE2')}{0:>{LARGEUR}}{groupe:>{LARGEUR}}{int(iflag):>{LARGEUR}}"]
+    else:
+        if not any(ddl) or not any(ddl_independants):
+            raise ErreurEdition("RBE3 : cochez au moins un degré de liberté de chaque côté.")
+        valeur = _reel(poids, "Poids") or "1.0"
+        lignes = [f"/RBE3/{identifiant}", titre,
+                  "# Node_IDr Trarotref     N_set   I_modif     Iform",
+                  f"{noeud:>{LARGEUR}}{_trarot(ddl, 'RBE3')}{1:>{LARGEUR}}{0:>{LARGEUR}}{0:>{LARGEUR}}",
+                  "#                WT_i Trarot_Mi skew_ID_i grnd_ID_i",
+                  f"{valeur:>{LARGEUR_REEL}}{_trarot(ddl_independants, 'RBE3')}{0:>{LARGEUR}}{groupe:>{LARGEUR}}"]
+    return AjoutLiaison(genre=genre, titre=titre, texte="\n".join(lignes), ids=((genre, (identifiant,)),),
+                        cible=f"nœud {noeud} ↔ groupe {groupe}")
+
+
+def composer_ressort(modele: ModeleEditable, attente: list, titre: str, noeuds: tuple[int, int],
+                     propriete: str, lignes_propriete: list[str]) -> AjoutLiaison:
+    """Compose une /PART, sa /PROP/`propriete` et un /SPRING entre deux nœuds (ED22).
+
+    Raises:
+        ErreurEdition : titre trop long, nœuds illisibles ou identiques.
+    """
+    titre = _titre_valide(titre, SPRING)
+    a, b = (int(n) for n in noeuds)
+    if a == b or min(a, b) <= 0 or len(str(max(a, b))) > LARGEUR:
+        raise ErreurEdition(f"Nœuds de l'élément invalides : {a}, {b}.")
+    texte = modele.texte_modifie(attente)
+    prop = _suivant(texte, "PROP")
+    part = max(_suivant(texte, "PART"), _suivant(texte, SPRING))
+    lignes = [f"/PROP/{propriete}/{prop}", titre, *lignes_propriete,
+              f"/PART/{part}", titre, f"{prop:>{LARGEUR}}{0:>{LARGEUR}}{0:>{LARGEUR}}",
+              f"/SPRING/{part}", "#  sprg_ID  node_ID1  node_ID2",
+              f"{part:>{LARGEUR}}{a:>{LARGEUR}}{b:>{LARGEUR}}"]
+    return AjoutLiaison(genre=SPRING, titre=titre, texte="\n".join(lignes),
+                        ids=(("PROP", (prop,)), ("PART", (part,)), (SPRING, (part,))),
+                        cible=f"nœuds {a} et {b}")

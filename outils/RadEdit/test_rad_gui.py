@@ -43,7 +43,7 @@ rester testable sur une machine sans interface graphique.
 from __future__ import annotations
 
 # Version de ce fichier de tests.
-__version__ = "0.19"  # 0.19 (2026-12-19) : QTableWidgetItem importé de PySide6 (plus de rad_gui) ; 0.18 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.17 (2026-12-18) : imports vers radcoeur, chantier R
+__version__ = "0.20"  # 0.20 (2026-12-21) : choix explicite sans type ; 0.19 (2026-12-19) : QTableWidgetItem importé de PySide6 (plus de rad_gui) ; 0.18 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.17 (2026-12-18) : imports vers radcoeur, chantier R
 
 import os
 from pathlib import Path
@@ -1272,7 +1272,9 @@ def test_changement_de_type_annulable(fenetre_materiaux, monkeypatch):
     try:
         boite.choix_type.setCurrentIndex(boite.choix_type.findData("elastomere"))
         assert boite.materiaux[0].type == ""
-        assert boite.choix_type.currentData() == "elasto_plastique"
+        # Une ancienne fiche sans type doit rester sans filtre après annulation.
+        assert boite.choix_type.currentData() == ""
+        assert all(boite.onglets.isTabVisible(i) for i in range(boite.onglets.count()))
     finally:
         boite.modifie = False
         boite.close()

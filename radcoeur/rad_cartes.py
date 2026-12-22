@@ -79,7 +79,7 @@ INVARIANTS
       INFÉRIEUR OU ÉGAL à la version cible. Un `FORMAT(radioss2026)` est ignoré
       si l'utilisateur travaille en 2024.
   C5  Les conditions (`if` / `else`) présentes dans un bloc `FORMAT` ne sont PAS
-      interprétées. Tous les `CARD` du bloc sont collectés, quelle que soit leur
+      interprétées À LA LECTURE (voir C12 pour ce qui en est gardé). Tous les `CARD` du bloc sont collectés, quelle que soit leur
       branche, et la carte est marquée `complete = False`. Reproduire la logique
       conditionnelle du lecteur serait un projet à part entière ; l'appariement
       d'une ligne réelle contre l'ensemble des gabarits donne le même service
@@ -118,6 +118,22 @@ INVARIANTS
       Le second nom (negativeIds, identifiants précédés d'un signe moins
       pour une orientation inversée) n'est pas décrit : RadEdit n'écrit que
       des identifiants positifs.
+  C12 (0.7, M6) CHAQUE GABARIT GARDE LA CONDITION de sa branche, en texte
+      (`Gabarit.condition`, vide = toujours présent). `condition_remplie`
+      l'évalue pour qui ÉCRIT une carte : une ligne facultative vide n'est pas
+      sans effet, elle décale toutes les suivantes. L'appariement (C5) et
+      `complete` ne changent pas. Une condition illisible rend None, jamais
+      une réponse devinée.
+  C13 (0.7, M6) `lire_choix` lit les valeurs documentées d'un indicateur (blocs
+      RADIO / ADD de la partie GUI). Cette liste INFORME, elle ne refuse rien :
+      elle est parfois incomplète (Igap = 5 de /INTER/TYPE25 radioss2026 a sa
+      ligne dans FORMAT, mais pas son choix).
+  C14 (0.8, M5) LE STARTER LIT UNE CARTE AU FORMAT DE LA VERSION DU /BEGIN, pas
+      au plus récent. `Catalogue.pour_version(2025)` rend le catalogue relu
+      à cette version (gardé en mémoire). Une carte écrite au format 2026 dans
+      un fichier 2025 peut avoir des champs ignorés ou des lignes en trop, sans
+      message. Version inconnue de la chaîne, ou plus récente que ce catalogue :
+      le catalogue lui-même, faute de mieux.
   C8  Les cartes du MOTEUR (`_0001.rad` : /RUN, /PRINT, /ANIM, /MON) ne sont pas
       décrites par les `.cfg`, qui ne couvrent que le starter. Elles viennent
       d'une table déclarée à la main dans `rad_config.ini` et produisent des
@@ -129,11 +145,12 @@ INVARIANTS
 
 from __future__ import annotations
 
+import operator
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-__version__ = "0.6"  # 0.6 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
+__version__ = "0.8"  # 0.8 (2026-12-22, M5) : catalogue à la version d'un fichier (C14) ; 0.7 (2026-12-22, M6) : condition de chaque gabarit (C12), choix documentés (C13) ; 0.6 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 
 class ErreurRadEdit(Exception):
@@ -202,6 +219,9 @@ class Gabarit:
     format: str            # le gabarit brut, par exemple "%20lg%20lg"
     champs: tuple[Champ, ...]
     commentaire: str = ""  # la ligne COMMENT associée, telle quelle
+    # Condition de la branche du .cfg (C12), « (Icurv==1 || Icurv==2) ».
+    # Exclue de la comparaison : la même mise en page reste la même.
+    condition: str = field(default="", compare=False)
 
     @property
     def largeur_totale(self) -> int:
@@ -450,6 +470,155 @@ def choisir_bloc_format(texte: str, chaine: list[str]) -> tuple[str, str] | None
     return meilleur[1], meilleur[2]
 
 
+# --- Conditions des branches (C12) -------------------------------------------
+
+_MASQUE = re.compile(r'"(?:[^"\\]|\\.)*"|//[^\n]*|/\*.*?\*/', re.S)
+_SI = re.compile(r"\b(?:(else)\s+)?if\s*\(|\belse\b")
+_JETON = re.compile(r'\s*(\|\||&&|==|!=|<=|>=|[<>!()]|-?\d+(?:\.\d+)?|"[^"]*"|[A-Za-z_]\w*)')
+
+
+def _fin_de_groupe(texte: str, debut: int, ouvre: str, ferme: str) -> int:
+    """Position qui suit la fermeture du groupe ouvert juste avant `debut`."""
+    profondeur = 1
+    while debut < len(texte) and profondeur:
+        profondeur += {ouvre: 1, ferme: -1}.get(texte[debut], 0)
+        debut += 1
+    return debut
+
+
+def _branches(corps: str) -> list[tuple[int, int, str]]:
+    """Étendue (début, fin) de chaque branche if / else, et sa condition (C12).
+
+    Une branche « else » porte la négation de toutes celles qui la précèdent.
+    Une carte imbriquée appartient à plusieurs étendues : ses conditions
+    s'ajoutent. Chaînes et commentaires sont masqués à longueur égale.
+    """
+    if "if" not in corps:
+        return []
+    texte = _MASQUE.sub(lambda m: " " * len(m.group()), corps)
+    branches: list[tuple[int, int, str]] = []
+    precedentes: dict[int, list[str]] = {}      # fin de branche -> conditions déjà vues
+    for m in _SI.finditer(texte):
+        suite = m.group().startswith("else")
+        avant: list[str] = []
+        if suite:
+            avant = precedentes.get(len(texte[:m.start()].rstrip()), [])
+        curseur, propre = m.end(), ""
+        if m.group().endswith("("):
+            curseur = _fin_de_groupe(texte, curseur, "(", ")")
+            # Le texte d'origine : une chaîne comparée reste lisible.
+            propre = " ".join(corps[m.end():curseur - 1].split())
+        while curseur < len(texte) and texte[curseur].isspace():
+            curseur += 1
+        if texte[curseur:curseur + 1] == "{":
+            debut, fin = curseur + 1, _fin_de_groupe(texte, curseur + 1, "{", "}")
+        else:                                   # une seule instruction, sans accolades
+            point = texte.find(";", curseur)
+            debut, fin = curseur, len(texte) if point < 0 else point + 1
+        termes = [f"!({c})" for c in avant] + ([f"({propre})"] if propre else [])
+        branches.append((debut, fin, " && ".join(termes)))
+        precedentes[fin] = avant + ([propre] if propre else [])
+    return branches
+
+
+def noms_de_condition(condition: str) -> set[str]:
+    """Noms de champs cités par une condition (C12)."""
+    return {j for j in _JETON.findall(condition)
+            if re.fullmatch(r"[A-Za-z_]\w*", j) and j not in ("TRUE", "FALSE", "NONE")}
+
+
+def condition_remplie(condition: str, valeurs: dict[str, float]) -> bool | None:
+    """Vrai si la branche s'applique avec ces valeurs, None si illisible (C12).
+
+    Un nom absent de `valeurs` vaut zéro : c'est la lecture que RADIOSS fait
+    d'un champ blanc. Petite descente récursive, jamais `eval` : le texte
+    vient d'un fichier extérieur.
+    """
+    if not condition:
+        return True
+    jetons, position = [], 0
+    while position < len(condition.rstrip()):
+        m = _JETON.match(condition, position)
+        if m is None:
+            return None
+        jetons.append(m.group(1))
+        position = m.end()
+    jetons.append("")                           # fin
+    rang = 0
+
+    def lire() -> str:
+        nonlocal rang
+        rang += 1
+        return jetons[rang - 1]
+
+    def atome():
+        jeton = lire()
+        if jeton == "!":
+            return not atome()
+        if jeton == "(":
+            resultat = ou()
+            if lire() != ")":
+                raise ValueError(condition)
+            return resultat
+        if jeton in ("TRUE", "FALSE", "NONE"):
+            return float(jeton == "TRUE")
+        if re.fullmatch(r"-?\d+(\.\d+)?", jeton):
+            return float(jeton)
+        if re.fullmatch(r"[A-Za-z_]\w*", jeton):
+            return float(valeurs.get(jeton, 0) or 0)
+        raise ValueError(condition)             # chaîne, opérateur mal placé
+
+    def comparaison():
+        gauche = atome()
+        if jetons[rang] not in _COMPARAISONS:
+            return gauche
+        return _COMPARAISONS[lire()](gauche, atome())
+
+    def et():
+        resultat = comparaison()
+        while jetons[rang] == "&&":
+            lire()
+            resultat = bool(comparaison()) and bool(resultat)
+        return resultat
+
+    def ou():
+        resultat = et()
+        while jetons[rang] == "||":
+            lire()
+            resultat = bool(et()) or bool(resultat)
+        return resultat
+
+    try:
+        resultat = ou()
+    except ValueError:
+        return None
+    return bool(resultat) if jetons[rang] == "" else None
+
+
+_COMPARAISONS = {"==": operator.eq, "!=": operator.ne, "<": operator.lt, ">": operator.gt,
+                 "<=": operator.le, ">=": operator.ge}
+
+# --- Choix documentés (C13) --------------------------------------------------
+
+_RADIO = re.compile(r"\bRADIO\s*\(\s*([A-Za-z_]\w*)[^)]*\)\s*\{")
+_ADD = re.compile(r'\bADD\s*\(\s*(-?\d+)\s*,\s*"((?:[^"\\]|\\.)*)"')
+
+
+def lire_choix(texte: str) -> dict[str, dict[int, str]]:
+    """{champ: {valeur: libellé}} des indicateurs d'une carte (C13).
+
+    `texte` est le contenu du .cfg, lu en place (C7). Un champ décrit deux
+    fois (selon une condition) réunit ses valeurs. Les libellés sont ceux du
+    fichier, en anglais.
+    """
+    choix: dict[str, dict[int, str]] = {}
+    for m in _RADIO.finditer(texte):
+        bloc = texte[m.end():_fin_de_groupe(texte, m.end(), "{", "}")]
+        for valeur, libelle in _ADD.findall(bloc):
+            choix.setdefault(m.group(1), {}).setdefault(int(valeur), libelle.strip())
+    return choix
+
+
 def extraire_gabarits(corps: str) -> tuple[tuple[Gabarit, ...], tuple[str, ...], bool, str]:
     """Extrait les gabarits et les renvois d'un corps de bloc FORMAT.
 
@@ -466,6 +635,7 @@ def extraire_gabarits(corps: str) -> tuple[tuple[Gabarit, ...], tuple[str, ...],
     gabarits: list[Gabarit] = []
     rejetes = 0
     dernier_commentaire = ""
+    branches = _branches(corps)                                         # C12
 
     # On parcourt COMMENT et CARD dans l'ordre du texte pour garder leur
     # association : un COMMENT décrit le CARD qui le suit immédiatement.
@@ -494,6 +664,8 @@ def extraire_gabarits(corps: str) -> tuple[tuple[Gabarit, ...], tuple[str, ...],
                 format=format_brut,
                 champs=nommer_champs(champs, noms, dernier_commentaire),
                 commentaire=dernier_commentaire,
+                condition=" && ".join(c for debut, fin, c in branches
+                                      if debut <= correspondance.start() < fin),
             )
         )
         dernier_commentaire = ""
@@ -603,6 +775,29 @@ class Catalogue:
     # plusieurs familles : TYPE1 désigne à la fois /PROP/TYPE1 et /INTER/TYPE1.
     # Chercher sans la famille renverrait l'une pour l'autre, silencieusement.
     _par_famille: dict[tuple[str, str], Carte] = field(default_factory=dict, repr=False)
+    # C14 : de quoi relire les mêmes .cfg à une version antérieure.
+    chaine: tuple[str, ...] = field(default=(), repr=False)
+    _cartes_moteur: dict[str, list[str]] | None = field(default=None, repr=False)
+    _versions: dict[str, "Catalogue"] = field(default_factory=dict, repr=False)
+
+    @property
+    def annee(self) -> int | None:
+        """Numéro à écrire dans /BEGIN pour cette version (2026), ou None (C14)."""
+        numero = self.version.removeprefix("radioss")
+        return int(numero) if numero.isdigit() else None
+
+    def pour_version(self, numero: int | None) -> "Catalogue":
+        """Ce catalogue relu à la version `numero` d'un /BEGIN (C14).
+
+        Lève ErreurCartes si l'index de cette version manque dans les .cfg.
+        """
+        version = f"radioss{numero}"
+        if version not in self.chaine or version == self.version:
+            return self                 # inconnue ou plus récente : voir C14
+        if version not in self._versions:
+            self._versions[version] = charger_catalogue(
+                self.racine, version, list(self.chaine), self._cartes_moteur)
+        return self._versions[version]
 
     def par_alias(self, mot_cle: str) -> Carte | None:
         """Retrouve une carte par un de ses mots-clés (insensible à la casse).
@@ -721,7 +916,8 @@ def charger_catalogue(
     if not index.is_file():
         raise ErreurCartes(f"Index introuvable : {index}")
 
-    catalogue = Catalogue(version=version, racine=racine)
+    catalogue = Catalogue(version=version, racine=racine, chaine=tuple(chaine),
+                          _cartes_moteur=cartes_moteur)
 
     for entree in _lire_index(index):
         # La famille se lit dans le chemin du fichier de description :

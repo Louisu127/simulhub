@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.2 (2026-12-17 : refonte RF3 — « Ouvrir dans la page Courbes »
+VERSION : 2.7 (2026-12-22 : page sans titre, U26) ; 2.6 (2026-12-21 : libération du trièdre) ; 2.5 (2026-12-20, accès à la barre des fichiers pour PageModele) ; 2.4 (2026-12-19 : chantier mailleur, lot M2 — un onglet modifié peut refuser de se fermer, titre suivi, U25) ; 2.3 (2026-12-19 : chantier mailleur, lot M1 — les fichiers CAO
+          (STEP, IGES, BREP) vont aussi à la page Modèle (U21)) ;
+          2.2 (2026-12-17 : refonte RF3 — « Ouvrir dans la page Courbes »
           depuis le panneau des courbes (U24)) ;
           2.1 (2026-12-17 : refonte RF2 — onglet bâti sur l'établi commun
           (hub_etabli) : arbre Pièces / Sondes / Courbes / Coupes à gauche,
@@ -148,10 +150,13 @@ U18 (1.6) Export CSV des courbes : même format que l'assistant de courbes
     décimale), donc relisible par lui pour filtrer (CFC) ; écrit par
     ecrire_fichier_neuf (U11).
 U21 (1.9) Pré et post-traitement SÉPARÉS (demande de Louis, 2026-12-17) :
-    un fichier .rad ou .inp (EXTENSIONS_MODELE) s'ouvre dans la page
+    un fichier .rad ou .inp, ou (2.3) un fichier CAO .step, .stp, .iges,
+    .igs ou .brep (EXTENSIONS_MODELE) s'ouvre dans la page
     « Modèle » (bureau/hub_gui_modele.PageModele, qui hérite de PageVue3D),
     jamais ici ; cette page le refuse avec un message. Les deux pages ont
-    les mêmes règles d'onglets (U5, U6).
+    les mêmes règles d'onglets (U5, U6). (2.4) Le fichier modèle SimulHub
+    aussi : son extension vient de hub_config.ini (I25), hub_gui la déclare
+    par `declarer_extension_modele` au chargement de la configuration.
 U22 (2.0) Onglets rangés par étude (refonte RF1, demande de Louis) : la page
     sait dire quels fichiers sont ouverts (chemins_ouverts, chemin_courant),
     fermer une liste de fichiers (fermer_chemins) et les rouvrir
@@ -176,6 +181,15 @@ U24 (2.2) Passerelle vers la page Courbes (refonte RF3) : « Page Courbes… »
     ce fichier dans l'assistant (G36). Rien n'est passé en mémoire : un
     modèle de courbes ne référence que des fichiers (T2 de hub_courbes),
     et un fichier temporaire disparaîtrait de ses références.
+U26 (2.7) TITRE facultatif : une page dont TITRE est vide (page Modèle, demande
+    de Louis) range ses boutons au bout des sous-onglets, sans ligne à part.
+    Sans fichier ouvert, ils restent au-dessus de l'aide.
+U25 (2.4) FERMETURE REFUSABLE : un onglet qui a `peut_fermer` (onglet CAO de
+    la page Modèle, GG11) est consulté avant sa fermeture par la croix ou au
+    changement d'étude ; « Annuler » le garde ouvert. `peut_tout_fermer`
+    consulte tous les onglets avant de quitter SimulHub (hub_gui) ;
+    `fermer_tout` ferme ensuite sans redemander. Un onglet qui a
+    `titre_change` voit le texte de son onglet suivi (« * » si modifié).
 ================================================================================
 """
 
@@ -208,6 +222,7 @@ from PySide6.QtWidgets import (
     QProgressDialog,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSlider,
     QSpinBox,
     QSplitter,
@@ -225,14 +240,17 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "2.2"
+__version__ = "2.7"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
 # l'installation de la langue (G29 de hub_gui).
 FILTRE_FICHIERS = marquer("Résultats VTKHDF (*.vtkhdf *.hdf)")
 # U21 : extensions des modèles, ouverts dans la page Modèle (bureau/hub_gui_modele).
-EXTENSIONS_MODELE = (".rad", ".inp")
+# (2.3) Les fichiers CAO aussi (chantier mailleur, lot M1) : la page Modèle
+# les lit par Gmsh (bureau/hub_gui_geometrie). Même liste que
+# mailleur.hub_lanceur.EXTENSIONS_CAO, recopiée pour ne pas importer mailleur/ ici.
+EXTENSIONS_MODELE = (".rad", ".inp", ".step", ".stp", ".iges", ".igs", ".brep")
 # Textes de la page des résultats (la page Modèle a les siens, U21).
 TITRE_PAGE = marquer("Vue 3D")
 BULLE_OUVRIR = marquer("Ouvrir un résultat .vtkhdf dans un nouveau sous-onglet.")
@@ -851,7 +869,12 @@ class OngletVue3D(QWidget):
         self.zone = fabrique_zone()
         self.vue = hub_vue3d.Vue3D(fenetre=self.zone.fenetre, incrustations=True)
         debut = time.perf_counter()
-        self.vue.ouvrir(self.chemin)       # ErreurVue3D remonte à la page
+        try:
+            self.vue.ouvrir(self.chemin)
+        except Exception:
+            self.vue.fermer_repere()
+            self.zone.fermer()
+            raise  # L'erreur de lecture remonte à la page.
         self.duree_lecture = time.perf_counter() - debut
         self.duree_affichage = 0.0
         self.minuterie = QTimer(self)                                   # U10
@@ -1809,15 +1832,32 @@ class OngletVue3D(QWidget):
     def fermer(self) -> None:
         """Arrête l'animation (U10), puis libère la fenêtre OpenGL (U6)."""
         self.arreter_animation()
+        self.vue.fermer_repere()
         self.zone.fermer()
 
 # =============================================================================
 # La page : des onglets
 # =============================================================================
 
+# U21 (2.4) : extension du fichier modèle SimulHub, lue dans hub_config.ini.
+_EXTENSIONS_DECLAREES: set[str] = {".shm"}
+
+
+def declarer_extension_modele(extension: str) -> None:
+    """Extension du fichier modèle SimulHub ([modele_simulhub], I25) : ces
+    fichiers s'ouvrent aussi dans la page Modèle (U21). Remplace la précédente."""
+    _EXTENSIONS_DECLAREES.clear()
+    _EXTENSIONS_DECLAREES.add(extension.lower())
+
+
+def est_fichier_modele_simulhub(chemin: Path) -> bool:
+    """Vrai pour un fichier modèle SimulHub (.shm par défaut, U21)."""
+    return Path(chemin).suffix.lower() in _EXTENSIONS_DECLAREES
+
+
 def est_modele(chemin: Path) -> bool:
     """Vrai pour un fichier ouvert en onglet « modèle » (U21)."""
-    return Path(chemin).suffix.lower() in EXTENSIONS_MODELE
+    return Path(chemin).suffix.lower() in EXTENSIONS_MODELE or est_fichier_modele_simulhub(chemin)
 
 
 class PageVue3D(QWidget):
@@ -1848,16 +1888,22 @@ class PageVue3D(QWidget):
         self._dossier_depart = dossier_depart or (lambda: None)
         colonne = QVBoxLayout(self)
         colonne.setContentsMargins(16, 14, 16, 12)
-        haut = QHBoxLayout()
-        titre = QLabel(tr(self.TITRE))  # LG8-ok
-        titre.setProperty("role", "titre_liste")
-        haut.addWidget(titre, 1)
+        self.commandes = QWidget()
+        haut = self.barre_fichiers = QHBoxLayout(self.commandes)
+        haut.setContentsMargins(0, 0, 0, 0)
+        self.commandes.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)   # en haut, même page vide
+        if self.TITRE:
+            titre = QLabel(tr(self.TITRE))  # LG8-ok
+            titre.setProperty("role", "titre_liste")
+            haut.addWidget(titre, 1)
+        else:                                                            # U26
+            haut.addStretch(1)
         bouton_ouvrir = QPushButton(tr("Ouvrir un fichier…"))
         hub_theme.poser_icone(bouton_ouvrir, "dossier_ouvert")
         bouton_ouvrir.setToolTip(tr(self.BULLE_OUVRIR))  # LG8-ok
         bouton_ouvrir.clicked.connect(self.choisir_fichier)
         haut.addWidget(bouton_ouvrir)
-        colonne.addLayout(haut)
+        colonne.addWidget(self.commandes)
         self.aucun_fichier = QLabel(tr(self.AIDE_VIDE))  # LG8-ok
         self.aucun_fichier.setProperty("role", "vide")
         self.aucun_fichier.setWordWrap(True)
@@ -1866,6 +1912,7 @@ class PageVue3D(QWidget):
         self.onglets.setTabsClosable(True)
         self.onglets.setDocumentMode(True)
         self.onglets.setMovable(True)
+        self.onglets.tabBar().setDrawBase(bool(self.TITRE))              # U26 : pas de filet au-dessus des boutons
         self.onglets.tabCloseRequested.connect(self.fermer_onglet)
         colonne.addWidget(self.onglets, 1)
         self._actualiser()
@@ -1907,11 +1954,22 @@ class PageVue3D(QWidget):
             return None
         if hasattr(onglet, "vers_courbes"):                               # U24
             onglet.vers_courbes.connect(self.vers_courbes)
+        if hasattr(onglet, "titre_change"):                               # U25
+            # Méthode liée et non lambda : Qt coupe seul la connexion quand la
+            # page disparaît (une lambda gardait l'onglet et faisait planter
+            # la destruction différée).
+            onglet.titre_change.connect(self._titre_d_onglet)
         index = self.onglets.addTab(onglet, hub_theme.icone(self.ICONE), onglet.titre_court())
         self.onglets.setTabToolTip(index, str(onglet.chemin))
         self.onglets.setCurrentIndex(index)
         self._actualiser()
         return onglet
+
+    def _titre_d_onglet(self, titre: str) -> None:
+        """U25 : texte de l'onglet qui a émis `titre_change`."""
+        index = self.onglets.indexOf(self.sender())
+        if index >= 0:
+            self.onglets.setTabText(index, titre)
 
     def accepte(self, chemin: Path) -> bool:
         """Vrai si le fichier s'ouvre dans CETTE page (U21 : pas un modèle)."""
@@ -1932,20 +1990,34 @@ class PageVue3D(QWidget):
 
     # --- fermeture -------------------------------------------------------------
 
-    def fermer_onglet(self, index: int) -> None:
-        """Croix d'un sous-onglet (U6 : fenêtre OpenGL libérée d'abord)."""
+    def fermer_onglet(self, index: int, demander: bool = True) -> bool:
+        """Croix d'un sous-onglet (U6 : fenêtre OpenGL libérée d'abord).
+        Rend False si l'onglet a refusé de se fermer (U25)."""
         onglet = self.onglets.widget(index)
         if onglet is None:
-            return
+            return True
+        if demander and hasattr(onglet, "peut_fermer") and not onglet.peut_fermer():
+            return False
         onglet.fermer()
         self.onglets.removeTab(index)
         onglet.deleteLater()
         self._actualiser()
+        return True
+
+    def peut_tout_fermer(self) -> bool:
+        """Consulte chaque onglet avant de quitter (U25) ; False = annulé."""
+        for index in range(self.onglets.count()):
+            onglet = self.onglets.widget(index)
+            if hasattr(onglet, "peut_fermer"):
+                self.onglets.setCurrentIndex(index)
+                if not onglet.peut_fermer():
+                    return False
+        return True
 
     def fermer_tout(self) -> None:
         """Ferme tous les onglets (fin de SimulHub)."""
         while self.onglets.count():
-            self.fermer_onglet(0)
+            self.fermer_onglet(0, demander=False)
 
     # --- onglets rangés par étude (U22) ---------------------------------------
 
@@ -1987,6 +2059,14 @@ class PageVue3D(QWidget):
         vide = self.onglets.count() == 0
         self.aucun_fichier.setVisible(vide)
         self.onglets.setVisible(not vide)
+        if not self.TITRE:                                               # U26
+            au_bout = self.onglets.cornerWidget() is self.commandes
+            if not vide and not au_bout:
+                self.onglets.setCornerWidget(self.commandes)
+            elif vide and au_bout:
+                self.onglets.setCornerWidget(None)
+                self.layout().insertWidget(0, self.commandes)
+            self.commandes.show()
         self.nombre_change.emit(self.onglets.count())
 
     def _avertir(self, titre: str, message: str) -> None:

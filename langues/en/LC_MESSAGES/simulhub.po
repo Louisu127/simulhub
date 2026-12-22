@@ -294,6 +294,14 @@ msgid "[mise_a_jour] canal = « {canal} » : valeurs acceptées : {liste}."
 msgstr "[mise_a_jour] canal = \"{canal}\": accepted values: {liste}."
 
 #: coeur/hub_core.py
+msgid "[modele_simulhub] extension = « {extension} » : un point suivi de lettres ou de chiffres est attendu (exemple : .shm)."
+msgstr "[modele_simulhub] extension = “{extension}”: a dot followed by letters or digits is expected (example: .shm)."
+
+#: coeur/hub_core.py
+msgid "[modele_simulhub] nom_maillage = « {nom} » : un nom de fichier avec {{base}} et finissant par .inp est attendu."
+msgstr "[modele_simulhub] nom_maillage = “{nom}”: a file name containing {{base}} and ending with .inp is expected."
+
+#: coeur/hub_core.py
 msgid "Branche déclarée deux fois : « {identifiant} »."
 msgstr "Branch declared twice: \"{identifiant}\"."
 
@@ -765,7 +773,7 @@ msgstr "The sheet \"{nom}\" is empty."
 msgid "{dates} cellule(s) de date ou d'heure non converties (laissées vides)."
 msgstr "{dates} date or time cell(s) not converted (left blank)."
 
-#: coeur/hub_courbes.py coeur/hub_echange.py serveur/appli/hub_service.py vue3d/hub_vue3d.py
+#: coeur/hub_courbes.py coeur/hub_echange.py serveur/appli/hub_service.py vue3d/hub_vue3d.py mailleur/hub_lanceur.py
 msgid "Fichier introuvable : {chemin}"
 msgstr "File not found: {chemin}"
 
@@ -1081,7 +1089,7 @@ msgstr "Invalid template: curve {numero} refers to an unknown source (\"{source}
 msgid "Modèle invalide : la courbe « {identifiant} » désigne une courbe inconnue (« {ident} »)."
 msgstr "Invalid template: curve \"{identifiant}\" refers to an unknown curve (\"{ident}\")."
 
-#: coeur/hub_courbes.py bureau/hub_bib_contacts.py
+#: coeur/hub_courbes.py bureau/hub_bib_contacts.py bureau/hub_gui_articulations.py bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
 msgid "aucun"
 msgstr "none"
 
@@ -1629,6 +1637,10 @@ msgstr "duplicate name in the file"
 msgid "Bibliothèque de contacts"
 msgstr "Contact library"
 
+#: bureau/hub_bib_contacts.py
+msgid "Rechercher"
+msgstr "Search"
+
 #: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
 msgid "Importer…"
 msgstr "Import…"
@@ -1694,8 +1706,16 @@ msgid "Une surface ou un groupe de nœuds par couple (rôle, mot-clé). Il est c
 msgstr "One surface or node group per (role, keyword) pair. It is created once at insertion and reused by all the interfaces that cite it. To change it, remove it and add another one."
 
 #: bureau/hub_bib_contacts.py
+msgid "Type ajouté. Réglez ses paramètres, puis enregistrez la bibliothèque."
+msgstr "Type added. Set its parameters, then save the library."
+
+#: bureau/hub_bib_contacts.py
 msgid "Supprimer la recette"
 msgstr "Delete the recipe"
+
+#: bureau/hub_bib_contacts.py
+msgid "réservée"
+msgstr "reserved"
 
 #: bureau/hub_bib_contacts.py
 msgid "Retrait impossible"
@@ -1766,16 +1786,28 @@ msgid "Importer"
 msgstr "Import"
 
 #: bureau/hub_bib_contacts.py
+msgid "Types courants…"
+msgstr "Common types…"
+
+#: bureau/hub_bib_contacts.py
 msgid "Nouvelle"
 msgstr "New"
 
-#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+#: bureau/hub_bib_contacts.py
+msgid "Depuis le catalogue…"
+msgstr "From the catalogue…"
+
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui_calcul.py bureau/hub_gui_courbes.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py serveur/appli/hub_web_courbes.py
 msgid "Dupliquer"
 msgstr "Duplicate"
 
-#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui_calcul.py bureau/hub_gui_geometrie.py
 msgid "Supprimer"
 msgstr "Delete"
+
+#: bureau/hub_bib_contacts.py
+msgid "Catalogue CFG absent. Vous pouvez importer, exporter et enregistrer les recettes. Pour les modifier ou les vérifier, configurez cfg_radioss dans rad_config.ini puis redémarrez SimulHub."
+msgstr "CFG catalog unavailable. You can import, export and save recipes. To edit or validate them, configure cfg_radioss in rad_config.ini and restart SimulHub."
 
 #: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
 msgid "Nom :"
@@ -1805,7 +1837,7 @@ msgstr "Label"
 msgid "Description"
 msgstr "Description"
 
-#: bureau/hub_bib_contacts.py bureau/hub_gui_contact.py bureau/hub_gui_vue3d.py
+#: bureau/hub_bib_contacts.py bureau/hub_gui_contact.py bureau/hub_gui_proprietes.py bureau/hub_gui_vue3d.py
 msgid "Unité"
 msgstr "Unit"
 
@@ -1833,7 +1865,7 @@ msgstr "Key"
 msgid "Ajouter…"
 msgstr "Add…"
 
-#: bureau/hub_bib_contacts.py
+#: bureau/hub_bib_contacts.py bureau/hub_gui_geometrie.py
 msgid "Renommer…"
 msgstr "Rename…"
 
@@ -1842,12 +1874,24 @@ msgid "Retirer"
 msgstr "Remove"
 
 #: bureau/hub_bib_contacts.py
+msgid "Nouvelle recette"
+msgstr "New recipe"
+
+#: bureau/hub_bib_contacts.py
 msgid "(copie)"
 msgstr "(copy)"
 
 #: bureau/hub_bib_contacts.py
+msgid "Suppression refusée"
+msgstr "Deletion refused"
+
+#: bureau/hub_bib_contacts.py
 msgid "Vide (défaut RADIOSS)"
 msgstr "Empty (RADIOSS default)"
+
+#: bureau/hub_bib_contacts.py
+msgid "Ligne {numero} : {noms}"
+msgstr "Line {numero}: {noms}"
 
 #: bureau/hub_bib_contacts.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
 msgid "Champ"
@@ -1986,6 +2030,10 @@ msgid "Action"
 msgstr "Action"
 
 #: bureau/hub_bib_contacts.py
+msgid "Non vérifiée"
+msgstr "Not validated"
+
+#: bureau/hub_bib_contacts.py
 msgid "Ajouter un rôle…"
 msgstr "Add a role…"
 
@@ -2002,6 +2050,18 @@ msgid "Nouveau contact"
 msgstr "New contact"
 
 #: bureau/hub_bib_contacts.py
+msgid "Types de contact courants"
+msgstr "Common contact types"
+
+#: bureau/hub_bib_contacts.py
+msgid "Type non ajouté"
+msgstr "Type not added"
+
+#: bureau/hub_bib_contacts.py
+msgid "Recette non proposée"
+msgstr "No recipe proposed"
+
+#: bureau/hub_bib_contacts.py
 msgid "Supprimer la recette « {nom} » ? Elle ne sera retirée du fichier qu'à l'enregistrement."
 msgstr "Delete the recipe “{nom}”? It will only be removed from the file when saved."
 
@@ -2012,10 +2072,6 @@ msgstr "Generated title"
 #: bureau/hub_bib_contacts.py
 msgid "Valeur fixe (entier)"
 msgstr "Fixed value (integer)"
-
-#: bureau/hub_bib_contacts.py
-msgid "Ligne {numero} : {noms}"
-msgstr "Line {numero}: {noms}"
 
 #: bureau/hub_bib_contacts.py
 msgid "Colonnes réservées vides par le .cfg."
@@ -2070,6 +2126,10 @@ msgid "Chaque recette doit avoir un nom, différent des autres."
 msgstr "Each recipe must have a name, different from the others."
 
 #: bureau/hub_bib_contacts.py
+msgid "Type employé par l'étude"
+msgstr "Type used by the study"
+
+#: bureau/hub_bib_contacts.py
 msgid "Importer {fichier}"
 msgstr "Import {fichier}"
 
@@ -2080,6 +2140,14 @@ msgstr "Role A"
 #: bureau/hub_bib_contacts.py
 msgid "Rôle B"
 msgstr "Role B"
+
+#: bureau/hub_bib_contacts.py
+msgid "« {nom} » est employé par l'étude ouverte : {contacts}. Changez d'abord le type de ces contacts."
+msgstr "“{nom}” is used by the open study: {contacts}. Change the type of these contacts first."
+
+#: bureau/hub_bib_contacts.py
+msgid "écrite seulement si {condition}"
+msgstr "written only if {condition}"
 
 #: bureau/hub_bib_contacts.py
 msgid "groupe {nom}"
@@ -2094,8 +2162,8 @@ msgid "L'interface « {nom} » existe déjà."
 msgstr "Interface “{nom}” already exists."
 
 #: bureau/hub_bib_contacts.py
-msgid "Paramètre(s) sans valeur par défaut, laissé(s) blanc(s) : {liste}. Il faudra les saisir à l'insertion."
-msgstr "Parameter(s) without a default value, left blank: {liste}. They will have to be entered at insertion."
+msgid "Paramètre(s) sans valeur par défaut : {liste}. Ils se règlent dans l'étude ; laissés vides, RADIOSS applique ses propres défauts."
+msgstr "Parameter(s) without a default value: {liste}. They are set in the study; if left empty, RADIOSS applies its own defaults."
 
 #: bureau/hub_bib_contacts.py
 msgid "« {fichier} » est la bibliothèque en service : l'importer en elle-même ne ferait que doubler ses recettes."
@@ -2136,6 +2204,10 @@ msgstr "Deck units: {unites} ({origine})."
 #: bureau/hub_bib_contacts.py
 msgid "Unités de rad_config.ini : {unites} (pas de /BEGIN lisible dans le fichier ouvert)."
 msgstr "Units of rad_config.ini: {unites} (no readable /BEGIN in the open file)."
+
+#: bureau/hub_bib_contacts.py
+msgid "L'étude ouverte emploie encore : {liste}. Ses contacts seront à réaffecter au nouveau nom. Enregistrer quand même ?"
+msgstr "The open study still uses: {liste}. Its contacts will have to be reassigned to the new name. Save anyway?"
 
 #: bureau/hub_bib_contacts.py
 msgid "ID de : {role} {mot_cle}"
@@ -2186,6 +2258,10 @@ msgid "Bibliothèque de matériaux"
 msgstr "Material library"
 
 #: bureau/hub_bib_materiaux.py
+msgid "Tous les types"
+msgstr "All types"
+
+#: bureau/hub_bib_materiaux.py
 msgid "Type :"
 msgstr "Type:"
 
@@ -2196,6 +2272,10 @@ msgstr "Becomes the title of the /MAT card (latin-1, one line)."
 #: bureau/hub_bib_materiaux.py
 msgid "Origine des valeurs. Non écrite dans le deck."
 msgstr "Origin of the values. Not written in the deck."
+
+#: bureau/hub_bib_materiaux.py
+msgid "Afficher uniquement les paramètres du profil"
+msgstr "Show only parameters used by this profile"
 
 #: bureau/hub_bib_materiaux.py
 msgid "Nouveau matériau"
@@ -2222,16 +2302,32 @@ msgid "Source :"
 msgstr "Source:"
 
 #: bureau/hub_bib_materiaux.py
+msgid "Loi du profil"
+msgstr "Profile law"
+
+#: bureau/hub_bib_materiaux.py bureau/hub_gui_definitions.py
+msgid "Rupture"
+msgstr "Failure"
+
+#: bureau/hub_bib_materiaux.py bureau/hub_gui_definitions.py
+msgid "Viscosité"
+msgstr "Viscosity"
+
+#: bureau/hub_bib_materiaux.py
 msgid "Coller depuis un tableur"
 msgstr "Paste from a spreadsheet"
 
 #: bureau/hub_bib_materiaux.py
-msgid "Changer le type"
-msgstr "Change the type"
+msgid "Champs obligatoires renseignés"
+msgstr "Required fields filled in"
 
 #: bureau/hub_bib_materiaux.py
 msgid "Valeur illisible"
 msgstr "Unreadable value"
+
+#: bureau/hub_bib_materiaux.py
+msgid "Changer le type"
+msgstr "Change the type"
 
 #: bureau/hub_bib_materiaux.py
 msgid "copie"
@@ -2298,6 +2394,14 @@ msgid "Collage impossible"
 msgstr "Cannot paste"
 
 #: bureau/hub_bib_materiaux.py
+msgid "Sans préférence"
+msgstr "No preference"
+
+#: bureau/hub_bib_materiaux.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_materiau.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Aucune"
+msgstr "None"
+
+#: bureau/hub_bib_materiaux.py
 msgid "Un matériau s'appelle déjà « {nom} »."
 msgstr "A material is already called “{nom}”."
 
@@ -2322,6 +2426,10 @@ msgid "{serie}  — {nombre} termes au plus"
 msgstr "{serie}  — {nombre} terms at most"
 
 #: bureau/hub_bib_materiaux.py
+msgid "À renseigner · {champs}"
+msgstr "Required · {champs}"
+
+#: bureau/hub_bib_materiaux.py
 msgid "{nombre} valeur(s) déjà saisie(s) n'appartiennent pas au type « {type} » : {liste}.\n\nElles seront masquées, mais GARDÉES dans le fichier : revenir au type précédent les montre de nouveau. Continuer ?"
 msgstr "{nombre} value(s) already entered do not belong to type “{type}”: {liste}.\n\nThey will be hidden, but KEPT in the file: going back to the previous type shows them again. Continue?"
 
@@ -2344,6 +2452,10 @@ msgstr "{nombre} skipped"
 #: bureau/hub_bib_materiaux.py
 msgid "{nombre} valeur(s) retirée(s) pour une unité inconnue ou fausse (M3)."
 msgstr "{nombre} value(s) removed for an unknown or wrong unit (M3)."
+
+#: bureau/hub_bib_materiaux.py
+msgid "{nombre} profil(s) incompatible(s) ignoré(s)."
+msgstr "{nombre} incompatible profile(s) ignored."
 
 #: bureau/hub_bib_materiaux.py
 msgid "(sans type)"
@@ -2385,7 +2497,7 @@ msgstr "Pipeline map"
 msgid "Suivante"
 msgstr "Next"
 
-#: bureau/hub_gui.py bureau/hub_moniteur.py serveur/appli/hub_web.py
+#: bureau/hub_gui.py bureau/hub_gui_geometrie.py bureau/hub_moniteur.py serveur/appli/hub_web.py
 msgid "Arrêter"
 msgstr "Stop"
 
@@ -2433,7 +2545,7 @@ msgstr "Studies"
 msgid "Nouveau projet : un dossier sous la première racine déclarée."
 msgstr "New project: a folder under the first declared root."
 
-#: bureau/hub_gui.py serveur/appli/hub_web.py
+#: bureau/hub_gui.py bureau/hub_gui_proprietes.py serveur/appli/hub_web.py
 msgid "Étude"
 msgstr "Study"
 
@@ -2605,7 +2717,7 @@ msgstr "3D view"
 msgid "Vue 3D des résultats .vtkhdf : champs, pas de temps, érodés, coupe. Un sous-onglet par fichier (Ctrl+5)."
 msgstr "3D view of .vtkhdf results: fields, time steps, eroded elements, clip. One sub-tab per file (Ctrl+5)."
 
-#: bureau/hub_gui.py bureau/hub_gui_modele.py
+#: bureau/hub_gui.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py
 msgid "Modèle"
 msgstr "Model"
 
@@ -2861,7 +2973,7 @@ msgstr "{n} file(s), {taille}, will be compressed then DELETED from disk:\n\n{ap
 msgid "{supprimes} fichier(s) archivés et supprimés, {taille} libérés. Archive : {taille2}."
 msgstr "{supprimes} file(s) archived and deleted, {taille} freed. Archive: {taille2}."
 
-#: bureau/hub_gui.py bureau/hub_gui_vue3d.py
+#: bureau/hub_gui.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Ouverture impossible"
 msgstr "Could not open"
 
@@ -3021,6 +3133,498 @@ msgstr "{libelle} — failed ({explication})"
 msgid "{libelle} — code de retour {code}"
 msgstr "{libelle} — return code {code}"
 
+#: bureau/hub_gui_articulations.py
+msgid "Masse (Mg)"
+msgstr "Mass (Mg)"
+
+#: bureau/hub_gui_articulations.py
+msgid "Raideur"
+msgstr "Stiffness"
+
+#: bureau/hub_gui_articulations.py
+msgid "Amortissement"
+msgstr "Damping"
+
+#: bureau/hub_gui_articulations.py
+msgid "Butée basse"
+msgstr "Lower stop"
+
+#: bureau/hub_gui_articulations.py
+msgid "Butée haute"
+msgstr "Upper stop"
+
+#: bureau/hub_gui_articulations.py
+msgid "Raideur de butée"
+msgstr "Stop stiffness"
+
+#: bureau/hub_gui_articulations.py
+msgid "Frottement"
+msgstr "Friction"
+
+#: bureau/hub_gui_articulations.py
+msgid "ARTICULATION"
+msgstr "JOINT"
+
+#: bureau/hub_gui_articulations.py bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_proprietes.py
+msgid "Nom"
+msgstr "Name"
+
+#: bureau/hub_gui_articulations.py bureau/hub_gui_definitions.py bureau/hub_gui_proprietes.py
+msgid "Active"
+msgstr "Active"
+
+#: bureau/hub_gui_articulations.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "Genre"
+msgstr "Kind"
+
+#: bureau/hub_gui_articulations.py
+msgid "Axe"
+msgstr "Axis"
+
+#: bureau/hub_gui_articulations.py bureau/hub_gui_definitions.py
+msgid "automatique"
+msgstr "automatic"
+
+#: bureau/hub_gui_articulations.py
+msgid "Raideur des degrés bloqués (Kn). Vide : calculée par RADIOSS."
+msgstr "Stiffness of the blocked degrees of freedom (Kn). Empty: computed by RADIOSS."
+
+#: bureau/hub_gui_articulations.py
+msgid "Raideur de blocage (N/mm)"
+msgstr "Blocking stiffness (N/mm)"
+
+#: bureau/hub_gui_articulations.py
+msgid "Point A"
+msgstr "Point A"
+
+#: bureau/hub_gui_articulations.py
+msgid "Point B"
+msgstr "Point B"
+
+#: bureau/hub_gui_articulations.py
+msgid "Le ressort agit le long de la ligne A–B. Unités : Mg, N/mm, N·s/mm."
+msgstr "The spring acts along the A–B line. Units: Mg, N/mm, N·s/mm."
+
+#: bureau/hub_gui_articulations.py
+msgid "Placez les deux points au même endroit. Chacun appartient à un corps rigide /RBODY, comme point maître ou comme point entraîné. Format écrit d'après la documentation, à vérifier dans le Starter."
+msgstr "Place both points at the same location. Each one belongs to an /RBODY rigid body, as its main point or as a carried point. Format written from the documentation, to be checked in the Starter."
+
+#: bureau/hub_gui_articulations.py bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py
+msgid "(choisir)"
+msgstr "(choose)"
+
+#: bureau/hub_gui_articulations.py
+msgid "Degrés libres dans le repère local, X étant l'axe choisi : {libres}. Unités : N/mm et N·s/mm en translation, N·mm/rad et N·mm·s/rad en rotation, butées en mm ou en degrés. Vide : zéro."
+msgstr "Free degrees of freedom in the local system, X being the chosen axis: {libres}. Units: N/mm and N·s/mm for translations, N·mm/rad and N·mm·s/rad for rotations, stops in mm or degrees. Empty: zero."
+
+#: bureau/hub_gui_bilan.py
+msgid "Bilan avant génération"
+msgstr "Checks before generation"
+
+#: bureau/hub_gui_bilan.py
+msgid "À corriger avant de générer ({n})"
+msgstr "To fix before generating ({n})"
+
+#: bureau/hub_gui_bilan.py
+msgid "À vérifier ({n})"
+msgstr "To check ({n})"
+
+#: bureau/hub_gui_bilan.py
+msgid "Cliquer pour ouvrir la fiche."
+msgstr "Click to open the panel."
+
+#: bureau/hub_gui_calcul.py
+msgid "Réglages Engine"
+msgstr "Engine settings"
+
+#: bureau/hub_gui_calcul.py
+msgid "Contrôle du pas de temps"
+msgstr "Time step control"
+
+#: bureau/hub_gui_calcul.py
+msgid "Fin du calcul"
+msgstr "End of run"
+
+#: bureau/hub_gui_calcul.py
+msgid "Déduit du nombre d’intervalles"
+msgstr "Calculated from interval count"
+
+#: bureau/hub_gui_calcul.py
+msgid "Le mass scaling ajoute de la masse au modèle. Contrôlez la masse ajoutée et le bilan énergétique."
+msgstr "Mass scaling adds mass to the model. Check added mass and the energy balance."
+
+#: bureau/hub_gui_calcul.py
+msgid "Afficher aussi le journal dans la console"
+msgstr "Also print log to console"
+
+#: bureau/hub_gui_calcul.py
+msgid "Chargement temporel"
+msgstr "Time-dependent load"
+
+#: bureau/hub_gui_calcul.py bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
+msgid "Grandeur"
+msgstr "Quantity"
+
+#: bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py
+msgid "Cible"
+msgstr "Target"
+
+#: bureau/hub_gui_calcul.py
+msgid "Direction"
+msgstr "Direction"
+
+#: bureau/hub_gui_calcul.py
+msgid "Répartition"
+msgstr "Distribution"
+
+#: bureau/hub_gui_calcul.py
+msgid "À parts égales entre les nœuds"
+msgstr "Equally among nodes"
+
+#: bureau/hub_gui_calcul.py
+msgid "Selon l’aire des faces"
+msgstr "By face area"
+
+#: bureau/hub_gui_calcul.py
+msgid "Sans limite"
+msgstr "No limit"
+
+#: bureau/hub_gui_calcul.py
+msgid "Début (s)"
+msgstr "Start (s)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Arrêt (s)"
+msgstr "Stop (s)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Historique"
+msgstr "Time history"
+
+#: bureau/hub_gui_calcul.py
+msgid "Famille"
+msgstr "Family"
+
+#: bureau/hub_gui_calcul.py
+msgid "Nœuds du côté mesuré"
+msgstr "Nodes on measured side"
+
+#: bureau/hub_gui_calcul.py
+msgid "Point origine du repère"
+msgstr "Coordinate system origin"
+
+#: bureau/hub_gui_calcul.py
+msgid "Point de l’axe X"
+msgstr "X-axis point"
+
+#: bureau/hub_gui_calcul.py
+msgid "Point du plan XY"
+msgstr "XY-plane point"
+
+#: bureau/hub_gui_calcul.py
+msgid "RadEdit Legacy ou fichier de calcul introuvable."
+msgstr "RadEdit Legacy or solver input file not found."
+
+#: bureau/hub_gui_calcul.py
+msgid "Impossible de démarrer RadEdit Legacy."
+msgstr "Could not start RadEdit Legacy."
+
+#: bureau/hub_gui_calcul.py
+msgid "CALCUL EXPLICITE"
+msgstr "EXPLICIT ANALYSIS"
+
+#: bureau/hub_gui_calcul.py
+msgid "Nom du calcul"
+msgstr "Run name"
+
+#: bureau/hub_gui_calcul.py
+msgid "Vide pour désactiver"
+msgstr "Leave empty to disable"
+
+#: bureau/hub_gui_calcul.py
+msgid "Durée (s)"
+msgstr "Duration (s)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Intervalles ANIM"
+msgstr "ANIM intervals"
+
+#: bureau/hub_gui_calcul.py
+msgid "Intervalle TH (s)"
+msgstr "TH interval (s)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Historique par pièce (/TH/PART)"
+msgstr "Time history by part (/TH/PART)"
+
+#: bureau/hub_gui_calcul.py
+msgid "RÉSULTATS ANIM"
+msgstr "ANIM OUTPUTS"
+
+#: bureau/hub_gui_calcul.py
+msgid "Autoriser le matériau provisoire"
+msgstr "Allow temporary material"
+
+#: bureau/hub_gui_calcul.py
+msgid "Essais uniquement · E = 210000 MPa, ν = 0,3, ρ = 7850 kg/m³"
+msgstr "Tests only · E = 210000 MPa, ν = 0.3, ρ = 7850 kg/m³"
+
+#: bureau/hub_gui_calcul.py
+msgid "Aperçu Engine"
+msgstr "Engine preview"
+
+#: bureau/hub_gui_calcul.py
+msgid "CONTRÔLE AVANT EXPORT"
+msgstr "PRE-EXPORT CHECK"
+
+#: bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "Générer les deux .rad"
+msgstr "Generate both .rad files"
+
+#: bureau/hub_gui_calcul.py
+msgid "Ouvrir les fichiers sur disque. Les retouches manuelles restent dans le .rad et ne sont pas reprises dans le .shm."
+msgstr "Open the files on disk. Manual edits stay in the .rad file and are not copied back to the .shm project."
+
+#: bureau/hub_gui_calcul.py
+msgid "Durée et sorties"
+msgstr "Duration and outputs"
+
+#: bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py
+msgid "Vérifier et générer"
+msgstr "Check and generate"
+
+#: bureau/hub_gui_calcul.py bureau/hub_gui_edition_cao.py
+msgid "Ajouter un chargement"
+msgstr "Add load"
+
+#: bureau/hub_gui_calcul.py
+msgid "Facteur de pas de temps"
+msgstr "Time step scale factor"
+
+#: bureau/hub_gui_calcul.py
+msgid "Pas cible du mass scaling (s)"
+msgstr "Mass scaling target step (s)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Début des animations (s)"
+msgstr "Animation start (s)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Arrêt des animations (s)"
+msgstr "Animation stop (s)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Intervalle ANIM imposé (s)"
+msgstr "Explicit ANIM interval (s)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Arrêt : erreur d’énergie (rapport)"
+msgstr "Stop: energy error (ratio)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Arrêt : masse ajoutée (rapport)"
+msgstr "Stop: added mass (ratio)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Rapport décimal : 0,05 correspond à 5 %."
+msgstr "Decimal ratio: 0.05 means 5%."
+
+#: bureau/hub_gui_calcul.py
+msgid "Journal : cycles entre lignes"
+msgstr "Log: cycles between lines"
+
+#: bureau/hub_gui_calcul.py
+msgid "Journal : lignes entre en-têtes"
+msgstr "Log: lines between headers"
+
+#: bureau/hub_gui_calcul.py
+msgid "Temps (s) et valeur · deux colonnes à coller depuis le tableur"
+msgstr "Time (s) and value · paste two spreadsheet columns"
+
+#: bureau/hub_gui_calcul.py
+msgid "Une série par nœud, dans le repère global."
+msgstr "One series per node in the global frame."
+
+#: bureau/hub_gui_calcul.py
+msgid "Une série par élément solide de la sélection."
+msgstr "One series per selected solid element."
+
+#: bureau/hub_gui_calcul.py
+msgid "Une série par interface générée par le contact."
+msgstr "One series per interface generated by the contact."
+
+#: bureau/hub_gui_calcul.py
+msgid "Choisissez les éléments coupés, les nœuds d’un seul côté et trois sélections unitaires ordonnées dans ce côté. Le repère suit les nœuds."
+msgstr "Select cut elements, nodes on one side only, and three ordered single-node selections on that side. The coordinate system follows the nodes."
+
+#: bureau/hub_gui_calcul.py bureau/hub_gui_geometrie.py
+msgid "Calcul"
+msgstr "Analysis"
+
+#: bureau/hub_gui_calcul.py bureau/hub_gui_edition_cao.py serveur/appli/hub_web_courbes.py
+msgid "Modifier"
+msgstr "Edit"
+
+#: bureau/hub_gui_calcul.py
+msgid "Activer / désactiver"
+msgstr "Enable / disable"
+
+#: bureau/hub_gui_calcul.py bureau/hub_gui_edition_cao.py
+msgid "Ajouter un historique"
+msgstr "Add time history"
+
+#: bureau/hub_gui_calcul.py
+msgid "Chargements"
+msgstr "Loads"
+
+#: bureau/hub_gui_calcul.py
+msgid "Historiques"
+msgstr "Time histories"
+
+#: bureau/hub_gui_calcul.py
+msgid "Anciennes cartes du projet"
+msgstr "Existing project cards"
+
+#: bureau/hub_gui_calcul.py
+msgid "CHARGEMENTS"
+msgstr "LOADS"
+
+#: bureau/hub_gui_calcul.py
+msgid "CARTES AVANCÉES"
+msgstr "ADVANCED CARDS"
+
+#: bureau/hub_gui_calcul.py
+msgid " (copie)"
+msgstr " (copy)"
+
+#: bureau/hub_gui_calcul.py
+msgid "AMS sur tout le modèle. Vérifiez la convergence et les incompatibilités du solveur."
+msgstr "AMS across the entire model. Check convergence and solver incompatibilities."
+
+#: bureau/hub_gui_calcul.py
+msgid "Temps absolus du calcul. Le début ne décale pas la courbe. Laissez les deux champs vides pour toute la durée."
+msgstr "Absolute simulation times. The start time does not shift the curve. Leave both fields blank for the entire run."
+
+#: bureau/hub_gui_calcul.py
+msgid "Renseignez le nom, la grandeur et la cible."
+msgstr "Enter a name, quantity and target."
+
+#: bureau/hub_gui_calcul.py bureau/hub_gui_definitions.py mailleur/hub_calcul.py mailleur/hub_definitions_cao.py
+msgid "Choisissez le point de référence d’un corps rigide /RBODY actif."
+msgstr "Select the reference point of an active /RBODY rigid body."
+
+#: bureau/hub_gui_calcul.py mailleur/hub_calcul.py mailleur/hub_historiques.py
+msgid "Historique sans cible ou grandeur valide."
+msgstr "Time history with missing target or invalid quantity."
+
+#: bureau/hub_gui_calcul.py
+msgid "Animations désactivées"
+msgstr "Animations disabled"
+
+#: bureau/hub_gui_calcul.py
+msgid "Cartes avancées · vérifier manuellement les références numériques."
+msgstr "Advanced cards · check numeric references manually."
+
+#: bureau/hub_gui_calcul.py
+msgid "Matériau provisoire autorisé pour les essais."
+msgstr "Temporary material enabled for testing."
+
+#: bureau/hub_gui_calcul.py
+msgid "Contrôles préliminaires réussis."
+msgstr "Preliminary checks passed."
+
+#: bureau/hub_gui_calcul.py
+msgid "Historiques sur les nœuds, solides, contacts ou sections."
+msgstr "Time histories for nodes, solids, contacts or sections."
+
+#: bureau/hub_gui_calcul.py mailleur/hub_calcul.py
+msgid "Force distribuée (N)"
+msgstr "Distributed force (N)"
+
+#: bureau/hub_gui_calcul.py mailleur/hub_calcul.py
+msgid "Moment (N·mm)"
+msgstr "Moment (N·mm)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Moment autour de l’axe choisi, selon la règle de la main droite."
+msgstr "Moment about the selected axis, following the right-hand rule."
+
+#: bureau/hub_gui_calcul.py
+msgid "Ouvrir {nom} dans RadEdit Legacy"
+msgstr "Open {nom} in RadEdit Legacy"
+
+#: bureau/hub_gui_calcul.py
+msgid "Génération bloquée : {n} point(s) à corriger. Cliquez sur une ligne pour ouvrir sa fiche."
+msgstr "Generation blocked: {n} item(s) to fix. Click a line to open its panel."
+
+#: bureau/hub_gui_calcul.py
+msgid "Appliquer une courbe à une sélection nommée ou à un point de référence."
+msgstr "Apply a curve to a named selection or a reference point."
+
+#: bureau/hub_gui_calcul.py
+msgid "Blocs conservés en lecture seule. Pour modifier le fichier généré, ouvrir RadEdit Legacy."
+msgstr "Read-only blocks. To edit the generated file, open RadEdit Legacy."
+
+#: bureau/hub_gui_calcul.py
+msgid "Accélération prescrite aux nœuds de la cible. "
+msgstr "Acceleration prescribed at the target nodes. "
+
+#: bureau/hub_gui_calcul.py
+msgid "Pression positive selon la normale sortante. Sélection de faces seules."
+msgstr "Positive pressure acts along the outward normal. Select faces only."
+
+#: bureau/hub_gui_calcul.py
+msgid "{n} points · de {debut} à {fin} s"
+msgstr "{n} points · from {debut} to {fin} s"
+
+#: bureau/hub_gui_calcul.py
+msgid "Facteur de pas : {v}"
+msgstr "Time step factor: {v}"
+
+#: bureau/hub_gui_calcul.py
+msgid "Pas cible : {v} s (masse ajoutée)"
+msgstr "Target step: {v} s (added mass)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Intervalle ANIM · {pas} s"
+msgstr "ANIM interval · {pas} s"
+
+#: bureau/hub_gui_calcul.py
+msgid "De {debut} à {fin} s"
+msgstr "From {debut} to {fin} s"
+
+#: bureau/hub_gui_calcul.py
+msgid "Contrôles préliminaires réussis, {n} point(s) à vérifier."
+msgstr "Preliminary checks passed, {n} item(s) to check."
+
+#: bureau/hub_gui_calcul.py
+msgid "Par aire"
+msgstr "By area"
+
+#: bureau/hub_gui_calcul.py
+msgid "À parts égales"
+msgstr "Equally"
+
+#: bureau/hub_gui_calcul.py
+msgid "Chargement {n}"
+msgstr "Load {n}"
+
+#: bureau/hub_gui_calcul.py
+msgid "La force s’applique à chaque nœud du groupe."
+msgstr "The force applies to each node in the group."
+
+#: bureau/hub_gui_calcul.py
+msgid "Pas cible AMS : {v} s"
+msgstr "AMS target time step: {v} s"
+
+#: bureau/hub_gui_calcul.py
+msgid "Force totale en N, pondérée par les aires du maillage initial. Sélection de faces seules. L’axe reste fixe."
+msgstr "Total force in N, weighted by the initial mesh areas. Select faces only. The axis remains fixed."
+
+#: bureau/hub_gui_calcul.py
+msgid "Force totale en N, divisée par le nombre de nœuds distincts à la génération."
+msgstr "Total force in N, divided by the number of distinct nodes at export."
+
 #: bureau/hub_gui_condition.py
 msgid "Blocage (/BCS)"
 msgstr "Fixation (/BCS)"
@@ -3070,8 +3674,8 @@ msgid "Contact de la bibliothèque"
 msgstr "Library contact"
 
 #: bureau/hub_gui_contact.py
-msgid "Recette :"
-msgstr "Recipe:"
+msgid "Type de contact :"
+msgstr "Contact type:"
 
 #: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py
 msgid "Unités du fichier :"
@@ -3081,7 +3685,7 @@ msgstr "File units:"
 msgid "Paramètres (pour cette insertion seulement)"
 msgstr "Parameters (for this insertion only)"
 
-#: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py bureau/hub_gui_reglages.py bureau/hub_gui_vue3d.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+#: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py bureau/hub_gui_reglages.py bureau/hub_gui_type_contact.py bureau/hub_gui_vue3d.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
 msgid "Annuler"
 msgstr "Cancel"
 
@@ -3089,7 +3693,7 @@ msgstr "Cancel"
 msgid "Filtrer (numéro ou titre)"
 msgstr "Filter (number or title)"
 
-#: bureau/hub_gui_contact.py
+#: bureau/hub_gui_contact.py bureau/hub_gui_proprietes.py
 msgid "Paramètre"
 msgstr "Parameter"
 
@@ -3261,7 +3865,7 @@ msgstr "left"
 msgid "à droite"
 msgstr "right"
 
-#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+#: bureau/hub_gui_courbes.py bureau/hub_gui_geometrie.py serveur/appli/hub_service_courbes.py
 msgid "auto"
 msgstr "auto"
 
@@ -3273,7 +3877,7 @@ msgstr "aligned with y1"
 msgid "pointillés propres"
 msgstr "own dotted grid"
 
-#: bureau/hub_gui_courbes.py serveur/appli/hub_service_courbes.py
+#: bureau/hub_gui_courbes.py bureau/hub_gui_geometrie.py serveur/appli/hub_service_courbes.py
 msgid "aucune"
 msgstr "none"
 
@@ -3693,7 +4297,7 @@ msgstr "CSV file (*.csv)"
 msgid "Export autonome (données figées)"
 msgstr "Standalone export (frozen data)"
 
-#: bureau/hub_gui_courbes.py
+#: bureau/hub_gui_courbes.py bureau/hub_gui_geometrie.py
 msgid "Modèle modifié"
 msgstr "Template modified"
 
@@ -3724,10 +4328,6 @@ msgstr "Operator"
 #: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
 msgid "Courbe B"
 msgstr "Curve B"
-
-#: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
-msgid "Grandeur"
-msgstr "Quantity"
 
 #: bureau/hub_gui_courbes.py serveur/appli/hub_web_courbes.py
 msgid "Fenêtre"
@@ -4053,6 +4653,586 @@ msgstr "Invalid {axe} limit \"{texte}\": ignored."
 msgid "Borne de {identifiant} « {texte} » invalide : ignorée."
 msgstr "Invalid limit of {identifiant} \"{texte}\": ignored."
 
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Pièces"
+msgstr "Parts"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
+msgid "Matériaux"
+msgstr "Materials"
+
+#: bureau/hub_gui_definitions.py
+msgid "Propriétés solides"
+msgstr "Solid properties"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
+msgid "Conditions aux limites"
+msgstr "Boundary conditions"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
+msgid "Conditions initiales"
+msgstr "Initial conditions"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py mailleur/hub_historiques.py
+msgid "Contacts"
+msgstr "Contacts"
+
+#: bureau/hub_gui_definitions.py
+msgid "Points de référence"
+msgstr "Reference points"
+
+#: bureau/hub_gui_definitions.py
+msgid "Liaisons rigides"
+msgstr "Rigid links"
+
+#: bureau/hub_gui_definitions.py
+msgid "Articulations et ressorts"
+msgstr "Joints and springs"
+
+#: bureau/hub_gui_definitions.py
+msgid "Corps rigide (/RBODY)"
+msgstr "Rigid body (/RBODY)"
+
+#: bureau/hub_gui_definitions.py
+msgid "Liaison cinématique (/RBE2)"
+msgstr "Kinematic link (/RBE2)"
+
+#: bureau/hub_gui_definitions.py
+msgid "Répartition (/RBE3)"
+msgstr "Distribution (/RBE3)"
+
+#: bureau/hub_gui_definitions.py
+msgid "Gérer…"
+msgstr "Manage…"
+
+#: bureau/hub_gui_definitions.py
+msgid "Ouvrir la bibliothèque pour importer, exporter ou modifier ses entrées."
+msgstr "Open the library to import, export or edit its entries."
+
+#: bureau/hub_gui_definitions.py
+msgid "MATÉRIAU"
+msgstr "MATERIAL"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_proprietes.py
+msgid "Bibliothèque"
+msgstr "Library"
+
+#: bureau/hub_gui_definitions.py
+msgid "Loi"
+msgstr "Law"
+
+#: bureau/hub_gui_definitions.py
+msgid "PIÈCES"
+msgstr "PARTS"
+
+#: bureau/hub_gui_definitions.py
+msgid "CONDITION"
+msgstr "CONDITION"
+
+#: bureau/hub_gui_definitions.py
+msgid "Sur des pièces"
+msgstr "On parts"
+
+#: bureau/hub_gui_definitions.py
+msgid "Sur une sélection nommée"
+msgstr "On a named selection"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py mailleur/hub_fichier_modele.py
+msgid "Sélection"
+msgstr "Selection"
+
+#: bureau/hub_gui_definitions.py
+msgid "CONTACT"
+msgstr "CONTACT"
+
+#: bureau/hub_gui_definitions.py
+msgid "Type de contact"
+msgstr "Contact type"
+
+#: bureau/hub_gui_definitions.py
+msgid "Contrôler les jeux"
+msgstr "Check gaps"
+
+#: bureau/hub_gui_definitions.py
+msgid "Estime sur le maillage les pénétrations et le jeu mini avant calcul."
+msgstr "Estimates penetrations and the minimum gap on the mesh before the run."
+
+#: bureau/hub_gui_definitions.py
+msgid "POINT DE RÉFÉRENCE"
+msgstr "REFERENCE POINT"
+
+#: bureau/hub_gui_definitions.py
+msgid "Par coordonnées"
+msgstr "By coordinates"
+
+#: bureau/hub_gui_definitions.py
+msgid "Au centre d'une sélection"
+msgstr "At the centre of a selection"
+
+#: bureau/hub_gui_definitions.py
+msgid "Placement"
+msgstr "Placement"
+
+#: bureau/hub_gui_definitions.py
+msgid "Prendre le point choisi"
+msgstr "Take the chosen point"
+
+#: bureau/hub_gui_definitions.py
+msgid "Coordonnées du point CAO choisi dans la vue (mode Points)."
+msgstr "Coordinates of the CAD point chosen in the view (Points mode)."
+
+#: bureau/hub_gui_definitions.py
+msgid "LIAISON RIGIDE"
+msgstr "RIGID LINK"
+
+#: bureau/hub_gui_definitions.py
+msgid "Point de référence"
+msgstr "Reference point"
+
+#: bureau/hub_gui_definitions.py
+msgid "SÉLECTIONS LIÉES"
+msgstr "LINKED SELECTIONS"
+
+#: bureau/hub_gui_definitions.py
+msgid "POINTS ENTRAÎNÉS"
+msgstr "CARRIED POINTS"
+
+#: bureau/hub_gui_definitions.py
+msgid "Autres points de référence portés par ce corps, pour y attacher une articulation ou un ressort."
+msgstr "Other reference points carried by this body, to attach a joint or a spring to."
+
+#: bureau/hub_gui_definitions.py
+msgid "STARTER"
+msgstr "STARTER"
+
+#: bureau/hub_gui_definitions.py
+msgid "Écrit comme un nœud du Starter, dans son propre groupe. Au centre d'une sélection : centre de la boîte englobant ses nœuds, recalculé à chaque écriture. Seul, sans liaison ni condition, il n'a pas de masse."
+msgstr "Written as a Starter node in its own group. For a selection centre, the centre of its bounding box is recalculated at each export. A standalone point without a constraint or link has no mass."
+
+#: bureau/hub_gui_definitions.py
+msgid "Fichier .rad retouché"
+msgstr "Edited .rad file"
+
+#: bureau/hub_gui_definitions.py
+msgid "Génération du Starter et de l’Engine…"
+msgstr "Generating Starter and Engine…"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_vue3d.py mailleur/hub_proprietes.py
+msgid "Automatique"
+msgstr "Automatic"
+
+#: bureau/hub_gui_definitions.py
+msgid "Starter"
+msgstr "Starter"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
+msgid "PIÈCE"
+msgstr "PART"
+
+#: bureau/hub_gui_definitions.py
+msgid "Paramètres de l’étude…"
+msgstr "Study parameters…"
+
+#: bureau/hub_gui_definitions.py
+msgid "Les valeurs de l’étude sont converties dans les unités du Starter (Mg, mm, s)."
+msgstr "Study values are converted to Starter units (Mg, mm, s)."
+
+#: bureau/hub_gui_definitions.py
+msgid "VITESSE ANGULAIRE INITIALE (/INIVEL/ROT)"
+msgstr "INITIAL ANGULAR VELOCITY (/INIVEL/ROT)"
+
+#: bureau/hub_gui_definitions.py
+msgid "Choisissez des pièces, des faces ou des nœuds en 3D puis affectez-les à un rôle. Une liaison du Starter (/INTER/TYPE2) relie deux maillages distincts ; une paire « Collée » a déjà des nœuds communs. Les retouches manuelles du fichier se font dans RadEdit Legacy."
+msgstr "Pick parts, faces or nodes in 3D, then assign them to a role. A Starter tie (/INTER/TYPE2) joins two separate meshes; a “Glued” pair already shares its nodes. Manual edits of the file are made in RadEdit Legacy."
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py bureau/hub_gui_geometrie.py
+msgid "Maillage à générer ou à actualiser."
+msgstr "Generate or update the mesh."
+
+#: bureau/hub_gui_definitions.py
+msgid "Contact désactivé."
+msgstr "Contact disabled."
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_type_contact.py
+msgid "Aucune interface."
+msgstr "No interface."
+
+#: bureau/hub_gui_definitions.py
+msgid "Ce que le rôle reçoit : des pièces entières, ou une sélection nommée."
+msgstr "What the role receives: whole parts, or a named selection."
+
+#: bureau/hub_gui_definitions.py
+msgid "Affecter les faces ou nœuds choisis"
+msgstr "Assign the picked faces or nodes"
+
+#: bureau/hub_gui_definitions.py
+msgid "Réutilise la sélection nommée du choix 3D, ou en crée une."
+msgstr "Reuses the named selection matching the 3D pick, or creates one."
+
+#: bureau/hub_gui_definitions.py
+msgid "Affecter les pièces sélectionnées"
+msgstr "Assign selected parts"
+
+#: bureau/hub_gui_definitions.py
+msgid "Remplacer les pièces de ce rôle par celles choisies dans la vue."
+msgstr "Replace the parts in this role with the ones selected in the view."
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
+msgid "Choisissez une pièce, une face ou une entité de maillage."
+msgstr "Select a part, a face or a mesh entity."
+
+#: bureau/hub_gui_definitions.py
+msgid "Choisissez d'abord des faces, des nœuds ou des éléments."
+msgstr "Pick faces, nodes or elements first."
+
+#: bureau/hub_gui_definitions.py
+msgid "Les sélections cochées forment un seul groupe de nœuds."
+msgstr "The checked selections form a single node group."
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "Renommer"
+msgstr "Rename"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "Supprimer…"
+msgstr "Delete…"
+
+#: bureau/hub_gui_definitions.py
+msgid "À corriger avant d'écrire :"
+msgstr "To fix before writing:"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_modele.py
+msgid "Bibliothèques"
+msgstr "Libraries"
+
+#: bureau/hub_gui_definitions.py
+msgid "Nom refusé : « {nom} » est déjà pris."
+msgstr "Name refused: “{nom}” is already used."
+
+#: bureau/hub_gui_definitions.py
+msgid "Choisissez une pièce, ou affectez le choix de la vue 3D."
+msgstr "Choose a part, or assign the 3D view selection."
+
+#: bureau/hub_gui_definitions.py
+msgid "L'ajout porte sur le choix de la vue 3D, ou sur la sélection nommée choisie."
+msgstr "New items apply to what is picked in the 3D view, or to the chosen named selection."
+
+#: bureau/hub_gui_definitions.py
+msgid "Paramètres de l’étude"
+msgstr "Study parameters"
+
+#: bureau/hub_gui_definitions.py
+msgid "(par défaut)"
+msgstr "(default)"
+
+#: bureau/hub_gui_definitions.py
+msgid "BLOCAGE (/BCS)"
+msgstr "FIXED (/BCS)"
+
+#: bureau/hub_gui_definitions.py
+msgid "VITESSE INITIALE (/INIVEL/TRA)"
+msgstr "INITIAL VELOCITY (/INIVEL/TRA)"
+
+#: bureau/hub_gui_definitions.py
+msgid "Sur une sélection : ses nœuds (/GRNOD/NODE). Sur des pièces : tous leurs nœuds (/GRNOD/PART)."
+msgstr "For a selection, its nodes (/GRNOD/NODE). For parts, all their nodes (/GRNOD/PART)."
+
+#: bureau/hub_gui_definitions.py
+msgid "Vitesse dans les unités du starter (mm/s), écrite telle quelle."
+msgstr "Velocity in the starter units (mm/s), written as is."
+
+#: bureau/hub_gui_definitions.py
+msgid " (et {n} autre(s))"
+msgstr " (and {n} more)"
+
+#: bureau/hub_gui_definitions.py
+msgid "Pièces cochées"
+msgstr "Ticked parts"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
+msgid "Matériau sur des pièces"
+msgstr "Material on parts"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
+msgid "Propriété solide"
+msgstr "Solid property"
+
+#: bureau/hub_gui_definitions.py
+msgid "Blocage (condition aux limites)"
+msgstr "Fixed (boundary condition)"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py bureau/hub_gui_modele.py
+msgid "Vitesse initiale"
+msgstr "Initial velocity"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
+msgid "Vitesse angulaire initiale"
+msgstr "Initial angular velocity"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
+msgid "Contact…"
+msgstr "Contact…"
+
+#: bureau/hub_gui_definitions.py
+msgid "Liaison rigide"
+msgstr "Rigid link"
+
+#: bureau/hub_gui_definitions.py
+msgid "Articulation ou ressort"
+msgstr "Joint or spring"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "Désactiver"
+msgstr "Disable"
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "Activer"
+msgstr "Enable"
+
+#: bureau/hub_gui_definitions.py
+msgid "Starter : {fichier}"
+msgstr "Starter: {fichier}"
+
+#: bureau/hub_gui_definitions.py
+msgid "pas encore écrit"
+msgstr "not written yet"
+
+#: bureau/hub_gui_definitions.py
+msgid "tel que SimulHub l'a écrit"
+msgstr "as SimulHub wrote it"
+
+#: bureau/hub_gui_definitions.py
+msgid "retouché depuis (à la main ou dans la page Modèle du .rad) : il sera sauvegardé dans _radedit/ puis remplacé, après confirmation"
+msgstr "edited since (by hand or in the Model page of the .rad): it will be backed up in _radedit/ then replaced, after confirmation"
+
+#: bureau/hub_gui_definitions.py
+msgid "{fichier} a été modifié depuis la dernière écriture par SimulHub (à la main ou dans la page Modèle du .rad). Le .shm fait foi : il sera sauvegardé dans _radedit/ puis refait depuis la CAO. Continuer ?"
+msgstr "{fichier} was modified since SimulHub last wrote it (by hand or in the Model page of the .rad). The .shm is the reference: it will be backed up in _radedit/ then rebuilt from the CAD. Continue?"
+
+#: bureau/hub_gui_definitions.py
+msgid "Échec de la génération : {motif}"
+msgstr "Generation failed: {motif}"
+
+#: bureau/hub_gui_definitions.py
+msgid "{n} pièce(s)"
+msgstr "{n} part(s)"
+
+#: bureau/hub_gui_definitions.py
+msgid "Matériau : {nom}"
+msgstr "Material: {nom}"
+
+#: bureau/hub_gui_definitions.py
+msgid "Propriété solide : {nom}"
+msgstr "Solid property: {nom}"
+
+#: bureau/hub_gui_definitions.py
+msgid "⚠ {nom} (pièce non reconnue)"
+msgstr "⚠ {nom} (unrecognised part)"
+
+#: bureau/hub_gui_definitions.py
+msgid "Choisissez un type de contact."
+msgstr "Choose a contact type."
+
+#: bureau/hub_gui_definitions.py
+msgid "La bibliothèque est vide. « Gérer… » puis « Types courants… » propose des contacts prêts à régler."
+msgstr "The library is empty. “Manage…” then “Common types…” offers contacts ready to be set up."
+
+#: bureau/hub_gui_definitions.py mailleur/hub_export_rad.py
+msgid "Volumes sans matériau actif : {tags}."
+msgstr "Volumes without an active material: {tags}."
+
+#: bureau/hub_gui_definitions.py
+msgid "Pièces sans matériau actif : {noms}."
+msgstr "Parts without an active material: {noms}."
+
+#: bureau/hub_gui_definitions.py
+msgid "Des lignes sont à corriger avant de générer."
+msgstr "Some items must be fixed before generating."
+
+#: bureau/hub_gui_definitions.py
+msgid "Utilisée par : {liste}"
+msgstr "Used by: {liste}"
+
+#: bureau/hub_gui_definitions.py
+msgid "(par défaut : {loi})"
+msgstr "(default: {loi})"
+
+#: bureau/hub_gui_definitions.py
+msgid "« {nom} » n'est pas dans la bibliothèque."
+msgstr "“{nom}” is not in the library."
+
+#: bureau/hub_gui_definitions.py bureau/hub_gui_geometrie.py
+msgid "historique {genre}"
+msgstr "history {genre}"
+
+#: bureau/hub_gui_definitions.py
+msgid "Starter écrit : {fichier}"
+msgstr "Starter written: {fichier}"
+
+#: bureau/hub_gui_definitions.py
+msgid "Engine écrit : {fichier}"
+msgstr "Engine written: {fichier}"
+
+#: bureau/hub_gui_definitions.py
+msgid "Ancienne copie sauvegardée : {chemin}"
+msgstr "Previous copy backed up: {chemin}"
+
+#: bureau/hub_gui_definitions.py
+msgid "Ouvrir « {nom} »"
+msgstr "Open “{nom}”"
+
+#: bureau/hub_gui_definitions.py
+msgid "Le point de référence est le nœud maître ; masse et inerties calculées depuis les nœuds liés (ICOG = 3). Le centre de gravité est posé à ce point : placez-le au centre du corps, et utilisez un point entraîné pour une articulation ailleurs."
+msgstr "The reference point is the main node; mass and inertia are computed from the linked nodes (ICOG = 3). The centre of gravity is set at this point: place it at the centre of the body, and use a carried point for a joint located elsewhere."
+
+#: bureau/hub_gui_definitions.py
+msgid "Le point de référence est le nœud indépendant ; les degrés cochés des nœuds liés le suivent (Iflag = 0)."
+msgstr "The reference point is the independent node; the checked DOFs of the linked nodes follow it (Iflag = 0)."
+
+#: bureau/hub_gui_definitions.py
+msgid "Le point de référence est le nœud dépendant : il suit la moyenne pondérée des nœuds liés (translations de ces nœuds seulement, poids 1)."
+msgstr "The reference point is the dependent node: it follows the weighted average of the linked nodes (translations of these nodes only, weight 1)."
+
+#: bureau/hub_gui_definitions.py
+msgid "ce type n'a que {n} rôle(s)."
+msgstr "this type has only {n} role(s)."
+
+#: bureau/hub_gui_definitions.py
+msgid "{n} ligne(s) à corriger"
+msgstr "{n} item(s) to fix"
+
+#: bureau/hub_gui_definitions.py mailleur/hub_definitions_cao.py mailleur/hub_export_rad.py
+msgid "Pièce {piece} : absente de la géométrie."
+msgstr "Part {piece}: not in the geometry."
+
+#: bureau/hub_gui_definitions.py mailleur/hub_export_rad.py
+msgid "Volume {tag} : séparez les BRIC20 des autres solides."
+msgstr "Volume {tag}: separate BRIC20 elements from other solids."
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Par numéro…"
+msgstr "By ID…"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Sans coupe"
+msgstr "No section"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Inverser"
+msgstr "Reverse"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Numéros séparés par des espaces ou des virgules"
+msgstr "IDs separated by spaces or commas"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "cyan"
+msgstr "cyan"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "orange"
+msgstr "orange"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "vert"
+msgstr "green"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "violet"
+msgstr "purple"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Masquer"
+msgstr "Hide"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Cacher les pièces du choix."
+msgstr "Hide the picked parts."
+
+#: bureau/hub_gui_edition_cao.py bureau/hub_gui_modele.py
+msgid "Isoler"
+msgstr "Isolate"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Montrer seulement les pièces du choix."
+msgstr "Show only the picked parts."
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Tout afficher"
+msgstr "Show all"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Montrer de nouveau toutes les pièces."
+msgstr "Show all parts again."
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Générez le maillage pour choisir ses entités."
+msgstr "Generate the mesh to select its entities."
+
+#: bureau/hub_gui_edition_cao.py bureau/hub_gui_modele.py
+msgid "Blocage"
+msgstr "Fixation"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Force distribuée…"
+msgstr "Distributed force…"
+
+#: bureau/hub_gui_edition_cao.py bureau/hub_gui_geometrie.py
+msgid "Nommer le choix…"
+msgstr "Name the selection…"
+
+#: bureau/hub_gui_edition_cao.py bureau/hub_gui_geometrie.py
+msgid "Vider le choix"
+msgstr "Clear selection"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "La normale de pression requiert une sélection de faces maillées."
+msgstr "The pressure normal requires a selection of meshed faces."
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Ctrl pour ajouter ou retirer. La coupe conserve les éléments dont le centre est visible."
+msgstr "Ctrl to add or remove. The section keeps elements whose centers are visible."
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Vérifiez les numéros dans le maillage courant."
+msgstr "Check IDs against the current mesh."
+
+#: bureau/hub_gui_edition_cao.py bureau/hub_gui_geometrie.py
+msgid "Cadrer le choix"
+msgstr "Fit selection"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "X rouge, Y vert, Z bleu"
+msgstr "X red, Y green, Z blue"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Coupe {axe}"
+msgstr "Section {axe}"
+
+#: bureau/hub_gui_edition_cao.py bureau/hub_gui_reperes.py
+msgid "Repère cartésien fixe"
+msgstr "Fixed Cartesian system"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Remplacer « {nom} »"
+msgstr "Replace “{nom}”"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "Affecter à « {nom} »"
+msgstr "Assign to “{nom}”"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "{nom} · pic total {v} N suivant {axe} à {t} s · longueur symbolique"
+msgstr "{nom} · peak total force {v} N along {axe} at {t} s · symbolic length"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "{nom} · pic {v} à {t} s · longueur symbolique"
+msgstr "{nom} · peak {v} at {t} s · symbolic length"
+
+#: bureau/hub_gui_edition_cao.py
+msgid "degrés libres : {libres}"
+msgstr "free degrees of freedom: {libres}"
+
 #: bureau/hub_gui_etude.py
 msgid "Mo"
 msgstr "MB"
@@ -4070,6 +5250,26 @@ msgid "{faites} phase faite sur {total}"
 msgid_plural "{faites} phases faites sur {total}"
 msgstr[0] "{faites} phase done out of {total}"
 msgstr[1] "{faites} phases done out of {total}"
+
+#: bureau/hub_gui_etude.py
+msgid "Diagnostic solveur"
+msgstr "Solver diagnostics"
+
+#: bureau/hub_gui_etude.py
+msgid "Échec signalé par le solveur"
+msgstr "Failure reported by the solver"
+
+#: bureau/hub_gui_etude.py
+msgid "Fin normale non confirmée (calcul en cours ou listing incomplet)"
+msgstr "Normal termination not confirmed (running calculation or incomplete listing)"
+
+#: bureau/hub_gui_etude.py
+msgid "Fin normale avec avertissements"
+msgstr "Normal termination with warnings"
+
+#: bureau/hub_gui_etude.py
+msgid "Fin normale signalée (ne valide pas la physique)"
+msgstr "Normal termination reported (does not validate the physics)"
 
 #: bureau/hub_gui_etude.py
 msgid "Ouvrir avec l'outil par défaut"
@@ -4161,6 +5361,10 @@ msgid "Prochaine étape suggérée."
 msgstr "Suggested next step."
 
 #: bureau/hub_gui_etude.py
+msgid "Détail partiel (100 messages maximum). Consultez le listing complet."
+msgstr "Partial details (100 messages maximum). Refer to the full listing."
+
+#: bureau/hub_gui_etude.py
 msgid "Statut déclaré de la phase. Cliquer pour le changer."
 msgstr "Declared status of the phase. Click to change it."
 
@@ -4199,6 +5403,10 @@ msgstr "Export the whole study to a .zip file.\nNothing is deleted."
 #: bureau/hub_gui_etude.py
 msgid "rien"
 msgstr "nothing"
+
+#: bureau/hub_gui_etude.py
+msgid "{e} erreur(s) identifiée(s), {a} avertissement(s).\nLe listing reste la référence."
+msgstr "{e} identified error(s), {a} warning(s).\nRefer to the original listing."
 
 #: bureau/hub_gui_etude.py
 msgid "Ouvrir dans l'assistant de courbes"
@@ -4297,6 +5505,10 @@ msgid "Note de l'étude : {dernier}"
 msgstr "Study note: {dernier}"
 
 #: bureau/hub_gui_etude.py
+msgid "Impossible de lire le listing : {erreur}"
+msgstr "Unable to read the listing: {erreur}"
+
+#: bureau/hub_gui_etude.py
 msgid "Changer d'outil pour cette phase (actuel : {libelle}).\nLes outils produisent des formats différents ; changer ne supprime rien."
 msgstr "Change the tool for this phase (current: {libelle}).\nTools produce different formats; changing deletes nothing."
 
@@ -4307,6 +5519,742 @@ msgstr "{n} archive(s) in this study. Files missing from the view may be in them
 #: bureau/hub_gui_etude.py
 msgid " ({n} fichiers)"
 msgstr " ({n} files)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "collée"
+msgstr "glued"
+
+#: bureau/hub_gui_geometrie.py
+msgid "contact"
+msgstr "contact"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Mailler"
+msgstr "Mesh"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Maille la CAO avec les lignes actives de l'arbre Maillage."
+msgstr "Meshes the CAD with the active rows of the Mesh tree."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Écrire le .inp"
+msgstr "Write the .inp"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Export Abaqus facultatif, indépendant des deux fichiers .rad."
+msgstr "Optional Abaqus export, independent of the two .rad files."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Écrire le Starter et l’Engine de l’onglet Calcul."
+msgstr "Write the Starter and Engine from the Analysis tab."
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py
+msgid "Enregistrer le modèle"
+msgstr "Save the model"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Écrit le fichier modèle SimulHub (Ctrl+S)."
+msgstr "Writes the SimulHub model file (Ctrl+S)."
+
+#: bureau/hub_gui_geometrie.py
+msgid "+ Ajouter"
+msgstr "+ Add"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
+msgid "Recadrer"
+msgstr "Reset view"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Cadrer toutes les pièces montrées (Maj+F)."
+msgstr "Fit all visible parts (Shift+F)."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Rapprocher la vue du choix, sans la tourner (F)."
+msgstr "Zoom to the selection without rotating the view (F)."
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Vues"
+msgstr "Views"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Capture PNG…"
+msgstr "PNG screenshot…"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Ce que le clic dans la vue choisit (Ctrl : ajouter ou retirer)."
+msgstr "What a click in the view chooses (Ctrl: add or remove)."
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py
+msgid "Arêtes"
+msgstr "Edges"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Dessiner les arêtes de la CAO."
+msgstr "Draw the CAD edges."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Maillage"
+msgstr "Mesh"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Dessiner le maillage en fil de fer, quand il existe."
+msgstr "Draw the mesh as a wireframe, when there is one."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Lecture de la géométrie…"
+msgstr "Reading the geometry…"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Relire"
+msgstr "Read again"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Géométrie"
+msgstr "Geometry"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Matériaux, conditions et contacts posés sur les pièces et les sélections nommées, écrits dans le starter."
+msgstr "Materials, conditions and contacts set on parts and named selections, written into the starter."
+
+#: bureau/hub_gui_geometrie.py
+msgid "GÉOMÉTRIE"
+msgstr "GEOMETRY"
+
+#: bureau/hub_gui_geometrie.py
+msgid "CHOIX"
+msgstr "CHOICE"
+
+#: bureau/hub_gui_geometrie.py
+msgid "SÉLECTIONS NOMMÉES"
+msgstr "NAMED SELECTIONS"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Crée une sélection nommée avec le choix (faces, points, pièces)."
+msgstr "Creates a named selection from the choice (faces, points, parts)."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Remplacer par le choix"
+msgstr "Replace with picked faces"
+
+#: bureau/hub_gui_geometrie.py
+msgid "La sélection courante prend le choix (faces, points, pièces)."
+msgstr "The current selection takes the choice (faces, points, parts)."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Une sélection retient des faces, des points et des pièces de la CAO : elle s'appliquera aux nœuds quel que soit le maillage."
+msgstr "A selection keeps CAD faces, points and parts: it will apply to the nodes whatever the mesh."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Taille visée des éléments, dans l'unité de la CAO."
+msgstr "Target element size, in the CAD unit."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Plus petite taille permise (petits détails, courbures)."
+msgstr "Smallest size allowed (small details, curvatures)."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Linéaire (C3D4, C3D5, C3D6, C3D8)"
+msgstr "Linear (C3D4, C3D5, C3D6, C3D8)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Quadratique (C3D10, C3D15, C3D20)"
+msgstr "Quadratic (C3D10, C3D15, C3D20)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Éléments par tour sur une surface courbe."
+msgstr "Elements per turn on a curved surface."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Taille"
+msgstr "Size"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Taille mini"
+msgstr "Min size"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Ordre"
+msgstr "Order"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Courbures"
+msgstr "Curvatures"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Ces valeurs concernent uniquement cette pièce. Les pièces collées doivent avoir le même ordre. Sur leur interface, la taille la plus fine est retenue."
+msgstr "These settings apply to this part only. Bonded parts must have the same element order. The finer size applies at their interface."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Actif"
+msgstr "Active"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Taille plus fine sur les faces de la sélection nommée (posée à leurs sommets)."
+msgstr "Finer size on the faces of the named selection (set at their vertices)."
+
+#: bureau/hub_gui_geometrie.py
+msgid "FACES DE DÉPART"
+msgstr "START FACES"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Prendre les faces choisies"
+msgstr "Use the chosen faces"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Choisissez dans la vue la face de départ (le profil) de chaque pièce à mailler en hexas, puis cliquez ici."
+msgstr "Pick in the view the start face (the profile) of each part to mesh with hexas, then click here."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Montrer"
+msgstr "Show"
+
+#: bureau/hub_gui_geometrie.py
+msgid "BALAYAGE"
+msgstr "SWEEP"
+
+#: bureau/hub_gui_geometrie.py
+msgid "auto (taille)"
+msgstr "auto (size)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Nombre de couches d'hexaèdres le long du balayage ; « auto » : d'après la taille maxi ci-dessous."
+msgstr "Number of hexahedron layers along the sweep; \"auto\": from the max size below."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Couches"
+msgstr "Layers"
+
+#: bureau/hub_gui_geometrie.py
+msgid "= taille de la pièce"
+msgstr "= part size"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Taille maxi des éléments le long du balayage (pour une révolution : taille maxi des secteurs, mesurée au plus grand rayon). Sert quand « Couches » est sur auto."
+msgstr "Maximum element size along the sweep (for a revolution: maximum sector size, measured at the largest radius). Used when \"Layers\" is on auto."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Taille maxi"
+msgstr "Max size"
+
+#: bureau/hub_gui_geometrie.py
+msgid "RÉVOLUTION"
+msgstr "REVOLUTION"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Faire le tour complet (360°)"
+msgstr "Complete the full turn (360°)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Une pièce de révolution modélisée en quart (ou 1/n) est complétée sur 360° ; sans cette case, le maillage s'arrête à la pièce."
+msgstr "A revolved part modelled as a quarter (or 1/n) is completed over 360°; without this box, the mesh stops at the part."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Choisir l'axe (arête)…"
+msgstr "Choose the axis (edge)…"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Puis cliquez dans la vue tout près d'une arête droite : elle devient l'axe."
+msgstr "Then click in the view right next to a straight edge: it becomes the axis."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Axe automatique"
+msgstr "Automatic axis"
+
+#: bureau/hub_gui_geometrie.py
+msgid "ÉTAT"
+msgstr "STATUS"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Collée (nœuds communs)"
+msgstr "Bonded (shared nodes)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Contact (deux surfaces)"
+msgstr "Contact (two surfaces)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Remplacer par les deux faces choisies"
+msgstr "Replace with the two selected faces"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Définir le contact dans Modèle"
+msgstr "Define the contact in Model"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Nomme les deux faces et crée un contact du Starter. Sans lui, la paire « Contact » donne seulement deux surfaces."
+msgstr "Names both faces and creates a Starter contact. Without it, the “Contact” pair only gives two surfaces."
+
+#: bureau/hub_gui_geometrie.py
+msgid "ASSEMBLAGE"
+msgstr "ASSEMBLY"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Écart maximal entre deux faces pour les dire en vis-à-vis."
+msgstr "Maximum gap between two faces to call them facing each other."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Jeu maxi"
+msgstr "Max gap"
+
+#: bureau/hub_gui_geometrie.py
+msgid "RÉSULTAT"
+msgstr "RESULT"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Nom de la sélection :"
+msgstr "Selection name:"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Sélections nommées"
+msgstr "Named selections"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Collée {rang}"
+msgstr "Bonded {rang}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Contact {rang}"
+msgstr "Contact {rang}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Pas encore maillé."
+msgstr "Not meshed yet."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Raffinement sur une sélection nommée"
+msgstr "Refinement on a named selection"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Extrusion depuis les faces choisies"
+msgstr "Extrusion from the chosen faces"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Révolution depuis les faces choisies"
+msgstr "Revolution from the chosen faces"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Cliquez tout près d'une arête droite (l'axe de révolution)…"
+msgstr "Click right next to a straight edge (the revolution axis)…"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Maillage en cours…"
+msgstr "Meshing…"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Enregistrer la capture"
+msgstr "Save the screenshot"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Images PNG (*.png)"
+msgstr "PNG images (*.png)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Recalage du modèle CAO :"
+msgstr "CAD model reconciliation:"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Choisir :"
+msgstr "Choose:"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Faces"
+msgstr "Faces"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Points"
+msgstr "Points"
+
+#: bureau/hub_gui_geometrie.py mailleur/hub_historiques.py
+msgid "Nœuds"
+msgstr "Nodes"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_vue3d.py
+msgid "Éléments"
+msgstr "Elements"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Jeu"
+msgstr "Gap"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Liaison"
+msgstr "Link"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Coller"
+msgstr "Glue"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Nœuds communs : les deux pièces ne font qu'une à l'interface."
+msgstr "Shared nodes: the two parts are one at the interface."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Contact"
+msgstr "Contact"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Deux surfaces CONTACT_n_A / _B dans le .rad et le .inp. Définir le contact séparément."
+msgstr "Two surfaces CONTACT_n_A / _B in the .rad and .inp files. Define the contact separately."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Pas de liaison : pièces indépendantes."
+msgstr "No link: independent parts."
+
+#: bureau/hub_gui_geometrie.py mailleur/hub_historiques.py mailleur/hub_maillage_cao.py
+msgid "Identifiant absent du maillage courant."
+msgstr "ID missing from the current mesh."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Rien de choisi. Cliquez dans la vue ou dans l'arbre."
+msgstr "Nothing selected. Click in the view or in the tree."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Nommer le choix"
+msgstr "Name the selection"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Renommer la sélection"
+msgstr "Rename the selection"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Supprimer « {nom} » ?"
+msgstr "Delete “{nom}”?"
+
+#: bureau/hub_gui_geometrie.py
+msgid "périmé"
+msgstr "outdated"
+
+#: bureau/hub_gui_geometrie.py
+msgid "à jour"
+msgstr "up to date"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Raffinements et balayages"
+msgstr "Refinements and sweeps"
+
+#: bureau/hub_gui_geometrie.py
+msgid "désactivée"
+msgstr "disabled"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_vue3d.py
+msgid "Résultat"
+msgstr "Result"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Contact défini sur cette paire"
+msgstr "Contact defined on this pair"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Aucune face : choisissez les faces de départ dans la vue, puis « Prendre les faces choisies »."
+msgstr "No face: pick the start faces in the view, then \"Use the chosen faces\"."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Pas dans le dernier maillage."
+msgstr "Not in the last mesh."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Modifié depuis : le maillage est périmé."
+msgstr "Changed since: the mesh is outdated."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Raffiner la sélection"
+msgstr "Refine the selection"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Une seule pièce : rien à relier."
+msgstr "A single part: nothing to link."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Pas encore maillé : réglez les lignes de l'onglet Maillage, puis « Mailler »."
+msgstr "Not meshed yet: set the rows of the Mesh tab, then \"Mesh\"."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Attendez la fin de la génération avant de fermer."
+msgstr "Wait until generation finishes before closing."
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Fichier existant"
+msgstr "Existing file"
+
+#: bureau/hub_gui_geometrie.py
+msgid "⚠ Fichier modèle illisible, il ne sera pas remplacé :\n{motif}"
+msgstr "⚠ Unreadable model file, it will not be replaced:\n{motif}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "{noeuds} nœuds, {elements} éléments {type}"
+msgstr "{noeuds} nodes, {elements} {type} elements"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Qualité (minSICN) : mini {mini:.2f}, moyenne {moyenne:.2f}"
+msgstr "Quality (minSICN): min {mini:.2f}, mean {moyenne:.2f}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "{pieces} pièce(s), {faces} faces, {aretes} arêtes"
+msgstr "{pieces} part(s), {faces} faces, {aretes} edges"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Encombrement : {dx:.4g} × {dy:.4g} × {dz:.4g} {unite}"
+msgstr "Bounding box: {dx:.4g} × {dy:.4g} × {dz:.4g} {unite}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Géométrie non lue.\n\n{motif}"
+msgstr "Geometry not read.\n\n{motif}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "À réparer"
+msgstr "Needs repair"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Raffiner le maillage…"
+msgstr "Refine the mesh…"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Raffinement {rang} (supprimé avec elle)"
+msgstr "Refinement {rang} (deleted with it)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "MAILLAGE · {piece}"
+msgstr "MESH · {piece}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "hexas"
+msgstr "hexas"
+
+#: bureau/hub_gui_geometrie.py
+msgid "tétras"
+msgstr "tetras"
+
+#: bureau/hub_gui_geometrie.py
+msgid "lin."
+msgstr "lin."
+
+#: bureau/hub_gui_geometrie.py
+msgid "quad."
+msgstr "quad."
+
+#: bureau/hub_gui_geometrie.py
+msgid "sans face"
+msgstr "no face"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Assemblage"
+msgstr "Assembly"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Paires détectées non liées"
+msgstr "Detected pairs not linked"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Pas encore maillé"
+msgstr "Not meshed yet"
+
+#: bureau/hub_gui_geometrie.py
+msgid "écrit"
+msgstr "written"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Aucune pièce touchée."
+msgstr "No part affected."
+
+#: bureau/hub_gui_geometrie.py
+msgid "{nom} (copie)"
+msgstr "{nom} (copy)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "{paires} paire(s) de faces en vis-à-vis ; {collees} collée(s), {contacts} contact(s)."
+msgstr "{paires} pair(s) of facing faces; {collees} glued, {contacts} contact(s)."
+
+#: bureau/hub_gui_geometrie.py
+msgid "{a} et {b} se chevauchent ({volume:.4g} en commun) : corrigez la CAO."
+msgstr "{a} and {b} overlap ({volume:.4g} in common): fix the CAD."
+
+#: bureau/hub_gui_geometrie.py
+msgid "⚠ Maillage périmé : réglages changés depuis, remaillez."
+msgstr "⚠ Mesh outdated: settings changed since, mesh again."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Le modèle de {fichier} a changé. Enregistrer le fichier modèle ?"
+msgstr "The model for {fichier} has changed. Save it?"
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Capture impossible"
+msgstr "Screenshot failed"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Fichier modèle {fichier} : pas encore enregistré."
+msgstr "Model file {fichier}: not saved yet."
+
+#: bureau/hub_gui_geometrie.py
+msgid "⚠ {nombre} élément(s) de mauvaise qualité (< 0,1)"
+msgstr "⚠ {nombre} poor-quality element(s) (< 0.1)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Lu par Gmsh {version}"
+msgstr "Read by Gmsh {version}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "⚠ Faces non affichables (triangulation échouée) : {liste}"
+msgstr "⚠ Faces that cannot be displayed (triangulation failed): {liste}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Choix dans le maillage · {n} nœud(s) et {e} élément(s)"
+msgstr "Mesh selection · {n} node(s) and {e} element(s)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "{nombre} point(s) CAO : {liste}"
+msgstr "{nombre} CAD point(s): {liste}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Pièce(s) entière(s) : {liste}"
+msgstr "Whole part(s): {liste}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Réglages de maillage"
+msgstr "Mesh settings"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Utilisé par : {liste}. Ces lignes seront à corriger."
+msgstr "Used by: {liste}. These items will need fixing."
+
+#: bureau/hub_gui_geometrie.py
+msgid "désactivé"
+msgstr "disabled"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Face de contact"
+msgstr "Contact face"
+
+#: bureau/hub_gui_geometrie.py
+msgid "{contacts} emploie les anciennes faces de cette paire. Remplacer aussi les faces de ses sélections ? Côté A : face {a}. Côté B : face {b}. Les autres réglages du contact sont conservés."
+msgstr "{contacts} uses the former faces of this pair. Replace the faces of its selections too? Side A: face {a}. Side B: face {b}. The other contact settings are kept."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Taille sur « {nom} » :"
+msgstr "Size on “{nom}”:"
+
+#: bureau/hub_gui_geometrie.py
+msgid "⚠ L'arête {arete} n'est pas droite : elle ne peut pas servir d'axe."
+msgstr "⚠ Edge {arete} is not straight: it cannot be used as an axis."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Axe : automatique (intersection des plans de coupe)."
+msgstr "Axis: automatic (intersection of the cut planes)."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Maillage écrit : {fichier}"
+msgstr "Mesh written: {fichier}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Anciennes tailles générales remplacées par une taille automatique pour chaque pièce. Vérifiez les fiches avant de mailler."
+msgstr "Legacy global sizes replaced with an automatic size for each part. Check the part settings before meshing."
+
+#: bureau/hub_gui_geometrie.py
+msgid "⚠ Réglages ou sélections changés depuis : maillage périmé, remaillez."
+msgstr "⚠ Settings or selections changed since: mesh out of date, mesh again."
+
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "{chemin}\n\nSimulHub n'écrase jamais un fichier : choisissez un autre nom."
+msgstr "{chemin}\n\nSimulHub never overwrites a file: choose another name."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Fichier modèle {fichier} : modifié, pas encore enregistré."
+msgstr "Model file {fichier}: modified, not saved yet."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Fichier modèle {fichier} : enregistré."
+msgstr "Model file {fichier}: saved."
+
+#: bureau/hub_gui_geometrie.py
+msgid "{selection} : face {avant} devenue face {apres}"
+msgstr "{selection}: face {avant} is now face {apres}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "⚠ {selection} : face {face} introuvable, retirée"
+msgstr "⚠ {selection}: face {face} not found, removed"
+
+#: bureau/hub_gui_geometrie.py
+msgid "face {face}"
+msgstr "face {face}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "{n} couches"
+msgstr "{n} layers"
+
+#: bureau/hub_gui_geometrie.py
+msgid "{n} liaison(s)"
+msgstr "{n} link(s)"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Maillage · {noeuds} nœuds"
+msgstr "Mesh · {noeuds} nodes"
+
+#: bureau/hub_gui_geometrie.py
+msgid "RAFFINEMENT {rang}"
+msgstr "REFINEMENT {rang}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Face {face} · {piece}"
+msgstr "Face {face} · {piece}"
+
+#: bureau/hub_gui_geometrie.py mailleur/hub_fichier_modele.py
+msgid "Anciennes faces non reconnues : {ids}."
+msgstr "Unrecognized previous faces: {ids}."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Maillage à jour : {noeuds} nœuds, {elements} éléments {type}"
+msgstr "Mesh up to date: {noeuds} nodes, {elements} {type} elements"
+
+#: bureau/hub_gui_geometrie.py vue3d/hub_vue_geometrie.py
+msgid "Face {numero} · {genre}"
+msgstr "Face {numero} · {genre}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "{nombre} faces : {liste}"
+msgstr "{nombre} faces: {liste}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Raffinement {rang} · {selection}"
+msgstr "Refinement {rang} · {selection}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Faces {a} et {b}."
+msgstr "Faces {a} and {b}."
+
+#: bureau/hub_gui_geometrie.py mailleur/hub_maillage_cao.py
+msgid "Liaison à réparer : face non reconnue. Remplacez les faces, désactivez ou supprimez la liaison."
+msgstr "Connection needs repair: unrecognized face. Replace the faces, disable or remove the connection."
+
+#: bureau/hub_gui_geometrie.py mailleur/hub_export_rad.py
+msgid "Sélection incomplète dans le maillage « {nom} »."
+msgstr "Incomplete mesh selection “{nom}”."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Pièce non reconnue"
+msgstr "Unrecognised part"
+
+#: bureau/hub_gui_geometrie.py
+msgid "EXTRUSION"
+msgstr "EXTRUSION"
+
+#: bureau/hub_gui_geometrie.py
+msgid "En hexas : {pieces}"
+msgstr "In hexas: {pieces}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Restées en tétraèdres (pas un balayage depuis ces faces) : {pieces}"
+msgstr "Left in tetrahedra (not a sweep from these faces): {pieces}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Complétées sur 360° : {pieces}"
+msgstr "Completed over 360°: {pieces}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Axe : arête {arete}."
+msgstr "Axis: edge {arete}."
+
+#: bureau/hub_gui_geometrie.py
+msgid "Axe : arête choisie ({a} → {b})."
+msgstr "Axis: chosen edge ({a} → {b})."
 
 #: bureau/hub_gui_materiau.py
 msgid "Matériau de la bibliothèque"
@@ -4336,10 +6284,6 @@ msgstr "Options:"
 msgid "Écrire les lignes d'en-tête des colonnes"
 msgstr "Write the column header lines"
 
-#: bureau/hub_gui_materiau.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Aucune"
-msgstr "None"
-
 #: bureau/hub_gui_materiau.py
 msgid "Affecter à la pièce désignée"
 msgstr "Assign to the selected part"
@@ -4365,48 +6309,32 @@ msgid "manque : {quoi}"
 msgstr "missing: {quoi}"
 
 #: bureau/hub_gui_modele.py
-msgid "Ouvrir un modèle .rad (starter) ou .inp dans un nouveau sous-onglet."
-msgstr "Open a .rad (starter) or .inp model in a new sub-tab."
+msgid "Ouvrir un modèle .rad (starter) ou .inp, une géométrie CAO (STEP, IGES, BREP) ou un fichier modèle SimulHub (.shm), dans un nouveau sous-onglet."
+msgstr "Open a .rad (starter) or .inp model, a CAD geometry (STEP, IGES, BREP) or a SimulHub model file (.shm), in a new sub-tab."
 
 #: bureau/hub_gui_modele.py
-msgid "Aucun modèle ouvert. Depuis une étude : clic droit sur un starter (_0000.rad) ou un .inp, « Ouvrir avec… > Vue 3D SimulHub », ou « Ouvrir un fichier… »."
-msgstr "No model open. From a study: right-click a starter (_0000.rad) or an .inp, “Open with… > SimulHub 3D view”, or “Open a file…”."
+msgid "Aucun modèle ouvert. Depuis une étude : clic droit sur un starter (_0000.rad), un .inp ou une CAO (.step), « Ouvrir avec… > Vue 3D SimulHub », ou « Ouvrir un fichier… »."
+msgstr "No model open. From a study: right-click a starter (_0000.rad), an .inp or a CAD file (.step), “Open with… > SimulHub 3D view”, or “Open a file…”."
 
 #: bureau/hub_gui_modele.py
 msgid "Ouvrir un modèle"
 msgstr "Open a model"
 
 #: bureau/hub_gui_modele.py
-msgid "Modèles (*.rad *.inp)"
-msgstr "Models (*.rad *.inp)"
+msgid "Modèles et CAO (*.rad *.inp *.step *.stp *.iges *.igs *.brep *.shm)"
+msgstr "Models and CAD (*.rad *.inp *.step *.stp *.iges *.igs *.brep *.shm)"
 
 #: bureau/hub_gui_modele.py
-msgid "{fichier} n'est pas un modèle (.rad, .inp) : un résultat s'ouvre dans la page Vue 3D."
-msgstr "{fichier} is not a model (.rad, .inp): results open in the 3D view page."
+msgid "{fichier} n'est pas un modèle (.rad, .inp) ni une CAO : un résultat s'ouvre dans la page Vue 3D."
+msgstr "{fichier} is neither a model (.rad, .inp) nor a CAD file: a result opens in the 3D View page."
 
 #: bureau/hub_gui_modele.py
 msgid "Surfaces"
 msgstr "Surfaces"
 
 #: bureau/hub_gui_modele.py
-msgid "Matériaux"
-msgstr "Materials"
-
-#: bureau/hub_gui_modele.py
 msgid "Propriétés"
 msgstr "Properties"
-
-#: bureau/hub_gui_modele.py
-msgid "Contacts"
-msgstr "Contacts"
-
-#: bureau/hub_gui_modele.py
-msgid "Conditions aux limites"
-msgstr "Boundary conditions"
-
-#: bureau/hub_gui_modele.py
-msgid "Conditions initiales"
-msgstr "Initial conditions"
 
 #: bureau/hub_gui_modele.py
 msgid "Liaisons et corps rigides"
@@ -4465,10 +6393,6 @@ msgid "Propriété"
 msgstr "Property"
 
 #: bureau/hub_gui_modele.py
-msgid "Arêtes"
-msgstr "Edges"
-
-#: bureau/hub_gui_modele.py
 msgid "Dessiner les arêtes des éléments."
 msgstr "Draw element edges."
 
@@ -4492,18 +6416,6 @@ msgstr "Angle limit: "
 msgid "Une face entière s'arrête aux arêtes plus vives que cet angle entre faces voisines. Plus petit : s'arrête plus tôt (un trou grossièrement maillé peut être coupé) ; plus grand : passe des arêtes arrondies. La sélection porte sur les faces du maillage : elle ne suit pas un remaillage."
 msgstr "A whole face stops at edges sharper than this angle between neighbouring faces. Smaller: stops sooner (a coarsely meshed hole may be cut); larger: crosses rounded edges. The selection is made of mesh faces: it does not follow a remesh."
 
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Recadrer"
-msgstr "Reset view"
-
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Vues"
-msgstr "Views"
-
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Capture PNG…"
-msgstr "PNG screenshot…"
-
 #: bureau/hub_gui_modele.py
 msgid "Filtrer l'arbre…"
 msgstr "Filter the tree…"
@@ -4519,10 +6431,6 @@ msgstr "SELECTION"
 #: bureau/hub_gui_modele.py
 msgid "Effacer la sélection"
 msgstr "Clear selection"
-
-#: bureau/hub_gui_modele.py
-msgid "Isoler"
-msgstr "Isolate"
 
 #: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
 msgid "Tout montrer"
@@ -4540,14 +6448,6 @@ msgstr "Clear the selection"
 msgid "Lignes de la carte, telles qu'écrites dans le fichier (lecture seule)."
 msgstr "Lines of the card, as written in the file (read-only)."
 
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Enregistrer la capture"
-msgstr "Save the screenshot"
-
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Images PNG (*.png)"
-msgstr "PNG images (*.png)"
-
 #: bureau/hub_gui_modele.py
 msgid "Non lus (non affichés) :"
 msgstr "Not read (not shown):"
@@ -4555,10 +6455,6 @@ msgstr "Not read (not shown):"
 #: bureau/hub_gui_modele.py
 msgid "Avertissements :"
 msgstr "Warnings:"
-
-#: bureau/hub_gui_modele.py
-msgid "PIÈCE"
-msgstr "PART"
 
 #: bureau/hub_gui_modele.py
 msgid "Matériau de la bibliothèque…"
@@ -4629,6 +6525,14 @@ msgid "Titre (une ligne, latin-1) :"
 msgstr "Title (one line, latin-1):"
 
 #: bureau/hub_gui_modele.py
+msgid "Matériaux…"
+msgstr "Materials…"
+
+#: bureau/hub_gui_modele.py
+msgid "Contacts…"
+msgstr "Contacts…"
+
+#: bureau/hub_gui_modele.py
 msgid "+ Condition"
 msgstr "+ Condition"
 
@@ -4639,18 +6543,6 @@ msgstr "Fixation (/BCS)…"
 #: bureau/hub_gui_modele.py
 msgid "Vitesse initiale (/INIVEL)…"
 msgstr "Initial velocity (/INIVEL)…"
-
-#: bureau/hub_gui_modele.py
-msgid "Bibliothèques"
-msgstr "Libraries"
-
-#: bureau/hub_gui_modele.py
-msgid "Matériaux…"
-msgstr "Materials…"
-
-#: bureau/hub_gui_modele.py
-msgid "Contacts…"
-msgstr "Contacts…"
 
 #: bureau/hub_gui_modele.py
 msgid "Nombre"
@@ -4676,10 +6568,6 @@ msgstr "Initial velocity of these nodes (/INIVEL)…"
 msgid "Un .inp se modifie dans PrePoMax : la page Modèle modifie seulement le starter .rad."
 msgstr "An .inp is edited in PrePoMax: the Model page only edits the starter .rad."
 
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
-msgid "Pièces"
-msgstr "Parts"
-
 #: bureau/hub_gui_modele.py
 msgid "Groupes de nœuds"
 msgstr "Node groups"
@@ -4704,10 +6592,6 @@ msgstr "Show all parts"
 msgid "Cacher tous les groupes"
 msgstr "Hide all groups"
 
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Fichier existant"
-msgstr "Existing file"
-
 #: bureau/hub_gui_modele.py
 msgid "Pièce {numero} : {nom}"
 msgstr "Part {numero}: {nom}"
@@ -4725,14 +6609,6 @@ msgid "Aucune interface ne cite ces groupes (lecture simple)."
 msgstr "No interface refers to these groups (simple reading)."
 
 #: bureau/hub_gui_modele.py
-msgid "Blocage"
-msgstr "Fixation"
-
-#: bureau/hub_gui_modele.py
-msgid "Vitesse initiale"
-msgstr "Initial velocity"
-
-#: bureau/hub_gui_modele.py
 msgid "Pièce {piece} : {quoi} {ancien} → {nouveau}"
 msgstr "Part {piece}: {quoi} {ancien} → {nouveau}"
 
@@ -4747,10 +6623,6 @@ msgstr "Surface"
 #: bureau/hub_gui_modele.py
 msgid "Écrire {nombre} modification(s) dans {fichier} ?\n\nL'état actuel est sauvegardé dans _radedit ; l'original de la conversion reste dans _inp2rad. Une reconversion par inp2rad ne remplacera plus cette copie de travail."
 msgstr "Write {nombre} change(s) to {fichier}?\n\nThe current state is backed up in _radedit; the original of the conversion stays in _inp2rad. A new inp2rad conversion will no longer replace this working copy."
-
-#: bureau/hub_gui_modele.py
-msgid "Enregistrer le modèle"
-msgstr "Save the model"
 
 #: bureau/hub_gui_modele.py
 msgid "Remplacer {fichier} par l'original de _inp2rad ?\n\nLa copie actuelle est sauvegardée dans _radedit."
@@ -4828,10 +6700,6 @@ msgstr "Add a fixation (/BCS)…"
 msgid "Ajouter une vitesse initiale (/INIVEL)…"
 msgstr "Add an initial velocity (/INIVEL)…"
 
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Capture impossible"
-msgstr "Screenshot failed"
-
 #: bureau/hub_gui_modele.py
 msgid "Titre : {titre}"
 msgstr "Title: {titre}"
@@ -4896,9 +6764,9 @@ msgstr "Fix (/BCS)…"
 msgid "Montrer seulement les pièces qui l'utilisent"
 msgstr "Show only the parts that use it"
 
-#: bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "{chemin}\n\nSimulHub n'écrase jamais un fichier : choisissez un autre nom."
-msgstr "{chemin}\n\nSimulHub never overwrites a file: choose another name."
+#: bureau/hub_gui_modele.py mailleur/hub_export_rad.py
+msgid "Schéma de matériaux indisponible."
+msgstr "Material schema unavailable."
 
 #: bureau/hub_gui_modele.py
 msgid "Groupe de nœuds « {titre} » (/GRNOD/NODE {numero}, {nombre} nœud(s))"
@@ -4933,6 +6801,10 @@ msgid "Propriété {numero} {nom}"
 msgstr "Property {numero} {nom}"
 
 #: bureau/hub_gui_modele.py
+msgid "Réglages de contacts indisponibles."
+msgstr "Contact settings unavailable."
+
+#: bureau/hub_gui_modele.py
 msgid "{numero} (hors du fichier principal)"
 msgstr "{numero} (outside the main file)"
 
@@ -4955,6 +6827,54 @@ msgstr "Part {numero} {titre}: cannot be edited ({raison})."
 #: bureau/hub_gui_modele.py vue3d/hub_vue3d.py
 msgid "pièce {numero}"
 msgstr "part {numero}"
+
+#: bureau/hub_gui_proprietes.py
+msgid "PROPRIÉTÉ SOLIDE"
+msgstr "SOLID PROPERTY"
+
+#: bureau/hub_gui_proprietes.py
+msgid "Affecter le choix 3D"
+msgstr "Assign 3D selection"
+
+#: bureau/hub_gui_proprietes.py
+msgid "FORMULATION"
+msgstr "FORMULATION"
+
+#: bureau/hub_gui_proprietes.py
+msgid "Rétablir les réglages par défaut"
+msgstr "Restore default settings"
+
+#: bureau/hub_gui_proprietes.py
+msgid "Laissez une cellule vide pour conserver la valeur de la bibliothèque."
+msgstr "Leave a cell empty to keep the library value."
+
+#: bureau/hub_gui_proprietes.py
+msgid "Choisissez un matériau disponible."
+msgstr "Select an available material."
+
+#: bureau/hub_gui_proprietes.py
+msgid "Choisissez une recette disponible."
+msgstr "Select an available recipe."
+
+#: bureau/hub_gui_proprietes.py
+msgid "SUPPRESSION DES ÉLÉMENTS"
+msgstr "ELEMENT DELETION"
+
+#: bureau/hub_gui_proprietes.py
+msgid "Zéro désactive le seuil. Ces critères géométriques s’ajoutent à la rupture du matériau."
+msgstr "Zero disables the threshold. These geometric criteria apply in addition to material failure."
+
+#: bureau/hub_gui_proprietes.py
+msgid "Paramètres de l’étude · {nom}"
+msgstr "Study parameters · {nom}"
+
+#: bureau/hub_gui_proprietes.py
+msgid "Réglages devenus incompatibles, retirés à la validation · {cles}"
+msgstr "Incompatible settings will be removed on confirmation · {cles}"
+
+#: bureau/hub_gui_proprietes.py
+msgid "Rétablir les valeurs de la bibliothèque"
+msgstr "Restore library values"
 
 #: bureau/hub_gui_reglages.py
 msgid "Réglages de SimulHub"
@@ -5352,6 +7272,82 @@ msgstr "SimulHub is up to date ({version})."
 msgid "{dossier} est installé."
 msgstr "{dossier} is installed."
 
+#: bureau/hub_gui_reperes.py
+msgid "Utiliser un repère local"
+msgstr "Use a local coordinate system"
+
+#: bureau/hub_gui_reperes.py
+msgid "Saisie libre (mm)"
+msgstr "Manual input (mm)"
+
+#: bureau/hub_gui_reperes.py
+msgid "Trois sommets dans l’ordre O, Y, Z ou coordonnées globales en mm. La direction OZ est prioritaire. Les coordonnées restent fixes après modification de la CAO."
+msgstr "Three vertices in O, Y, Z order or global coordinates in mm. OZ takes priority. Coordinates stay fixed when the CAD model changes."
+
+#: bureau/hub_gui_reperes.py
+msgid "Origine O"
+msgstr "Origin O"
+
+#: bureau/hub_gui_reperes.py
+msgid "Point Y"
+msgstr "Point Y"
+
+#: bureau/hub_gui_reperes.py
+msgid "Point Z"
+msgstr "Point Z"
+
+#: bureau/hub_gui_reperes.py
+msgid "Repère global"
+msgstr "Global coordinate system"
+
+#: bureau/hub_gui_reperes.py
+msgid "Repère global…"
+msgstr "Global coordinate system…"
+
+#: bureau/hub_gui_reperes.py
+msgid "Repère local fixe…"
+msgstr "Fixed local coordinate system…"
+
+#: bureau/hub_gui_reperes.py
+msgid "Copier depuis « {nom} »"
+msgstr "Copy from “{nom}”"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Modélisé par 1 interface : {liste}"
+msgstr "Modelled by 1 interface: {liste}"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Modélisé par {n} interfaces : {liste}"
+msgstr "Modelled by {n} interfaces: {liste}"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Rechercher un nom, une catégorie ou une interface"
+msgstr "Search for a name, a category or an interface"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Choisir"
+msgstr "Choose"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Choisir un type de contact"
+msgstr "Choose a contact type"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Sans catégorie"
+msgstr "No category"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Choisissez un type de contact dans la liste."
+msgstr "Choose a contact type from the list."
+
+#: bureau/hub_gui_type_contact.py
+msgid "À remplir : {roles}"
+msgstr "To fill in: {roles}"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Inutilisable : {motif}"
+msgstr "Not usable: {motif}"
+
 #: bureau/hub_gui_vue3d.py
 msgid "Résultats VTKHDF (*.vtkhdf *.hdf)"
 msgstr "VTKHDF results (*.vtkhdf *.hdf)"
@@ -5403,10 +7399,6 @@ msgstr "Along -Z"
 #: bureau/hub_gui_vue3d.py
 msgid "Isométrique"
 msgstr "Isometric"
-
-#: bureau/hub_gui_vue3d.py
-msgid "Automatique"
-msgstr "Automatic"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Scientifique"
@@ -5647,10 +7639,6 @@ msgstr "Keep the other side"
 #: bureau/hub_gui_vue3d.py
 msgid "Inverse le côté du modèle conservé par la coupe."
 msgstr "Flips the side of the model kept by the clip."
-
-#: bureau/hub_gui_vue3d.py
-msgid "Éléments"
-msgstr "Elements"
 
 #: bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
 msgid "Masquer les éléments érodés"
@@ -5903,10 +7891,6 @@ msgstr "node"
 #: bureau/hub_gui_vue3d.py
 msgid "élt"
 msgstr "elem."
-
-#: bureau/hub_gui_vue3d.py
-msgid "Résultat"
-msgstr "Result"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Enregistrer la vue en PNG, {FACTEUR_PNG} fois plus fine que l'écran. N'écrase jamais un fichier existant."
@@ -7058,10 +9042,6 @@ msgstr[0] "Source removed ({n} curve removed)."
 msgstr[1] "Source removed ({n} curves removed)."
 
 #: serveur/appli/hub_web_courbes.py
-msgid "Modifier"
-msgstr "Edit"
-
-#: serveur/appli/hub_web_courbes.py
 msgid "Retirer la moyenne (sinon la raie à 0 Hz écrase le reste)"
 msgstr "Remove the mean (otherwise the 0 Hz line dwarfs the rest)"
 
@@ -7464,6 +9444,1779 @@ msgstr "Component {numero}"
 #: vue3d/hub_vue3d.py
 msgid "Nœuds : "
 msgstr "Nodes: "
+
+#: vue3d/hub_vue_geometrie.py
+msgid "Pièce : {noms}"
+msgstr "Part: {noms}"
+
+#: mailleur/hub_articulations.py
+msgid "Rotule"
+msgstr "Spherical"
+
+#: mailleur/hub_articulations.py
+msgid "Pivot"
+msgstr "Revolute"
+
+#: mailleur/hub_articulations.py
+msgid "Cylindrique"
+msgstr "Cylindrical"
+
+#: mailleur/hub_articulations.py
+msgid "Appui plan"
+msgstr "Planar"
+
+#: mailleur/hub_articulations.py
+msgid "Cardan"
+msgstr "Universal"
+
+#: mailleur/hub_articulations.py
+msgid "Glissière"
+msgstr "Translational"
+
+#: mailleur/hub_articulations.py
+msgid "Oldham"
+msgstr "Oldham"
+
+#: mailleur/hub_articulations.py
+msgid "Fixe (6 degrés bloqués)"
+msgstr "Fixed (6 blocked degrees)"
+
+#: mailleur/hub_articulations.py
+msgid "Élastique (6 degrés)"
+msgstr "Elastic (6 degrees)"
+
+#: mailleur/hub_articulations.py
+msgid "Ressort-amortisseur"
+msgstr "Spring-damper"
+
+#: mailleur/hub_articulations.py
+msgid "la masse du ressort doit être positive."
+msgstr "the spring mass must be positive."
+
+#: mailleur/hub_articulations.py
+msgid "donnez une raideur ou un amortissement positif."
+msgstr "give a positive stiffness or damping."
+
+#: mailleur/hub_articulations.py
+msgid "choisissez deux points différents."
+msgstr "choose two different points."
+
+#: mailleur/hub_articulations.py
+msgid "{degre} : raideurs, amortissement et frottement ne peuvent pas être négatifs."
+msgstr "{degre}: stiffnesses, damping and friction cannot be negative."
+
+#: mailleur/hub_articulations.py
+msgid "{degre} : la butée basse est négative, la butée haute positive."
+msgstr "{degre}: the lower stop is negative, the upper stop positive."
+
+#: mailleur/hub_articulations.py
+msgid "{degre} : une butée ou un frottement demande une raideur de butée."
+msgstr "{degre}: a stop or friction requires a stop stiffness."
+
+#: mailleur/hub_articulations.py
+msgid "les deux points appartiennent au même corps rigide."
+msgstr "both points belong to the same rigid body."
+
+#: mailleur/hub_articulations.py
+msgid "la raideur de blocage ne peut pas être négative."
+msgstr "the blocking stiffness cannot be negative."
+
+#: mailleur/hub_articulations.py
+msgid "donnez au moins une raideur ou un amortissement."
+msgstr "give at least one stiffness or damping value."
+
+#: mailleur/hub_articulations.py
+msgid "un point entraîné n'a pas de masse propre : donnez la raideur de blocage."
+msgstr "a carried point has no mass of its own: give the blocking stiffness."
+
+#: mailleur/hub_articulations.py
+msgid "{nom} : les deux points sont décalés de {d} mm hors de l'axe. RADIOSS conseille des points confondus."
+msgstr "{nom}: the two points are {d} mm apart off the axis. RADIOSS recommends coincident points."
+
+#: mailleur/hub_articulations.py
+msgid "{nom} : articulation « {genre} » inconnue."
+msgstr "{nom}: unknown joint “{genre}”."
+
+#: mailleur/hub_articulations.py
+msgid "axe « {axe} » inconnu."
+msgstr "unknown axis “{axe}”."
+
+#: mailleur/hub_articulations.py
+msgid "un des deux points doit appartenir à un corps rigide."
+msgstr "one of the two points must belong to a rigid body."
+
+#: mailleur/hub_articulations.py
+msgid "{nom} : les deux points sont confondus, le ressort n'a pas de direction."
+msgstr "{nom}: the two points coincide, the spring has no direction."
+
+#: mailleur/hub_articulations.py
+msgid "« {point} » n'appartient à aucun corps rigide /RBODY actif et n'est pas bloqué."
+msgstr "“{point}” belongs to no active /RBODY rigid body and is not fixed."
+
+#: mailleur/hub_articulations.py
+msgid "« {point} » n'appartient à aucun corps rigide /RBODY actif. Pour articuler sur le bâti, bloquez les degrés voulus du point maître."
+msgstr "“{point}” belongs to no active /RBODY rigid body. To hinge on the ground, fix the required degrees of freedom of the main point."
+
+#: mailleur/hub_calcul.py
+msgid "Déplacement"
+msgstr "Displacement"
+
+#: mailleur/hub_calcul.py
+msgid "Vitesse"
+msgstr "Velocity"
+
+#: mailleur/hub_calcul.py
+msgid "Accélération"
+msgstr "Acceleration"
+
+#: mailleur/hub_calcul.py
+msgid "Réaction aux appuis"
+msgstr "Reaction force"
+
+#: mailleur/hub_calcul.py
+msgid "Force de contact"
+msgstr "Contact force"
+
+#: mailleur/hub_calcul.py
+msgid "Pression de contact"
+msgstr "Contact pressure"
+
+#: mailleur/hub_calcul.py
+msgid "Force de liaison collée"
+msgstr "Tied interface force"
+
+#: mailleur/hub_calcul.py
+msgid "Pression de liaison collée"
+msgstr "Tied interface pressure"
+
+#: mailleur/hub_calcul.py
+msgid "Forces internes"
+msgstr "Internal forces"
+
+#: mailleur/hub_calcul.py
+msgid "Forces externes"
+msgstr "External forces"
+
+#: mailleur/hub_calcul.py
+msgid "Moments de réaction"
+msgstr "Reaction moments"
+
+#: mailleur/hub_calcul.py
+msgid "Forces et moments des entités rigides"
+msgstr "Forces and moments of rigid entities"
+
+#: mailleur/hub_calcul.py
+msgid "Tenseur des contraintes"
+msgstr "Stress tensor"
+
+#: mailleur/hub_calcul.py
+msgid "Contrainte de von Mises"
+msgstr "Von Mises stress"
+
+#: mailleur/hub_calcul.py mailleur/hub_historiques.py
+msgid "Déformation plastique"
+msgstr "Plastic strain"
+
+#: mailleur/hub_calcul.py
+msgid "Énergie"
+msgstr "Energy"
+
+#: mailleur/hub_calcul.py
+msgid "Énergie de hourglass"
+msgstr "Hourglass energy"
+
+#: mailleur/hub_calcul.py
+msgid "Éléments traités par AMS"
+msgstr "Elements treated by AMS"
+
+#: mailleur/hub_calcul.py mailleur/hub_historiques.py
+msgid "Masse volumique"
+msgstr "Density"
+
+#: mailleur/hub_calcul.py
+msgid "Masse"
+msgstr "Mass"
+
+#: mailleur/hub_calcul.py
+msgid "Pas de temps élémentaire"
+msgstr "Element time step"
+
+#: mailleur/hub_calcul.py
+msgid "Pas de temps nodal"
+msgstr "Nodal time step"
+
+#: mailleur/hub_calcul.py
+msgid "Masse ajoutée"
+msgstr "Added mass"
+
+#: mailleur/hub_calcul.py
+msgid "Coordonnées"
+msgstr "Coordinates"
+
+#: mailleur/hub_calcul.py
+msgid "Rotations"
+msgstr "Rotations"
+
+#: mailleur/hub_calcul.py
+msgid "Vitesses angulaires"
+msgstr "Angular velocities"
+
+#: mailleur/hub_calcul.py
+msgid "Accélérations angulaires"
+msgstr "Angular accelerations"
+
+#: mailleur/hub_calcul.py
+msgid "Température nodale"
+msgstr "Nodal temperature"
+
+#: mailleur/hub_calcul.py
+msgid "Déplacements"
+msgstr "Displacements"
+
+#: mailleur/hub_calcul.py
+msgid "Vitesses"
+msgstr "Velocities"
+
+#: mailleur/hub_calcul.py
+msgid "Accélérations"
+msgstr "Accelerations"
+
+#: mailleur/hub_calcul.py
+msgid "Réactions aux appuis"
+msgstr "Reaction forces"
+
+#: mailleur/hub_calcul.py
+msgid "Automatique (défaut solveur)"
+msgstr "Automatic (solver default)"
+
+#: mailleur/hub_calcul.py
+msgid "Pas élémentaire"
+msgstr "Element time step"
+
+#: mailleur/hub_calcul.py
+msgid "Pas nodal sans ajout de masse"
+msgstr "Nodal time step without added mass"
+
+#: mailleur/hub_calcul.py
+msgid "Pas nodal avec mass scaling"
+msgstr "Nodal time step with mass scaling"
+
+#: mailleur/hub_calcul.py
+msgid "Advanced Mass Scaling (AMS)"
+msgstr "Advanced Mass Scaling (AMS)"
+
+#: mailleur/hub_calcul.py
+msgid "Accélération volumique (mm/s²)"
+msgstr "Body acceleration (mm/s²)"
+
+#: mailleur/hub_calcul.py
+msgid "Pression (MPa)"
+msgstr "Pressure (MPa)"
+
+#: mailleur/hub_calcul.py
+msgid "Force par nœud (N)"
+msgstr "Force per node (N)"
+
+#: mailleur/hub_calcul.py
+msgid "Déplacement imposé (mm)"
+msgstr "Imposed displacement (mm)"
+
+#: mailleur/hub_calcul.py
+msgid "Vitesse imposée (mm/s)"
+msgstr "Imposed velocity (mm/s)"
+
+#: mailleur/hub_calcul.py
+msgid "Accélération imposée (mm/s²)"
+msgstr "Imposed acceleration (mm/s²)"
+
+#: mailleur/hub_calcul.py
+msgid "Rotation imposée (rad)"
+msgstr "Imposed rotation (rad)"
+
+#: mailleur/hub_calcul.py
+msgid "Vitesse angulaire imposée (rad/s)"
+msgstr "Imposed angular velocity (rad/s)"
+
+#: mailleur/hub_calcul.py
+msgid "Accélération angulaire imposée (rad/s²)"
+msgstr "Imposed angular acceleration (rad/s²)"
+
+#: mailleur/hub_calcul.py
+msgid "Nom du calcul invalide. Utilisez 1 à 80 caractères ASCII, sans espace ni chemin."
+msgstr "Invalid analysis name. Use 1 to 80 ASCII characters without spaces or a path."
+
+#: mailleur/hub_calcul.py
+msgid "Deux points au moins sont nécessaires."
+msgstr "At least two points are required."
+
+#: mailleur/hub_calcul.py
+msgid "Le début doit être positif ou nul et précéder l’arrêt."
+msgstr "Start time must be non-negative and precede the stop time."
+
+#: mailleur/hub_calcul.py
+msgid "Le mouvement doit commencer avant la fin du calcul."
+msgstr "Motion must start before the end of the run."
+
+#: mailleur/hub_calcul.py
+msgid "Aucun point de la courbe dans la période active."
+msgstr "No curve points in the active interval."
+
+#: mailleur/hub_calcul.py
+msgid "La première ligne doit être un mot-clé /RAD."
+msgstr "The first line must be a /RAD keyword."
+
+#: mailleur/hub_calcul.py
+msgid "Carte réservée ou contenu invalide. Une carte ASCII à la fois."
+msgstr "Reserved card or invalid content. Enter one ASCII card at a time."
+
+#: mailleur/hub_calcul.py
+msgid "Cette sortie est déjà pilotée par la fiche Engine."
+msgstr "The Engine panel already controls this output."
+
+#: mailleur/hub_calcul.py
+msgid "Paramètres Engine illisibles."
+msgstr "Unreadable Engine settings."
+
+#: mailleur/hub_calcul.py
+msgid "Chargements ou cartes illisibles."
+msgstr "Unreadable loads or cards."
+
+#: mailleur/hub_calcul.py
+msgid "Durée positive et 1 à 1 000 000 intervalles attendus."
+msgstr "Enter a positive duration and 1 to 1,000,000 intervals."
+
+#: mailleur/hub_calcul.py
+msgid "Sortie d’animation inconnue."
+msgstr "Unknown animation output."
+
+#: mailleur/hub_calcul.py
+msgid "Mode de pas de temps inconnu."
+msgstr "Unknown time step mode."
+
+#: mailleur/hub_calcul.py
+msgid "Renseignez l’intervalle TH pour les historiques."
+msgstr "Set the TH interval to record time histories."
+
+#: mailleur/hub_calcul.py
+msgid "Fin de Starter invalide."
+msgstr "Invalid Starter ending."
+
+#: mailleur/hub_calcul.py
+msgid "Nombre invalide « {v} »."
+msgstr "Invalid number “{v}”."
+
+#: mailleur/hub_calcul.py
+msgid "Fréquence du journal : 1 à 1 000 000 attendus."
+msgstr "Log frequency: expected 1 to 1,000,000."
+
+#: mailleur/hub_calcul.py
+msgid "Le facteur de pas de temps doit être dans ]0, 1]."
+msgstr "The time step factor must be greater than 0 and at most 1."
+
+#: mailleur/hub_calcul.py
+msgid "Les seuils d’arrêt doivent être des rapports strictement positifs, pas des pourcentages."
+msgstr "Stop thresholds must be strictly positive ratios, not percentages."
+
+#: mailleur/hub_calcul.py
+msgid "Fenêtre ANIM invalide : début, arrêt et intervalle doivent respecter la durée."
+msgstr "Invalid ANIM window: start, stop and interval must fit the run duration."
+
+#: mailleur/hub_calcul.py
+msgid "L’intervalle TH doit être positif et inférieur ou égal à la durée."
+msgstr "The TH interval must be positive and no longer than the duration."
+
+#: mailleur/hub_calcul.py mailleur/hub_export_rad.py
+msgid "Identifiant trop grand pour dix colonnes."
+msgstr "ID too large for ten columns."
+
+#: mailleur/hub_calcul.py
+msgid "Un ancien bloc /AMS est actif : désactivez-le avant d’activer AMS."
+msgstr "A legacy /AMS block is active: disable it before enabling AMS."
+
+#: mailleur/hub_calcul.py
+msgid "Ligne {i} de la courbe, deux colonnes attendues."
+msgstr "Curve row {i} requires two columns."
+
+#: mailleur/hub_calcul.py
+msgid "Ligne {i}, temps négatif ou non croissant."
+msgstr "Row {i} has a negative or non-increasing time."
+
+#: mailleur/hub_calcul.py
+msgid "Le pas cible du mass scaling doit être positif et inférieur ou égal à la durée."
+msgstr "The mass scaling target step must be positive and no longer than the run duration."
+
+#: mailleur/hub_calcul.py
+msgid "Un ancien bloc /DT est actif : désactivez-le avant de régler le pas de temps."
+msgstr "A legacy /DT block is active: disable it before configuring the time step."
+
+#: mailleur/hub_calcul.py
+msgid "Un ancien bloc /STOP est actif : désactivez-le avant de régler les seuils d’arrêt."
+msgstr "A legacy /STOP block is active: disable it before configuring stop thresholds."
+
+#: mailleur/hub_calcul.py
+msgid "Sélection ou point de référence manquant."
+msgstr "Missing selection or reference point."
+
+#: mailleur/hub_calcul.py
+msgid "Type ou direction incorrecte."
+msgstr "Invalid type or direction."
+
+#: mailleur/hub_calcul.py
+msgid "Titre de chargement invalide."
+msgstr "Invalid load title."
+
+#: mailleur/hub_calcul.py mailleur/hub_reperes.py
+msgid "Une pression suit la normale de la surface."
+msgstr "Pressure follows the surface normal."
+
+#: mailleur/hub_calcul.py
+msgid "La pression exige une sélection de faces seules avec un seul côté par segment."
+msgstr "Pressure requires a face-only selection with one side per segment."
+
+#: mailleur/hub_calcul.py
+msgid "Période réservée aux mouvements imposés."
+msgstr "Time intervals are only available for imposed motions."
+
+#: mailleur/hub_calcul.py
+msgid "Mouvement déjà imposé sur cet axe."
+msgstr "Motion already imposed on this axis."
+
+#: mailleur/hub_calcul.py
+msgid "Identifiant déjà utilisé dans {mot}."
+msgstr "ID already used in {mot}."
+
+#: mailleur/hub_calcul.py
+msgid "Aires de la sélection « {nom} » indisponibles."
+msgstr "Areas unavailable for selection “{nom}”."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Propriété {numero}"
+msgstr "Property {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Matériau {numero}"
+msgstr "Material {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Blocage {numero}"
+msgstr "Fixed {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Vitesse angulaire initiale {numero}"
+msgstr "Initial angular velocity {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Vitesse initiale {numero}"
+msgstr "Initial velocity {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Contact {numero}"
+msgstr "Contact {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "RP {numero}"
+msgstr "RP {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Liaison rigide {numero}"
+msgstr "Rigid link {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Articulation {numero}"
+msgstr "Joint {numero}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Paramètres locaux illisibles."
+msgstr "Cannot read local parameters."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Options de matériau illisibles."
+msgstr "Cannot read material options."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Sélections du contact illisibles."
+msgstr "Unreadable contact selections."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Utilisez la génération native des deux .rad pour les articulations."
+msgstr "Use the native generation of both .rad files for joints."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Utilisez la génération native des deux .rad pour les propriétés solides."
+msgstr "Use native generation of both .rad files for solid properties."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Utilisez la génération native des deux .rad pour les contacts sur des sélections."
+msgstr "Use the native generation of the two .rad files for contacts on selections."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Option de matériau indisponible · {cles}"
+msgstr "Unavailable material option · {cles}"
+
+#: mailleur/hub_definitions_cao.py mailleur/hub_export_rad.py
+msgid "Catalogue des cartes indisponible. Vérifiez cfg_radioss dans rad_config.ini."
+msgstr "Card catalog unavailable. Check cfg_radioss in rad_config.ini."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : /MAT/{loi}/{id} sur {n} pièce(s)"
+msgstr "{ligne}: /MAT/{loi}/{id} on {n} part(s)"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Les repères locaux nécessitent la génération native des deux .rad."
+msgstr "Local coordinate systems require native generation of both .rad files."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : recette « {recette} », /INTER {ids}"
+msgstr "{ligne}: recipe \"{recette}\", /INTER {ids}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Pas d'original de la conversion : {chemin}"
+msgstr "No original of the conversion: {chemin}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "Composition instable entre l'original et la copie."
+msgstr "Unstable composition between the original and the copy."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Paramètre ou unité modifié dans la bibliothèque · {cle}"
+msgstr "Parameter or unit changed in library · {cle}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} attend un entier."
+msgstr "{nom} requires an integer."
+
+#: mailleur/hub_definitions_cao.py mailleur/hub_export_rad.py
+msgid "{ligne} : pièce {piece} absente du starter (pas maillée ?)."
+msgstr "{ligne}: part {piece} missing from the starter (not meshed?)."
+
+#: mailleur/hub_definitions_cao.py mailleur/hub_export_rad.py
+msgid "{ligne} : « {materiau} » n'est pas dans la bibliothèque."
+msgstr "{ligne}: \"{materiau}\" is not in the library."
+
+#: mailleur/hub_definitions_cao.py mailleur/hub_export_rad.py
+msgid "{ligne} : recette « {recette} » absente de la bibliothèque."
+msgstr "{ligne}: recipe \"{recette}\" missing from the library."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : point de référence « {ref} » absent du .inp."
+msgstr "{ligne}: reference point “{ref}” missing from the .inp."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : groupe des nœuds liés absent du starter (sélections sans nœud ?)."
+msgstr "{ligne}: group of linked nodes missing from the starter (selections without nodes?)."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Définitions du modèle abîmées : {erreur}"
+msgstr "Damaged model definitions: {erreur}"
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : seul un corps rigide /RBODY entraîne des points de référence."
+msgstr "{nom}: only an /RBODY rigid body can carry reference points."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : ni liaison ni condition ; seul, un point de référence n'a pas de masse."
+msgstr "{nom}: no link and no condition; alone, a reference point has no mass."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : agit sur le point entraîné « {ref} ». Visez plutôt le point maître de son corps rigide."
+msgstr "{nom}: acts on the carried point “{ref}”. Target the main point of its rigid body instead."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : aucun matériau de la bibliothèque choisi."
+msgstr "{nom}: no library material chosen."
+
+#: mailleur/hub_definitions_cao.py mailleur/hub_proprietes.py
+msgid "{nom} : aucune pièce."
+msgstr "{nom}: no part."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : condition « {genre} » inconnue."
+msgstr "{nom}: unknown condition \"{genre}\"."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : choisissez des pièces OU une sélection nommée."
+msgstr "{nom}: choose parts OR a named selection."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : cochez au moins un degré de liberté."
+msgstr "{nom}: tick at least one degree of freedom."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : aucune recette choisie."
+msgstr "{nom}: no recipe chosen."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : nom déjà pris par une sélection ou un autre point."
+msgstr "{nom}: name already taken by a selection or another point."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : liaison « {genre} » inconnue."
+msgstr "{nom}: unknown link “{genre}”."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : choisissez le point de référence."
+msgstr "{nom}: choose the reference point."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : choisissez au moins une sélection à lier."
+msgstr "{nom}: choose at least one selection to link."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : groupe de la sélection « {selection} » absent du starter (sélection sans nœud ?)."
+msgstr "{ligne}: group of selection \"{selection}\" missing from the starter (selection without nodes?)."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : pas de point de référence actif « {ref} »."
+msgstr "{nom}: no active reference point “{ref}”."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : la sélection « {selection} » n'a aucun nœud."
+msgstr "{nom}: selection “{selection}” has no node."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Pièce {piece} : matériau de « {a} » et de « {b} »."
+msgstr "Part {piece}: material of \"{a}\" and of \"{b}\"."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : pas de sélection « {selection} »."
+msgstr "{nom}: no selection \"{selection}\"."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : chaque rôle doit avoir au moins une pièce ou une sélection."
+msgstr "{nom}: each role needs at least one part or a selection."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : la sélection « {selection} » tient deux rôles."
+msgstr "{nom}: the selection “{selection}” holds two roles."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : choisissez la sélection dont il prend le centre."
+msgstr "{nom}: choose the selection whose centre it takes."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{ligne} : la sélection « {selection} » n'a pas de carte /{famille} dans le starter."
+msgstr "{ligne}: the selection “{selection}” has no /{famille} card in the starter."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : le point « {ref} » appartient déjà à « {autre} »."
+msgstr "{nom}: point “{ref}” already belongs to “{autre}”."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Vitesse angulaire initiale déjà définie sur {nom}."
+msgstr "Initial angular velocity already defined on {nom}."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : vitesse illisible ({valeurs})."
+msgstr "{nom}: unreadable velocity ({valeurs})."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : au moins une composante de vitesse non nulle."
+msgstr "{nom}: at least one non-zero velocity component."
+
+#: mailleur/hub_definitions_cao.py
+msgid "{nom} : coordonnées illisibles ({valeurs})."
+msgstr "{nom}: unreadable coordinates ({valeurs})."
+
+#: mailleur/hub_definitions_cao.py
+msgid "Sélection « {selection} » liée par « {a} » et « {b} » : un nœud ne peut appartenir qu'à un corps rigide."
+msgstr "Selection “{selection}” linked by “{a}” and “{b}”: a node can belong to only one rigid body."
+
+#: mailleur/hub_export_rad.py
+msgid "Maillage incohérent."
+msgstr "Inconsistent mesh."
+
+#: mailleur/hub_export_rad.py
+msgid "Qualité minSICN invalide ou non positive. Vérifiez le maillage."
+msgstr "Invalid or non-positive minSICN quality. Check the mesh."
+
+#: mailleur/hub_export_rad.py
+msgid "Maillage de surface incohérent."
+msgstr "Inconsistent surface mesh."
+
+#: mailleur/hub_export_rad.py
+msgid "Chemins de sortie incohérents."
+msgstr "Inconsistent output paths."
+
+#: mailleur/hub_export_rad.py
+msgid "Numéros de nœuds ou éléments absents, invalides ou dupliqués."
+msgstr "Missing, invalid or duplicate node or element IDs."
+
+#: mailleur/hub_export_rad.py
+msgid "Connectivité d’élément invalide."
+msgstr "Invalid element connectivity."
+
+#: mailleur/hub_export_rad.py
+msgid "Type de solide non pris en charge ({k} nœuds)."
+msgstr "Unsupported solid type ({k} nodes)."
+
+#: mailleur/hub_export_rad.py mailleur/hub_fichier_modele.py
+msgid "Sélection « {nom} » à refaire après perte de faces ou de points."
+msgstr "Rebuild selection “{nom}” after the loss of faces or points."
+
+#: mailleur/hub_export_rad.py
+msgid "Fichier modifié pendant la génération « {nom} »."
+msgstr "File changed during generation: {nom}."
+
+#: mailleur/hub_export_rad.py
+msgid "Pièce {tag} : formulation tétraédrique incompatible avec AMS. Choisissez la formulation standard dans les propriétés."
+msgstr "Part {tag}: tetrahedral formulation incompatible with AMS. Select the standard formulation in properties."
+
+#: mailleur/hub_export_rad.py
+msgid "Remplacement non confirmé pour {nom}."
+msgstr "Replacement not confirmed for {nom}."
+
+#: mailleur/hub_export_rad.py
+msgid "⚠ Matériau provisoire sur les volumes {tags}."
+msgstr "⚠ Temporary material on volumes {tags}."
+
+#: mailleur/hub_export_rad.py
+msgid "Liaison {i} sans nœud commun."
+msgstr "Link {i} has no common node."
+
+#: mailleur/hub_export_rad.py
+msgid "Surface sans élément associé « {nom} »."
+msgstr "No associated element for surface “{nom}”."
+
+#: mailleur/hub_export_rad.py
+msgid "{ligne} : la viscosité LPRONY sera sans effet sur la pièce {piece}. Choisissez « Déformation totale de Lagrange » (Ismstr 10) dans sa propriété."
+msgstr "{ligne}: LPRONY viscosity will have no effect on part {piece}. Choose “Total Lagrangian strain” (Ismstr 10) in its property."
+
+#: mailleur/hub_export_rad.py
+msgid "Mouvement incompatible avec un autre blocage « {nom} »."
+msgstr "Motion conflicts with another constraint in “{nom}”."
+
+#: mailleur/hub_fichier_modele.py
+msgid "vide"
+msgstr "empty"
+
+#: mailleur/hub_fichier_modele.py
+msgid "La CAO a changé depuis sa lecture : relisez-la avant de continuer."
+msgstr "The CAD file has changed since it was read: reload it before continuing."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Choisissez la cible correcte dans la vue 3D, puis remplacez la sélection."
+msgstr "Choose the correct target in the 3D view, then replace the selection."
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} face"
+msgstr "{n} face"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} faces"
+msgstr "{n} faces"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} point"
+msgstr "{n} point"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} points"
+msgstr "{n} points"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} pièce"
+msgstr "{n} part"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} pièces"
+msgstr "{n} parts"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} nœud"
+msgstr "{n} node"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} nœuds"
+msgstr "{n} nodes"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} élément"
+msgstr "{n} element"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{n} éléments"
+msgstr "{n} elements"
+
+#: mailleur/hub_fichier_modele.py
+msgid "Le nom d'une sélection ne peut pas être vide."
+msgstr "A selection name cannot be empty."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Modèle ancien : migration des identités CAO."
+msgstr "Older model: migrating CAD identities."
+
+#: mailleur/hub_fichier_modele.py
+msgid "{fichier} n'est pas un fichier modèle SimulHub."
+msgstr "{fichier} is not a SimulHub model file."
+
+#: mailleur/hub_fichier_modele.py
+msgid "{fichier} vient d'un SimulHub plus récent (format {version}) : mettez SimulHub à jour."
+msgstr "{fichier} comes from a newer SimulHub (format {version}): update SimulHub."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Contrôle après écriture échoué : {fichier}"
+msgstr "Check after writing failed: {fichier}"
+
+#: mailleur/hub_fichier_modele.py
+msgid "Anciens points non reconnus : {ids}."
+msgstr "Unrecognized previous points: {ids}."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Pièces non reconnues : {noms}."
+msgstr "Unrecognized parts: {noms}."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Maillage différent pour « {nom} ». Remplacez cette sélection."
+msgstr "Mesh changed for “{nom}”. Replace this selection."
+
+#: mailleur/hub_fichier_modele.py
+msgid "{nom} : pièce « {piece} » non reconnue ; remplacez la sélection."
+msgstr "{nom}: unrecognised part “{piece}”; replace the selection."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Nom trop long ({n} caractères, {maxi} au plus) : {nom}"
+msgstr "Name too long ({n} characters, {maxi} at most): {nom}"
+
+#: mailleur/hub_fichier_modele.py
+msgid "Une sélection s'appelle déjà « {nom} »."
+msgstr "A selection is already named “{nom}”."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Fichier modèle illisible : {fichier} ({erreur})"
+msgstr "Unreadable model file: {fichier} ({erreur})"
+
+#: mailleur/hub_fichier_modele.py
+msgid "Identifiants de maillage invalides."
+msgstr "Invalid mesh IDs."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Fichier modèle abîmé : {fichier} ({erreur})"
+msgstr "Damaged model file: {fichier} ({erreur})"
+
+#: mailleur/hub_fichier_modele.py
+msgid "⚠ Correspondance CAO ambiguë : volumes {anciens} -> {nouveaux}."
+msgstr "⚠ Ambiguous CAD match: volumes {anciens} -> {nouveaux}."
+
+#: mailleur/hub_fichier_modele.py
+msgid "⚠ Pièce « {nom} » non reconnue (volume {tag}) : réaffectation nécessaire."
+msgstr "⚠ Unrecognised part “{nom}” (volume {tag}): reassignment required."
+
+#: mailleur/hub_fichier_modele.py mailleur/hub_maillage_cao.py
+msgid "Raffinement sur « {nom} » : une sélection de faces valide est nécessaire."
+msgstr "Refinement on “{nom}”: a valid face selection is required."
+
+#: mailleur/hub_fichier_modele.py
+msgid "{fichier} a changé sur le disque depuis son ouverture : rien n'est écrit. Rouvrez-le."
+msgstr "{fichier} has changed on disk since it was opened: nothing written. Open it again."
+
+#: mailleur/hub_fichier_modele.py
+msgid "{fichier} existe déjà : rien n'est écrit. Ouvrez-le plutôt."
+msgstr "{fichier} already exists: nothing written. Open it instead."
+
+#: mailleur/hub_fichier_modele.py
+msgid "⚠ {selection} : point {point} introuvable, retiré"
+msgstr "⚠ {selection}: point {point} not found, removed"
+
+#: mailleur/hub_fichier_modele.py
+msgid "Pièce « {nom} » : volume {avant} devenu {apres}."
+msgstr "Part “{nom}”: volume {avant} became {apres}."
+
+#: mailleur/hub_fichier_modele.py
+msgid "Référence de pièce sans identité : {piece}"
+msgstr "Part reference without an identity: {piece}"
+
+#: mailleur/hub_fichier_modele.py
+msgid "{selection} : point {avant} devenu point {apres}"
+msgstr "{selection}: point {avant} became point {apres}"
+
+#: mailleur/hub_force_distribuee.py
+msgid "Mode de répartition de la force inconnu."
+msgstr "Unknown force distribution mode."
+
+#: mailleur/hub_force_distribuee.py
+msgid "La répartition par aire exige uniquement des faces à un seul côté."
+msgstr "Area weighting requires a selection of single-sided faces only."
+
+#: mailleur/hub_force_distribuee.py
+msgid "Force distribuée sans nœud cible."
+msgstr "Distributed force has no target nodes."
+
+#: mailleur/hub_force_distribuee.py
+msgid "Les aires tributaires doivent être finies et strictement positives."
+msgstr "Tributary areas must be finite and strictly positive."
+
+#: mailleur/hub_force_distribuee.py
+msgid "Force distribuée sur « {nom} » : les nœuds de la peau et de la sélection diffèrent."
+msgstr "Distributed force on “{nom}” has different surface and selection nodes."
+
+#: mailleur/hub_force_distribuee.py
+msgid "Force distribuée sur « {nom} » : facette dégénérée ou repliée."
+msgstr "Distributed force on “{nom}” has a degenerate or folded facet."
+
+#: mailleur/hub_geometrie.py
+msgid "plan"
+msgstr "plane"
+
+#: mailleur/hub_geometrie.py
+msgid "cylindre"
+msgstr "cylinder"
+
+#: mailleur/hub_geometrie.py
+msgid "cône"
+msgstr "cone"
+
+#: mailleur/hub_geometrie.py
+msgid "sphère"
+msgstr "sphere"
+
+#: mailleur/hub_geometrie.py
+msgid "tore"
+msgstr "torus"
+
+#: mailleur/hub_geometrie.py
+msgid "surface libre (BSpline)"
+msgstr "free-form surface (BSpline)"
+
+#: mailleur/hub_geometrie.py
+msgid "surface libre (Bézier)"
+msgstr "free-form surface (Bézier)"
+
+#: mailleur/hub_geometrie.py
+msgid "surface de révolution"
+msgstr "surface of revolution"
+
+#: mailleur/hub_geometrie.py
+msgid "surface extrudée"
+msgstr "extruded surface"
+
+#: mailleur/hub_geometrie.py
+msgid "surface décalée"
+msgstr "offset surface"
+
+#: mailleur/hub_historiques.py
+msgid "Bilan élémentaire"
+msgstr "Element summary"
+
+#: mailleur/hub_historiques.py
+msgid "Contraintes"
+msgstr "Stresses"
+
+#: mailleur/hub_historiques.py
+msgid "Déformations"
+msgstr "Strains"
+
+#: mailleur/hub_historiques.py
+msgid "Énergie interne"
+msgstr "Internal energy"
+
+#: mailleur/hub_historiques.py
+msgid "Température"
+msgstr "Temperature"
+
+#: mailleur/hub_historiques.py
+msgid "État de désactivation"
+msgstr "Deletion status"
+
+#: mailleur/hub_historiques.py
+msgid "Forces normale et tangentielle"
+msgstr "Normal and tangential forces"
+
+#: mailleur/hub_historiques.py
+msgid "Force normale"
+msgstr "Normal force"
+
+#: mailleur/hub_historiques.py
+msgid "Force tangentielle"
+msgstr "Tangential force"
+
+#: mailleur/hub_historiques.py
+msgid "Forces et moments globaux"
+msgstr "Global forces and moments"
+
+#: mailleur/hub_historiques.py
+msgid "Forces et moments locaux"
+msgstr "Local forces and moments"
+
+#: mailleur/hub_historiques.py
+msgid "Centre de la section"
+msgstr "Section center"
+
+#: mailleur/hub_historiques.py
+msgid "Travail de la section"
+msgstr "Section work"
+
+#: mailleur/hub_historiques.py
+msgid "Bilan de la section"
+msgstr "Section summary"
+
+#: mailleur/hub_historiques.py
+msgid "Éléments solides"
+msgstr "Solid elements"
+
+#: mailleur/hub_historiques.py
+msgid "Sections de mesure"
+msgstr "Measurement sections"
+
+#: mailleur/hub_historiques.py
+msgid "Section : chaque point du repère doit désigner un seul nœud."
+msgstr "Section: each coordinate system point must select a single node."
+
+#: mailleur/hub_historiques.py
+msgid "Section : les trois nœuds distincts doivent appartenir au côté choisi."
+msgstr "Section: the three distinct nodes must belong to the selected side."
+
+#: mailleur/hub_historiques.py
+msgid "Section : les trois points sont alignés."
+msgstr "Section: the three points are collinear."
+
+#: mailleur/hub_historiques.py
+msgid "Section : choisissez uniquement les éléments traversés par la coupe."
+msgstr "Section: select only elements crossed by the cut."
+
+#: mailleur/hub_historiques.py
+msgid "Section : des nœuds du côté choisi sont hors des éléments coupés."
+msgstr "Section: some selected side nodes are outside the cut elements."
+
+#: mailleur/hub_historiques.py
+msgid "Contact absent ou désactivé pour l’historique."
+msgstr "Time history contact is missing or disabled."
+
+#: mailleur/hub_historiques.py
+msgid "Choisissez une sélection d’éléments ou de pièces."
+msgstr "Choose an element or part selection."
+
+#: mailleur/hub_historiques.py
+msgid "Section : sélection du côté et trois points distincts requis."
+msgstr "Section: a side selection and three distinct points are required."
+
+#: mailleur/hub_jeux.py
+msgid "aucune pénétration détectée, jeu mini de {jeu} mm."
+msgstr "no penetration detected, minimum gap {jeu} mm."
+
+#: mailleur/hub_jeux.py
+msgid "c'est un collage."
+msgstr "it is a tied interface."
+
+#: mailleur/hub_jeux.py
+msgid "c'est un auto-contact."
+msgstr "it is a self-contact."
+
+#: mailleur/hub_jeux.py
+msgid "un côté n'est pas une surface."
+msgstr "one side is not a surface."
+
+#: mailleur/hub_jeux.py
+msgid "contrôle des jeux non applicable, {motif}"
+msgstr "gap check not applicable, {motif}"
+
+#: mailleur/hub_jeux.py
+msgid "{n} nœud(s) déjà dans la matière, jusqu'à {p} mm (nœud {noeud}). Estimation sur le maillage."
+msgstr "{n} node(s) already inside the material, up to {p} mm (node {noeud}). Estimated on the mesh."
+
+#: mailleur/hub_jeux.py
+msgid "aucune pénétration détectée, jeu supérieur à {p} mm."
+msgstr "no penetration detected, gap larger than {p} mm."
+
+#: mailleur/hub_jeux.py
+msgid "jeu mini de {jeu} mm, inférieur au Gapmin de {gap} mm : RADIOSS y verra une pénétration initiale."
+msgstr "minimum gap {jeu} mm, smaller than the {gap} mm Gapmin: RADIOSS will see an initial penetration."
+
+#: mailleur/hub_jeux.py
+msgid "un côté est vide dans ce maillage."
+msgstr "one side is empty in this mesh."
+
+#: mailleur/hub_jeux.py
+msgid "VTK n'est pas disponible."
+msgstr "VTK is not available."
+
+#: mailleur/hub_lanceur.py
+msgid "Gmsh n'est pas installé dans le Python de SimulHub ({detail}). Relancez Installer_dependances.bat (ou « pip install gmsh ») puis rouvrez le fichier."
+msgstr "Gmsh is not installed in SimulHub's Python ({detail}). Run Installer_dependances.bat again (or “pip install gmsh”), then reopen the file."
+
+#: mailleur/hub_lanceur.py
+msgid "Lecture du fichier CAO…"
+msgstr "Reading the CAD file…"
+
+#: mailleur/hub_lanceur.py
+msgid "Triangulation des faces pour l'affichage…"
+msgstr "Triangulating faces for display…"
+
+#: mailleur/hub_lanceur.py
+msgid "Rassemblement des faces et des arêtes…"
+msgstr "Gathering faces and edges…"
+
+#: mailleur/hub_lanceur.py
+msgid "Recherche des faces en contact et des chevauchements…"
+msgstr "Looking for faces in contact and overlaps…"
+
+#: mailleur/hub_lanceur.py
+msgid "Découpage des pièces collées (nœuds communs)…"
+msgstr "Splitting glued parts (shared nodes)…"
+
+#: mailleur/hub_lanceur.py
+msgid "Révolution complétée par copies tournées…"
+msgstr "Completing the revolution with rotated copies…"
+
+#: mailleur/hub_lanceur.py
+msgid "Maillage des volumes (tétraèdres)…"
+msgstr "Meshing volumes (tetrahedra)…"
+
+#: mailleur/hub_lanceur.py
+msgid "Préparation des hexas par balayage…"
+msgstr "Preparing swept hexes…"
+
+#: mailleur/hub_lanceur.py
+msgid "Passage aux éléments quadratiques…"
+msgstr "Switching to quadratic elements…"
+
+#: mailleur/hub_lanceur.py
+msgid "Amélioration des tétraèdres près des pyramides…"
+msgstr "Improving tetrahedra next to pyramids…"
+
+#: mailleur/hub_lanceur.py
+msgid "Calcul de la qualité des éléments…"
+msgstr "Computing element quality…"
+
+#: mailleur/hub_lanceur.py
+msgid "Lecture de la géométrie arrêtée à votre demande."
+msgstr "Geometry reading stopped at your request."
+
+#: mailleur/hub_lanceur.py
+msgid "La CAO a changé pendant sa lecture : relisez-la."
+msgstr "The CAD file changed while being read: reload it."
+
+#: mailleur/hub_lanceur.py
+msgid "Conversion arrêtée à votre demande."
+msgstr "Conversion stopped at your request."
+
+#: mailleur/hub_lanceur.py
+msgid "Maillage arrêté à votre demande."
+msgstr "Meshing stopped at your request."
+
+#: mailleur/hub_lanceur.py
+msgid "La CAO a changé pendant le maillage : relisez-la."
+msgstr "The CAD file changed during meshing: reload it."
+
+#: mailleur/hub_lanceur.py
+msgid "code de sortie {code}"
+msgstr "exit code {code}"
+
+#: mailleur/hub_lanceur.py
+msgid "Gmsh n'a pas pu lire {fichier} : {motif}"
+msgstr "Gmsh could not read {fichier}: {motif}"
+
+#: mailleur/hub_lanceur.py
+msgid "inp2rad n'a pas converti {fichier} (code {code}) :\n{fin}"
+msgstr "inp2rad did not convert {fichier} (code {code}):\n{fin}"
+
+#: mailleur/hub_lanceur.py
+msgid "Gmsh n'a pas pu mailler {fichier} : {motif}"
+msgstr "Gmsh could not mesh {fichier}: {motif}"
+
+#: mailleur/hub_liaisons.py
+msgid "« {nom} » doit contenir uniquement des faces de CAO (le rôle attend une surface)."
+msgstr "“{nom}” must contain CAD faces only (the role expects a surface)."
+
+#: mailleur/hub_liaisons.py
+msgid "« {nom} » doit contenir des éléments du maillage (le rôle attend un groupe de solides)."
+msgstr "“{nom}” must contain mesh elements (the role expects a group of solids)."
+
+#: mailleur/hub_liaisons.py
+msgid "« {nom} » est vide."
+msgstr "“{nom}” is empty."
+
+#: mailleur/hub_liaisons.py
+msgid "rôle « {role} » absent de la recette ; rouvrez la fiche du contact."
+msgstr "role “{role}” is not in the recipe; reopen the contact form."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} et {b} : {n} nœud(s) secondaire(s) communs à deux /INTER/TYPE2."
+msgstr "{a} and {b}: {n} secondary node(s) shared by two /INTER/TYPE2."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} et {b} : ces /INTER/TYPE2 dépendent l'un de l'autre (boucle). Inversez les rôles de l'un des deux."
+msgstr "{a} and {b}: these /INTER/TYPE2 depend on each other (loop). Swap the roles of one of them."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : {n} nœud(s) déjà lié(s) par « {b} » sur les mêmes degrés de liberté (nœud {exemple}). Séparez les sélections."
+msgstr "{a}: {n} node(s) already tied by “{b}” on the same degrees of freedom (node {exemple}). Separate the selections."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : bloque des nœuds liés par « {b} ». Bloquez plutôt le point de référence."
+msgstr "{a}: fixes nodes tied by “{b}”. Fix the reference point instead."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : ce type suit aussi les faces internes mises à nu par l'érosion. Avec la sélection « {s} », seule la peau choisie est en contact. Affectez la pièce entière pour les garder."
+msgstr "{a}: this type also follows the inner faces exposed by erosion. With the selection “{s}”, only the chosen skin is in contact. Assign the whole part to keep them."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : les deux côtés du /INTER/TYPE2 ont des nœuds communs. Une paire déjà collée dans le maillage n'a pas besoin de cette liaison."
+msgstr "{a}: both sides of the /INTER/TYPE2 share nodes. A pair already glued in the mesh does not need this tie."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : des nœuds secondaires sont sur la surface principale de « {b} » (chaîne de /INTER/TYPE2). Vérifiez les messages du Starter."
+msgstr "{a}: some secondary nodes are on the main surface of “{b}” (chain of /INTER/TYPE2). Check the Starter messages."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : impose un mouvement à des nœuds liés par « {b} ». Appliquez-le plutôt au point de référence."
+msgstr "{a}: imposes a motion on nodes linked by “{b}”. Apply it to the reference point instead."
+
+#: mailleur/hub_liaisons.py
+msgid "{nom} : « {selection} » doit être une surface maillée d'un seul côté."
+msgstr "{nom}: “{selection}” must be a surface meshed on one side only."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : la surface « {s} » porte des éléments du second ordre ; ses segments sont écrits sur les nœuds de coin seulement."
+msgstr "{a}: the surface “{s}” lies on second-order elements; its segments are written on corner nodes only."
+
+#: mailleur/hub_liaisons.py
+msgid "{a} : des nœuds secondaires du /INTER/TYPE2 sont aussi tenus par « {b} ». Conditions cinématiques à vérifier (Spotflag 27 ou 28)."
+msgstr "{a}: secondary nodes of the /INTER/TYPE2 are also held by “{b}”. Check the kinematic conditions (Spotflag 27 or 28)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Extrusion {numero}"
+msgstr "Extrusion {numero}"
+
+#: mailleur/hub_maillage_cao.py
+msgid "Révolution {numero}"
+msgstr "Revolution {numero}"
+
+#: mailleur/hub_maillage_cao.py
+msgid "Les pyramides à 5 nœuds nécessitent la génération native des deux .rad ; l’export .inp historique ne les prend pas en charge."
+msgstr "Five-node pyramids require native generation of both .rad files; legacy .inp export does not support them."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Maillage abîmé : {fichier}"
+msgstr "Damaged mesh: {fichier}"
+
+#: mailleur/hub_maillage_cao.py
+msgid "Révolution : la face {cible} n'est pas l'image de la face {source}."
+msgstr "Revolution: face {cible} is not the image of face {source}."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Taille des éléments : {valeur} (positive attendue)."
+msgstr "Element size: {valeur} (positive expected)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Taille mini : {valeur} (entre 0 et la taille des éléments)."
+msgstr "Min size: {valeur} (between 0 and the element size)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Ordre : {valeur} (1 ou 2)."
+msgstr "Order: {valeur} (1 or 2)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Finesse sur les courbures : {valeur} (de 4 à 100)."
+msgstr "Curvature fineness: {valeur} (4 to 100)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Maillage illisible : {fichier} ({erreur})"
+msgstr "Unreadable mesh: {fichier} ({erreur})"
+
+#: mailleur/hub_maillage_cao.py
+msgid "« {nom} » : face(s) sans nœud {faces}"
+msgstr "“{nom}”: face(s) without nodes {faces}"
+
+#: mailleur/hub_maillage_cao.py
+msgid "« {nom} » : {n} point(s) sans nœud du maillage"
+msgstr "“{nom}”: {n} point(s) with no mesh node"
+
+#: mailleur/hub_maillage_cao.py
+msgid "« {nom} » : {nombre} facette(s) sans élément volumique, hors surface"
+msgstr "\"{nom}\": {nombre} facet(s) without a solid element, left out of the surface"
+
+#: mailleur/hub_maillage_cao.py
+msgid "Liaison rigide « {nom} » : aucun nœud esclave."
+msgstr "Rigid link “{nom}”: no secondary node."
+
+#: mailleur/hub_maillage_cao.py
+msgid "{fichier} existe et n'a pas été écrit par le mailleur de SimulHub (PrePoMax, à la main…) : il n'est pas remplacé. Renommez-le ou déplacez-le, puis recommencez."
+msgstr "{fichier} exists and was not written by the SimulHub mesher (PrePoMax, by hand…): it is not replaced. Rename or move it, then try again."
+
+#: mailleur/hub_maillage_cao.py
+msgid "{nom} : genre « {genre} » inconnu (extrusion ou revolution)."
+msgstr "{nom}: unknown kind \"{genre}\" (extrusion or revolution)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "{nom} : taille le long du balayage {valeur} (positive, ou 0)."
+msgstr "{nom}: size along the sweep {valeur} (positive, or 0)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "{nom} : couches {valeur} (de 0 à 1000)."
+msgstr "{nom}: layers {valeur} (from 0 to 1000)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "{nom} : axe de révolution, deux points distincts attendus."
+msgstr "{nom}: revolution axis, two distinct points expected."
+
+#: mailleur/hub_maillage_cao.py
+msgid "{nom} : faces de départ à réparer ou ligne à désactiver."
+msgstr "{nom}: repair the starting faces or disable the rule."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Liaison : genre « {genre} » inconnu (collee ou contact)."
+msgstr "Link: unknown kind \"{genre}\" (collee or contact)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Raffinement sur « {nom} » : pas de sélection de ce nom."
+msgstr "Refinement on “{nom}”: no selection with this name."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Raffinement sur « {nom} » : taille {valeur} (positive attendue)."
+msgstr "Refinement on “{nom}”: size {valeur} (positive expected)."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Réglages de maillage abîmés : {erreur}"
+msgstr "Damaged mesh settings: {erreur}"
+
+#: mailleur/hub_maillage_cao.py
+msgid "Maillage d'un autre format : {fichier}"
+msgstr "Mesh in another format: {fichier}"
+
+#: mailleur/hub_maillage_cao.py
+msgid "Liaison collée {numero} (faces {a} et {b}) : aucun nœud commun ; les pièces ne se touchent pas exactement."
+msgstr "Glued link {numero} (faces {a} and {b}): no shared node; the parts do not touch exactly."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Contact {numero} : face {face} sans élément."
+msgstr "Contact {numero}: face {face} has no element."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Volume {volume} : révolution complétée, {copies} copies de {degres:.4g}°."
+msgstr "Volume {volume}: revolution completed, {copies} copies of {degres:.4g}°."
+
+#: mailleur/hub_maillage_cao.py
+msgid "Pièce {piece} · {motif}"
+msgstr "Part {piece} · {motif}"
+
+#: mailleur/hub_maillage_cao.py
+msgid "Face {face} : départ de « {a} » et de « {b} » ; désactivez l'une des deux lignes."
+msgstr "Face {face}: start of \"{a}\" and of \"{b}\"; disable one of the two rows."
+
+#: mailleur/hub_proprietes.py
+msgid "Automatique selon le maillage"
+msgstr "Automatic by mesh type"
+
+#: mailleur/hub_proprietes.py
+msgid "HEPH · 1 point, stabilisation physique"
+msgstr "HEPH · 1 point, physical stabilization"
+
+#: mailleur/hub_proprietes.py
+msgid "HA8 · intégration complète"
+msgstr "HA8 · full integration"
+
+#: mailleur/hub_proprietes.py
+msgid "H8C · 8 points"
+msgstr "H8C · 8 points"
+
+#: mailleur/hub_proprietes.py
+msgid "BRIC20 · quadratique"
+msgstr "BRIC20 · quadratic"
+
+#: mailleur/hub_proprietes.py
+msgid "Belytschko · viscosité hourglass"
+msgstr "Belytschko · hourglass viscosity"
+
+#: mailleur/hub_proprietes.py
+msgid "Hallquist · viscosité hourglass"
+msgstr "Hallquist · hourglass viscosity"
+
+#: mailleur/hub_proprietes.py
+msgid "Amortissement HEPH"
+msgstr "HEPH damping"
+
+#: mailleur/hub_proprietes.py
+msgid "Viscosité hourglass"
+msgstr "Hourglass viscosity"
+
+#: mailleur/hub_proprietes.py
+msgid "Viscosité quadratique"
+msgstr "Quadratic viscosity"
+
+#: mailleur/hub_proprietes.py
+msgid "Viscosité linéaire"
+msgstr "Linear viscosity"
+
+#: mailleur/hub_proprietes.py
+msgid "Rapport V/V₀ minimal"
+msgstr "Minimum V/V₀ ratio"
+
+#: mailleur/hub_proprietes.py
+msgid "Rapport V/V₀ maximal"
+msgstr "Maximum V/V₀ ratio"
+
+#: mailleur/hub_proprietes.py
+msgid "Élancement maximal"
+msgstr "Maximum aspect ratio"
+
+#: mailleur/hub_proprietes.py
+msgid "Seuil de collapse"
+msgstr "Collapse threshold"
+
+#: mailleur/hub_proprietes.py
+msgid "Petites déformations"
+msgstr "Small strain"
+
+#: mailleur/hub_proprietes.py
+msgid "Grandes déformations, bascule autorisée"
+msgstr "Large strain, switching allowed"
+
+#: mailleur/hub_proprietes.py
+msgid "Grandes déformations"
+msgstr "Large strain"
+
+#: mailleur/hub_proprietes.py
+msgid "Déformation totale de Lagrange"
+msgstr "Total Lagrangian strain"
+
+#: mailleur/hub_proprietes.py
+msgid "Pression constante"
+msgstr "Constant pressure"
+
+#: mailleur/hub_proprietes.py
+msgid "Matériau compressible"
+msgstr "Compressible material"
+
+#: mailleur/hub_proprietes.py
+msgid "Pression nodale moyennée"
+msgstr "Nodal pressure averaging"
+
+#: mailleur/hub_proprietes.py
+msgid "Linéaire · 1 point"
+msgstr "Linear · 1 point"
+
+#: mailleur/hub_proprietes.py
+msgid "Quadratique · pas de temps DT1"
+msgstr "Quadratic · DT1 time step"
+
+#: mailleur/hub_proprietes.py
+msgid "Quadratique · 4 points"
+msgstr "Quadratic · 4 points"
+
+#: mailleur/hub_proprietes.py
+msgid "Réglages de propriété inconnus ou illisibles."
+msgstr "Unknown or unreadable property settings."
+
+#: mailleur/hub_proprietes.py
+msgid "La viscosité h doit être strictement comprise entre 0 et 0,15."
+msgstr "Viscosity h must be strictly between 0 and 0.15."
+
+#: mailleur/hub_proprietes.py
+msgid "Les seuils V/V₀ doivent encadrer 1. Zéro désactive le seuil."
+msgstr "The V/V₀ thresholds must straddle 1. Zero disables a threshold."
+
+#: mailleur/hub_proprietes.py
+msgid "ASP_max doit valoir 0 ou au moins 1. COL_min ne doit pas dépasser 1."
+msgstr "ASP_max must be 0 or at least 1. COL_min cannot exceed 1."
+
+#: mailleur/hub_proprietes.py
+msgid "Pièce absente du maillage."
+msgstr "Part missing from mesh."
+
+#: mailleur/hub_proprietes.py
+msgid "BRIC20 exige un volume dédié et Isolid 16 ou automatique."
+msgstr "BRIC20 requires a dedicated volume and Isolid 16 or automatic."
+
+#: mailleur/hub_proprietes.py
+msgid "Isolid 16 exige un maillage BRIC20."
+msgstr "Isolid 16 requires a BRIC20 mesh."
+
+#: mailleur/hub_proprietes.py
+msgid "Pour les tétraèdres seuls, laissez Isolid automatique et réglez Itetra."
+msgstr "For tetrahedra only, leave Isolid on automatic and set Itetra."
+
+#: mailleur/hub_proprietes.py
+msgid "Valeur interdite pour {cle}."
+msgstr "Invalid value for {cle}."
+
+#: mailleur/hub_proprietes.py
+msgid "{cle} doit être positif ou nul."
+msgstr "{cle} must be non-negative."
+
+#: mailleur/hub_proprietes.py
+msgid "{nom} : nom de propriété invalide."
+msgstr "{nom}: invalid property name."
+
+#: mailleur/hub_proprietes.py
+msgid "{nom} : la pièce {tag} utilise déjà « {autre} »."
+msgstr "{nom}: part {tag} already uses “{autre}”."
+
+#: mailleur/hub_proprietes.py
+msgid "{nom} : pièce {tag} absente de la géométrie."
+msgstr "{nom}: part {tag} missing from geometry."
+
+#: mailleur/hub_proprietes.py
+msgid "{nom} : pièce {tag} · {erreur}"
+msgstr "{nom}: part {tag} · {erreur}"
+
+#: mailleur/hub_reperes.py
+msgid "Trois points O, Y et Z sont nécessaires."
+msgstr "Three points O, Y and Z are required."
+
+#: mailleur/hub_reperes.py
+msgid "Repère local invalide. Choisissez trois points distincts et non alignés."
+msgstr "Invalid local coordinate system. Choose three distinct non-collinear points."
+
+#~ msgid "Supprimer cette ligne ?"
+#~ msgstr "Delete this row?"
+
+#~ msgid "Le point de référence est le nœud maître ; masse et inerties calculées depuis les nœuds liés (ICOG = 3)."
+#~ msgstr "The reference point is the main node; mass and inertia computed from the linked nodes (ICOG = 3)."
+
+#~ msgid "Linéaire (C3D4, C3D6, C3D8)"
+#~ msgstr "Linear (C3D4, C3D6, C3D8)"
+
+#~ msgid "Paramètre(s) sans valeur par défaut, laissé(s) blanc(s) : {liste}. Il faudra les saisir à l'insertion."
+#~ msgstr "Parameter(s) without a default value, left blank: {liste}. They will have to be entered at insertion."
+
+#~ msgid "Recette :"
+#~ msgstr "Recipe:"
+
+#~ msgid "Contact entre pièces"
+#~ msgstr "Contact between parts"
+
+#~ msgid "Historique nodal"
+#~ msgstr "Nodal time history"
+
+#~ msgid "Historiques nodaux"
+#~ msgstr "Nodal time histories"
+
+#~ msgid "Choisissez des pièces en 3D puis affectez-les à un rôle. Les retouches manuelles du fichier se font dans RadEdit Legacy."
+#~ msgstr "Select parts in 3D and assign them to a role. Use RadEdit Legacy to edit the file manually."
+
+#~ msgid "{nom} : chaque rôle doit avoir au moins une pièce."
+#~ msgstr "{nom}: each role needs at least one part."
+
+#~ msgid "RÉGLAGES GÉNÉRAUX"
+#~ msgstr "GENERAL SETTINGS"
+
+#~ msgid "Linéaire (C3D4, C3D8)"
+#~ msgstr "Linear (C3D4, C3D8)"
+
+#~ msgid "Quadratique (C3D10, C3D20)"
+#~ msgstr "Quadratic (C3D10, C3D20)"
+
+#~ msgid "Valent pour toutes les pièces. Les pièces sans ligne d'extrusion ou de révolution sont maillées en tétraèdres."
+#~ msgstr "Apply to all parts. Parts without an extrusion or revolution row are meshed with tetrahedra."
+
+#~ msgid "= taille générale"
+#~ msgstr "= general size"
+
+#~ msgid "Réglages généraux"
+#~ msgstr "General settings"
+
+#~ msgid "Axe global"
+#~ msgstr "Global axis"
+
+#~ msgid "Liaison à réparer : face non reconnue. Supprimez-la ou désactivez-la."
+#~ msgstr "Connection needs repair: unrecognized face. Remove or disable it."
+
+#~ msgid "Modèle ancien : migration des identités CAO (format 2)."
+#~ msgstr "Legacy model: migrating CAD identities (format 2)."
+
+#~ msgid "Détail limité aux 100 premiers messages. Consultez le listing complet."
+#~ msgstr "Details limited to the first 100 messages. Refer to the full listing."
+
+#~ msgid "Bibliothèque indisponible : {motif}"
+#~ msgstr "Library unavailable: {motif}"
+
+#~ msgid "Bibliothèque de contacts indisponible : {motif}"
+#~ msgstr "Contact library unavailable: {motif}"
+
+#~ msgid "Converti dans les unités du starter (/BEGIN : Mg, mm, s). Toutes les options que la bibliothèque permet sont prises."
+#~ msgstr "Converted to the starter units (/BEGIN: Mg, mm, s). Every option the library allows is used."
+
+#~ msgid "Paramètres par défaut de la recette ; à régler ensuite dans la page Modèle du .rad."
+#~ msgstr "Default parameters of the recipe; adjust them afterwards in the Model page of the .rad."
+
+#~ msgid "Rien de choisi. Cliquez dans la vue (mode Faces, Points ou Pièces) ou dans l'arbre."
+#~ msgstr "Nothing chosen. Click in the view (Faces, Points or Parts mode) or in the tree."
+
+#~ msgid "Carte avancée"
+#~ msgstr "Advanced card"
+
+#~ msgid "Rechercher un mot-clé ou un titre"
+#~ msgstr "Search by keyword or title"
+
+#~ msgid "Mot-clé complet avec son identifiant éventuel"
+#~ msgstr "Full keyword including its ID if required"
+
+#~ msgid "Composer le bloc depuis les champs"
+#~ msgstr "Build block from fields"
+
+#~ msgid "Catalogue CFG indisponible"
+#~ msgstr "CFG catalogue unavailable"
+
+#~ msgid "Bloc à écrire · vérifier les identifiants et les unités"
+#~ msgstr "Output block · check IDs and units"
+
+#~ msgid "Ajouter une carte"
+#~ msgstr "Add card"
+
+#~ msgid "Cartes avancées"
+#~ msgstr "Advanced cards"
+
+#~ msgid "Composer une carte CFG ou saisir un bloc Starter ou Engine."
+#~ msgstr "Build a CFG card or enter a Starter or Engine block."
+
+#~ msgid "Ligne {i}"
+#~ msgstr "Row {i}"
+
+#~ msgid "Deux surfaces CONTACT_n_A / _B dans le .inp, à relier dans la page Modèle."
+#~ msgstr "Two surfaces CONTACT_n_A / _B in the .inp, to be linked in the Model page."
+
+#~ msgid "Sur une sélection : les nœuds de ses faces (/GRNOD/NODE écrit par inp2rad). Sur des pièces : tous leurs nœuds (/GRNOD/PART)."
+#~ msgstr "On a selection: the nodes of its faces (/GRNOD/NODE written by inp2rad). On parts: all their nodes (/GRNOD/PART)."
+
+#~ msgid "Écrire le starter"
+#~ msgstr "Write the starter"
+
+#~ msgid "Écrit comme un nœud du .inp, dans son propre groupe. Au centre d'une sélection : centre de la boîte englobant ses nœuds, recalculé à chaque écriture. Seul, sans liaison ni condition, il n'a pas de masse."
+#~ msgstr "Written as a node of the .inp, in its own group. At the centre of a selection: centre of the box around its nodes, recomputed at each write. Alone, with no link or condition, it has no mass."
+
+#~ msgid "Starter retouché"
+#~ msgstr "Starter edited"
+
+#~ msgid "Conversion par inp2rad en cours…"
+#~ msgstr "Conversion by inp2rad in progress…"
+
+#~ msgid "Starter non écrit : {motif}"
+#~ msgstr "Starter not written: {motif}"
+
+#~ msgid "Écrit le .inp à côté du fichier modèle ; la conversion inp2rad de l'étude en fait ensuite le starter, comme avec PrePoMax."
+#~ msgstr "Writes the .inp next to the model file; the study's inp2rad conversion then turns it into the starter, as with PrePoMax."
+
+#~ msgid "Écrit le .inp, le convertit par inp2rad, puis ajoute au .rad les matériaux et conditions de l'onglet Modèle."
+#~ msgstr "Writes the .inp, converts it with inp2rad, then adds the materials and conditions of the Model tab to the .rad."
+
+#~ msgid "Les sélections de {fichier} ont changé. Enregistrer le fichier modèle ?"
+#~ msgstr "The selections of {fichier} have changed. Save the model file?"
+
+#~ msgid "⚠ La CAO a changé depuis l'enregistrement."
+#~ msgstr "⚠ The CAD file has changed since it was saved."
+
+#~ msgid "{selection} : pièce « {nom} » devenue pièce {apres}"
+#~ msgstr "{selection}: part “{nom}” became part {apres}"
+
+#~ msgid "⚠ {selection} : pièce « {nom} » introuvable, retirée"
+#~ msgstr "⚠ {selection}: part “{nom}” not found, removed"
+
+#~ msgid "FACES CHOISIES"
+#~ msgstr "SELECTED FACES"
+
+#~ msgid "Crée une sélection nommée avec les faces choisies."
+#~ msgstr "Creates a named selection with the selected faces."
+
+#~ msgid "La sélection courante prend les faces choisies."
+#~ msgstr "The current named selection takes the picked faces."
+
+#~ msgid "Une sélection retient des faces de la CAO : elle s'appliquera aux nœuds quel que soit le maillage."
+#~ msgstr "A named selection keeps CAD faces: it applies to the nodes whatever the mesh."
+
+#~ msgid "Aucune face choisie. Cliquez sur une face dans la vue ou dans l'arbre."
+#~ msgstr "No face selected. Click a face in the view or in the tree."
+
+#~ msgid "Matériaux, conditions initiales et aux limites, posés sur les pièces et les sélections nommées : prochain lot."
+#~ msgstr "Materials, initial and boundary conditions, set on parts and named selections: next batch."
+
+#~ msgid "Prochain lot : matériaux et conditions sur la CAO."
+#~ msgstr "Next batch: materials and conditions on the CAD."
+
+#~ msgid "Clic : choisir une face · Ctrl+clic : ajouter ou retirer · glisser : tourner"
+#~ msgstr "Click: pick a face · Ctrl+click: add or remove · drag: rotate"
+
+#~ msgid "MAILLAGE"
+#~ msgstr "MESH"
+
+#~ msgid "Hexas depuis les faces choisies"
+#~ msgstr "Hexes from the chosen faces"
+
+#~ msgid "Les pièces extrudées, de révolution ou balayées depuis ces faces sont maillées en couches d'hexaèdres (C3D8, C3D20 en quadratique) ; les autres restent en tétraèdres. Une face par pièce : la face de départ du balayage (le profil)."
+#~ msgstr "Parts extruded, revolved or swept from these faces are meshed in layers of hexahedra (C3D8, C3D20 when quadratic); the others stay in tetrahedra. One face per part: the start face of the sweep (the profile)."
+
+#~ msgid "Tout en tétras"
+#~ msgstr "All tets"
+
+#~ msgid "Nombre de couches d'hexaèdres le long du balayage ; « auto » : d'après la taille des éléments."
+#~ msgstr "Number of hexahedron layers along the sweep; \"auto\": from the element size."
+
+#~ msgid "= taille"
+#~ msgstr "= size"
+
+#~ msgid "Taille le long du balayage"
+#~ msgstr "Size along the sweep"
+
+#~ msgid "Révolution : faire le tour complet (360°)"
+#~ msgstr "Revolution: go all the way round (360°)"
+
+#~ msgid "Une pièce de révolution modélisée en quart (ou 1/n) et maillée en hexas est complétée sur 360° ; sans cette case, le maillage s'arrête à la pièce."
+#~ msgstr "A revolved part modelled as a quarter (or 1/n) and meshed in hexes is completed over 360°; without this box, the mesh stops at the part."
+
+#~ msgid "Raffiner la sélection…"
+#~ msgstr "Refine the selection…"
+
+#~ msgid "Taille plus fine sur les faces de la sélection nommée courante."
+#~ msgstr "Finer size on the faces of the current named selection."
+
+#~ msgid "Aucun raffinement"
+#~ msgstr "No refinement"
+
+#~ msgid "Écrire le maillage (.inp)"
+#~ msgstr "Write the mesh (.inp)"
+
+#~ msgid "Tout en tétraèdres."
+#~ msgstr "All in tetrahedra."
+
+#~ msgid "Pas de raffinement local."
+#~ msgstr "No local refinement."
+
+#~ msgid "Hexas depuis les faces : {liste}"
+#~ msgstr "Hexes from faces: {liste}"
+
+#~ msgid "Raffinements : {liste}"
+#~ msgstr "Refinements: {liste}"
+
+#~ msgid "Axe de révolution : deux points distincts attendus."
+#~ msgstr "Revolution axis: two distinct points expected."
+
+#~ msgid "Taille le long du balayage : {valeur} (positive, ou 0)."
+#~ msgstr "Size along the sweep: {valeur} (positive, or 0)."
+
+#~ msgid "Couches : {valeur} (de 0 à 1000)."
+#~ msgstr "Layers: {valeur} (0 to 1000)."
+
+#~ msgid "Linéaire (C3D4)"
+#~ msgstr "Linear (C3D4)"
+
+#~ msgid "Quadratique (C3D10)"
+#~ msgstr "Quadratic (C3D10)"
+
+#~ msgid "« {nom} » : {nombre} triangle(s) sans élément volumique, hors surface"
+#~ msgstr "“{nom}”: {nombre} triangle(s) without a volume element, left out of the surface"
+
+#~ msgid "Une sélection retient des faces de la CAO : elle s'appliquera aux nœuds quel que soit le maillage (lots suivants)."
+#~ msgstr "A named selection keeps CAD faces: it will apply to the nodes whatever the mesh (next stages)."
+
+#~ msgid "Les faces choisies serviront aux sélections nommées et aux conditions (prochain lot) : elles s'appliqueront aux nœuds quel que soit le maillage."
+#~ msgstr "The selected faces will be used for named selections and conditions (next stage): they will apply to the nodes whatever the mesh."
+
+#~ msgid "Ouvrir un modèle .rad (starter) ou .inp, ou une géométrie CAO (STEP, IGES, BREP), dans un nouveau sous-onglet."
+#~ msgstr "Open a .rad (starter) or .inp model, or a CAD geometry (STEP, IGES, BREP), in a new sub-tab."
+
+#~ msgid "Modèles et CAO (*.rad *.inp *.step *.stp *.iges *.igs *.brep)"
+#~ msgstr "Models and CAD (*.rad *.inp *.step *.stp *.iges *.igs *.brep)"
+
+#~ msgid "Ouvrir un modèle .rad (starter) ou .inp dans un nouveau sous-onglet."
+#~ msgstr "Open a .rad (starter) or .inp model in a new sub-tab."
+
+#~ msgid "Aucun modèle ouvert. Depuis une étude : clic droit sur un starter (_0000.rad) ou un .inp, « Ouvrir avec… > Vue 3D SimulHub », ou « Ouvrir un fichier… »."
+#~ msgstr "No model open. From a study: right-click a starter (_0000.rad) or an .inp, “Open with… > SimulHub 3D view”, or “Open a file…”."
+
+#~ msgid "Modèles (*.rad *.inp)"
+#~ msgstr "Models (*.rad *.inp)"
+
+#~ msgid "{fichier} n'est pas un modèle (.rad, .inp) : un résultat s'ouvre dans la page Vue 3D."
+#~ msgstr "{fichier} is not a model (.rad, .inp): results open in the 3D view page."
 
 #~ msgid "COPIE DE TRAVAIL"
 #~ msgstr "WORKING COPY"

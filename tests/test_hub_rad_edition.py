@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-19 : /BRIC20 hors arbre) ;
+VERSION : 1.8 (2026-12-20 : liaisons rigides /RBODY /RBE2 /RBE3, ED20) ;
+          1.7 (2026-12-19 : /BRIC20 hors arbre) ;
           1.6 (2026-12-19 : lot 7, groupes et surfaces d'une sélection,
           ED17–ED19) ;
           1.5 (2026-12-19 : lot 7, conditions ED14–ED16) ;
@@ -585,3 +586,45 @@ def test_bric20_range_avec_le_maillage(petit):
     petit.write_text(texte, encoding="latin-1")
     rubriques = ed.classer(ed.ModeleEditable.ouvrir(petit).cartes)
     assert not any(c.famille == "BRIC20" for liste in rubriques.values() for c in liste)
+
+
+# --- ED20 (0.7) : liaisons rigides -------------------------------------------------------
+
+def test_liaisons_rigides_composees_et_enregistrees(bille):
+    """ED20 : /RBODY (comme inp2rad), /RBE2 et /RBE3 entre un nœud et un /GRNOD
+    existant ; identifiants suivants pris en compte dans l'attente."""
+    modele = ed.ModeleEditable.ouvrir(bille)
+    rbody = ed.composer_liaison(modele, [], ed.RBODY, "Bloc", 18333, 2)
+    attente = modele.ajouter([], rbody)
+    lignes = rbody.texte.split("\n")
+    assert lignes[0] == "/RBODY/13919" and lignes[1] == "Bloc"                   # 13918 déjà pris
+    assert lignes[3] == f"{18333:>10}{0:>10}{0:>10}{0:>10}{0:>20}{2:>10}{0:>10}{3:>10}{0:>10}"
+    rbe2 = ed.composer_liaison(modele, attente, ed.RBE2, "", 18333, 3, ddl=(True, True, True, False, False, False))
+    attente = modele.ajouter(attente, rbe2)
+    assert rbe2.texte.split("\n")[1] == "RBE2"
+    assert rbe2.texte.split("\n")[3] == f"{18333:>10}   111 000{0:>10}{3:>10}{0:>10}"
+    rbe3 = ed.composer_liaison(modele, attente, ed.RBE3, "Moyenne", 18333, 4)
+    attente = modele.ajouter(attente, rbe3)
+    lignes = rbe3.texte.split("\n")
+    assert lignes[3] == f"{18333:>10}   111 111{1:>10}{0:>10}{0:>10}"
+    assert lignes[5] == f"{'1.0':>20}   111 000{0:>10}{4:>10}"
+    modele.enregistrer(attente)
+    relu = ed.ModeleEditable.ouvrir(bille)
+    liaisons = ed.classer(relu.cartes)["liaisons"]
+    assert {c.mot_cle.split("/")[1] for c in liaisons} >= {"RBODY", "RBE2", "RBE3"}
+
+
+@pytest.mark.parametrize("options, motif", [
+    ({"genre": "RBE4", "noeud": 1, "groupe": 2}, "inconnue"),
+    ({"genre": "RBE2", "noeud": "x", "groupe": 2}, "illisible"),
+    ({"genre": "RBE2", "noeud": 12345678901, "groupe": 2}, "hors limites"),
+    ({"genre": "RBODY", "noeud": 1, "groupe": 999}, "Aucun /GRNOD n°999"),
+    ({"genre": "RBE2", "noeud": 1, "groupe": 2, "ddl": (False,) * 6}, "au moins un degré"),
+    ({"genre": "RBE3", "noeud": 1, "groupe": 2, "ddl_independants": (False,) * 6}, "chaque côté"),
+])
+def test_liaison_refusee_avec_motif(bille, options, motif):
+    """Cas limites ED20."""
+    modele = ed.ModeleEditable.ouvrir(bille)
+    genre = options.pop("genre")
+    with pytest.raises(ed.ErreurEdition, match=motif):
+        ed.composer_liaison(modele, [], genre, "", **options)

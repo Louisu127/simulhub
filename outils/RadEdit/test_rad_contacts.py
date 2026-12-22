@@ -55,8 +55,8 @@ from radcoeur.rad_unites import systeme
 # Catalogue d'essai (gabarits réels radioss2026)
 # =============================================================================
 
-def _g(format_brut: str, noms: list[str], commentaire: str = "") -> Gabarit:
-    return Gabarit(format=format_brut,
+def _g(format_brut: str, noms: list[str], commentaire: str = "", condition: str = "") -> Gabarit:
+    return Gabarit(format=format_brut, condition=condition,
                    champs=nommer_champs(analyser_format(format_brut), noms, commentaire),
                    commentaire=commentaire)
 
@@ -81,7 +81,8 @@ LIGNE_BLANCS = _g(
     "#      IBC                        Inacti                VISs                VISf              Bumult",
 )
 LIGNE_C = _g("%20lg%20lg%20lg%20lg%20lg", ["C1", "C2", "C3", "C4", "C5"],
-             "#                 C1                  C2                  C3                  C4                  C5")
+             "#                 C1                  C2                  C3                  C4                  C5",
+             "(Ifric > 0)")
 TYPE19 = (TITRE, LIGNE_SURFACES, LIGNE_GAP, LIGNE_STFAC, LIGNE_BLANCS, LIGNE_C)
 
 LISTE_IDS = ListeCellules(
@@ -413,7 +414,7 @@ def test_recenser_pieces():
 def test_recenser_ids_toutes_variantes():
     """/SURF/PART/EXT et /SURF/SEG partagent la numérotation des surfaces."""
     ids = rk.recenser(DECK).ids
-    assert ids == {"SURF": {101, 102}, "GRNOD": {1001}, "INTER": {201}}
+    assert ids == {"SURF": {101, 102}, "GRNOD": {1001}, "GRBRIC": set(), "INTER": {201}}
 
 
 def test_recenser_texte_vide():
@@ -851,7 +852,7 @@ def test_recensement_deck_varie():
     r = rk.recenser(DECK_VARIE)
     assert [(p.id, p.titre, p.ligne) for p in r.pieces] == [
         (1, "Noyau", 1), (7, "Chemise", 4), (14, "", 14)]
-    assert r.ids == {"SURF": {5, 6}, "GRNOD": {8}, "INTER": {300}}
+    assert r.ids == {"SURF": {5, 6}, "GRNOD": {8}, "GRBRIC": set(), "INTER": {300}}
 
 
 def test_recensement_rapide_sur_un_gros_texte():
@@ -914,3 +915,40 @@ def test_parametre_entier_non_entier_refuse():
     aff = affectation(istf=2.5)
     assert "entier" in rk.controler_affectation(balistique(), aff)[0]
     assert rk.controler_affectation(balistique(), affectation(istf=3.0)) == []
+
+
+
+# =============================================================================
+# Groupes existants (K13) et recette proposée (K14) — M6
+# =============================================================================
+
+def test_groupe_existant_cite_sans_etre_recompose(unites):
+    contact, cat = balistique(), catalogue()
+    recensement = rk.recenser("/SURF/SEG/7\n")
+    attribution = rk.attribuer_ids(contact, recensement, 100, 1000, 200, None, {G_CIBLE: 7})
+    assert attribution.groupes[G_CIBLE] == 7 and attribution.groupes[G_PROJ] != 7
+    assert rk.conflits(contact, attribution, recensement)
+    assert not rk.conflits(contact, attribution, recensement, {G_CIBLE: 7})
+    aff = rk.Affectation(pieces={"projectile": [1]}, attribution=attribution, existants={G_CIBLE: 7})
+    texte = rk.composer(contact, cat, MG_MM_S, unites, aff)
+    assert "/SURF/PART/ALL" not in texte and texte.count("/SURF/PART/EXT") == 1
+    aff.pieces = {}
+    with pytest.raises(rk.ErreurContacts):
+        rk.composer(contact, cat, MG_MM_S, unites, aff)
+
+
+def test_recette_proposee_depuis_les_colonnes(unites):
+    cat = catalogue()
+    contact, _ = rk.proposer_recette(cat, "/INTER/TYPE19", "Essai")
+    assert [g.mot_cle for g in contact.groupes] == ["/SURF/PART/EXT"] * 2
+    assert not rk.problemes(contact, cat, unites)
+    aff = rk.affectation_fictive(contact, 100, 1000, 200)
+    assert "/INTER/TYPE19/201" in rk.composer(contact, cat, MG_MM_S, unites, aff)
+
+
+def test_recette_non_proposee_si_colonnes_illisibles():
+    muette = _g("%10d%10d", ["un", "deux"], "#     a     b")
+    with pytest.raises(rk.ErreurContacts, match="colonnes"):
+        rk.proposer_recette(catalogue(type19=(TITRE, muette)), "/INTER/TYPE19", "Essai")
+    with pytest.raises(rk.ErreurContacts, match="inconnu"):
+        rk.proposer_recette(catalogue(), "/INTER/TYPE99", "Essai")

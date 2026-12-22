@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — maj_simulhub.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17)
+VERSION : 1.1 (2026-12-22 : manifeste de la version cible) ; 1.0 (2026-12-17)
 ================================================================================
 
 ROLE DU SCRIPT
@@ -15,7 +15,7 @@ Réglages). Il :
      plus ; au-delà, il abandonne sans rien modifier) ;
   2. applique la version préparée avec coeur/hub_maj.appliquer (sauvegarde,
      copie, suppressions, retour en arrière automatique en cas d'erreur) ;
-  3. relance pip si requirements-bureau.txt a changé ;
+  3. relance pip si le manifeste de dépendances a changé ;
   4. écrit le compte rendu dans _maj/resultat.json, que SimulHub affiche au
      démarrage suivant, et relance SimulHub.
 
@@ -50,7 +50,7 @@ import sys
 import time
 from pathlib import Path
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 DELAI_FERMETURE = 120          # secondes
 PROTEGES_MINIMUM = ["_maj", "hub_config_local.ini", "*.sauvegarde",
@@ -129,12 +129,12 @@ def principal(arguments: list[str] | None = None) -> int:
             nouvelle = hub_maj.installee_de_sauvegarde(source)
         else:
             nouvelle = hub_maj.Installee(canal=args.canal, commit=args.commit, date=args.date)
+        fichier = cible / hub_maj.fichier_dependances(source).name
         try:
             resultat = hub_maj.appliquer(source, cible, motifs(cible, source), nouvelle)
         except hub_maj.ErreurMaj as erreur:
             resultat = hub_maj.ResultatMaj(ok=False, message=str(erreur))
         if resultat.ok and resultat.dependances_changees:
-            fichier = cible / hub_maj.FICHIER_DEPENDANCES
             hub_maj.journaliser(cible, "paquets : pip install -r " + str(fichier))
             options = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
             try:

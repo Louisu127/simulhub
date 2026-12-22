@@ -399,7 +399,8 @@ class BoiteInsertionContact(QDialog):
         """Identifiants proposés (K5), un champ modifiable par carte (E10)."""
         base = self.reglages_contacts
         attribution = rk.attribuer_ids(contact, self.recensement, base.base_id_surf,
-                                       base.base_id_grnod, base.base_id_inter)
+                                       base.base_id_grnod, base.base_id_inter,
+                                                 getattr(base, "base_id_grbric", None))
         lignes = [(("groupe", g.nom), f"{rk.titre_groupe(contact, g)} — {g.mot_cle}",
                    attribution.groupes[g.nom]) for g in contact.groupes]
         lignes += [(("interface", i.nom), f"{i.nom} — {i.mot_cle}",
@@ -489,6 +490,7 @@ class BoiteInsertionContact(QDialog):
         except ErreurRadEdit as erreur:
             return motifs + [str(erreur)]
         motifs += rk.controler_affectation(contact, affectation)
+        motifs += rk.controler_surfaces_maillage(contact, affectation.pieces, self.recensement)
         motifs += rk.conflits(contact, affectation.attribution, self.recensement)
         return motifs
 
@@ -527,3 +529,4 @@ class BoiteInsertionContact(QDialog):
             QMessageBox.warning(self, "Cannot insert", str(erreur))
             return
         super().accept()
+

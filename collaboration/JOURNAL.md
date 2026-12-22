@@ -1,0 +1,278 @@
+# Journal de reprise partagé
+
+## 2026-12-22 — Claude — Intégration du chantier à main, à la demande de Louis
+
+- Branche `claude/project-thread-j9czi8` → `main`, base `014c115` (chantier, PR 84 comprise), plus `gpt6/integration-preprocesseur` (PR 56) et `main`. Louis veut faire ses essais pratiques dans SimulHub après la fusion.
+- Fichiers : hub_theme 1.9 et test_hub_theme 1.2 (correctif du thème de la PR 56, absent du chantier), docs/etat_versions v3.60, feuille de route. Conflits limités aux en-têtes, à la documentation et à hub_maillage (version 1.3 du chantier gardée). Aucun changement du .shm.
+- Linux, Qt et VTK hors écran, Gmsh réel : suites `tests/` et RadEdit sans échec. Windows, Starter et Engine non exécutés sur cet arbre.
+- **Pour Codex : partir de `main` à jour, qui contient tout le chantier.** La branche `gpt6/chantier-preprocesseur` n'est pas supprimée.
+
+## 2026-12-22 — Claude — Test de l'étude exemple : autres projets tolérés — en revue
+
+- Branche `claude/exemple-autres-projets-1797975453` → `gpt6/chantier-preprocesseur`. Fichiers : test_hub_etude_exemple 2.1, docs/etat_versions v3.59. Aucun module de l'application modifié.
+- Après la PR 82, la suite termine sous Windows en 3 min 10 (2072 passés, 42 ignorés). Restaient 13 erreurs : la fixture exigeait que `exemples/` ne contienne que le projet exemple ; Louis y a un projet « test2 ». Le projet est maintenant cherché par son nom.
+- Linux : test_hub_etude_exemple 21 passés (dont 1 nouveau).
+
+## 2026-12-22 — Claude — Suite de tests sous Windows : blocage de plusieurs heures — en revue
+
+- Branche `claude/tests-windows-blocage-1797974632` → `gpt6/chantier-preprocesseur`, base `3b12c21`. Fichiers : tests/conftest.py 1.2, pytest.ini 1.2, test_hub_config_serveur 1.4 (copie exacte de la PR 56), test_hub_vtkhdf 1.2, test_hub_gui_vue3d 1.10, test_hub_maillage 1.3, test_hub_cas_reference 1.1, test_hub_boites_modales 1.0 (nouveau), docs/etat_versions. Aucun module de l'application modifié.
+- Cause : les fenêtres des tests s'accumulaient jusqu'à la fin de la session ; à test_hub_gui.py, 38 000 widgets repassés à chaque application du thème. Toute la suite dans un seul processus : plus de 25 min sous Linux, des heures sous Windows.
+- **Pour Codex : conftest détruit désormais les fenêtres de premier niveau créées par chaque test, et fait échouer un test qui ouvre une boîte modale non remplacée (QMessageBox, QDialog.exec, QFileDialog...).** Une fixture partagée (module, classe, session) ne doit donc pas créer de fenêtre ; un test qui attend une boîte doit la remplacer (monkeypatch).
+- Linux, toute la suite dans un seul processus : 2118 réussis, 16 ignorés, aucun échec, 1 min 54. Windows non essayé.
+
+## 2026-12-22 — Claude — Correctif, révolution complète d'une section carrée — en revue
+
+- Branche `claude/project-thread-90mfl8` → `gpt6/chantier-preprocesseur`, base `afa910b`. Fichiers : ouvrier_gmsh 1.13 (OG20), test_hub_geometrie 1.15, docs/etat_versions. Aucun changement du .shm, du .npz ni de l'interface. **Pour Codex : ce lot touche la révolution des PR 59 et 60, OG17 et OG18 sont conservées.**
+- Défaut : un quart d'anneau isolé de section carrée restait un quart malgré « Faire le tour complet ». Le balayage automatique de Gmsh décale les nœuds intérieurs d'une coupe (0,04 mm sur 10 × 10), donc les copies ne se raccordent pas.
+- Correction : ces pièces sont remaillées une fois en refaisant le secteur depuis sa coupe (OG17). La tolérance de raccord ne change pas. Les secteurs déjà raccordés gardent leur maillage.
+- Essai Linux, Gmsh 5.0.0, 30 anneaux (cinq sections, trois tailles, quarts et sixièmes) : 17 complétés avant, 30 après. Suite `tests/` sous Linux : seuls les 2 échecs connus de test_hub_config_serveur. Windows et solveur non essayés.
+- Prochaine action : revue, puis étape B du guide d'essais de Louis sur une pièce réelle.
+
+## 2026-12-22 — Claude — M5, matériaux vérifiés sur les CFG réels — en revue
+
+- Branche `claude/project-thread-66q4eo` → `gpt6/chantier-preprocesseur`, base `afa910b`. Demande de Louis : il étend au M5 l'usage des CFG publics d'OpenCourant. Aucun .cfg copié.
+- Fichiers : radcoeur (rad_materiaux 0.10, rad_materiaux_lois.toml 0.7, rad_cartes 0.8, rad_unites 0.4, rad_edition 0.12), hub_export_rad 1.15, rad_gui de RadEdit 0.23, catalogue anglais, test_hub_materiaux_cfg (nouveau). Aucun changement du .shm ni du format de bibliothèque.
+- Corrigé : /VISC introuvables, /BEGIN 2025 avec des cartes 2026, viscosités de LAW33 facultatives à tort, refus du Starter non annoncés, LPRONY sans effet avec LAW70. [Couverture, défauts et limites](MATERIAUX.md).
+- **Pour Codex :** l'export natif écrit désormais /BEGIN à la version du catalogue (2026). Une carte écrite à la main doit être valable à cette version.
+- Tests : Linux, Python 3.13, Qt et VTK hors écran. `tests/` : 2117 réussis, 6 ignorés, 2 échecs déjà connus de test_hub_config_serveur. RadEdit : 724 réussis, 3 ignorés. Windows, Starter et Engine non exécutés.
+- Prochaine action : passer dans un Starter le fichier d'essai fourni à Louis (un cube par combinaison).
+
+## 2026-12-22 — Claude — M8 phase 2, transitions hexas / tétras — en revue
+
+- Branche `claude/project-thread-bttq7c` → `gpt6/chantier-preprocesseur`, base `64dd8e9`. Louis a confié la fin de M8 à Claude. **Pour Codex : ne pas reprendre la phase 2.**
+- Fichiers : ouvrier_gmsh 1.12 (OG19), hub_maillage_pieces 1.2, hub_lanceur 1.6, catalogue anglais, test_hub_m8_transitions (nouveau), test_hub_geometrie. Aucun changement du .shm, du .npz ni de l'export.
+- Livré : une pièce en hexas peut être collée à une pièce en tétraèdres ; pyramides à l'interface, nœuds communs. Refus clairs au second ordre et en révolution complète. [Détails et limites](ELEMENTS.md).
+- Tests : Linux, Python 3.13, Gmsh 5.0.0, Qt et VTK hors écran, suite `tests/` : 2054 réussis, 7 ignorés, 2 échecs déjà connus de test_hub_config_serveur. Windows, Starter et Engine non exécutés.
+- Prochaine action : essai Starter de Louis sur le cas fourni. Décision de Louis (22/12) : M8 est clos sur les solides, coques dans un lot à part.
+
+## 2026-12-22 — Claude — Correctif, conversion VTKHDF illisible — en revue
+
+- Branche `claude/project-thread-dta2go` → `gpt6/chantier-preprocesseur`, base `46beb85`. Défaut signalé par Louis. Fichiers : outils/VTKHDF (enveloppe 1.3, copie du convertisseur Kitware), test_hub_vtkhdf, docs/etat_versions. Rien dans mailleur/, bureau/ ni le format .shm.
+- Un titre accentué arrêtait le convertisseur, qui sortait quand même avec le code 0. Titres lus en latin-1, échec signalé (code 30), fichier contrôlé avant de prendre son nom final. Une pièce sans élément est écartée.
+- Linux, Python 3.13, h5py et VTK : 9 tests réussis dans test_hub_vtkhdf, suite complète non relancée. Accents introduits à la main dans de vraies animations. Windows et animation accentuée issue du solveur non essayés.
+- `main` a le même défaut. Prochaine action : essai de Louis sur son calcul.
+
+## 2026-12-22 — Claude — Bibliothèque de contacts livrée — en revue
+
+- Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `ff903a7`. Demande de Louis : la bibliothèque de contacts manquait dans la PR.
+- Nouveau dossier `bibliotheques/` : `contacts_courants.json`, les six types courants à importer en une fois. Aucun code modifié. La bibliothèque personnelle `rad_contacts.json` reste hors du dépôt.
+- test_hub_types_contact réussi, catalogue réel compris. Import non essayé sous Windows, cartes non lues par un Starter.
+
+## 2026-12-22 — Claude — Retouches M9 après essai de Louis — en revue
+
+- Branche `claude/project-thread-w3pqan` → `gpt6/chantier-preprocesseur`, base `ff903a7`. Fichiers : hub_gui_vue3d, hub_gui_modele, hub_gui_geometrie, tests.
+- Demandes de Louis : page Modèle sans titre, ses boutons au bout des sous-onglets (U26) ; un clic dans le vide de la vue CAO vide la sélection (GG4), sauf avec Ctrl.
+- Linux : 2037 tests réussis, 7 ignorés, 2 échecs connus de test_hub_config_serveur. Windows non essayé.
+
+## 2026-12-22 — Claude — M9, ergonomie et performances 3D — intégré par la [PR 75](https://github.com/Louisu127/simulhub/pull/75)
+
+- Branche `claude/project-thread-w3pqan` → `gpt6/chantier-preprocesseur`, base `d6ece9b`, PR 73 reprise. Consigne [M9_M8.md](M9_M8.md). [Changements, mesures, limites et essais manuels](ERGONOMIE.md).
+- Fichiers : bureau (hub_gui_geometrie, hub_gui_definitions, hub_gui_calcul, hub_gui_edition_cao, hub_gui_proprietes, hub_gui_articulations, hub_theme ; nouveaux hub_gui_bilan, hub_gui_regroupement, hub_gui_arbres), vue3d (hub_vue_geometrie, hub_edition_cao), catalogue anglais, test_hub_ergonomie.
+- Rien de modifié dans mailleur/ ni dans le format .shm. Même étude, mêmes deux .rad à l'octet avant et après.
+- Pour M8 : le piquage passe par `CapteurIndexe` (hub_edition_cao). Un nouveau type d'élément n'a rien à y ajouter, seul `TYPES` compte. L'ancien piquage désignait souvent un mauvais élément sur les pyramides. Une modification faite pendant un geste passe par `onglet.regroupement`.
+- Linux, Python 3.13, Qt et VTK hors écran, Gmsh 5.0.0, suite `tests/` après reprise de la PR 73 : 2030 réussis, 7 ignorés, 2 échecs déjà connus de test_hub_config_serveur. Windows, Starter et Engine non essayés.
+- Prochaine action : essais de Louis (liste dans le guide). Suite possible : annuler / rétablir, à cadrer.
+
+## 2026-12-22 — Codex — Refonte des README racine — en revue
+
+- Branche `gpt6/refonte-readme` → `gpt6/chantier-preprocesseur`, base `bd70553`. Refonte complète FR/EN des README racine ; aucun changement métier, installation, M8 ou M9. Fichier commun : journal. La PR 73 est intégrée.
+- Présentation centrée sur le produit, pipeline Mermaid bilingue, fonctions pré/calcul/post, installation et démarrage, distinction bureau/serveur, documentation et licences. Limites de validation indiquées ; versions FR 1.38 / EN 1.32 synchronisées.
+- Vérification des liens relatifs (LICENSE confirmé sur GitHub), des en-têtes par les lecteurs du test de traduction, des sections et de la parité des 11 liens du schéma. Pas de rendu Mermaid ni de suite pytest (pytest absent) ; aucun code modifié. Les guides détaillés restent en place.
+
+## 2026-12-22 — Codex — Infrastructure, dépendances et lisibilité — en revue
+
+- Branche `gpt6/dependances-lisibilite` → `gpt6/chantier-preprocesseur`, base `d6ece9b`. Lot indépendant de M8/M9 ; pas de déplacement de code métier ni de changement du format .shm.
+- Manifestes pip standardisés : `requirements.txt` à la racine (alias historique conservé), serveur existant et RadEdit web. Contraintes inchangées ; installateur, réparation et mise à jour adaptés, y compris restauration vers un manifeste ancien. Documentation dans [docs/](../docs/README.md), README FR/EN alignés sur le pipeline natif et la branche CalculiX distincte.
+- Tests Linux : 12 tests ciblés, 11 réussis, 1 ignoré Windows ; catalogue anglais et compilation vérifiés. Lecture pip des deux manifestes bureau identique. Windows, Docker, installation réelle et suite pytest non exécutés.
+- Le graphe GitHub dépend de la branche par défaut et de son activation ; aucune fusion main ni activation automatique de Dependabot.
+
+## 2026-12-22 — Coordination — M9 confié à Claude, M8 phase 2 à Codex
+
+- PR 71 et 72 intégrées ; cible `80e5689`. [Mission M9 et contrats partagés](M9_M8.md) ; départ de la tête actuelle du chantier, branches indépendantes et PR par milestone.
+- Coordination documentaire uniquement. M9 traite les parcours et les performances d'affichage ; M8 garde le maillage, les connectivités, les formulations et l'export. Validation Louis indispensable avant main.
+
+## 2026-12-22 — Codex — Rapprochement PR 71 après M6 (PR 72)
+
+- Cible `d7c7c78`. Conservation des deux lots dans les cinq fichiers en conflit : en-têtes de hub_gui_geometrie et hub_export_rad, journal, feuille de route et catalogue anglais. Versions 1.18 et 1.14 respectivement.
+- Sur l'arbre rapproché : 74 tests ciblés, 72 réussis et 2 ignorés ; contrôle ponctuel VTK du diagnostic M6 sur la pyramide M8 (orientation des cinq faces, volume et distance signée) réussi. Catalogue anglais et compilation vérifiés. Pas d'essai Qt/Gmsh, Windows ou solveur ; pytest absent. Pas de nouvelle fonctionnalité ni de fusion vers main.
+
+## 2026-12-22 — Codex — M8 familles solides, phase 1 — en revue
+
+- Branche `gpt6/m8-familles-solides` → `gpt6/chantier-preprocesseur`, base `825a383`.
+- Audit des familles solides et support pyramide linéaire en maillage natif, propriétés, affichage et export. Pas de changement des recettes M6 ni du contrat des historiques M7. Fichiers communs : hub_maillage_cao, ouvrier_gmsh, hub_export_rad, hub_proprietes, vue3d, catalogue anglais.
+- Livré : pyramide linéaire Gmsh type 7, cinq nœuds persistants, faces et VTK, /BRICK dégénéré symétrique, propriétés SOLID et lecture RAD/INP. Historique .inp refusé pour C3D5. Le blocage des transitions hexas/tétras entre volumes collés reste en place. [Audit et limites](ELEMENTS.md).
+- Linux Python 3.12 : 74 tests ciblés, 72 réussis, 2 ignorés ; 7 nouveaux tests dont rendu VTK réel et mixte synthétique. Compilation et catalogue anglais vérifiés. La suite pytest n’a pas pu être lancée (pytest absent), Gmsh et Qt absents ; solveur et Windows non testés.
+- Suite après M6 : transitions conformes Gmsh, interactions et Starter réel, puis cadrage des coques et autres familles non volumiques. Aucun changement de format ni de recettes M6. Ne pas fusionner main sans validation Louis.
+
+## 2026-12-22 — Claude — Finalisation M6, 2e partie : liaisons et contrôles — intégrée par la [PR 72](https://github.com/Louisu127/simulhub/pull/72)
+
+- Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `825a383` (PR 69 et 70 intégrées).
+- Livré : neuf articulations (/PROP/TYPE45) et un ressort-amortisseur (/PROP/TYPE4) entre points de référence, points entraînés par un corps rigide, contrôles de cumul des /INTER/TYPE2 et des mouvements imposés, estimation des jeux et pénétrations, mise à jour d’un contact quand sa paire de faces change. Couverture et limites dans [CONTACTS.md](CONTACTS.md).
+- **Pour Codex** : nouveau format .shm 8, écrit seulement si l’étude contient la clé `articulations` ou une clé `points` dans une liaison rigide. `hub_liaisons.interactions` reçoit un paramètre facultatif `charges`. `interfaces_sorties` et l’export Engine ne changent pas. Aucune sortie TH n’est proposée pour les ressorts.
+- Décision de Louis (22/12) : les 13 cartes /INTER écartées sont exclues pour l’instant ; contacts fluides à prévoir plus tard pour les matières explosives.
+- Formats des articulations et ressorts écrits d’après la documentation Altair, non lus dans les CFG : l’accès donné par Louis au dépôt OpenCourant ne concerne que les contacts.
+- Tests : suite complète Linux, Qt hors écran, 2719 réussis, 9 ignorés, 2 échecs connus de test_hub_config_serveur. Catalogue anglais et compilation vérifiés. Windows, Starter et Engine non exécutés.
+
+## 2026-12-22 — Claude — Finalisation M6, 1re partie : contacts — intégrée par la [PR 70](https://github.com/Louisu127/simulhub/pull/70)
+
+- Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `6632c76`. Deux PR au lieu d’une : les contacts d’abord, pour corriger vite l’écriture des recettes ; les liaisons articulées et élastiques, les cumuls et les jeux ensuite.
+- Consigne de Louis (22/12) : l’utilisateur choisit un type de contact dans la bibliothèque, modélisé par une ou plusieurs interfaces. CFG réels d’OpenCourant à consulter pour les contacts seulement ; ils ne sont pas recopiés dans le dépôt.
+- Défaut corrigé : une recette créée avec un catalogue réel écrivait aussi les lignes facultatives des cartes, ce qui décalait les suivantes. Même origine pour le contact TYPE19 du cas de référence, dont les anciens .rad sont à contrôler.
+- Livré : six types courants, choix du type dans la fiche, la vue et l’arbre, choix documentés des options, remarques non bloquantes, protection des types employés. Matrice des 29 cartes dans [CONTACTS.md](CONTACTS.md).
+- Aucun changement du format .shm ni de rad_contacts.json. `dc.composer` n’est pas modifié : le contrat `interfaces_sorties` de M7 n’est pas touché.
+- M7 (PR 69) rapprochée dans cette branche : hub_export_rad 1.12 garde la mention 1.11 de M7, les deux entrées du journal et le catalogue anglais sont réunis.
+- Tests : suite complète Linux, Qt hors écran, catalogue réel compris. Deux échecs connus de test_hub_config_serveur, antérieurs. Windows, Starter et Engine non exécutés.
+
+## 2026-12-22 — Claude — Finalisation M6 — en cours
+
+- Branche `claude/project-thread-esnr66` (repartie de la cible à jour) → `gpt6/chantier-preprocesseur`, base `6632c76`. Consigne [M6_FINALISATION.md](M6_FINALISATION.md).
+- Ordre prévu : inventaire des cartes sur un catalogue CFG réel si Louis peut le donner, contacts TYPE7 et TYPE25 et leurs options, liaisons articulées et élastiques, contrôles de cumul, de jeu et de pénétration.
+- Fichiers prévus : hub_liaisons, hub_definitions_cao, hub_export_rad (Starter), rad_contacts, rad_edition, fiches contact et liaison du bureau, tests, catalogue anglais, CONTACTS.md.
+- Contrat M7 : accord sur le paramètre facultatif `interfaces_sorties` de `hub_definitions_cao.composer` (nom logique du contact → numéros des /INTER composées) annoncé dans `gpt6/m7-finalisation`. M7 l’ajoute, M6 ne le crée pas de son côté et garde les noms de contacts comme identité logique. M6 ne touche ni hub_calcul, ni hub_gui_calcul, ni les sorties TH.
+
+## 2026-12-22 — Codex — M7 finalisation — en revue
+
+- Branche `gpt6/m7-finalisation`, départ `6632c76`, cible `gpt6/chantier-preprocesseur`.
+- AMS global, TH/BRIC, TH/INTER et SECT + TH/SECTIO. Sections manuelles sur sélections de maillage ; coupe par plan reportée. Voir [ENGINE.md](ENGINE.md).
+- Contrat avec M6 : `dc.composer(..., interfaces_sorties=...)` renseigne les ID réels des interfaces par nom de contact, sans modifier la signature des recettes ni le format .shm. Préserver ce paramètre optionnel lors de l'intégration de M6.
+- 58 tests ciblés, 56 réussis et 2 ignorés (dépendances absentes), dont 9 nouveaux tests. Compilation Python et catalogue anglais vérifiés. Pas d'essai Qt, Windows ni solveur réel dans cet environnement. Ne pas déclarer la validation utilisateur ou physique acquise.
+- Le reste des demandes Engine est reporté après main et fiabilisation physique, selon la décision de Louis. Ne pas ouvrir de nouveau lot d'optimisation M7 avant ce jalon.
+
+## 2026-12-22 — Codex — M7, rapprochement après M6
+
+- [PR 68](https://github.com/Louisu127/simulhub/pull/68) intégrée (8e1acde). Rapprochement de la [PR 67](https://github.com/Louisu127/simulhub/pull/67) : conserver les entrées M6 et M7, réunir la feuille de route et le catalogue anglais. Aucun changement de code fonctionnel par rapport aux deux lots.
+- Vérification sur l’arbre combiné : 30 tests unittest réussis (M7, export natif, preflight), 2 ignorés ; compilation des modules concernés et catalogue anglais vérifiés. Les suites liaisons, définitions CAO et géométrie nécessitent pytest, absent de l’environnement. Essais Qt et Windows toujours à faire.
+
+## 2026-12-22 — Codex — M7 Engine — en revue
+
+- Branche `gpt6/m7-engine` → `gpt6/chantier-preprocesseur`. Réglages /DT, /DT/NODA, /DT/NODA/CST/0, /STOP, /PRINT et fenêtre/intervalle ANIM ; variables ANIM et TH/NODE supplémentaires, clé facultative `calcul.reglages_engine` (sans changement de numéro .shm). Retour à l'automatique sans carte /DT. Les anciens blocs /DT et /STOP actifs sont protégés contre les doublons. Aucun changement dans les modules M6.
+- 42 tests réussis, 3 ignorés (Qt) : unittest M7 (9 réussis), export natif (14), préflight (7), identités (11), bibliothèques (1). Compilation Python et catalogue anglais vérifiés. pytest, PySide6 et Gmsh indisponibles ; suites pytest non exécutées. Le test M7 vérifie aussi la conservation des deux .rad après échec et du Starter lors d'un changement Engine valide.
+- Voir [guide M7](ENGINE.md) : cartes et limitations, essai Windows/solveur et localisation de la sortie TH CSV à confirmer avec les exécutables réels, pas de validation physique. Les demandes TH de sections/contacts et les variantes Engine avancées non couvertes restent à coordonner avec M6. Aucune fusion vers main.
+
+## 2026-12-22 — Codex — M7 Engine — en cours
+
+- Branche `gpt6/m7-engine` → `gpt6/chantier-preprocesseur`, base `f7c3390` (PR 66 fusionnée).
+- Périmètre : réglages Engine (temps, pas de temps, mass scaling, sorties ANIM/TH), `mailleur/hub_calcul.py`, `bureau/hub_gui_calcul.py`, tests et catalogue anglais. Aucun changement de format .shm ni de contrat de sélection M6 prévu ; préserver les cartes historiques et le Starter.
+- Audit TH Windows et limites des tests à consigner. M6 reste réservé à Claude.
+
+## 2026-12-22 — Claude — M6, contacts et liaisons — intégré (PR 68)
+
+- Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `f7c3390` (PR 66 intégrée). Consigne [M6_M7.md](M6_M7.md). Couverture, parcours et limites dans [CONTACTS.md](CONTACTS.md).
+- Livré : un rôle de contact reçoit des pièces ou une sélection nommée (faces, nœuds, éléments) depuis la fiche ou le menu 3D ; contact créé depuis une paire de faces du maillage ; recettes composées à blanc dans le bilan ; refus des nœuds liés deux fois par RBODY ou RBE2 ; remarques sur les cumuls avec /INTER/TYPE2 ; recette proposée depuis une carte /INTER du catalogue.
+- Contrat .shm : clé facultative `cibles` {rôle: nom de sélection} dans une ligne de contact, écrite seulement si elle sert. Aucun nouveau numéro de format, aucune migration. Un lecteur antérieur voit un rôle vide et refuse de générer ; s’il réenregistre l’étude, la clé est perdue.
+- API : `rad_contacts.Affectation.existants`, `attribuer_ids(existants)`, `rad_edition.composer_contact(existants)`, facultatifs. `hub_export_rad.problemes_affectations(selections=)` facultatif. Nouveau module `mailleur/hub_liaisons.py`. `mc.faces_d_elements` filtre les éléments avant l’index, résultat inchangé.
+- Aucun changement dans hub_calcul, hub_gui_calcul ni dans l’Engine (M7). Le bilan de Calcul affiche les remarques par `Definitions.avertissements()`, déjà appelé.
+- Tests : voir la PR et CONTACTS.md. Suite complète Linux, Python 3.12, Qt hors écran. Deux échecs connus de test_hub_config_serveur (ini bureau et serveur différents), déjà présents avant le lot et adaptés seulement dans la PR 56.
+- Non exécuté : Windows, catalogue CFG réel, bibliothèque réelle de Louis, Starter et Engine.
+- Documentation rétablie depuis main et l’ancien chantier-mailleur : passages C3D15 (PR 45) de docs/etat_versions.md et du journal Claude. Les versions des lots 54 à 66 restent à lire dans les en-têtes de modules et ce journal.
+- Reprise pour Codex : après fusion de M6, fusionner la cible dans M7 et relancer test_hub_liaisons, test_hub_definitions_cao, test_hub_export_rad, test_hub_preflight, test_hub_geometrie et le catalogue anglais. Suite possible après essai : lire Spotflag et les options des cartes avec un catalogue réel.
+
+## 2026-12-22 — Codex — Mailleur, autonomie des réglages — en revue
+
+- Branche `gpt6/mailleur-independance-correctif` → `gpt6/chantier-preprocesseur`, base `bf291dc` ; PR 65 intégrée.
+- Les anciennes tailles générales sont remplacées à la réouverture par des tailles automatiques selon la boîte de chaque pièce ; l'ordre et la finesse historiques sont copiés une seule fois. Les fiches format 7 existantes sont conservées. Message de migration, enregistrement explicite. Le parent Raffinements et balayages ne peut plus ouvrir une fiche de pièce ; aucun champ général.
+- Les balayages automatiques sont répartis selon les tailles des volumes, sans minimum de groupe imposé à chaque volume. Les faces raffinées et leurs sous-entités conservent la consigne explicite, même sous la taille mini usuelle. La propagation des tailles de bord dans un groupe collé hétérogène est désactivée ; la plus petite taille reste prioritaire sur les entités communes. Le nombre de couches conforme d'une révolution collée reste une contrainte partagée.
+- Linux Python 3.12 : 45 tests unittest réussis (autonomie, identités, export, preflight), 1 ignoré Qt ; compilation Python et catalogue anglais vérifiés. Les doubles Gmsh contrôlent les tailles transmises, pas la qualité du maillage. Test Gmsh réel de deux volumes collés et test Qt ajoutés, non exécutés (liaisons Python Gmsh, pytest et PySide6 absentes). Ne pas déclarer la régression validée avant essais de Louis.
+- Reste à comparer sur une étude Windows les densités des faces éloignées, l'interface et les balayages des pièces ayant des tailles différentes. Puis M6 contacts et liaisons.
+
+## 2026-12-22 — Codex — Mailleur, autonomie des réglages — en cours
+
+- Branche `gpt6/mailleur-independance-correctif` → `gpt6/chantier-preprocesseur`, base `bf291dc` (PR 65 intégrée).
+- Reprendre migration des réglages historiques, fiche d'arbre, bornes Gmsh, raffinements locaux et taille des balayages. Fichiers communs : bureau/hub_gui_geometrie.py, mailleur/hub_maillage_cao.py, hub_maillage_pieces.py, ouvrier_gmsh.py, tests et catalogue.
+- Critère Louis : aucun réglage général pilotant les autres pièces. Les interfaces collées restent conformes ; une transition locale de taille est nécessaire. Pas de modification des matériaux ni du format .shm.
+
+## 2026-12-22 — Codex — M5, contrôles des affectations — en revue
+
+- Branche `gpt6/m5-controles-materiaux`, cible `gpt6/chantier-preprocesseur`, base `2aa6b4a`. PR 61 à 64 intégrées.
+- Le bilan Vérifier et générer compose à blanc chaque matériau actif dans les unités Mg/mm/s, avec les mêmes choix et surcharges que le Starter. Les identifiants fictifs ne sont pas publiés. Le générateur conserve ses contrôles réels et refuse de remplacer une paire si la composition échoue. Les paramètres et courbes non finis sont refusés explicitement dans le cœur RadEdit partagé.
+- Linux Python 3.12 : 40 tests unittest réussis (preflight, export natif, propriétés, bibliothèques et identités), deux indications d'ignorés Qt, compilation Python et catalogue anglais vérifiés. Cas réels CFG, suite pytest des profils et essais bureau Windows non exécutés : dépendances absentes. Aucune validation physique.
+- Retour de Louis sur le maillage : un réglage général subsiste et peut supplanter les réglages locaux. Reprise distincte à planifier ; vérifier migration des anciens .shm et bornes/callback Gmsh des groupes collés. Critère : chaque pièce a sa fiche autonome, seuls les nœuds de l'interface conforme doivent imposer une contrainte commune. Le défaut n'est pas corrigé par ce lot.
+
+## 2026-12-22 — Codex — M5, contrôles des affectations — en cours
+
+- Branche `gpt6/m5-controles-materiaux` → `gpt6/chantier-preprocesseur`, base `2aa6b4a` (PR 63 et 64 intégrées). Fichiers communs : hub_export_rad, hub_definitions_cao, rad_materiaux, tests et suivi.
+- Objectif : contrôler les cartes matériaux réellement composables avant génération, les unités et les propriétés, sans introduire de validation physique.
+- Retour de Louis : réglages généraux de maillage encore présents et susceptibles de primer sur les réglages locaux. Ticket de reprise distinct du lot M5 ; aucune modification du mailleur dans cette branche.
+
+## 2026-12-21 — Codex — Maillage par pièce — conflits PR 63 résolus
+
+- [PR 63](https://github.com/Louisu127/simulhub/pull/63), branche `gpt6/maillage-par-piece` rapprochée de `gpt6/chantier-preprocesseur` (4033cb3). Rotations et profils de matériaux conservés.
+- Lecture des formats .shm 6 et 7. Écriture au format 6 pour les rotations seules, 7 si des réglages par pièce sont présents, y compris avec rotations.
+- Linux, Python 3.12. 11 tests d'identités et de persistance réussis via unittest, dont un nouveau scénario combiné. Compilation Python et vérification du catalogue anglais réussies. Suite pytest et essais Qt/Gmsh non relancés (dépendances absentes dans cet environnement).
+- PR toujours en revue. Aucun changement de la branche cible.
+
+## 2026-12-21 — Codex — Maillage par pièce — en revue
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/prismes-quadratiques...gpt6/maillage-par-piece). Base `283b019` (PR 61), intégration après la PR 61.
+- Fiche par volume dans hub_gui_geometrie, réglages et identités .shm, exécution Gmsh, tests, catalogue. Préserver les interfaces communes des pièces collées.
+
+- Maillage → Pièces → choisir un volume. Taille, taille mini, ordre et courbures sont propres à ce volume. Les pièces nouvelles utilisent leur diagonale. Les anciennes études recopient leurs valeurs dans chaque fiche. Le balayage automatique utilise la taille de sa pièce.
+- Enregistrement au format 7 par identité CAO. Le format 6 est réservé à la PR 62, encore indépendante. Lors du rapprochement conserver les deux migrations, les deux entrées du journal et les ajouts des deux catalogues. Cette branche seule ne lit pas le format 6.
+- Les pièces en contact restent indépendantes, y compris pour l’ordre. Les pièces collées partagent les nœuds, le même ordre et les couches compatibles. Le plus fin des réglages s’applique sur la frontière commune. Réimport par composante, temps à mesurer sur les gros assemblages.
+- Linux, Gmsh 5.0.0, Qt hors écran. 125 tests et 24 sous-tests réussis (géométrie, maillage CAO, modèle, identités, export, contrôles et force distribuée). Test de clic réel exclu après plantage VTK hors écran. Catalogue anglais contrôlé sur les fichiers modifiés.
+- Essai sur l’assemblage transmis avec trois tailles et deux ordres, trois collages conservés, export natif et conversion INP2RAD concordants. Aucun fichier utilisateur publié. Vérifier le bureau Windows et le clic 3D.
+
+## 2026-12-21 — Codex — M8, prismes quadratiques — en revue
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/prismes-quadratiques). Départ `d32badd` après PR 60, cible `gpt6/chantier-preprocesseur`.
+- Ouvrier Gmsh, connectivité, propriétés, charges, export natif et tests. Reprise à l’identique du lecteur, du convertisseur et des tests de la PR 45. Pas de modification du .shm.
+- Sous Linux avec Gmsh 5.0.0, reproduction de l’erreur Prism 15 au second ordre. Vérification sur les fichiers transmis, aux deux ordres, sans publier les fichiers. Collages conservés, deux révolutions complètes. Connectivité relue identique entre export natif et INP2RAD. Essais de génération avec matériau provisoire, sans exécution du solveur.
+- 110 tests réussis, 24 sous-tests, 5 ignorés (PySide6 et exemples absents), 26 écartés. Reste à essayer sous Windows et à contrôler le traitement des BRIC20 dégénérés par le solveur.
+
+## 2026-12-21 — Codex — Révolution, profils collés — en revue
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/revolution-grand-secteur). Départ `9e86fd0`, cible `gpt6/chantier-preprocesseur`.
+- Suite de la PR 59 intégrée. Ouvrier Gmsh et tests de géométrie. Le STEP transmis confirme des quarts de tour collés. Balayer les profils ensemble puis partager les nœuds dans hub_maillage_cao.
+
+- OG18. Les secteurs collés sont balayés ensemble puis fermés avec les mêmes nœuds. Les couches imposées doivent être compatibles. Le groupe doit avoir un axe et un angle communs. Format .shm inchangé.
+- Linux, Gmsh 5.0.0, Python 3.12. Reproduction sur le STEP et les réglages transmis avant modification. Après correction, fermeture des deux volumes, interfaces conformes, aucun doublon. Vérifié avec les quatre choix de coupes et plusieurs tailles. Aucune donnée utilisateur dans le dépôt.
+- 45 tests réussis dans test_hub_maillage_cao et test_hub_geometrie, 23 tests graphiques exclus. Test synthétique de tubes partiellement collés. Reste à vérifier dans le bureau Windows. Le nom de branche vient de l’hypothèse initiale écartée, les secteurs de 270° restent hors de ce lot.
+
+## 2026-12-21 — Codex — Mailleur, révolution — en revue
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/correctif-revolution). Départ `7ea1fb6`, cible `gpt6/chantier-preprocesseur`.
+- Correction du repli en tétraèdres sur deux secteurs STEP. Ouvrier Gmsh, tests et suivi partagé. Dépend du balayage M6b.
+
+- OG17, révolution explicite OCC si la détection automatique échoue. Une coupe plane par solide, sans collage, correspondance des faces contrôlée. Pas de changement du .shm.
+- Linux, Gmsh 5.0.0, Python 3.12. Deux régressions reproduites avant correction. Après correction, 44 tests réussis dans test_hub_maillage_cao et test_hub_geometrie avec le filtre « not onglet and not page and not vue and not edition_volumique ». Les 23 tests graphiques sont exclus, le paquet bureau est absent de la copie de test.
+- À vérifier sous Windows avec le STEP original. Choisir une face de coupe par pièce dans la même révolution, activer le tour complet et contrôler les deux volumes. Des prismes sont attendus le long de l’axe.
+
+## 2026-12-21 — Codex — M4, rotations — en revue
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/rotations-rbody). Base d32badd, cible `gpt6/chantier-preprocesseur`. Les PR 58, 59 et 60 sont intégrées.
+- Moments, mouvements imposés et vitesse angulaire initiale sur les références RBODY. Modules calcul, définitions, fichier modèle, export, bureau, rad_edition, vue 3D, tests et traductions. Coordonner hub_export_rad et le journal avec M8 (prismes quadratiques).
+- [Parcours de vérification](MOUVEMENTS.md). Format 6 pour les études avec rotations. Les références libres, RBE2, RBE3 ou partagées entre plusieurs liaisons actives sont exclues.
+- Linux, Python 3.12, PySide6 6.12.1 hors écran. 217 tests ciblés réussis dont 15 nouveaux, 68 sous-tests réussis. Le rendu VTK 9.3.1 a interrompu le premier passage hors écran, relance réussie avec VTK 9.7.3 isolé. Catalogue anglais vérifié.
+- RadEdit Legacy, 564 tests réussis, 7 ignorés (Scintilla, bibliothèque et solveur absents). Fusion simulée avec la PR 61 dans une copie isolée, 263 tests et 69 sous-tests réussis sans conflit sur les trois fichiers communs.
+- Reste à essayer dans le bureau Windows et à relire le Starter réel. Coordonner la suite de M4 avec le chantier prismes de la [PR 61](https://github.com/Louisu127/simulhub/pull/61).
+
+## 2026-12-21 — Codex — M4, mouvements imposés — intégrés par la [PR 58](https://github.com/Louisu127/simulhub/pull/58)
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/mouvements-imposes). Départ `db2c2a0`, cible `gpt6/chantier-preprocesseur`.
+- Accélération imposée et périodes d’activation des mouvements en translation. Fichiers partagés dans mailleur (hub_calcul, hub_export_rad, hub_fichier_modele), bureau (hub_gui_calcul, hub_gui_edition_cao), catalogue anglais et tests. Dépend des repères de la PR 57.
+- [Couverture et parcours manuel](MOUVEMENTS.md). Format 5 pour IMPACC ou les périodes explicites. Les périodes ne décalent pas la courbe.
+- Linux, Python 3.12, Qt hors écran, 14 fichiers ciblés. 202 tests réussis dont 12 nouveaux et 68 sous-tests réussis. Un avertissement de dépréciation anyio. Catalogue anglais vérifié. Le test de reproductibilité couvre les six familles natives.
+- Reprise proposée pour Codex après revue. Vérifier les degrés de liberté des points de référence avant de proposer des rotations ou des moments. Essais Windows et solveur réel en attente.
+
+## 2026-12-21 — Codex — M4, repères fixes — intégré par la [PR 57](https://github.com/Louisu127/simulhub/pull/57) dans db2c2a0
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/reperes-locaux). Départ `74fd6ff`, cible `gpt6/chantier-preprocesseur`. M3 reste dans la PR 56. Seuls ses ajustements des tests de géométrie, de force distribuée et du bilan préalable sont repris ici.
+- Zones partagées : sérialisation .shm, conditions et chargements, export natif, compositeur de conditions RadEdit, affichage 3D et catalogue anglais. Consulter [le parcours de vérification](REPERES.md) pour les choix et limites. Pas de nouvelle saisie manuelle de cartes.
+- Les documents de coordination et les points d’entrée AGENTS.md et CLAUDE.md sont ajoutés sur la branche de ce lot. Les autres branches doivent lire ces documents sur GitHub tant qu’elles ne les incorporent pas.
+- Vérification sous Linux avec Python 3.12 et Qt hors écran sur la base de ce lot. Les 13 fichiers de tests ciblés donnent 190 tests réussis, dont 15 nouveaux, et 68 sous-tests réussis. Un avertissement de dépréciation anyio. Catalogue anglais vérifié. Aucun calcul solveur lancé pour ce lot.
+- Reprise proposée : vérifier la lisibilité de l’éditeur sur Windows et les cartes produites avec le Starter réel. Recenser les conditions et chargements restant à couvrir avant de déclarer M4 complet.
+
+## 2026-12-21 — Codex — M5, profils de matériaux — en revue
+
+- [Comparer le lot](https://github.com/Louisu127/simulhub/compare/gpt6/chantier-preprocesseur...gpt6/profils-materiaux). Départ d32badd, cible `gpt6/chantier-preprocesseur`.
+- Bibliothèque JSON, schéma TOML, choix des lois et compléments, surcharges LAW42, tests des cartes et traductions. Fichiers communs avec la PR 62 dans bureau, mailleur, langues et collaboration. Préserver les travaux sur les rotations et les prismes.
+- [Guide du profil](../outils/RadEdit/rad_materiaux_format.md). Format 5 uniquement en présence de préférences. Choix copiés dans les nouvelles affectations, valeurs liées à la bibliothèque, aucun nouveau champ .shm. Conversion des axes à la lecture et correction des paramètres locaux à facteur.
+- Linux, Python 3.12, PySide6 hors écran, VTK 9.7.3. 234 tests SimulHub ciblés et 52 sous-tests réussis. RadEdit avec Scintilla, 720 réussis et 3 ignorés faute de solveur et bibliothèque réelle. Catalogue anglais vérifié.
+- Suite proposée sur le bureau Windows avec une copie de bibliothèque réelle. Vérifier la réouverture, les unités et les cartes sur le catalogue CFG de Louis. Les tests utilisent des gabarits de référence et ne qualifient aucune valeur physique.
+
+## 2026-12-21 — État hérité
+
+- Les PR 54 et 55 sont fusionnées sur la branche de chantier. La PR 56 vers main reste gelée. Toute nouvelle intégration doit reprendre les lots suivants et contrôler les éventuels conflits avec main.
+- Campagne utilisateur précédente : six fins normales Starter et Engine, échec de conversion TH sous Windows. Des écarts sur le cas quadratique et le cas hyperélastique restent à investiguer. La cause n’est pas établie.
+- Le périmètre a changé après la PR 56. Les modèles de démonstration sont reportés et aucune validation physique automatique n’est exigée. Les critères de conformité des fichiers restent applicables.
+

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_materiau.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-18 : lot 6b, matériau de la bibliothèque depuis la
+VERSION : 1.1 (2026-12-21, profils de bibliothèque) ; 1.0 (2026-12-18 : lot 6b, matériau de la bibliothèque depuis la
           page Modèle)
 ================================================================================
 
@@ -48,7 +48,7 @@ from PySide6.QtWidgets import (
 
 from coeur.hub_langue import tr
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 class BoiteMateriauBibliotheque(QDialog):
@@ -173,6 +173,8 @@ class BoiteMateriauBibliotheque(QDialog):
                     self.choix_loi.model().item(rang).setEnabled(False)
                 elif premier < 0:
                     premier = rang
+            if materiau.profil:
+                premier = self.choix_loi.findData(materiau.profil["loi"])
             if premier >= 0:
                 self.choix_loi.setCurrentIndex(premier)
         self.choix_loi.blockSignals(False)
@@ -196,6 +198,8 @@ class BoiteMateriauBibliotheque(QDialog):
                 liste.addItem(modele.libelle + (f"   ({motif})" if motif else ""), modele.nom)
                 if motif:
                     liste.model().item(liste.count() - 1).setEnabled(False)
+            if loi == materiau.profil.get("loi") and genre in materiau.profil:
+                liste.setCurrentIndex(liste.findData(materiau.profil[genre]))
         liste.blockSignals(False)
 
     def _changer_de_loi(self, *_arguments) -> None:

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_theme.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1
+VERSION : 1.2 (2026-12-21 : intégration du préprocesseur) ; 1.1
 ================================================================================
 
 CE QUE CES TESTS PROTEGENT EN PRIORITE
@@ -238,6 +238,21 @@ def test_icones_repeintes_au_changement(remettre_clair):
     apres = bouton.icon().pixmap(18, 18).toImage()
     assert avant != apres
     assert not action.icon().isNull()
+
+
+def test_theme_avec_choix_import(remettre_clair):
+    """H5 : les choix métier de la boîte ne sont pas des QAction."""
+    class Import(QPushButton):
+        def actions(self):
+            return ["ajouter"]
+
+    boite = Import()
+    action = QAction("Importer", boite)
+    boite.addAction(action)
+    hub_theme.poser_icone(action, "importer")
+    avant = action.icon().cacheKey()
+    hub_theme.appliquer(remettre_clair, "sombre")
+    assert action.icon().cacheKey() != avant
 
 
 def test_toutes_les_icones_se_dessinent(application):

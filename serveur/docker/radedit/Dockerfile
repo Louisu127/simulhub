@@ -1,6 +1,6 @@
 # =============================================================================
 # SimulHub serveur — image « radedit » — serveur/docker/radedit/Dockerfile
-# Version : 1.2 (2026-12-18) — 1.2 : copie aussi radcoeur/ (chantier R) ; 1.1 : déplacé dans serveur/docker/, contenu inchangé
+# Version : 1.3 (2026-12-22 : manifeste pip) ; 1.2 (2026-12-18) — 1.2 : copie aussi radcoeur/ (chantier R) ; 1.1 : déplacé dans serveur/docker/, contenu inchangé
 # =============================================================================
 # CONTEXTE POUR REPRISE DU CODE
 #
@@ -14,7 +14,8 @@ FROM python:3.13-slim
 LABEL org.opencontainers.image.title="simulhub-radedit" \
       org.opencontainers.image.version="0.1"
 
-RUN pip install --no-cache-dir "trame>=4.0" "trame-vuetify>=3.3" "trame-code>=1.3"
+COPY serveur/docker/radedit/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 WORKDIR /opt/radedit
 COPY outils/RadEdit/rad_*.py outils/RadEdit/rad_config.ini ./

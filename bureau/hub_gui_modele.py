@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-19 : lot M0 du chantier mailleur, mode « face
+VERSION : 2.4 (2026-12-22, demande de Louis : page sans titre) ; 2.3 (2026-12-21 : libération du trièdre) ; 2.2 (2026-12-20, accès permanent aux bibliothèques) ; 2.1 (2026-12-19 : règle du .inp du mailleur passée à l'onglet CAO, GM19, lot M3) ; 2.0 (2026-12-19 : fichier modèle SimulHub .shm ouvert dans la page, GM19, lot M2 du chantier mailleur) ; 1.9 (2026-12-19 : chantier mailleur, lot M1 — un fichier CAO
+          s'ouvre dans un onglet de géométrie, GM18) ;
+          1.8 (2026-12-19 : lot M0 du chantier mailleur, mode « face
           entière » avec angle limite, GM17) ;
           1.7 (2026-12-19 : lot 7, sélection à la souris : nœuds au cadre,
           faces au clic, groupe, surface et conditions, GM16) ;
@@ -102,10 +104,11 @@ GM13 (1.4) BIBLIOTHÈQUES MODIFIABLES (demande de Louis, 2026-12-19 ; choix
     rad_materiaux.json / rad_contacts.json de l'utilisateur, JAMAIS le .rad
     (pas une exception de plus à la lecture seule). Ils lisent les
     ressources par l'adaptateur AtelierModele (BL1, BK8). Ils restent
-    utilisables bibliothèque vide (c'est là qu'on la remplit) ; seuls un
-    schéma ou un catalogue manquants les désactivent, motif affiché. Après
+    utilisables bibliothèque vide et sans catalogue CFG (RS6). Après
     fermeture, les ressources sont relues (RS4) : un matériau créé est
     aussitôt proposé par « Matériau de la bibliothèque… ».
+GM20 La page Modèle donne accès aux bibliothèques même sans fichier ouvert.
+    Les fiches CAO actualisent leurs listes sans modifier les affectations.
 GM14 (1.5) AGENCEMENT FAÇON PREPOMAX (demande de Louis, 2026-12-19 ; maquette
     page_modele/maquettes/page_modele_v2_*.png validée ; arbre à GAUCHE,
     choix sur carte). À gauche, un arbre PAR TYPE avec filtre : Pièces et
@@ -157,6 +160,19 @@ GM17 (1.8, lot M0 du chantier mailleur) FACE ENTIÈRE. Quatrième mode de la
     (/GRNOD, /SURF, conditions), même repérage. Limite dite dans la bulle :
     la sélection porte sur les faces du MAILLAGE, elle ne survit pas à un
     remaillage (ce sera le rôle des sélections géométriques, lot M2).
+GM18 (1.9, lot M1 du chantier mailleur) CAO. La page accepte aussi les
+    fichiers CAO (.step, .stp, .iges, .igs, .brep : EXTENSIONS_MODELE de
+    hub_gui_vue3d) : `_creer_onglet` crée alors un OngletGeometrie
+    (bureau/hub_gui_geometrie, GG1–GG7) au lieu d'un OngletModele. La
+    lecture par Gmsh se fait en tâche de fond, dans l'onglet ; une erreur
+    (Gmsh absent) s'y affiche, la page ne refuse pas le fichier.
+GM19 (2.0, lot M2) FICHIER MODÈLE SIMULHUB. Chaque onglet CAO reçoit le
+    chemin de son fichier modèle par `regle_modele` (posée par hub_gui :
+    chemin_modele_simulhub de hub_core, I25 ; à côté de la CAO par défaut).
+    Ouvrir un fichier modèle (.shm) ouvre l'onglet de SA CAO avec ce fichier
+    modèle ; un onglet déjà ouvert sur la CAO est montré tel quel. Un fichier
+    modèle illisible est refusé avec son motif. (2.1) De même `regle_maillage`
+    donne le .inp du mailleur (chemin_maillage_simulhub, I25).
 ================================================================================
 """
 
@@ -176,19 +192,20 @@ from PySide6.QtWidgets import (
 from bureau import hub_theme
 from bureau.hub_gui_vue3d import VUES, PageVue3D, ZoneRendu, est_modele, zone_rendu_vtk
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
+from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.8"
+__version__ = "2.4"
 
 # Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
-TITRE_PAGE = marquer("Modèle")
-BULLE_OUVRIR = marquer("Ouvrir un modèle .rad (starter) ou .inp dans un nouveau sous-onglet.")
+BULLE_OUVRIR = marquer("Ouvrir un modèle .rad (starter) ou .inp, une géométrie CAO "
+                       "(STEP, IGES, BREP) ou un fichier modèle SimulHub (.shm), dans un nouveau sous-onglet.")
 AIDE_VIDE = marquer("Aucun modèle ouvert. Depuis une étude : clic droit sur un starter "
-                    "(_0000.rad) ou un .inp, « Ouvrir avec… > Vue 3D SimulHub », ou "
+                    "(_0000.rad), un .inp ou une CAO (.step), « Ouvrir avec… > Vue 3D SimulHub », ou "
                     "« Ouvrir un fichier… ».")
 TITRE_DIALOGUE = marquer("Ouvrir un modèle")
-FILTRE = marquer("Modèles (*.rad *.inp)")
-MESSAGE_MAUVAISE_PAGE = marquer("{fichier} n'est pas un modèle (.rad, .inp) : "
+FILTRE = marquer("Modèles et CAO (*.rad *.inp *.step *.stp *.iges *.igs *.brep *.shm)")
+MESSAGE_MAUVAISE_PAGE = marquer("{fichier} n'est pas un modèle (.rad, .inp) ni une CAO : "
                                 "un résultat s'ouvre dans la page Vue 3D.")
 
 # Rôle des lignes de l'arbre (données attachées à la colonne 0).
@@ -246,7 +263,12 @@ class OngletModele(QWidget):
         self.chemin = Path(chemin)
         self.zone = fabrique_zone()
         self.vue = hub_modele.VueModele(fenetre=self.zone.fenetre, incrustations=True)
-        self.vue.ouvrir(self.chemin)       # ErreurMaillage remonte à la page
+        try:
+            self.vue.ouvrir(self.chemin)
+        except Exception:
+            self.vue.fermer_repere()
+            self.zone.fermer()
+            raise  # L'erreur de lecture remonte à la page.
         self._appui: tuple[int, int] | None = None
         self.mode = DESIGNER                                 # GM16
         self.choix_noeuds: set[int] = set()
@@ -1044,6 +1066,7 @@ class OngletModele(QWidget):
 
     def fermer(self) -> None:
         """Libère la fenêtre OpenGL (U6)."""
+        self.vue.fermer_repere()
         self.zone.fermer()
 
 
@@ -1153,6 +1176,32 @@ class AtelierModele:
         self.ressources = ressources
         self.chemin_rad = Path(chemin_rad) if chemin_rad else None
         self.parent = parent
+
+    def gerer(self, cle: str, executer=None) -> bool:
+        """GM13, GM20. Même éditeur pour le Starter, la CAO et la page vide."""
+        from radcoeur import rad_ressources
+        if cle == "materiaux":
+            if self.schema is None or self.chemin_bibliotheque is None:
+                raise ErreurSimulHub(self.ressources.motif_materiaux or tr("Schéma de matériaux indisponible."))
+            from bureau.hub_bib_materiaux import BoiteBibliotheque
+            boite = BoiteBibliotheque(self.parent, self)
+        elif cle == "contacts":
+            if (self.schema is None or getattr(self.reglages, "contacts", None) is None
+                    or self.chemin_contacts is None):
+                raise ErreurSimulHub(self.ressources.motif_contacts or tr("Réglages de contacts indisponibles."))
+            from bureau.hub_bib_contacts import BoiteContacts
+            boite = BoiteContacts(self.parent, self)
+        else:
+            raise ValueError(cle)
+        try:
+            if executer is None:
+                boite.exec()
+            else:
+                executer(boite)
+        finally:
+            boite.deleteLater()
+        rad_ressources.relire_bibliotheque(self.ressources)
+        return True
 
     # --- lecture, mêmes noms que rad_gui.Fenetre ---------------------------------
     @property
@@ -1542,34 +1591,19 @@ class PanneauEdition(QWidget):
         return AtelierModele(self.charger_ressources(), self.chemin, self)
 
     def gerer_materiaux(self) -> bool:
-        """Ouvre l'éditeur de la bibliothèque de matériaux (GM13). False s'il manque le schéma."""
-        atelier = self.atelier()
-        if atelier.schema is None or atelier.chemin_bibliotheque is None:
-            self.etiquette_etat.setText(atelier.ressources.motif_materiaux)
-            return False
-        from bureau.hub_bib_materiaux import BoiteBibliotheque
-        self.executer(BoiteBibliotheque(self, atelier))
-        self._apres_bibliotheque()
-        return True
+        return self._gerer("materiaux")
 
     def gerer_contacts(self) -> bool:
-        """Ouvre l'éditeur des recettes de contact (GM13). False s'il manque une ressource."""
-        atelier = self.atelier()
-        if (atelier.schema is None or atelier.catalogue is None
-                or getattr(atelier.reglages, "contacts", None) is None
-                or atelier.chemin_contacts is None):
-            self.etiquette_etat.setText(atelier.ressources.motif_contacts)
-            return False
-        from bureau.hub_bib_contacts import BoiteContacts
-        self.executer(BoiteContacts(self, atelier))
-        self._apres_bibliotheque()
-        return True
+        return self._gerer("contacts")
 
-    def _apres_bibliotheque(self) -> None:
-        """Relit les bibliothèques (RS4) : ce qui vient d'être créé est proposé."""
-        from radcoeur import rad_ressources
-        rad_ressources.relire_bibliotheque(self.ressources)
+    def _gerer(self, cle: str) -> bool:
+        try:
+            self.atelier().gerer(cle, self.executer)
+        except ErreurSimulHub as erreur:
+            self.etiquette_etat.setText(str(erreur))
+            return False
         self.etiquette_etat.setText("")
+        return True
 
     def ouvrir_condition(self, genre: str, groupe: int | None = None, noeuds=None) -> bool:
         """Boîte « Blocage » ou « Vitesse initiale », puis mise en attente (GM15).
@@ -1738,7 +1772,7 @@ class PageModele(PageVue3D):
     seuls les textes, les fichiers acceptés et l'onglet créé changent.
     """
 
-    TITRE = TITRE_PAGE
+    TITRE = ""                              # U26 : le rail dit déjà « Modèle »
     BULLE_OUVRIR = BULLE_OUVRIR
     AIDE_VIDE = AIDE_VIDE
     TITRE_DIALOGUE = TITRE_DIALOGUE
@@ -1747,8 +1781,71 @@ class PageModele(PageVue3D):
     ICONE = "modele"
 
     def accepte(self, chemin: Path) -> bool:
-        """Vrai pour un .rad ou un .inp seulement."""
+        """Vrai pour un .rad, un .inp ou un fichier CAO (GM18)."""
         return est_modele(chemin)
 
-    def _creer_onglet(self, chemin: Path) -> OngletModele:
-        return OngletModele(chemin, fabrique_zone=self.fabrique_zone)
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        # GM19 : fichier modèle d'une CAO ; hub_gui pose la règle du .ini.
+        self.regle_modele: Callable[[Path], Path] = lambda cao: Path(cao).with_suffix(".shm")
+        # (2.1) .inp du mailleur, à côté du fichier modèle (I25, 4.13).
+        self.regle_maillage: Callable[[Path], Path] = lambda modele: Path(modele).with_suffix(".inp")
+        self._modeles_imposes: dict[Path, Path] = {}
+        self.bouton_bibliotheques = QToolButton()
+        self.bouton_bibliotheques.setText(tr("Bibliothèques"))
+        self.bouton_bibliotheques.setPopupMode(QToolButton.InstantPopup)
+        menu = QMenu(self.bouton_bibliotheques)
+        menu.addAction(tr("Matériaux…"), lambda: self.gerer_bibliotheque("materiaux"))
+        menu.addAction(tr("Contacts…"), lambda: self.gerer_bibliotheque("contacts"))
+        self.bouton_bibliotheques.setMenu(menu)
+        self.barre_fichiers.insertWidget(1, self.bouton_bibliotheques)
+        self.onglets.currentChanged.connect(self._actualiser_bibliotheques)
+
+    def _actualiser_bibliotheques(self, _indice):
+        """Le Starter possède déjà son menu. Actualiser une fiche CAO au retour."""
+        onglet = self.onglets.currentWidget()
+        starter = isinstance(onglet, OngletModele) and onglet.edition is not None
+        self.bouton_bibliotheques.setVisible(not starter)
+        branche = getattr(onglet, "branche_modele", None)
+        if branche is not None:
+            branche.actualiser_bibliotheques()
+
+    def gerer_bibliotheque(self, cle: str) -> bool:
+        """GM20. Le bouton reste disponible sur la page vide et sur un .inp."""
+        onglet = self.onglets.currentWidget()
+        branche = getattr(onglet, "branche_modele", None)
+        if branche is not None:
+            return branche.ouvrir_bibliotheque(cle)
+        if getattr(onglet, "edition", None) is not None:
+            return onglet.ouvrir_bibliotheque(cle)
+        try:
+            return AtelierModele(_ressources_partagees(), None, self).gerer(cle)
+        except ErreurSimulHub as erreur:
+            QMessageBox.warning(self, tr("Bibliothèques"), str(erreur))
+            return False
+
+    def ouvrir(self, chemin: Path):
+        """Comme PageVue3D.ouvrir ; un fichier modèle ouvre sa CAO (GM19)."""
+        from bureau.hub_gui_vue3d import est_fichier_modele_simulhub
+        chemin = Path(chemin)
+        if est_fichier_modele_simulhub(chemin):
+            from mailleur import hub_fichier_modele as fm
+            try:
+                cao = fm.lire(chemin).cao
+            except fm.ErreurModele as erreur:
+                self._avertir(tr("Ouverture impossible"), str(erreur))
+                return None
+            self._modeles_imposes[cao.resolve()] = chemin
+            try:
+                return super().ouvrir(cao)
+            finally:
+                self._modeles_imposes.pop(cao.resolve(), None)
+        return super().ouvrir(chemin)
+
+    def _creer_onglet(self, chemin: Path):
+        if Path(chemin).suffix.lower() in (".rad", ".inp"):
+            return OngletModele(chemin, fabrique_zone=self.fabrique_zone)
+        from bureau.hub_gui_geometrie import OngletGeometrie             # GM18
+        modele = self._modeles_imposes.get(Path(chemin).resolve()) or self.regle_modele(Path(chemin))
+        return OngletGeometrie(chemin, fabrique_zone=self.fabrique_zone, chemin_modele=modele,
+                               chemin_maillage=self.regle_maillage(Path(modele)))

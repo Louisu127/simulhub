@@ -1,13 +1,108 @@
 # SimulHub — État des versions
 
-**Version de ce fichier : v3.39 (mis à jour le 2026-12-19 : inp2rad, pentas du second ordre C3D15 ; v3.38 : inp2rad, hexas du second ordre C3D20 / C3D20R ; v3.37 : chantier mailleur, lot M0 — face entière par angle dans la page Modèle ; v3.36 : lot 7, sélection à la souris dans la page Modèle ; v3.35 : lot 7, blocage et vitesse initiale depuis la page Modèle ; v3.34 : page Modèle réagencée façon PrePoMax ; v3.33 : bibliothèques de matériaux et de contacts modifiables depuis la page Modèle, éditeurs partagés avec RadEdit Legacy ; v3.32 : lot 6c — contacts depuis la page Modèle ; v3.31 : lot 6b — matériau de la bibliothèque depuis la page Modèle ; v3.30 : lot 6a — changer matériau et propriété d'une pièce, original dans _inp2rad ; v3.29 : chantier R — cœur de RadEdit partagé, un seul Python ; v3.28 : refonte de l'interface, lot RF3 — Courbes dans l'établi ; v3.27 : refonte, lot RF2 — établi commun de l'analyse ; v3.26 : refonte, lot RF1 — rail rangé et barre d'étude ; v3.25 : vue 3D, lot 5 — voir le modèle .rad / .inp ; v3.24 : étude exemple remplacée par « Etude 1 » ; v3.23 : vue 3D, nouvel agencement de l'onglet, panneau des courbes, échelle de couleur ; v3.22 : conversion VTKHDF sous le Python embeddable ; v3.21 : inp2rad sans tkinter ; v3.20 : réglages de PrePoMax gardés à la mise à jour, I23 ; v3.19 : dossiers vides des zips d'outils recréés ; v3.18 : vue 3D de bureau, courbe d'une sonde ; v3.17 : vue 3D de bureau, lot 4 — analyse ; v3.16 : page « Mises à jour » et setup.exe ; v3.15 : onglet « Outils externes », installation d'un programme depuis son zip ; v3.14 : installation et mises à jour, lot 0 — version affichée, réglages personnels séparés ; v3.13 : SimulHub ne démarrait plus, import manquant ; v3.12 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
+**Version de ce fichier : v3.60 (mis à jour le 2026-12-22 : intégration du préprocesseur à main ; v3.59 : test de l'étude exemple, autres projets tolérés ; v3.58 : suite de tests sous Windows, blocage de plusieurs heures ; v3.57 : révolution complète d'une section carrée ; v3.56 : M5, matériaux vérifiés sur les CFG réels ; v3.55 : M8, transitions hexas / tétras ; v3.54 : conversion VTKHDF, titres accentués et échecs visibles ; v3.53 : bibliothèque de contacts livrée ; v3.52 : retouches M9 ; v3.51 : M9, ergonomie du préprocesseur ; v3.50 : M6, articulations, ressorts, cumuls et jeux ; v3.49 : M6, types de contact et lignes facultatives des cartes ; v3.48 : M6, contacts et liaisons du préprocesseur ; v3.47 : passages C3D15 repris de chantier-mailleur ; v3.46 : mis à jour le 2026-12-20 : chantier mailleur, points de référence et liaisons rigides, choix de points et de pièces ; v3.45 : chantier mailleur, onglet Modèle de la CAO — matériaux et conditions posés sur la CAO, « Écrire le starter » ; v3.44 : chantier mailleur, arbre de construction du maillage façon PrePoMax ; v3.43 : chantier mailleur, lots M5 et M6b — assemblages et révolution complète ; v3.42 : chantier mailleur, lot M6a — hexas par balayage, main fusionné dans la branche (sa v3.38 « inp2rad, hexas du second ordre C3D20 / C3D20R » est reprise plus bas) ; v3.41 : chantier mailleur, lot M4 — sélections en *SURFACE ; v3.40 : chantier mailleur, lot M3 — maillage tétraédrique et .inp ; v3.39 : chantier mailleur, lot M2 — sélections nommées et fichier modèle SimulHub ; v3.38 : chantier mailleur, lot M1 — géométrie CAO lue par Gmsh dans la page Modèle ; v3.37 : chantier mailleur, lot M0 — face entière par angle dans la page Modèle ; v3.36 : lot 7, sélection à la souris dans la page Modèle ; v3.35 : lot 7, blocage et vitesse initiale depuis la page Modèle ; v3.34 : page Modèle réagencée façon PrePoMax ; v3.33 : bibliothèques de matériaux et de contacts modifiables depuis la page Modèle, éditeurs partagés avec RadEdit Legacy ; v3.32 : lot 6c — contacts depuis la page Modèle ; v3.31 : lot 6b — matériau de la bibliothèque depuis la page Modèle ; v3.30 : lot 6a — changer matériau et propriété d'une pièce, original dans _inp2rad ; v3.29 : chantier R — cœur de RadEdit partagé, un seul Python ; v3.28 : refonte de l'interface, lot RF3 — Courbes dans l'établi ; v3.27 : refonte, lot RF2 — établi commun de l'analyse ; v3.26 : refonte, lot RF1 — rail rangé et barre d'étude ; v3.25 : vue 3D, lot 5 — voir le modèle .rad / .inp ; v3.24 : étude exemple remplacée par « Etude 1 » ; v3.23 : vue 3D, nouvel agencement de l'onglet, panneau des courbes, échelle de couleur ; v3.22 : conversion VTKHDF sous le Python embeddable ; v3.21 : inp2rad sans tkinter ; v3.20 : réglages de PrePoMax gardés à la mise à jour, I23 ; v3.19 : dossiers vides des zips d'outils recréés ; v3.18 : vue 3D de bureau, courbe d'une sonde ; v3.17 : vue 3D de bureau, lot 4 — analyse ; v3.16 : page « Mises à jour » et setup.exe ; v3.15 : onglet « Outils externes », installation d'un programme depuis son zip ; v3.14 : installation et mises à jour, lot 0 — version affichée, réglages personnels séparés ; v3.13 : SimulHub ne démarrait plus, import manquant ; v3.12 : suite de tests sous Windows, second passage ; v3.11 : suite de tests corrigée pour Windows ; v3.10 : traduction, lot 4 — libellés du .ini et messages du cœur ; v3.9 : traduction, lot 3 — SimulHub bureau ; v3.8 : RadEdit en anglais, plus de copie du module de langue ; v3.7 : traduction, lot 2 — page Courbes et assistant PrePoMax du serveur ; v3.6 : traduction, lot 1 — appli web du serveur ; v3.5 : vue 3D de bureau, lot 3 — animation et vidéos ; v3.4 : traduction, étape 2 — socle gettext ; v3.3 : traduction, étape 1 — documentation en anglais ; v3.2 : vue 3D de bureau, lot 2)**
 Source : v2.5 du 2026-12-14 (livraison « SimulHub 7.2 », version serveur), plus la livraison « SimulHub 7.3 » (page Courbes du serveur). Ce fichier est la référence des versions par fichier. Le journal d'avancement garde le récit des sessions.
 Emplacement : `docs/` de SimulHub (racine avant la v2.8). Celui de RadEdit est `outils\RadEdit\etat_versions.md`.
 
 ## État courant
 
-Version globale : **v7.4.1** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
+Version globale : **v7.5** (7.4.1 : PrePoMax en écriture sur son dossier, étiquette sans « v » ; 7.4 : une seule stack serveur, assistant d'installation de PrePoMax ; 7.3.1 : dépôt rangé ; version serveur avec page Courbes ; bureau identique à la 7.1, dessin des courbes déplacé sans changement), `hub_gui.py` **6.1**. SimulHub v6.2 s'ouvre et fonctionne comme prévu (constaté le 2026-10-26) ; les v6.3 et v6.4 sont livrées, pas encore essayées sur le poste réel.
 Depuis la v7.5, le setup.exe pose un Python embeddable dans `SimulHub\python\` ; les `.bat` acceptent encore le WinPython (`WPy64-*\python\`) des installations existantes. RadEdit est passé au Python embeddable (`outils\RadEdit\python\`) le 2026-10-27 ; le passage de SimulHub n'est pas décidé.
+
+### v7.5 en cours — intégration du préprocesseur à main (2026-12-22)
+
+Louis demande la fusion du chantier dans `main` pour faire ses essais pratiques dans SimulHub. La fusion précède donc ces essais : aucun calcul n'a encore validé les .rad écrits par la page Modèle.
+
+- Reprise de la PR 56 (branche `gpt6/integration-preprocesseur`), qui n'avait pas suivi le chantier depuis le 21/12. Conflits : en-têtes de version, documentation, et lecture des pyramides (`vue3d/hub_maillage.py` 1.3, version du chantier gardée).
+- **`bureau/hub_theme.py` 1.9** : correction de la PR 56 absente du chantier. Changer de thème après avoir ouvert l'import de matériaux provoquait une erreur : ce dialogue redéfinit `actions()`, le thème passe désormais par `QWidget.actions`. `test_hub_theme.py` 1.2 : un test.
+- Format .shm : jusqu'à 8. Une version plus ancienne de SimulHub ne relit pas une étude enregistrée dans un format plus récent.
+- Le serveur garde le parcours PrePoMax / INP2RAD : il n'a pas la page Modèle.
+
+### v7.5 en cours — suite de tests sous Windows : blocage de plusieurs heures (2026-12-22)
+
+Constaté par Louis : `Lancer_tests.bat` reste bloqué des heures sur un test, avec quelques échecs. Reproduit sous Linux en lançant toute la suite dans un seul processus, comme le `.bat` (les vérifications par fichier ne le voyaient pas) : plus de 25 minutes, contre 1 min 54 après correction.
+
+- **Cause** : les fenêtres créées par les tests n'étaient détruites qu'en fin de session. À `test_hub_gui.py`, il en restait 1 442 (38 000 widgets) ; chaque application du thème (`setStyleSheet` sur toute l'application) les repassait toutes : 7 tests en 222 s sous Linux. La suite grossit à chaque lot, donc le temps aussi.
+- **`tests/conftest.py` 1.2** : fenêtres de premier niveau créées par un test détruites à la fin de ce test ; toute boîte modale non remplacée par le test le fait échouer en citant son texte (au lieu d'attendre un clic invisible) ; tout processus de `lancer_et_suivre` (ouvrier Gmsh) arrêté après 300 s. **`pytest.ini` 1.2** : `faulthandler_timeout = 600` (pile affichée si un test bloque encore).
+- **2 échecs connus de `test_hub_config_serveur.py`** : repris de la PR 56 (1.4, différences de préparation bureau / serveur énumérées) ; passe sur la branche de chantier.
+- Délais ajoutés aux sous-processus des tests : `test_hub_vtkhdf.py` 1.2, `test_hub_gui_vue3d.py` 1.10, `test_hub_maillage.py` 1.3. `test_hub_cas_reference.py` 1.1 : `rapport.json` lu en UTF-8. Nouveau `test_hub_boites_modales.py` 1.0 (4 tests des gardes).
+- Suite sous Linux, un seul processus : **2118 passés, 16 ignorés, aucun échec**.
+- **Après fusion (PR 82), sous Windows chez Louis** : la suite termine en 3 min 10 (2072 passés, 42 ignorés). Restaient 13 erreurs de `test_hub_etude_exemple.py` : la fixture exigeait que `exemples/` ne contienne QUE le projet exemple, et Louis y a un projet « test2 ». **`test_hub_etude_exemple.py` 2.1** : projet cherché par son nom ; un test de plus (autre projet à côté). Ce test comptait les projets et échouait encore chez Louis (« test2 ») : **2.2**, il vérifie seulement que les deux projets sont présents.
+
+### v7.5 en cours — préprocesseur, révolution complète d'une section carrée (2026-12-22)
+
+- **`mailleur/ouvrier_gmsh.py` 1.13 (OG20)** : un secteur dont les deux coupes maillées ne se correspondent pas est remaillé une fois depuis sa coupe (OG17), puis complété sur 360°. Avant, il restait un secteur, avec un avertissement. Coût : un second maillage de cette pièce.
+- `test_hub_geometrie.py` 1.15 : `test_revolution_section_carree` (4 cas).
+
+### v7.5 en cours — préprocesseur, M5 : matériaux vérifiés sur les CFG réels (2026-12-22)
+
+- **`radcoeur/rad_materiaux.py` 0.10 (M13)** : contrôles déclarés par le schéma, vérifiés avant d'écrire ; carte retrouvée aussi par son nom interne. **`rad_materiaux_lois.toml` 0.7** : /VISC sous leur vrai nom, contrôles, LAW88 lisible avant 2026, viscosités de LAW33 obligatoires, descriptions corrigées.
+- **`radcoeur/rad_cartes.py` 0.8 (C14)**, **`rad_unites.py` 0.4 (U6)**, **`rad_edition.py` 0.12 (ED23)** : un matériau est composé au format de la version du /BEGIN. **RadEdit `rad_gui.py` 0.23** : idem.
+- **`mailleur/hub_export_rad.py` 1.15 (ER3, ER4)** : /BEGIN à la version du catalogue, LPRONY sans effet signalée.
+- Tests : `test_hub_materiaux_cfg.py` 1.0 (nouveau), `test_hub_preflight.py`, `test_rad_materiaux.py`. Guide : `collaboration/MATERIAUX.md` 1.0.
+
+### v7.5 en cours — préprocesseur, M8 : transitions hexas / tétras (2026-12-22)
+
+- **`mailleur/ouvrier_gmsh.py` 1.12 (OG19)** : pyramides entre pièces collées, optimisation près de l'interface, refus au second ordre et en révolution complète. **`mailleur/hub_maillage_pieces.py` 1.2** : taille progressive dans la pièce en tétraèdres. **`mailleur/hub_lanceur.py` 1.6** : étape « transition ».
+- Tests : `test_hub_m8_transitions.py` 1.0 (nouveau, 10 tests), un cas de `test_hub_geometrie.py` changé (l'ancien refus). Guide : `collaboration/ELEMENTS.md` 2.0.
+
+### v7.5 en cours — conversion VTKHDF : titres accentués, échecs visibles (2026-12-22)
+
+- Constaté par Louis : conversion presque instantanée, `.vtkhdf` impossible à ouvrir, phase déclarée réussie. Reproduit avec un titre accentué dans l'animation : décodage ASCII en échec dès le premier fichier, puis code de retour 0. `main` a le même défaut.
+- **Convertisseur Kitware livré (`openradioss-to-vtkhdf/src`), modifié par SimulHub** (chaque endroit porte « Modifie par SimulHub ») : titres lus en latin-1 (`binreader`), noms de blocs sans accents (`vtkhdfwriter`), pièce sans élément écartée (elle rendait tout le fichier illisible), code 1 en cas d'erreur et animation fautive nommée (`animtovtkhdf`). À reporter si le convertisseur est mis à jour. `build/lib` n'est pas modifié : SimulHub ne s'en sert pas.
+- **`outils/VTKHDF/AnimToVTKHDF.py` 1.3** : écriture dans `<sortie>.partiel`, contrôle de la structure, puis renommage. Un échec (code 30) garde le `.vtkhdf` précédent. Coût : les deux fichiers coexistent sur le disque pendant une reconversion.
+- `test_hub_vtkhdf.py` 1.1 (5 tests ajoutés).
+
+### v7.5 en cours — préprocesseur, bibliothèque de contacts livrée (2026-12-22)
+
+- **`bibliotheques/contacts_courants.json` 1.0 (nouveau)** et son `README.md` 1.0 : les six types de contact courants, à importer en une fois. Aucun code modifié.
+- `test_hub_types_contact.py` : le fichier livré est comparé à `rad_contacts_types.toml`, et au catalogue réel s'il est donné.
+
+### v7.5 en cours — préprocesseur, retouches M9 (2026-12-22)
+
+- **`bureau/hub_gui_vue3d.py` 2.7 (U26)**, **`bureau/hub_gui_modele.py` 2.4** : page Modèle sans titre. **`bureau/hub_gui_geometrie.py` 1.20 (GG4)** : clic dans le vide. Tests : `test_hub_ergonomie.py` 1.1, un ajout dans `test_hub_modele.py`.
+
+### v7.5 en cours — préprocesseur, M9 : ergonomie (2026-12-22)
+
+Branche `claude/project-thread-w3pqan` → `gpt6/chantier-preprocesseur`. Changements, mesures et limites dans `collaboration/ERGONOMIE.md` 1.0.
+
+- **Nouveaux** : `bureau/hub_gui_bilan.py` 1.0 (BL1–BL3), `bureau/hub_gui_regroupement.py` 1.0 (RG1–RG4), `bureau/hub_gui_arbres.py` 1.0 (AB1–AB4).
+- **`bureau/hub_gui_geometrie.py` 1.19 (GG23–GG28)**, **`bureau/hub_gui_definitions.py` 1.14 (GD15–GD18)**, **`bureau/hub_gui_calcul.py` 1.9**, **`bureau/hub_gui_edition_cao.py` 1.9 (EC3, EC4)**, **`bureau/hub_gui_proprietes.py` 1.2**, **`bureau/hub_gui_articulations.py` 1.1**, **`bureau/hub_theme.py` 1.8** (rôle « segment », curseur désactivé).
+- **`vue3d/hub_vue_geometrie.py` 1.7 (VG11–VG14)**, **`vue3d/hub_edition_cao.py` 1.4** (piquage indexé).
+- Tests : `test_hub_ergonomie.py` 1.0 (nouveau, 18 tests).
+
+### v7.5 en cours — préprocesseur, M6 : articulations, ressorts et contrôles (2026-12-22)
+
+Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`. Couverture et limites dans `collaboration/CONTACTS.md` 3.0.
+
+- **`mailleur/hub_articulations.py` 1.0 (AR1–AR5, nouveau)** : neuf articulations /PROP/TYPE45 et un ressort /PROP/TYPE4, validation et cartes.
+- **`mailleur/hub_jeux.py` 1.0 (JX1–JX5, nouveau)** : estimation des jeux et pénétrations sur le maillage.
+- **`mailleur/hub_definitions_cao.py` 1.8 (DC17, DC18)** : points entraînés par un /RBODY, clé `articulations`. **`mailleur/hub_fichier_modele.py` 3.5 (MF16)** : format 8, seulement si ces données existent.
+- **`mailleur/hub_liaisons.py` 1.2 (LI7, LI8)** : cumuls de /INTER/TYPE2, mouvements imposés sur des nœuds liés, articulations. **`mailleur/hub_export_rad.py` 1.13**. **`radcoeur/rad_edition.py` 0.11 (ED22)**.
+- **`bureau/hub_gui_articulations.py` 1.0 (AG1–AG3, nouveau)**, **`bureau/hub_gui_definitions.py` 1.13 (GD14)**, **`bureau/hub_gui_geometrie.py` 1.17**, **`bureau/hub_gui_edition_cao.py` 1.8**, **`bureau/hub_gui_reperes.py` 1.1**.
+- Tests : `test_hub_articulations.py` 1.0 (nouveau), trois ajouts dans `test_hub_geometrie.py`. Suite complète sous Linux : 2719 réussis, 9 ignorés, 2 échecs connus de `test_hub_config_serveur`.
+- Limite : aucune de ces cartes n'a été lancée dans un Starter ; formats écrits d'après la documentation Altair.
+
+### v7.5 en cours — préprocesseur, M6 : types de contact (2026-12-22)
+
+Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`. Demande de Louis : choisir un type de contact, modélisé par une ou plusieurs interfaces. Couverture dans `collaboration/CONTACTS.md` 2.0.
+
+- **`radcoeur/rad_cartes.py` 0.7 (C12, C13)** : condition de chaque ligne et choix documentés, lus dans les .cfg.
+- **`radcoeur/rad_contacts.py` 0.6 (K14 révisé, K15–K18)** : lignes facultatives écrites seulement si leur option est active (elles décalaient la carte), famille des groupes contrôlée, types courants, remarques. **`radcoeur/rad_contacts_types.toml` 1.0 (nouveau)**.
+- **`mailleur/hub_liaisons.py` 1.1 (LI5, LI6)**, **`mailleur/hub_export_rad.py` 1.12** (1.11 est pris par M7) : remarques dans le bilan et le rapport.
+- **`bureau/hub_gui_type_contact.py` 1.0 (TC1–TC3, nouveau)** : boîte de choix du type. **`bureau/hub_gui_definitions.py` 1.12 (GD13)**, **`bureau/hub_gui_geometrie.py` 1.16**, **`bureau/hub_gui_edition_cao.py` 1.7**, **`bureau/hub_gui_contact.py` 1.1**, **`bureau/hub_gui_proprietes.py` 1.1 (GP4)**, **`bureau/hub_bib_contacts.py` 1.3 (BK13–BK15)**.
+- Tests : `test_hub_types_contact.py` 1.0 (nouveau, 29 tests, dont un sur un catalogue réel si `SIMULHUB_CFG_RADIOSS` est donné) ; ajouts dans `test_hub_geometrie.py`, `test_rad_contacts.py`, `test_hub_definitions_cao.py`.
+
+### v7.5 en cours — préprocesseur, M6 : contacts et liaisons (2026-12-22)
+
+Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`. Couverture et limites dans `collaboration/CONTACTS.md`. Les versions des lots Codex (PR 54 à 66) ne sont pas détaillées ici : voir les en-têtes des modules et `collaboration/JOURNAL.md`.
+
+- **`mailleur/hub_liaisons.py` 1.0 (LI1–LI4, nouveau, sans Qt)** : compatibilité des sélections avec les rôles, composition à blanc, nœuds partagés entre liaisons.
+- **`mailleur/hub_definitions_cao.py` 1.7 (DC16)** : clé facultative `cibles` d'un contact. **`mailleur/hub_export_rad.py` 1.10** : contrôles communs au bilan et à l'export.
+- **`mailleur/hub_maillage_cao.py` 1.12** (inchangé en version) : `faces_d_elements` filtre les éléments avant de construire son index, même résultat.
+- **`radcoeur/rad_contacts.py` 0.5 (K13, K14)** : groupes existants, recette proposée depuis le catalogue. **`radcoeur/rad_edition.py` 0.10 (ED21)**.
+- **`bureau/hub_gui_definitions.py` 1.11 (GD12)**, **`bureau/hub_gui_edition_cao.py` 1.6**, **`bureau/hub_gui_geometrie.py` 1.15**, **`bureau/hub_bib_contacts.py` 1.2 (BK12)**.
+- Tests : `test_hub_liaisons.py` 1.0 (nouveau), ajouts dans `test_hub_geometrie.py`, `test_rad_contacts.py`, `test_rad_gui_contacts.py` ; `test_hub_preflight.py` adapté au nouveau contrôle du bilan.
 
 ### v7.5 en cours — inp2rad : pentas du second ordre C3D15 (2026-12-19)
 
@@ -17,6 +112,130 @@ Demandé par Louis après la PR #40. Radioss n'a pas de carte de penta à 15 nœ
 - **`vue3d/hub_maillage.py` 1.2 (MA9)** : `/BRIC20` dégénéré lu comme penta à 15 nœuds (VTK_QUADRATIC_WEDGE) ; C3D15 lu dans le .inp.
 - Tests : `test_hub_inp2rad.py` 1.3 (3 de plus : ordre, pièce C3D20R + C3D15 convertie pour de vrai, relecture par la vue 3D identique au .inp), `test_hub_maillage.py` 1.2 (1 de plus ; l'exemple de type inconnu passe de C3D15 à C3D27). `bille.inp` toujours identique octet pour octet.
 - Limite : **un `/BRIC20` dégénéré n'a pas été lancé dans le starter**. La doc ne dit rien des nœuds répétés. Si le starter le refuse, repli possible : écrire le milieu de l'arête écrasée égal au coin au lieu de 0, ou dégrader le C3D15 en C3D6.
+
+### v7.5 en cours — chantier mailleur : points de référence, liaisons rigides, choix de points et de pièces (2026-12-20)
+
+Branche `claude/mailleur-references`, depuis `chantier-mailleur` (onglet Modèle fusionné, PR 50). Demande de Louis : points de référence auxquels lier d'autres nœuds, contraintes de rigidité entre un ou plusieurs nœuds et un groupe de nœuds, sélection de points et de pièces entières. Choix de Louis (carte) : /RBODY puis /RBE2 et /RBE3, les trois au choix.
+
+- **`mailleur/hub_fichier_modele.py` 1.5 (MF13)** : une sélection nommée retient aussi des POINTS (sommets CAO, repérés par leurs coordonnées) et des PIÈCES entières (repérées par leur nom) ; clés `points` et `pieces` du .shm écrites seulement si non vides (format inchangé, 1) ; recalage des points et des pièces, remarques s'ils changent ou sont perdus.
+- **`mailleur/hub_maillage_cao.py` 1.6 (MC20, MC21)** : nœud le plus proche d'un point (tolérance 1e-6 × diagonale) ; nœuds d'une sélection = faces + points + pièces ; `texte_inp(…, references=, rigides=)` ajoute les points de référence en `*Node` (numéros après le plus grand, un Nset chacun) et un Nset par liaison (union des sélections) ; `*Surface` seulement si la sélection a des faces.
+- **`radcoeur/rad_edition.py` 0.7 (ED20)** : `AjoutLiaison`, `composer_liaison` (/RBODY ICOG = 3, /RBE2 Iflag = 0, /RBE3 poids 1 sur les translations). Formats écrits d'après le manuel, PAS lus dans les .cfg OpenRADIOSS : à vérifier par un calcul réel.
+- **`mailleur/hub_definitions_cao.py` 1.1 (DC10–DC13)** : lignes « point de référence » (coordonnées, ou centre de la boîte des nœuds d'une sélection) et « liaison rigide » (genre, point, sélections, degrés) ; un blocage ou une vitesse peut viser un point de référence ; validations (nom unique, une sélection dans deux liaisons actives refusée…), avertissement pour un point seul (sans masse).
+- **`vue3d/hub_vue_geometrie.py` 1.4 (VG10)** : sommets montrés en mode Points, choix du sommet le plus proche du clic (15 px), points choisis et points de référence affichés.
+- **`bureau/hub_gui_geometrie.py` 1.7 (GG22)** : liste « Choisir : Faces / Points / Pièces » dans la barre ; le choix (faces, points, pièces) se nomme comme avant ; le .inp reçoit points de référence et liaisons. GG14 révisé : nommer une sélection après le maillage ne le rend plus périmé (seules comptent les sélections citées par un raffinement).
+- **`bureau/hub_gui_definitions.py` 1.1 (GD9, GD10)** : branches « Points de référence » et « Liaisons rigides » ; fiches (bouton « Prendre le point choisi », sélections cochées = un seul groupe) ; renommer un point fait suivre liaisons et conditions.
+- Catalogue anglais : 57 textes. README 1.36 / en 1.30.
+- Tests : `test_hub_fichier_modele.py` 1.4, `test_hub_maillage_cao.py` 1.5, `test_hub_rad_edition.py` 1.8, `test_hub_definitions_cao.py` 1.1 (dont la chaîne réelle inp2rad pour les trois genres : le nœud du point de référence garde son numéro), `test_hub_geometrie.py` 1.8. Suite chez Claude, sous Linux : **1621 passés, 6 ignorés**.
+- Limites : un recouvrement entre deux sélections de liaisons DIFFÉRENTES n'est refusé que si c'est la même sélection (nœuds partagés non détectés) ; un point de référence seul n'a pas de masse ; pas de repère local (Skew) ni de masse ajoutée.
+
+### v7.5 en cours — chantier mailleur : onglet Modèle de la CAO (2026-12-19)
+
+Branche `claude/mailleur-modele`, depuis `chantier-mailleur` (arbre de construction fusionné, PR 49). Demande de Louis : « continue avec la partie modèle ». Choix de Louis (cartes) : matériaux et conditions posés SUR LA CAO, rangés dans le .shm, écrits dans le .rad après inp2rad ; « le .shm fait foi » (une copie retouchée est refaite, après question, l'ancienne sauvegardée dans `_radedit/`).
+
+- **`mailleur/hub_definitions_cao.py` 1.0 (DC1–DC9, nouveau, sans Qt)** : lignes matériau (bibliothèque, loi, viscosité, rupture, pièces), condition (blocage /BCS ou vitesse /INIVEL/TRA, sur pièces OU sélection nommée), contact (recette, pièces par rôle), désactivables ; validation ; application au starter : cartes retrouvées par leur TITRE (/PART = Elset, /GRNOD/NODE = Nset, écrits par inp2rad), composition par `radcoeur.rad_edition`, toujours depuis l'original de `_inp2rad/` ; empreinte de la copie dans `_inp2rad/<nom>.simulhub` pour reconnaître une retouche.
+- **`mailleur/hub_maillage_cao.py` 1.5 (MC19)** : `texte_inp(…, noms=)` rend les noms Elset / Nset écrits. **`mailleur/hub_fichier_modele.py` 1.4 (MF12)** : clé `definitions` du .shm (format inchangé, 1). **`mailleur/hub_lanceur.py` 1.4 (LM9)** : `convertir_inp` (enveloppe inp2rad avec --ecraser ; codes 0 et 4 = réussite).
+- **`bureau/hub_gui_definitions.py` 1.0 (GD1–GD8, nouveau)** : arbre Modèle (Pièces avec leur matériau, Matériaux, Conditions aux limites, Conditions initiales, Contacts, Starter) ; fiches appliquées tout de suite ; clic droit Désactiver / Dupliquer / Supprimer ; problèmes signalés (⚠) ; inp2rad et application dans un fil.
+- **`bureau/hub_gui_geometrie.py` 1.6 (GG21)** : onglet Modèle actif, bouton « Écrire le starter », sélections renommées ou supprimées suivies par les conditions.
+- Catalogue anglais : 70 textes. README 1.35 / en 1.29.
+- Tests : `test_hub_definitions_cao.py` 1.0 (nouveau, dont une conversion réelle par inp2rad), `test_hub_geometrie.py` 1.7. Suite chez Claude, sous Linux : **1596 passés, 6 ignorés**.
+- Limites : les surfaces CONTACT_n des liaisons « contact » du maillage ne sont pas encore reliées à un /INTER (prochain lot) ; une condition sur une sélection dont aucune face n'a de nœud est refusée à l'écriture ; paramètres des contacts = ceux par défaut de la recette.
+
+### v7.5 en cours — chantier mailleur : arbre de construction du maillage, façon PrePoMax (2026-12-19)
+
+Branche `claude/mailleur-arbre`, depuis `chantier-mailleur` (M1–M6b fusionnés). Demande de Louis après ses essais : les fonctions marchent, mais les réglages manquaient de visibilité ; il veut un arbre de construction comme PrePoMax, avec des onglets Géométrie / Maillage / Modèle (maquette v2 : /mnt/project-files/mailleur/maquettes_arbre/).
+
+- **`mailleur/hub_maillage_cao.py` 1.4 (MC18)** : réglages en LIGNES désactivables : `raffinements` = {sélection, taille, actif}, `balayages` = lignes « extrusion » ou « revolution » (nom, faces de départ, couches, taille maxi, tour complet, axe, actif), `liaisons` avec « actif » ; une face ne part que d'une ligne active ; `pour_ouvrier` n'envoie que les lignes actives ; un ancien .shm (clés hexas, couches, taille_balayage, revolution_complete, axe) devient une seule ligne ; `MaillageCAO.rapport` par ligne (volumes en hexas, restés en tétras, complétés sur 360°).
+- **`mailleur/ouvrier_gmsh.py` 1.4 (OG16)** : un `setExtrudedAutomatic` par ligne, avec ses couches (essai : deux blocs, 2 et 5 couches dans le même maillage) ; volume touché par deux lignes refusé ; révolution complète par ligne, avec son axe.
+- **`mailleur/hub_fichier_modele.py` 1.3 (MF11)** : faces des lignes de balayage recalées, sous le nom de la ligne.
+- **`bureau/hub_gui_geometrie.py` 1.5 (GG19–GG20)** : onglets d'arbre Géométrie / Maillage / Modèle (Modèle grisé : prochain lot) ; arbre Maillage = Pièces (hexas / tétras), Réglages de maillage (généraux, raffinements, extrusions, révolutions ; périmé / à jour), Assemblage (liaisons, paires non liées), Résultat ; fiche de la ligne choisie à droite, appliquée tout de suite ; clic droit Désactiver / Dupliquer (copie désactivée) / Supprimer, « + Ajouter » ; Mailler, Écrire le .inp, Enregistrer dans la barre du haut ; ligne d'état sous la vue ; état de chaque ligne d'après le dernier maillage.
+- Catalogue anglais : 76 textes. README 1.34 / en 1.28. Capture : /mnt/project-files/mailleur/captures_arbre/.
+- Tests : `test_hub_maillage_cao.py` 1.4, `test_hub_geometrie.py` 1.6, `test_hub_fichier_modele.py` 1.3. Suite chez Claude, sous Linux : **1571 passés, 6 ignorés**.
+- CHOIX DE LOUIS (carte) pour le prochain lot : matériaux et conditions de l'onglet Modèle posés sur la CAO (pièces, sélections nommées), rangés dans le .shm, écrits dans le .rad par SimulHub après inp2rad.
+- Limites : une ligne ne se renomme pas dans le rapport d'un maillage déjà fait (renommer = « pas dans le dernier maillage » jusqu'au prochain) ; l'arête d'axe choisie n'est pas gardée dans le .shm (seuls ses deux points le sont).
+
+### v7.5 en cours — chantier mailleur, lots M5 et M6b : assemblages et révolution complète (2026-12-19)
+
+Branche `claude/mailleur-m5-m6b`, depuis `chantier-mailleur` (M1–M4 et M6a fusionnés). Une seule PR pour les deux lots, à la demande de Louis.
+
+**M6b (révolution, façon PrePoMax 2.6, précisions de Louis)** : PrePoMax tournait le profil soit jusqu'à la pièce, soit sur 360°, avec une TAILLE MAXI des secteurs (pas un nombre). Ici : le quart (ou 1/n) est maillé par balayage, puis recopié autour de l'axe, nœuds raccordés (même maillage que le profil tourné sur 360°, quadratique compris). Faces : une sélection sur une face du quart vaut pour tout le tour ; les faces de coupe deviennent intérieures (validé par Louis).
+- **`mailleur/hub_maillage_cao.py` 1.3 (MC15–MC17)** : `trouver_revolution` (cible, axe donné ou intersection des plans, angle vérifié nœud par nœud), `completer_revolution`, `est_extrusion`, `tourner` ; réglages `revolution_complete`, `axe`, `taille_balayage`, `liaisons` ; `faces_d_elements(…, pieces)` ; `texte_inp(…, liaisons, pieces_de_face)` : CONTACT_n_A / CONTACT_n_B.
+- Taille le long du balayage = taille maxi des secteurs, mesurée par Gmsh au plus grand rayon (essai : rayons 20 et 30, taille 4 → 12 secteurs par quart).
+
+**M5 (assemblages)** :
+- **`mailleur/hub_geometrie.py` 1.2 (GT9–GT10, format 2)** : `vis_a_vis` (faces de pièces différentes qui se font face, jeu exact), `chevauchements`, `arete_la_plus_proche`, `axe_d_arete`.
+- **`mailleur/ouvrier_gmsh.py` 1.3 (OG13–OG15)** : vis-à-vis par `getClosestPoint` + `isInside` (Gmsh projette sur la surface non découpée) ; chevauchements par intersection sur copies ; collage par `occ.fragment` des seules pièces collées, faces ramenées aux numéros d'origine par une 2e copie de la CAO (modèle « reference ») ; hexas collés à des tétras refusés (pyramides).
+- **`mailleur/hub_fichier_modele.py` 1.2 (MF10)** : faces des liaisons recalées. **`mailleur/hub_lanceur.py` 1.3** : 3 étapes de plus. **`vue3d/hub_vue_geometrie.py` 1.3 (VG9)** : `arete_sous`, `montrer_arete`.
+- **`bureau/hub_gui_geometrie.py` 1.4 (GG17–GG18)** : case « Révolution : faire le tour complet (360°) », « Choisir l'axe (arête)… », « Axe automatique », « Taille le long du balayage » ; section ASSEMBLAGE (jeu maxi, liste des paires, Coller / Contact / Aucune).
+- Essais : assemblage de 7 pièces (3 paires trouvées, faces coplanaires côte à côte écartées, chevauchement de 125 mm³ signalé) ; collé = nœuds communs ; contact = 2 *Surface ; inp2rad : 7 /PART, /SURF/SEG des contacts ; quart de tube complété en C3D8 et C3D20 (maillage fermé, pas de doublon) → /BRIC20.
+- Catalogue anglais : 38 textes. README 1.33 / en 1.27.
+- Tests : `test_hub_maillage_cao.py` 1.3, `test_hub_geometrie.py` 1.5, `test_hub_fichier_modele.py` 1.2. Suite chez Claude, sous Linux : **1567 passés, 6 ignorés**.
+- Limites : liaison TYPE2 (maillages séparés liés) non proposée ; collage = toutes les faces qui coïncident entre deux pièces collées (pas seulement la paire choisie) ; chevauchement contrôlé par paires de boîtes, coûteux sur un très gros assemblage ; contact relié à la main dans la page Modèle.
+
+### v7.5 en cours — chantier mailleur, lot M6a : hexas par balayage, façon PrePoMax 2.6 (2026-12-19)
+
+Branche `claude/mailleur-m6`, empilée sur le lot M4. D'après la description de Louis : on clique la face de départ (le profil), la longueur ou l'axe sont trouvés tout seuls. Gmsh 5.0 sait le faire sans toucher la géométrie (`setExtrudedAutomatic` : extrusion, révolution, balayage). La révolution complète depuis un quart de pièce (secteurs, axe donné par une arête) sera le lot M6b.
+
+- **`mailleur/hub_maillage_cao.py` 1.2 (MC12–MC14)** : réglages `hexas` (faces sources, avec genre et repère) et `couches` (0 = d'après la taille) ; éléments mélangés (C3D8, C3D20, C3D6, C3D4, C3D10 : `elements_types`, colonnes complétées par -1, format .npz 2 ; ordre Abaqus des C3D20 dans ORDRE_C3D20) ; un `*Element` par (pièce, type), même Elset ; peau en triangles ET quadrangles, faces S1–S6 des hexaèdres et S1–S5 des prismes pour les `*Surface`. Hexas linéaires (C3D8) ou quadratiques (C3D20, possibles depuis que main, avec la PR 40, est fusionné dans la branche).
+- **`mailleur/ouvrier_gmsh.py` 1.2 (OG11–OG12)** : balayage automatique depuis les sources ; une source n'est recombinée en quadrangles que si son volume est bien un balayage (sinon pyramides) ; un volume qui n'est pas un balayage reste en tétraèdres avec un avertissement ; pyramides, prismes à 15 nœuds et autres types refusés en clair ; ordre 2 en « serendipity » (hexaèdres à 20 nœuds, pas 27).
+- **`mailleur/hub_lanceur.py` 1.2 (LM8)** : avertissements de l'ouvrier gardés dans le maillage. **`mailleur/hub_fichier_modele.py` 1.1 (MF9)** : sources des hexas recalées comme les sélections. **`vue3d/hub_vue_geometrie.py` 1.2 (VG8)** : quadrangles dessinés tels quels.
+- **`bureau/hub_gui_geometrie.py` 1.3 (GG16)** : « Hexas depuis les faces choisies », « Tout en tétras », champ « Couches ».
+- Essais : plaque trouée extrudée depuis le dessus = 100 % C3D8 (3 couches demandées, 3 couches obtenues) ; quart de tube depuis son profil = 100 % C3D8 ; sphère = tétraèdres et avertissement. inp2rad : une /PART par pièce avec /BRICK et /TETRA4 mêlés si besoin, /SURF/SEG sur les quadrangles (272 segments pour 272 quadrangles).
+- **main fusionné dans la branche** (PR 40 : inp2rad lit les C3D20 → /BRIC20). Essai : plaque en C3D20 + bille en C3D10 → /BRIC20 et /TETRA10, /SURF/SEG sur les quadrangles à 8 nœuds.
+- Catalogue anglais : 13 textes. README 1.32 / en 1.26.
+- Tests : `test_hub_maillage_cao.py` 1.2, `test_hub_geometrie.py` 1.4, `test_hub_fichier_modele.py` 1.1. Suite chez Claude, sous Linux, après fusion de main : **1558 passés, 6 ignorés**.
+- Limites : en quadratique, une source qui garde des triangles donnerait des prismes à 15 nœuds, refusés (personne ne les lit) ; pièces collées (nœuds communs) non traitées avant le lot M5 ; la qualité des hexas n'est jugée que par minSICN.
+
+### v7.5 en cours — chantier mailleur, lot M4 : sélections nommées en surfaces (2026-12-19)
+
+Branche `claude/mailleur-m4`, empilée sur le lot M3. Avec la sortie .inp choisie au lot M3, « régénérer /GRNOD et /SURF au remaillage » revient à réécrire le .inp : chaque « Écrire le maillage » repart des sélections (faces CAO), jamais des numéros de nœuds d'un ancien maillage.
+
+- **`mailleur/hub_maillage_cao.py` 1.1 (MC11)** : `faces_d_elements` (triangle de peau → tétraèdre et face S1–S4 d'Abaqus, les deux côtés d'une face commune, triangles orphelins comptés) ; chaque sélection nommée reçoit aussi un `*Surface, Type=Element`. Essai inp2rad : /GRNOD/NODE, /SURF/SEG (552 segments pour 552 triangles de l'alésage) et le /GRNOD/SURF qu'inp2rad ajoute.
+- Catalogue anglais : 1 texte. README 1.31 / en 1.25.
+- Tests : `test_hub_maillage_cao.py` 1.1 (1 de plus), `test_hub_geometrie.py` 1.3. Suite chez Claude, sous Linux : **1538 passés, 6 ignorés**.
+- Limites : la conversion inp2rad se lance toujours depuis l'étude (pas encore de bouton dans l'onglet) ; le .rad modifié dans la page Modèle n'est pas réécrit par une reconversion (lot 6a, original dans _inp2rad).
+
+### v7.5 en cours — chantier mailleur, lot M3 : maillage tétraédrique et écriture du .inp (2026-12-19)
+
+Branche `claude/mailleur-m3`, empilée sur le lot M2. Sortie choisie (question restée ouverte dans l'étude) : **.inp puis inp2rad existant**, comme avec PrePoMax ; essai fait : une /PART par pièce, /TETRA10, /GRNOD/NODE par sélection nommée.
+
+- **`mailleur/hub_maillage_cao.py` 1.0 (MC1–MC10, nouveau, sans Gmsh ni Qt)** : réglages (taille, taille mini, ordre, finesse, raffinements sur sélections), résultat (.npz validé), .inp ASCII (C3D4 / C3D10 dans l'ordre Abaqus, Elset par pièce, *Nset par sélection, matériau MATERIAU_PROVISOIRE nommé comme tel), jamais par-dessus un .inp non écrit par le mailleur.
+- **`mailleur/ouvrier_gmsh.py` 1.1 (OG8–OG10)** : commande « mailler » (mêmes numéros de faces que la géométrie, pas de fusion des volumes, raffinement aux sommets CAO des faces, CAO sans volume refusée). **`mailleur/hub_lanceur.py` 1.1 (LM7)** : `mailler`.
+- **`vue3d/hub_vue_geometrie.py` 1.1 (VG7)** : maillage en fil de fer par-dessus la géométrie, qui reste cliquable.
+- **`bureau/hub_gui_geometrie.py` 1.2 (GG12–GG15)** : section MAILLAGE (réglages rangés dans le .shm, Raffiner la sélection…, Mailler / Arrêter en tâche de fond, qualité minSICN, maillage « périmé », Écrire le maillage (.inp)), case « Maillage », panneau à droite qui défile.
+- **`coeur/hub_core.py` 4.13** (I25 : `nom_maillage`, `chemin_maillage_simulhub`), **`hub_config.ini` 4.20**, **`bureau/hub_gui_modele.py` 2.1**, **`bureau/hub_gui.py` 7.2**.
+- Catalogue anglais : 47 textes. README 1.30 / en 1.24.
+- Tests : `test_hub_maillage_cao.py` 1.0 (7, nouveau), `test_hub_geometrie.py` 1.2 (5 de plus, dont maillage réel par Gmsh), `test_hub_core.py` 4.11. Capture : /mnt/project-files/mailleur/captures_m3/.
+- Suite chez Claude, sous Linux : **1537 passés, 6 ignorés**.
+- Limites : volumes non fusionnés (pièces qui se touchent = maillages non conformes, contacts au lot M5) ; raffinement grossier (posé aux sommets CAO) ; pas de coques ; matériau provisoire à remplacer dans la page Modèle ; le maillage n'est gardé qu'en mémoire jusqu'à « Écrire » ; la conversion inp2rad se lance comme aujourd'hui depuis l'étude ; pas de *SURFACE (lot M4) ; pas essayé sous Windows.
+
+### v7.5 en cours — chantier mailleur, lot M2 : sélections nommées et fichier modèle (2026-12-19)
+
+Branche `claude/mailleur-m2`, empilée sur le lot M1 (PR vers sa branche). Fichier modèle `<nom de la CAO>.shm`, JSON, rangé dans `modele/` de l'étude : CHOIX DE LOUIS (carte, 2026-12-19 17h35 UTC), modifiable dans hub_config.ini. **Premier lot qui écrit un fichier neuf dans une étude : fin de la lecture seule actée** (`contexte_projet.md` 6.6).
+
+- **`mailleur/hub_fichier_modele.py` 1.0 (MF1–MF8, nouveau, sans Qt ni Gmsh)** : CAO source (chemin relatif, taille, empreinte sha1), sélections nommées (faces CAO + genre + point de repère), écriture atomique relue et contrôlée, refus si le fichier a changé depuis l'ouverture, clés inconnues gardées, recalage des faces par leur repère quand la CAO change (renumérotées ou perdues, toujours dit).
+- **`mailleur/hub_geometrie.py` 1.1 (GT8)** : `point_de_face`, `face_la_plus_proche`, `distances_points_triangles` (distance point-triangle exacte).
+- **`coeur/hub_core.py` 4.12 (I25)** : section `[modele_simulhub]` (extension, dossier_cao, dossier_modele) et `chemin_modele_simulhub`.
+- **`hub_config.ini` 4.19** : `[modele_simulhub]` et étape `modele_simulhub` (page Modèle) ; `hub_config_serveur.ini` 1.4 (même étape, ouverte en texte).
+- **`bureau/hub_gui_geometrie.py` 1.1 (GG8–GG11)** : branche « Sélections nommées » de l'arbre, section SÉLECTIONS NOMMÉES (Nommer le choix…, Remplacer par le choix, Renommer…, Supprimer, Enregistrer le modèle / Ctrl+S), « * » dans le titre si modifié, question à la fermeture.
+- **`bureau/hub_gui_modele.py` 2.0 (GM19)** : ouvrir un .shm ouvre sa CAO ; `regle_modele`. **`bureau/hub_gui_vue3d.py` 2.4 (U25)** : fermeture refusable, titre d'onglet suivi, `declarer_extension_modele`. **`bureau/hub_gui.py` 7.1 (G37)**.
+- `outils/langues/maj_catalogues.py` 1.2 : le dossier `mailleur/` est enfin lu (ses textes du lot M1 n'étaient pas traduits). Catalogue anglais : 56 textes. README 1.29 / en 1.23. `docs/contexte_projet.md` 6.6.
+- Tests : `test_hub_fichier_modele.py` 1.0 (9, nouveau), `test_hub_geometrie.py` 1.1 (6 de plus), `test_hub_core.py` 4.10 (2 de plus), `test_hub_config_livre.py` 1.12, `test_hub_service.py` 1.6. Capture : /mnt/project-files/mailleur/captures_m2/.
+- Suite chez Claude, sous Linux : **1523 passés, 6 ignorés**.
+- Limites : les sélections ne servent encore à rien dans le .rad (lot M4) ; tolérance du recalage fixe (1/1000 de la diagonale) ; seules des faces (pas d'arêtes, sommets ni pièces entières) ; la règle de lecture seule est encore écrite dans les instructions du projet (à retirer par Louis).
+
+### v7.5 en cours — chantier mailleur, lot M1 : géométrie CAO dans la page Modèle (2026-12-19)
+
+Premier lot sur la branche de chantier `chantier-mailleur` (PR vers elle, pas vers `main`). Gmsh 5.0 (AGPL) choisi par Louis : installé par pip, jamais copié dans setup.exe, lancé dans un processus séparé.
+
+- **`mailleur/` (nouveau paquet)** : `__init__.py` 1.0 ; **`hub_geometrie.py` 1.0 (GT1–GT7)**, format de la géométrie lue (faces CAO avec leur numéro Gmsh, arêtes, pièces, triangles d'affichage par face), écrit en .npz + JSON, sans Gmsh ni VTK ; **`ouvrier_gmsh.py` 1.0 (OG1–OG7)**, processus séparé qui importe gmsh, lit STEP / IGES / BREP, protocole par lignes (AVANCEMENT, AVERTISSEMENT, ERREUR, OK) ; **`hub_lanceur.py` 1.0 (LM1–LM6)**, lance l'ouvrier (hub_outils), arrêt possible, cache des géométries dans le dossier temporaire (rien n'est écrit dans l'étude).
+- **`vue3d/hub_vue_geometrie.py` 1.0 (VG1–VG6, nouveau)** : vue 3D d'une géométrie, une couleur par pièce, arêtes CAO, face sous la souris, faces choisies en surbrillance.
+- **`bureau/hub_gui_geometrie.py` 1.0 (GG1–GG7, nouveau)** : sous-onglet d'une CAO dans la page Modèle : lecture en tâche de fond (Arrêter / Relire), arbre Pièces > Faces, clic = choisir une face, Ctrl+clic = ajouter ou retirer, survol, capture PNG.
+- **`bureau/hub_gui_modele.py` 1.9 (GM18)** : la page Modèle ouvre aussi .step, .stp, .iges, .igs, .brep ; **`bureau/hub_gui_vue3d.py` 2.3** (EXTENSIONS_MODELE).
+- **`hub_config.ini` 4.18** : `page = modele` sur `[etape:geometrie_cao]` (le double-clic ouvre toujours PrePoMax).
+- `requirements-bureau.txt` 1.3 (`gmsh>=5.0,<6`), `Installer_dependances.bat` 1.6 (gmsh vérifié). Catalogue anglais : 23 textes. README 1.28 / en 1.22.
+- Tests : `test_hub_geometrie.py` 1.0 (20, nouveau ; lecture réelle ignorée sans gmsh), `test_hub_config_livre.py` 1.11, `test_hub_gui.py` 1.13. Capture : /mnt/project-files/mailleur/captures_m1/.
+- Suite chez Claude, sous Linux (gmsh 5.0.0, libglu1-mesa installé) : **1504 passés, 6 ignorés**.
+- Limites : on choisit des faces mais on ne peut encore rien en faire (sélections nommées au lot M2) ; « Solide n » et les messages de l'ouvrier ne sont pas traduits ; pas encore essayé sous Windows ; gmsh sous Linux demande libGLU (le serveur ne s'en sert pas encore).
 
 ### v7.5 en cours — inp2rad : hexas du second ordre (2026-12-19)
 
@@ -692,7 +911,7 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `test_hub_version.py` | **1.0** (nouveau) |
 | `test_hub_installation.py` | **1.2** (réglages gardés ; 1.1 : dossiers vides) |
 | `test_hub_inp2rad.py` | **1.0** (enveloppe d'inp2rad sans tkinter) |
-| `test_hub_vtkhdf.py` | **1.0** (conversion VTKHDF sans pip) |
+| `test_hub_vtkhdf.py` | **1.2** (délais des sous-processus ; 1.1 : titres accentués, échecs visibles ; 1.0 : conversion sans pip) |
 | `test_hub_maj.py` | **1.1** (nouveau ; 1.1 : cohérence de l'installeur) |
 | `test_hub_actions.py` | 2.2 |
 | `test_hub_actions_courbes.py` | **1.0** (nouveau) |
@@ -730,8 +949,8 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `contexte_projet.md` | version 6.2 du document (encodage réparé ; ne décrit ni la v6.3 ni la v6.4) |
 | `outils/inp2rad/lancer_inp2rad.py` | **1.1** (tkinter absent remplacé) |
 | `outils/VTKHDF/config.bat` | **1.1** (Python par _trouver_python.bat) |
-| `outils/VTKHDF/AnimToVTKHDF.py` | **1.1** (convertisseur livré, sans pip) |
-| `outils/VTKHDF/readme.md` | **1.1** |
+| `outils/VTKHDF/AnimToVTKHDF.py` | **1.3** (fichier contrôlé avant d'être déclaré réussi ; 1.2 : nom du manifeste ; 1.1 : convertisseur livré, sans pip) |
+| `outils/VTKHDF/readme.md` | **1.3** |
 | `hub_travaux.py` | **1.2** (messages traduisibles) |
 | `hub_echange.py` | **1.1** (messages traduisibles) |
 | `hub_service.py` | **1.3** (traduction, lot 1) |
@@ -752,14 +971,17 @@ Depuis la v2.8, les fichiers sont rangés dans `coeur/`, `bureau/`, `serveur/app
 | `test_hub_echange.py` | **1.1** (passe sous Windows) |
 | `test_hub_service_prepomax.py` | **1.1** (tests à lien symbolique sautés sans le privilège Windows) |
 | `test_hub_vue3d.py` | **1.3** (P9–P11) |
-| `test_hub_gui_vue3d.py` | **1.3** (repli de codec ; 1.2 : r2 avec « / » ; 1.1 : lot 3) |
+| `test_hub_gui_vue3d.py` | **1.10** (délai du sous-processus ; 1.3 : repli de codec ; 1.2 : r2 avec « / » ; 1.1 : lot 3) |
 | `test_hub_service.py` | **1.5** (sauté sous Windows ; 1.4 : `rediriger_ini`, cas Windows) |
-| `test_hub_config_serveur.py` | **1.3** (livré lu sans le local ; 1.2 : chemins comparés comme sous Linux) |
+| `tests/conftest.py` | **1.2** (fenêtres détruites après chaque test, boîtes modales et processus trop longs refusés) |
+| `pytest.ini` | **1.2** (faulthandler_timeout) |
+| `test_hub_boites_modales.py` | **1.0** (gardes de conftest) |
+| `test_hub_config_serveur.py` | **1.4** (repris de la PR 56 : préparations bureau / serveur ; 1.3 : livré lu sans le local ; 1.2 : chemins comparés comme sous Linux) |
 | `jeux_essai/vue3d/Impact.vtkhdf` | jeu d'essai (Kitware, ImpactA048 converti) |
 | `exemples/Exemple SimulHub/Etude 1/` | étude exemple réelle (Louis, 2026-12-17, remplace Impact SIR-X) ; `.vtkhdf` non distribué (à régénérer) |
 | `jeux_essai/listings/`, `jeux_essai/rad/` | jeux d'essai réels figés tirés de l'ancienne étude exemple Impact SIR-X, LISEZMOI 1.0 |
 | `docs/etude_exemple.md` | **2.0** (nouvelle étude « Etude 1 » ; 1.2 : racine déclarée, source des courbes corrigée) |
-| `test_hub_etude_exemple.py` | **2.0** (nouvelle étude exemple ; 1.2 : livré lu sans le local ; 1.1 : X4) |
+| `test_hub_etude_exemple.py` | **2.2** (test du cas limite sans compte exact ; 2.1 : autres projets tolérés dans exemples/ ; 2.0 : nouvelle étude exemple ; 1.2 : livré lu sans le local ; 1.1 : X4) |
 | `.gitattributes` | **1.0** (nouveau : pas de conversion de fins de ligne des données) |
 | `serveur/docker/docker-compose.yml` | **2.1** (PrePoMax en écriture sur son dossier, C8) |
 | `serveur/docker/proxy/Caddyfile` | **1.1** (dans l'image simulhub-proxy) |

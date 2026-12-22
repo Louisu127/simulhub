@@ -3,6 +3,9 @@
 CONTEXTE POUR REPRISE DU CODE
 ================================================================================
 
+0.8 (2026-12-21) Profil facultatif loi, rupture et viscosité par matériau.
+Les préférences ne modifient jamais rétroactivement une affectation existante.
+
 RÔLE DE CE MODULE
 -----------------
 Bibliothèque de matériaux de RadEdit. Quatre responsabilités :
@@ -167,6 +170,13 @@ INVARIANTS
       l'utilisateur, hors dépôt, protégé par la mise à jour) reste dans
       outils/RadEdit/ (radcoeur.DOSSIER_DONNEES) : SimulHub et RadEdit lisent
       la même bibliothèque, et rien n'est à déplacer sur un poste installé.
+  M13 (0.10, M5) CE QUE LE STARTER REFUSE EST REFUSÉ ICI, avant d'écrire, avec
+      le nom du paramètre. Les conditions sont DÉCLARÉES dans le schéma
+      ([[modeles.x.controles]]) et relevées dans les lecteurs du Starter : elles
+      ne traduisent aucun avis de modélisation. Un champ vide n'est contrôlé
+      que si la condition l'exige, puisque le Starter lui donne alors son
+      défaut. Les valeurs sont comparées dans l'unité du schéma, donc de la
+      même façon quel que soit le système du fichier.
 
 ================================================================================
 """
@@ -174,6 +184,7 @@ INVARIANTS
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import tempfile
@@ -195,7 +206,8 @@ from .rad_cartes import (
 from .rad_insertion import LigneProposee, composer
 from .rad_unites import SystemeUnites, convertir, formater_nombre
 
-__version__ = "0.7"  # 0.7 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
+__version__ = "0.10"  # 2026-12-22 (M5) : contrôles déclarés par les modèles (M13) ; 0.9, 2026-12-22 : 2026-12-22 : contrôle des nombres non finis
+# 0.7 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 NOM_SCHEMA = "rad_materiaux_lois.toml"
 NOM_BIBLIOTHEQUE = "rad_materiaux.json"
@@ -210,6 +222,7 @@ VERSION_SCHEMA_MINIMALE = "0.1"
 # séries n'en a simplement pas. Le fichier est réécrit au format courant au
 # premier enregistrement.
 FORMAT_BIBLIOTHEQUE = 4
+FORMAT_PROFILS = 5  # seulement si un matériau précise ses modèles
 
 # « viscosite » ajouté en 0.5 (/VISC/PRONY, /VISC/LPRONY). Comme une rupture,
 # une viscosité n'a pas de type de matériau : elle est filtrée par sa liste de
@@ -415,6 +428,32 @@ class Option:
 
 
 @dataclass(frozen=True)
+class Controle:
+    """Une condition vérifiée avant d'écrire un modèle (M13).
+
+    Une seule forme par contrôle :
+      - `element` : valeur d'un paramètre, ou de chaque terme d'une colonne de
+        série (« serie.colonne »), comparée à `min` et `max` ;
+      - `somme` : somme de termes « parametre » ou « parametre*parametre », ou
+        d'une colonne de série, comparée aux mêmes bornes. Un terme vide vaut 0 ;
+      - `element` et `au_plus` ou `avant` : comparé à un second paramètre ;
+      - `element` et `exige_par` : ne peut être vide ou nul si le second ne
+        l'est pas.
+    `exclues` nomme les bornes qui sont elles-mêmes refusées.
+    """
+
+    motif: str
+    element: str = ""
+    somme: tuple[str, ...] = ()
+    min: float | None = None
+    max: float | None = None
+    exclues: tuple[str, ...] = ()
+    au_plus: str = ""
+    avant: str = ""
+    exige_par: str = ""
+
+
+@dataclass(frozen=True)
 class Modele:
     """Une loi matériau, un critère de rupture ou une viscosité additionnelle.
 
@@ -434,6 +473,7 @@ class Modele:
     lois_compatibles: tuple[str, ...] = ()
     options: tuple[Option, ...] = ()
     listes: tuple[SpecListe, ...] = ()
+    controles: tuple[Controle, ...] = ()              # M13
 
     @property
     def type(self) -> str:
@@ -443,6 +483,15 @@ class Modele:
         qu'un type par loi. Tout filtrage doit utiliser `types`.
         """
         return self.types[0] if self.types else ""
+
+    def elements(self) -> set[str]:
+        """Paramètres et tableaux utilisés, facteurs et options compris."""
+        noms = set(self.obligatoires) | set(self.faisceaux_et_series())
+        for ligne in self.lignes:
+            noms.update(_element_de_source(source) for source in ligne.valeurs.values())
+        for option in self.options:
+            noms.update(option.elements)
+        return noms - {""}
 
     def courbes(self) -> list[str]:
         """Noms des courbes isolées référencées, dans l'ordre d'écriture."""
@@ -593,6 +642,33 @@ class Materiau:
     courbes: dict[str, Courbe] = field(default_factory=dict)
     faisceaux: dict[str, list[CourbeIndexee]] = field(default_factory=dict)
     series: dict[str, list[Terme]] = field(default_factory=dict)
+    profil: dict[str, str] = field(default_factory=dict)
+
+
+def profil_compatible(schema: Schema, type_materiau: str, profil: dict) -> bool:
+    """Vérifie les associations du schéma, même pour une fiche encore incomplète."""
+    if not isinstance(profil, dict):
+        return False
+    if not profil:
+        return True
+    if not profil.get("loi") or not all(isinstance(v, str) for v in profil.values()):
+        return False
+    for genre, nom in profil.items():
+        if genre not in ("loi", "viscosite", "rupture"):
+            return False
+        modele = schema.modeles.get(nom)
+        if not modele or modele.genre != genre:
+            return False
+        if genre == "loi":
+            if type_materiau and type_materiau not in modele.types:
+                return False
+        elif profil["loi"] not in modele.lois_compatibles:
+            return False
+    return True
+
+
+def _format_bibliotheque(materiaux):
+    return FORMAT_PROFILS if any(m.profil for m in materiaux) else FORMAT_BIBLIOTHEQUE
 
 
 # =============================================================================
@@ -1105,7 +1181,48 @@ def _valider_modele(cle, desc, parametres, courbes, faisceaux, series, types,
         lois_compatibles=tuple(desc.get("lois_compatibles", [])),
         options=tuple(options),
         listes=tuple(listes),
+        controles=tuple(_valider_controle(cle, rang, brut, parametres, series, refus)
+                        for rang, brut in enumerate(desc.get("controles", []), start=1)),
     )
+
+
+def _valider_controle(cle, rang, desc, parametres, series, refus) -> Controle:
+    """Valide un [[modeles.x.controles]] (M5, M13)."""
+    ou = f"modèle « {cle} », contrôle {rang}"
+    inconnues = set(desc) - {"motif", "element", "somme", "min", "max", "exclues",
+                             "au_plus", "avant", "exige_par"}
+    if inconnues:
+        raise refus(f"{ou} : clé inconnue « {', '.join(sorted(inconnues))} ».")
+    if not desc.get("motif"):
+        raise refus(f"{ou} : `motif` vide.")
+    if bool(desc.get("element")) == bool(desc.get("somme")):
+        raise refus(f"{ou} : donner `element` OU `somme`.")
+    seconds = [desc[c] for c in ("au_plus", "avant", "exige_par") if desc.get(c)]
+    bornes = [c for c in ("min", "max") if c in desc]
+    if len(seconds) + bool(bornes) != 1 or (seconds and desc.get("somme")):
+        raise refus(f"{ou} : donner des bornes, ou un seul second paramètre.")
+    for borne in bornes:
+        if isinstance(desc[borne], bool) or not isinstance(desc[borne], (int, float)):
+            raise refus(f"{ou} : `{borne}` doit être un nombre.")
+    exclues = tuple(desc.get("exclues", []))
+    if set(exclues) - set(bornes):
+        raise refus(f"{ou} : `exclues` ne peut citer que des bornes données.")
+    for terme in [desc["element"]] if desc.get("element") else desc["somme"]:
+        if "." in terme:
+            serie, colonne = terme.split(".", 1)
+            if serie not in series or colonne not in {c.nom for c in series[serie].colonnes}:
+                raise refus(f"{ou} : colonne de série « {terme} » inconnue.")
+            if seconds:
+                raise refus(f"{ou} : une colonne de série ne se compare qu'à des bornes.")
+        elif any(nom not in parametres for nom in terme.split("*")):
+            raise refus(f"{ou} : paramètre « {terme} » inconnu.")
+    if any(nom not in parametres for nom in seconds):
+        raise refus(f"{ou} : paramètre « {seconds[0]} » inconnu.")
+    return Controle(motif=str(desc["motif"]), element=str(desc.get("element", "")),
+                    somme=tuple(desc.get("somme", [])), min=desc.get("min"),
+                    max=desc.get("max"), exclues=exclues,
+                    au_plus=str(desc.get("au_plus", "")), avant=str(desc.get("avant", "")),
+                    exige_par=str(desc.get("exige_par", "")))
 
 
 # =============================================================================
@@ -1157,6 +1274,8 @@ def controler_valeur(schema: Schema, parametre: str, nombre: float) -> str:
     lui-même. Les plages usuelles sont dans les descriptions du schéma.
     """
     spec = schema.parametres[parametre]
+    if not math.isfinite(nombre):
+        return f"« {spec.libelle} » : valeur non finie ({nombre})."
     if spec.type == "entier" and float(nombre) != int(float(nombre)):
         return f"« {spec.libelle} » attend un entier."
     if spec.valeurs_admises and int(float(nombre)) not in spec.valeurs_admises:
@@ -1174,6 +1293,9 @@ def controler_points(points: list[tuple[float, float]], libelle: str) -> str:
     """
     if len(points) < 2:
         return f"« {libelle} » : au moins deux points sont nécessaires."
+    for rang, (x, y) in enumerate(points, start=1):
+        if not math.isfinite(x) or not math.isfinite(y):
+            return f"« {libelle} » : valeur non finie (point {rang})."
     abscisses = [x for x, _ in points]
     for rang, (a, b) in enumerate(zip(abscisses, abscisses[1:]), start=2):
         if b <= a:
@@ -1226,6 +1348,67 @@ def manquants(schema: Schema, materiau: Materiau, modele: Modele) -> list[str]:
         for nom in modele.obligatoires
         if not _renseigne(materiau, nom)
     ]
+
+
+def controler_modele(schema: Schema, materiau: Materiau, modele: Modele) -> list[str]:
+    """Motifs de refus des valeurs d'un matériau pour ce modèle (M13).
+
+    Liste vide si le Starter n'a rien à y redire, du moins dans ce que le
+    schéma déclare. Les éléments obligatoires absents sont l'affaire de
+    `manquants`, appelé avant.
+    """
+    def valeur(nom: str) -> float | None:
+        stockee = materiau.valeurs.get(nom)
+        return None if stockee is None else valeur_convertie(schema, nom, stockee)
+
+    def colonne(terme: str) -> list[tuple[str, float]]:
+        nom, col = terme.split(".", 1)
+        spec = schema.series[nom].colonne(col)
+        trouvees = []
+        for rang, ligne in enumerate(materiau.series.get(nom, []), start=1):
+            if col in ligne:
+                quoi = f"{spec.libelle}, terme {rang}"
+                trouvees.append((quoi, _vers_unite(schema, ligne[col], spec.unite, quoi)))
+        return trouvees
+
+    motifs: list[str] = []
+    for controle in modele.controles:
+        if controle.somme:
+            total = 0.0
+            for terme in controle.somme:
+                if "." in terme:
+                    total += sum(v for _, v in colonne(terme))
+                else:
+                    total += math.prod(valeur(nom) or 0.0 for nom in terme.split("*"))
+            mesures = [("somme", total)]
+        elif "." in controle.element:
+            mesures = colonne(controle.element)
+        else:
+            premiere = valeur(controle.element)
+            if controle.exige_par:
+                if valeur(controle.exige_par) and not premiere:
+                    motifs.append(controle.motif)
+                continue
+            if premiere is None:
+                continue
+            if controle.au_plus or controle.avant:
+                seconde = valeur(controle.au_plus or controle.avant)
+                # Le Starter lit un champ vide comme un zéro, donc « sans limite ».
+                if premiere and seconde and (premiere > seconde or
+                                             (controle.avant and premiere == seconde)):
+                    motifs.append(controle.motif)
+                continue
+            mesures = [(schema.libelle(controle.element), premiere)]
+        for quoi, mesure in mesures:
+            if not math.isfinite(mesure):
+                continue                          # dit par `controler_valeur`
+            trop_bas = controle.min is not None and (
+                mesure < controle.min or ("min" in controle.exclues and mesure == controle.min))
+            trop_haut = controle.max is not None and (
+                mesure > controle.max or ("max" in controle.exclues and mesure == controle.max))
+            if trop_bas or trop_haut:
+                motifs.append(f"{controle.motif} ({quoi} = {mesure:g})")
+    return motifs
 
 
 def option_disponible(materiau: Materiau, option: Option) -> bool:
@@ -1339,22 +1522,38 @@ def _materiau_depuis_json(schema: Schema, brut: dict, problemes: list[str]) -> M
                 continue
         # Un paramètre inconnu du schéma est conservé tel quel (M6).
         materiau.valeurs[nom] = valeur
+    def courbe(c, spec, nom):
+        # Comme les scalaires, ramener les axes aux unités affichées AVANT édition.
+        ux, uy = str(c.get("unite_x", "-")), str(c.get("unite_y", "-"))
+        points = [(float(x), float(y)) for x, y in c.get("points", [])]
+        if spec is not None:
+            fx = _vers_unite(schema, Valeur(1., ux), spec.unite_x, f"{nom} (x)")
+            fy = _vers_unite(schema, Valeur(1., uy), spec.unite_y, f"{nom} (y)")
+            if fx != 1 or fy != 1:
+                points = [(x * fx, y * fy) for x, y in points]
+            ux, uy = spec.unite_x, spec.unite_y
+        return Courbe(points, ux, uy)
+
     for nom, c in brut.get("courbes", {}).items():
-        materiau.courbes[nom] = Courbe(
-            points=[(float(x), float(y)) for x, y in c.get("points", [])],
-            unite_x=str(c.get("unite_x", "-")),
-            unite_y=str(c.get("unite_y", "-")),
-        )
+        try:
+            materiau.courbes[nom] = courbe(c, schema.courbes.get(nom), nom)
+        except ErreurMateriaux as erreur:
+            problemes.append(f"{materiau.nom} : {erreur}")
     for nom, liste in brut.get("faisceaux", {}).items():
-        materiau.faisceaux[nom] = [
-            CourbeIndexee(
-                indice=Valeur(float(c["indice"]["valeur"]), str(c["indice"]["unite"])),
-                points=[(float(x), float(y)) for x, y in c.get("points", [])],
-                unite_x=str(c.get("unite_x", "-")),
-                unite_y=str(c.get("unite_y", "-")),
-            )
-            for c in liste
-        ]
+        spec = schema.faisceaux.get(nom)
+        courbes = []
+        try:
+            for c in liste:
+                indice = Valeur(float(c["indice"]["valeur"]), str(c["indice"]["unite"]))
+                if spec is not None:
+                    indice = Valeur(_vers_unite(schema, indice, spec.unite_indice, nom), spec.unite_indice)
+                lue = courbe(c, spec, nom)
+                courbes.append(CourbeIndexee(indice, lue.points, lue.unite_x, lue.unite_y))
+        except ErreurMateriaux as erreur:
+            # Ne jamais garder seulement une partie des vitesses d’une loi tabulée.
+            problemes.append(f"{materiau.nom} : faisceau {nom} retiré. {erreur}")
+        else:
+            materiau.faisceaux[nom] = courbes
     for nom, termes in brut.get("series", {}).items():
         spec = schema.series.get(nom)
         lus: list[Terme] = []
@@ -1386,8 +1585,8 @@ def _materiau_depuis_json(schema: Schema, brut: dict, problemes: list[str]) -> M
     return materiau
 
 
-def _decoder_materiaux(schema: Schema, donnees: dict) -> tuple[list[Materiau], int, list[str]]:
-    """(matériaux lus, nombre d'entrées illisibles, valeurs retirées).
+def _decoder_materiaux(schema: Schema, donnees: dict) -> tuple[list[Materiau], int, list[str], list[str]]:
+    """(matériaux lus, nombre d'entrées illisibles, valeurs retirées, profils ignorés).
 
     `donnees` est un contenu JSON déjà décodé, de la forme de
     `rad_materiaux.json`. Lève ValueError si « materiaux » n'est pas une liste.
@@ -1398,6 +1597,7 @@ def _decoder_materiaux(schema: Schema, donnees: dict) -> tuple[list[Materiau], i
     materiaux: list[Materiau] = []
     illisibles = 0
     problemes: list[str] = []
+    profils_ignores = []
     for brut in brutes:
         locaux: list[str] = []
         try:
@@ -1405,9 +1605,14 @@ def _decoder_materiaux(schema: Schema, donnees: dict) -> tuple[list[Materiau], i
         except (KeyError, TypeError, ValueError, AttributeError):
             illisibles += 1
             continue
+        profil = brut.get("profil", {})
+        if profil_compatible(schema, materiau.type, profil):
+            materiau.profil = profil
+        else:
+            profils_ignores.append(f"{materiau.nom} : profil incompatible ignoré, données du matériau conservées.")
         materiaux.append(materiau)
         problemes.extend(locaux)
-    return materiaux, illisibles, problemes
+    return materiaux, illisibles, problemes, profils_ignores
 
 
 def charger_bibliotheque(
@@ -1420,7 +1625,7 @@ def charger_bibliotheque(
     l'unité ne peut pas être ramenée à celle du schéma est retirée du matériau
     en mémoire et signalée dans l'avertissement (M3).
 
-    Les formats 1 à 4 sont lus : les formats anciens n'ont simplement ni
+    Les formats 1 à 5 sont lus. Le profil est facultatif depuis le format 5 : les formats anciens n'ont simplement ni
     faisceaux (1), ni type (1, 2), ni séries (1 à 3).
     """
     chemin = Path(chemin) if chemin is not None else chemin_bibliotheque_par_defaut()
@@ -1430,7 +1635,8 @@ def charger_bibliotheque(
         donnees = json.loads(chemin.read_text(encoding="utf-8"))
         if not isinstance(donnees, dict):
             raise ValueError("le contenu n'est pas un objet JSON")
-        materiaux, illisibles, problemes = _decoder_materiaux(schema, donnees)
+        materiaux, illisibles, problemes, profils = _decoder_materiaux(schema, donnees)
+        problemes.extend(profils)
     except (OSError, ValueError) as erreur:
         return [], (
             f"Bibliothèque de matériaux illisible ({erreur}). RadEdit démarre sans "
@@ -1454,6 +1660,7 @@ def _materiau_vers_json(m: Materiau) -> dict:
         "type": m.type,
         "description": m.description,
         "source": m.source,
+        **({"profil": m.profil} if m.profil else {}),
         "valeurs": {
             nom: {"valeur": v.valeur, "unite": v.unite}
             for nom, v in m.valeurs.items()
@@ -1516,7 +1723,7 @@ def enregistrer_bibliotheque(materiaux: list[Materiau], chemin: Path | None = No
     """Écrit la bibliothèque de façon atomique (M1), au format courant."""
     chemin = Path(chemin) if chemin is not None else chemin_bibliotheque_par_defaut()
     contenu = {
-        "format": FORMAT_BIBLIOTHEQUE,
+        "format": _format_bibliotheque(materiaux),
         "materiaux": [_materiau_vers_json(m) for m in materiaux],
     }
     _ecrire_json(contenu, chemin, "Enregistrement de la bibliothèque")
@@ -1610,7 +1817,7 @@ def exporter(materiaux: list[Materiau], chemin: Path,
             "Choisir un autre nom de fichier."
         )
     contenu = {
-        "format": FORMAT_BIBLIOTHEQUE,
+        "format": _format_bibliotheque(materiaux),
         "materiaux": [_materiau_vers_json(m) for m in materiaux],
     }
     _ecrire_json(contenu, chemin, "Export des matériaux")
@@ -1631,6 +1838,7 @@ class Echange:
     illisibles: int = 0
     retraits: list[str] = field(default_factory=list)
     avertissement: str = ""
+    profils_ignores: list[str] = field(default_factory=list)
 
 
 def lire_echange(schema: Schema, chemin: Path) -> Echange:
@@ -1662,7 +1870,7 @@ def lire_echange(schema: Schema, chemin: Path) -> Echange:
             "rad_materiaux_format.md)."
         )
     try:
-        materiaux, illisibles, retraits = _decoder_materiaux(schema, donnees)
+        materiaux, illisibles, retraits, profils = _decoder_materiaux(schema, donnees)
     except ValueError as erreur:
         raise ErreurMateriaux(f"« {chemin.name} » : {erreur}.") from erreur
 
@@ -1674,18 +1882,18 @@ def lire_echange(schema: Schema, chemin: Path) -> Echange:
         )
     if retraits:
         messages.append(
-            f"{len(retraits)} valeur(s) retirée(s), unité inconnue ou de dimension "
-            "fausse (M3) :\n  - " + "\n  - ".join(retraits)
+            f"{len(retraits)} valeur(s) retirée(s), unité inconnue ou de dimension fausse (M3) :\n  - " + "\n  - ".join(retraits)
         )
+    messages.extend(profils)
     format_lu = donnees.get("format", FORMAT_BIBLIOTHEQUE)
-    if isinstance(format_lu, int) and format_lu > FORMAT_BIBLIOTHEQUE:
+    if isinstance(format_lu, int) and format_lu > FORMAT_PROFILS:
         messages.append(
             f"Fichier au format {format_lu}, plus récent que celui de cette version "
-            f"de RadEdit ({FORMAT_BIBLIOTHEQUE}) : les informations inconnues sont "
+            f"de RadEdit ({FORMAT_PROFILS}) : les informations inconnues sont "
             "ignorées."
         )
     return Echange(materiaux=materiaux, illisibles=illisibles, retraits=retraits,
-                   avertissement="\n".join(messages))
+                   avertissement="\n".join(messages), profils_ignores=profils)
 
 
 def nom_importe(nom: str, pris: set[str]) -> str:
@@ -1927,13 +2135,16 @@ class _Contexte:
 def _carte(catalogue: Catalogue, famille: str, alias: str, quoi: str) -> Carte:
     """Retrouve une carte dans sa famille, ou lève une erreur qui la nomme.
 
-    Repli (0.5) : si la famille ne donne rien, recherche par alias seul. La
-    famille d'une carte est le dossier de son .cfg dans l'index, et celle des
-    viscosités n'a pas pu être vérifiée sur data_hierarchy.cfg. Le repli est
+    Repli (0.5) : si la famille ne donne rien, recherche par le nom interne de
+    l'index (0.10 : VISC_PRONY s'y appelle ainsi depuis toujours, alors que son
+    alias est VISC jusqu'à radioss2025), puis par alias seul. La
+    famille d'une carte est le dossier de son .cfg dans l'index. Le repli est
     sans risque de valeur mal placée : une carte trouvée à tort n'aurait pas
     les champs attendus, et M4 refuserait alors la composition en les nommant.
     """
     carte = catalogue.par_famille_et_alias(famille, alias)
+    if carte is None or not carte.gabarits:
+        carte = catalogue.cartes.get(alias)
     if carte is None or not carte.gabarits:
         carte = catalogue.par_alias(alias)
     if carte is None or not carte.gabarits:
@@ -2185,7 +2396,7 @@ def _composer_modele(ctx: _Contexte, modele: Modele, id_objet: int) -> str:
                 raise ErreurMateriaux(
                     f"{modele.libelle} : le champ {champ_cfg} (« {quoi} ») n'existe pas "
                     f"dans la version {ctx.catalogue.version} de RADIOSS. Vider cette "
-                    "valeur ou changer de version dans rad_config.ini."
+                    "valeur, ou changer de version (/BEGIN du fichier, rad_config.ini)."
                 )
 
         if spec.repetee:
@@ -2310,6 +2521,9 @@ def _controler_faisceau(ctx: _Contexte, nom: str) -> None:
         _vers_unite(ctx.schema, c.indice, spec.unite_indice, f"indice de « {spec.libelle} »")
         for c in courbes
     ]
+    for rang, indice in enumerate(indices, start=1):
+        if not math.isfinite(indice):
+            raise ErreurMateriaux(f"{ctx.materiau.nom} : « {spec.libelle} » : indice non fini (courbe {rang}).")
     for rang, (a, b) in enumerate(zip(indices, indices[1:]), start=2):
         if b <= a:
             raise ErreurMateriaux(
@@ -2419,6 +2633,10 @@ def composer_insertion(
                 f"{materiau.nom} — {modele.libelle} : éléments obligatoires non "
                 f"renseignés : {', '.join(absents)}."
             )
+        refuses = controler_modele(schema, materiau, modele)                 # M13
+        if refuses:
+            raise ErreurMateriaux(
+                f"{materiau.nom} — {modele.libelle} : " + " ; ".join(refuses) + ".")
         for option in modele.options:
             active = f"{modele.nom}.{option.nom}" in options_actives
             if active and not option_disponible(materiau, option):

@@ -255,6 +255,8 @@ def test_installeur_coherent_avec_le_depot():
     iss = (RACINE_DEPOT / "installeur" / "SimulHub.iss").read_text(encoding="utf-8-sig")
     # Fichiers que le script désigne et qui doivent exister dans le dépôt.
     assert (RACINE_DEPOT / "SimulHub.ico").is_file()
+    assert (RACINE_DEPOT / "requirements.txt").is_file()
+    assert "requirements.txt" in iss
     assert (RACINE_DEPOT / "requirements-bureau.txt").is_file()
     assert (RACINE_DEPOT / "outils" / "RadEdit" / "Installer_dependances.bat").is_file()
     assert "-m bureau.hub_gui" in iss

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maj.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17)
+VERSION : 1.1 (2026-12-22 : manifeste requirements.txt, compatibilité ancienne version) ; 1.0 (2026-12-17)
 ================================================================================
 
 ROLE DU MODULE
@@ -81,7 +81,7 @@ from coeur.hub_installation import _entree_sure, _long
 from coeur.hub_langue import tr
 from coeur.hub_version import est_plus_recente, lire_version
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 DOSSIER_MAJ = "_maj"
 FICHIER_INSTALLEE = "installee.json"
@@ -90,7 +90,8 @@ FICHIER_RESULTAT = "resultat.json"
 FICHIER_JOURNAL = "journal.txt"
 PREFIXE_SAUVEGARDE = "ancienne_"
 SAUVEGARDES_GARDEES = 2
-FICHIER_DEPENDANCES = "requirements-bureau.txt"
+FICHIER_DEPENDANCES = "requirements.txt"
+ANCIEN_FICHIER_DEPENDANCES = "requirements-bureau.txt"
 
 # MJ4 : sans eux, ce n'est pas une version de SimulHub de bureau utilisable.
 FICHIERS_ESSENTIELS = ("VERSION", "hub_config.ini", "coeur/hub_core.py",
@@ -371,6 +372,12 @@ def planifier(source: Path, racine: Path, motifs: list[str]) -> PlanMaj:
     return plan
 
 
+def fichier_dependances(racine: Path) -> Path:
+    """Manifeste bureau : nom standard, avec repli pour une version antérieure."""
+    chemin = Path(racine) / FICHIER_DEPENDANCES
+    return chemin if chemin.is_file() else Path(racine) / ANCIEN_FICHIER_DEPENDANCES
+
+
 def _empreinte(chemin: Path) -> str:
     try:
         return hashlib.sha256(Path(chemin).read_bytes()).hexdigest()
@@ -421,7 +428,10 @@ def appliquer(source: Path, racine: Path, motifs: list[str],
     if not plan.a_copier:
         raise ErreurMaj(tr("Rien à installer : la version préparée est vide."))
     avant = lire_installee(racine)
-    dependances_avant = _empreinte(racine / FICHIER_DEPENDANCES)
+    manifeste_actuel = fichier_dependances(racine)
+    manifeste_source = fichier_dependances(source)
+    source_avec_dependances = manifeste_source.is_file()
+    dependances_avant = (manifeste_actuel.name, _empreinte(manifeste_actuel))
 
     # --- MJ3 : sauvegarde ---------------------------------------------------
     ancien = lire_manifeste(dossier_maj(racine)) or []
@@ -469,7 +479,9 @@ def appliquer(source: Path, racine: Path, motifs: list[str],
         message=tr("SimulHub {version} est installé.").format(version=nouvelle.version),
         version=nouvelle.version, copies=len(plan.a_copier),
         supprimes=len(plan.a_supprimer),
-        dependances_changees=_empreinte(racine / FICHIER_DEPENDANCES) != dependances_avant,
+        dependances_changees=(source_avec_dependances and
+                              (manifeste_source.name, _empreinte(racine / manifeste_source.name))
+                              != dependances_avant),
         sauvegarde=sauvegarde.name)
 
 

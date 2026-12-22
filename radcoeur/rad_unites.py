@@ -63,6 +63,8 @@ INVARIANTS
   U5  Formatage d'un nombre : au plus 12 chiffres significatifs, et JAMAIS de
       troncature. Une valeur trop longue pour son champ lève une erreur (même
       principe que S1 de rad_insertion).
+  U6  (0.4) `version_begin` rend la version de format du fichier. Illisible ou
+      absente : None, jamais une version supposée.
 
 ================================================================================
 """
@@ -75,7 +77,8 @@ from dataclasses import dataclass
 
 from .rad_cartes import Catalogue, ErreurRadEdit
 
-__version__ = "0.2"  # 0.2 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
+__version__ = "0.4"  # 2026-12-22 (M5) : version du /BEGIN (U6) ; 2026-12-22 : nombres non finis en champs entiers
+# 0.2 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 
 class ErreurUnites(ErreurRadEdit):
@@ -225,6 +228,27 @@ _BEGIN = re.compile(r"^/BEGIN\b[^\n]*$", re.M)
 _FENETRE_BEGIN = 20000
 
 
+def version_begin(texte: str) -> int | None:
+    """Version de format déclarée par /BEGIN (2025), ou None si illisible (U6).
+
+    C'est le premier entier de la deuxième ligne de données, après le nom du
+    calcul. Sa place n'a pas changé d'une version à l'autre : elle se lit donc
+    sans catalogue, ce qui évite de devoir connaître la version pour la lire.
+    """
+    correspondance = _BEGIN.search(texte)
+    if correspondance is None:
+        return None
+    suite = texte[correspondance.end():correspondance.end() + _FENETRE_BEGIN]
+    donnees = []
+    for ligne in suite.split("\n")[1:]:
+        if ligne.startswith("/"):
+            break
+        if not ligne.startswith(("#", "$")):
+            donnees.append(ligne)
+    champ = donnees[1][:10].strip() if len(donnees) > 1 else ""
+    return int(champ) if champ.isdigit() else None
+
+
 def lire_begin(texte: str, catalogue: Catalogue) -> SystemeUnites:
     """Lit les unités d'ENTRÉE déclarées par la carte /BEGIN d'un texte.
 
@@ -327,6 +351,8 @@ def formater_nombre(valeur: float | int, type_champ: str, largeur: int, nom: str
 
     Lève ErreurUnites si le texte ne tient pas dans la largeur du champ.
     """
+    if not math.isfinite(float(valeur)):
+        raise ErreurUnites(f"Champ « {nom} » : valeur non finie ({valeur}).")
     if type_champ == "entier":
         if float(valeur) != int(float(valeur)):
             raise ErreurUnites(
@@ -334,8 +360,6 @@ def formater_nombre(valeur: float | int, type_champ: str, largeur: int, nom: str
             )
         texte = str(int(float(valeur)))
     else:
-        if not math.isfinite(float(valeur)):
-            raise ErreurUnites(f"Champ « {nom} » : valeur non finie ({valeur}).")
         texte = format(float(valeur), ".12g")
         if not any(c in texte for c in ".eE"):
             texte += "."

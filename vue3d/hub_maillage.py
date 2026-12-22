@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maillage.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-19 : /BRIC20 dégénéré lu comme penta à 15 nœuds, C3D15 lu, MA9) ;
+VERSION : 1.3 (M8, pyramide linéaire) ; 1.2 (2026-12-19 : /BRIC20 dégénéré lu comme penta à 15 nœuds, C3D15 lu, MA9) ;
           1.1 (2026-12-19 : /BRIC20 lu, hexas à 20 nœuds écrits par inp2rad, MA8) ;
           1.0 (2026-12-17 : lot 5 de la vue 3D, « voir le modèle »)
 ================================================================================
@@ -86,7 +86,7 @@ import numpy as np
 
 from coeur.hub_langue import tr
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 ENCODAGE = "latin-1"              # MA1
 LARGEUR_ENTIER = 10               # MA4
@@ -101,6 +101,7 @@ GENRES = {
     "quad4": (9, 4),         # VTK_QUAD
     "tetra4": (10, 4),       # VTK_TETRA
     "hexa8": (12, 8),        # VTK_HEXAHEDRON
+    "pyramide5": (14, 5),    # VTK_PYRAMID
     "penta6": (13, 6),       # VTK_WEDGE
     "tri6": (22, 6),         # VTK_QUADRATIC_TRIANGLE
     "quad8": (23, 8),        # VTK_QUADRATIC_QUAD
@@ -138,7 +139,7 @@ ORDRE_VTK_PENTA15 = [0, 1, 2, 4, 5, 6, 8, 9, 11, 16, 17, 19, 12, 13, 14]
 
 # Types d'éléments du .inp lus (MA5) : type Abaqus -> genre.
 TYPES_INP = {
-    "C3D4": "tetra4", "C3D6": "penta6",
+    "C3D4": "tetra4", "C3D5": "pyramide5", "C3D6": "penta6",
     "C3D8": "hexa8", "C3D8R": "hexa8", "C3D8I": "hexa8", "C3D8H": "hexa8",
     "C3D10": "tetra10", "C3D10M": "tetra10", "C3D10T": "tetra10",
     "C3D20": "hexa20", "C3D20R": "hexa20",
@@ -507,6 +508,9 @@ def _elements_rad(tete: str, piece: int, donnees: list[str], maillage, blocs, ou
             continue
         i += lignes_par_element
         genre_element = genre if tete != "BRIC20" else genre_bric20
+        # M8 : reconnaître le /BRICK à sommet unique émis par l'export natif.
+        if tete == "BRICK" and len(set(noeuds[:5])) == 5 and len(set(noeuds[4:])) == 1:
+            genre_element, noeuds = "pyramide5", noeuds[:5]
         if tete == "SHELL" and (noeuds[3] == 0 or noeuds[3] == noeuds[2]):
             genre_element, noeuds = "tri3", noeuds[:3]
         if 0 in noeuds:

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_service.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-17 : tests du service sautés sous Windows, voir plus bas) ;
+VERSION : 1.6 (2026-12-19 : hub_config_serveur.ini 1.4) ; 1.5 (2026-12-17 : tests du service sautés sous Windows, voir plus bas) ;
           1.4 (2026-12-16 : redirection des chemins sûre sous Windows,
           rediriger_ini) ; 1.3 (2026-12-16 : .ini serveur 1.3, libellés anglais) ; 1.2 (2026-12-14) — 1.1 : .ini livré en 1.1 (page Courbes) ; 1.2 : .ini 1.2, réglages PrePoMax
 ================================================================================
@@ -355,7 +355,7 @@ def test_version_ini(tmp_path):
     assert s.version_ini(a) == "1.0" and s.version_ini(tmp_path / "absent") == ""
     assert s.avertissement_version_ini(a, a) == ""
     assert "1.1" in s.avertissement_version_ini(a, b)
-    assert s.version_ini(INI_LIVRE) == "1.3"
+    assert s.version_ini(INI_LIVRE) == "1.4"
 
 
 def test_reglages_prepomax(tmp_path):

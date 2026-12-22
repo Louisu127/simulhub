@@ -15,19 +15,24 @@ With nostatic:
 The actual conversion is performed by:
     python -m animtovtkhdf
 
-VERSION 1.1 (2026-12-17, SimulHub) : le convertisseur est lu dans la copie
+VERSION 1.3 (2026-12-22 : jamais de reussite sans fichier complet. La conversion
+ecrit dans <sortie>.partiel, controle par controler_sortie, puis renomme : un
+echec ne laisse pas de .vtkhdf illisible et garde celui d'avant. Prix : pendant
+une reconversion, l'ancien et le nouveau fichier occupent le disque ensemble) ;
+1.2 (2026-12-22 : nom standard du manifeste) ; 1.1 (2026-12-17, SimulHub) : le convertisseur est lu dans la copie
 livree a cote de ce fichier (openradioss-to-vtkhdf/src), sans « pip install ».
 Avant, il fallait lancer install.bat dans chaque Python : le Python
 embeddable pose par le setup.exe de SimulHub ne l'avait pas (code 20).
-Ses dependances (numpy, h5py) sont dans requirements-bureau.txt.
+Ses dependances (numpy, h5py) sont dans requirements.txt.
 Le chemin est ajoute par la commande elle-meme (-c ... runpy), et non par
 PYTHONPATH : le Python embeddable ignore PYTHONPATH (fichier ._pth).
 Si le dossier livre manque, on retombe sur un animtovtkhdf installe par pip.
 """
 
-__version__ = "1.1"
+__version__ = "1.3"
 
 
+import os
 import re
 import subprocess
 import sys
@@ -216,6 +221,44 @@ def find_anim_files(directory: Path):
         raise ValueError("Duplicate ANIM numbers were detected.")
 
     return [item["path"] for item in anim_files]
+
+
+# ============================================================
+# Output check (VERSION 1.3)
+# ============================================================
+
+def controler_sortie(chemin: Path, nombre_pas: int) -> str:
+    """Dit ce qui manque dans un .vtkhdf fraichement ecrit ("" s'il est complet).
+
+    Le convertisseur n'ecrit l'assemblage qu'au dernier pas de temps : son
+    absence signale une conversion interrompue. Seule la structure est
+    controlee, pas les valeurs des champs.
+
+    Args:
+        chemin : fichier a controler.
+        nombre_pas : nombre d'animations converties.
+    """
+    # Import tardif : h5py peut manquer, et le code 20 doit alors sortir avant.
+    import h5py
+
+    try:
+        with h5py.File(chemin, "r") as fichier:
+            racine = fichier.get("VTKHDF")
+            if racine is None:
+                return "the file is empty (no VTKHDF group)"
+            if not len(racine.get("Assembly", ())):
+                return "the conversion stopped before the last time step (no part in the assembly)"
+            for nom in racine["Assembly"]:
+                bloc = racine[nom]
+                if "Points" not in bloc:
+                    return f"part {nom} has no points"
+                # Un seul pas de temps : le convertisseur n'ecrit pas « Steps ».
+                pas = len(bloc["NumberOfPoints"])
+                if pas != nombre_pas:
+                    return f"part {nom} has {pas} time step(s) instead of {nombre_pas}"
+    except (OSError, KeyError) as exc:
+        return f"unreadable file ({exc})"
+    return ""
 
 
 # ============================================================
@@ -479,8 +522,10 @@ def main(argv):
     # Add ANIM files
     command.extend(str(path) for path in anim_files)
 
-    # Add output file
-    command.append(str(output_path))
+    # Fichier provisoire : le nom final n'apparait qu'apres controle. Son
+    # extension n'est pas .vtkhdf, SimulHub ne le prend donc pas pour un resultat.
+    partial_path = output_dir / (output_filename + ".partiel")
+    command.append(str(partial_path))
 
     # --------------------------------------------------------
     # Display operation
@@ -511,6 +556,7 @@ def main(argv):
 
     except OSError as exc:
 
+        partial_path.unlink(missing_ok=True)
         return error(
             f"Unable to execute the converter:\n{exc}",
             ERR_CONVERSION,
@@ -524,8 +570,9 @@ def main(argv):
 
         print()
 
+        partial_path.unlink(missing_ok=True)
         return error(
-            "animtovtkhdf reported an error.\n"
+            "animtovtkhdf reported an error (see the message above).\n"
             f"Converter return code: {result.returncode}",
             ERR_CONVERSION,
         )
@@ -534,12 +581,32 @@ def main(argv):
     # Check resulting file
     # --------------------------------------------------------
 
-    if not output_path.exists():
+    if not partial_path.exists():
 
         return error(
             "The converter returned success, "
             "but the VTKHDF output file was not found:\n"
-            f"{output_path}",
+            f"{partial_path}",
+            ERR_CONVERSION,
+        )
+
+    defaut = controler_sortie(partial_path, len(anim_files))
+    if defaut:
+        partial_path.unlink(missing_ok=True)
+        return error(
+            "The converter returned success, "
+            f"but the VTKHDF file is incomplete:\n{defaut}",
+            ERR_CONVERSION,
+        )
+
+    try:
+        os.replace(partial_path, output_path)
+    except OSError as exc:
+        # Windows : l'ancien .vtkhdf est encore ouvert (Vue 3D, ParaView). Le
+        # nouveau est complet : on le garde au lieu de refaire la conversion.
+        return error(
+            f"Unable to replace the VTKHDF file, is it still open?\n{exc}\n"
+            f"The converted file is kept here:\n{partial_path}",
             ERR_CONVERSION,
         )
 

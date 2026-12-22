@@ -1,6 +1,6 @@
 # OpenRadioss ANIM → VTKHDF
 
-_Version 1.1 (2026-12-17) : installation automatique dans SimulHub (Python embeddable)._
+_Version 1.3 (2026-12-22 : titres accentués acceptés, plus de fichier incomplet annoncé comme réussi) ; 1.2 (2026-12-22 : manifeste standard) ; 1.1 (2026-12-17) : installation automatique dans SimulHub (Python embeddable)._
 
 Outil Windows permettant de convertir automatiquement une série de fichiers ANIM OpenRadioss en un fichier VTKHDF unique.
 
@@ -20,7 +20,7 @@ La documentation OpenRadioss recommande Python 3.10 ou supérieur.
 **Dans SimulHub (depuis la version 1.1 de `AnimToVTKHDF.py`, 2026-12-17), rien à faire.**
 
 - `config.bat` trouve tout seul le Python de SimulHub : `SimulHub\python\` (posé par le setup.exe), sinon `SimulHub\WPy64-*\python\` (WinPython), par `_trouver_python.bat`.
-- Le convertisseur est lu directement dans `openradioss-to-vtkhdf\src\`, livré avec SimulHub : plus besoin de `pip install`. Ses dépendances (`numpy`, `h5py`) sont dans `requirements-bureau.txt`.
+- Le convertisseur est lu directement dans `openradioss-to-vtkhdf\src\`, livré avec SimulHub : plus besoin de `pip install`. Ses dépendances (`numpy`, `h5py`) sont dans `requirements.txt`.
 - `install.bat` reste utilisable pour installer le convertisseur par pip dans un autre Python ; il ne sert plus dans SimulHub. Si le dossier `openradioss-to-vtkhdf\` manque, l'enveloppe se sert d'un `animtovtkhdf` installé par pip.
 
 ## 3. Utilisation

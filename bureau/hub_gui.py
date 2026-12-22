@@ -2,7 +2,10 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 7.0 (2026-12-17 : refonte RF3 — courbes de la Vue 3D ouvertes dans la
+VERSION : 7.2 (2026-12-19 : règle du .inp du mailleur posée sur la page Modèle, G37) ;
+          7.1 (2026-12-19 : fichier modèle SimulHub de la page Modèle, règle du .ini
+          posée sur la page, onglets CAO modifiés consultés avant de quitter, G37) ;
+          7.0 (2026-12-17 : refonte RF3 — courbes de la Vue 3D ouvertes dans la
           page Courbes, G36) ;
           6.9 (2026-12-17 : refonte RF1 — rail rangé Pré / Calcul / Post,
           Journal en bas près des Réglages, barre d'étude au-dessus des pages,
@@ -340,6 +343,12 @@ ou, depuis le dossier du projet :
          rien. La page Courbes n'est pas concernée (lot RF3).
       c. Modèle (modélisation) et Vue 3D (analyse) restent deux pages
          distinctes (G34) : la barre est commune, pas leur contenu.
+  G37 (7.1) FICHIER MODÈLE SIMULHUB (chantier mailleur, lot M2) : à chaque
+      chargement de la configuration, `_poser_regles_modele` déclare
+      l'extension du fichier modèle (declarer_extension_modele) et pose sur la
+      page Modèle la règle de son emplacement (chemin_modele_simulhub, I25),
+      (7.2) et celle du .inp du mailleur (chemin_maillage_simulhub).
+      Quitter consulte d'abord les onglets CAO modifiés (U25).
   G36 (7.0) PASSERELLE VUE 3D → COURBES (refonte RF3) : le signal
       `vers_courbes(chemin)` de la page Vue 3D (U24 de hub_gui_vue3d) ouvre
       le CSV que l'utilisateur vient d'enregistrer dans un nouveau tracé de
@@ -397,7 +406,7 @@ from bureau.hub_gui_etude import (
 from bureau.hub_gui_reglages import DOMAINE_LANGUES, DOSSIER_LANGUES
 from bureau.hub_gui_contexte import BarreEtude, MemoireOnglets, etude_contenant
 from bureau.hub_gui_modele import PageModele
-from bureau.hub_gui_vue3d import PageVue3D, est_modele
+from bureau.hub_gui_vue3d import PageVue3D, declarer_extension_modele, est_modele
 from bureau.hub_moniteur import EtatTravail, MoniteurReduit
 from bureau.hub_notes import DialogueNotes, EntreeNote
 
@@ -462,7 +471,7 @@ from coeur import hub_langue
 from coeur.hub_langue import tr
 from coeur.hub_version import lire_version
 
-__version__ = "7.0"
+__version__ = "7.2"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
@@ -1070,6 +1079,7 @@ class FenetreSimulHub(QMainWindow):
         self.page_modele = PageModele(
             dossier_depart=lambda: self.etude_courante.chemin if self.etude_courante else None)
         self.page_modele.nombre_change.connect(lambda _n: self._actualiser_rail())
+        self._poser_regles_modele()                                     # G37
         self.pages.addWidget(self.page_modele)
 
         self.montrer_page(self.PAGE_ETUDES)
@@ -2916,8 +2926,16 @@ class FenetreSimulHub(QMainWindow):
                    ".sauvegarde à côté du .ini.").format(erreur=erreur),
             )
             return
+        self._poser_regles_modele()                                     # G37
         self.rafraichir()
         self.statusBar().showMessage(tr("Réglages enregistrés."))
+
+    def _poser_regles_modele(self) -> None:
+        """G37 : extension et emplacement du fichier modèle SimulHub (I25)."""
+        from coeur.hub_core import chemin_maillage_simulhub, chemin_modele_simulhub
+        declarer_extension_modele(self.config.modele_extension)
+        self.page_modele.regle_modele = lambda cao: chemin_modele_simulhub(self.config, cao)
+        self.page_modele.regle_maillage = lambda modele: chemin_maillage_simulhub(self.config, modele)
 
     def closeEvent(self, evenement) -> None:  # noqa: N802 — nom imposé par Qt
         """Empêche de fermer la fenêtre pendant un calcul sans le dire.
@@ -2934,6 +2952,11 @@ class FenetreSimulHub(QMainWindow):
             if not assistant.close():
                 evenement.ignore()
                 return
+        # U25 de hub_gui_vue3d : un onglet CAO modifié propose d'enregistrer
+        # son fichier modèle ; « Annuler » interrompt la fermeture.
+        if not self.page_modele.peut_tout_fermer():
+            evenement.ignore()
+            return
         actifs = self.travaux_actifs()
         if actifs:
             noms = ", ".join(trav.nom_etude for trav in actifs)
