@@ -580,7 +580,8 @@ def controler_materiau(schema, catalogue, bib, ligne, unites):
         options_actives=options, id_premiere_courbe=schema.fonction.premier_id)
 
 
-def composer(modele, definitions: Definitions, noms_inp: dict, ressources, reperes=None) -> tuple[list, list[str]]:
+def composer(modele, definitions: Definitions, noms_inp: dict, ressources, reperes=None, *,
+             interfaces_sorties=None) -> tuple[list, list[str]]:
     """Liste d'attente (rad_edition) qui applique les lignes ACTIVES au
     starter ouvert `modele` (ModeleEditable), et le récit ligne par ligne.
 
@@ -687,6 +688,9 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources, reper
             attente = modele.ajouter(attente, ajout)
         except (ErreurRadEdit, ErreurDefinitions) as erreur:
             raise ErreurDefinitions(f"{c['nom']} : {erreur}") from erreur
+        # M7 : fournir les IDs réellement alloués sans modifier les recettes ni RadEdit.
+        if interfaces_sorties is not None:
+            interfaces_sorties[c["nom"]] = tuple(ajout.ids_de("INTER"))
         recit.append(tr("{ligne} : recette « {recette} », /INTER {ids}").format(
             ligne=c["nom"], recette=c["recette"], ids=", ".join(map(str, ajout.ids_de("INTER")))))
     for r in (r for r in definitions.rigides if r["actif"]):                       # DC11

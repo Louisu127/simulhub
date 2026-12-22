@@ -1,9 +1,12 @@
 # Journal de reprise partagé
 
-## 2026-12-22 — Codex — Finalisation M7 — en cours
+## 2026-12-22 — Codex — M7 finalisation — en revue
 
-- Branche `gpt6/m7-finalisation` → `gpt6/chantier-preprocesseur`, base `6632c76`. Décision Louis : AMS, historiques éléments et contacts, sections de mesure ; optimisation et autres fonctions Engine reportées après intégration main et fiabilisation physique.
-- Contrat M6 : `hub_definitions_cao.composer` recevra un paramètre facultatif `interfaces_sorties` (dict fourni par le seul export natif, nom de contact logique → IDs d'INTER réellement composés). Aucun changement des recettes ni des cartes de contact. Préserver ce paramètre dans M6, coordonner les éventuels changements de noms de contacts ; `hub_export_rad` transmet les sélections et ce registre à Calcul. M7 possède les sections et historiques ; M6 conserve sa topologie. Pas de nouveau numéro de .shm.
+- Branche `gpt6/m7-finalisation`, départ `6632c76`, cible `gpt6/chantier-preprocesseur`.
+- AMS global, TH/BRIC, TH/INTER et SECT + TH/SECTIO. Sections manuelles sur sélections de maillage ; coupe par plan reportée. Voir [ENGINE.md](ENGINE.md).
+- Contrat avec M6 : `dc.composer(..., interfaces_sorties=...)` renseigne les ID réels des interfaces par nom de contact, sans modifier la signature des recettes ni le format .shm. Préserver ce paramètre optionnel lors de l'intégration de M6.
+- 58 tests ciblés, 56 réussis et 2 ignorés (dépendances absentes), dont 9 nouveaux tests. Compilation Python et catalogue anglais vérifiés. Pas d'essai Qt, Windows ni solveur réel dans cet environnement. Ne pas déclarer la validation utilisateur ou physique acquise.
+- Le reste des demandes Engine est reporté après main et fiabilisation physique, selon la décision de Louis. Ne pas ouvrir de nouveau lot d'optimisation M7 avant ce jalon.
 
 ## 2026-12-22 — Codex — M7, rapprochement après M6
 
@@ -142,3 +145,4 @@
 - Les PR 54 et 55 sont fusionnées sur la branche de chantier. La PR 56 vers main reste gelée. Toute nouvelle intégration doit reprendre les lots suivants et contrôler les éventuels conflits avec main.
 - Campagne utilisateur précédente : six fins normales Starter et Engine, échec de conversion TH sous Windows. Des écarts sur le cas quadratique et le cas hyperélastique restent à investiguer. La cause n’est pas établie.
 - Le périmètre a changé après la PR 56. Les modèles de démonstration sont reportés et aucune validation physique automatique n’est exigée. Les critères de conformité des fichiers restent applicables.
+

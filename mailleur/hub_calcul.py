@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """SimulHub — calcul explicite — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-22, réglages Engine M7) ; 1.4 (2026-12-21, rotations RBODY) ; 1.3 (2026-12-21, mouvements imposés) ; 1.2 (2026-12-21, repères cartésiens fixes) ; 1.1 (2026-12-20, force distribuée). Données du .shm et écriture Engine sans Qt.
+VERSION : 1.6 (2026-12-22, AMS et historiques M7) ; 1.5 (2026-12-22, réglages Engine M7) ; 1.4 (2026-12-21, rotations RBODY) ; 1.3 (2026-12-21, mouvements imposés) ; 1.2 (2026-12-21, repères cartésiens fixes) ; 1.1 (2026-12-20, force distribuée). Données du .shm et écriture Engine sans Qt.
 Les temps sont exprimés en secondes. Les charges utilisent les noms des
 sélections, jamais les numéros de groupes d'un maillage antérieur.
 """
 from __future__ import annotations
 
 import math
-from mailleur import hub_reperes as rp
+from mailleur import hub_reperes as rp, hub_historiques as hist
 import re
 from copy import deepcopy
 from dataclasses import dataclass, field, asdict
@@ -16,7 +16,7 @@ from coeur.hub_langue import tr, marquer
 from mailleur.hub_force_distribuee import DISTRIBUEE, coefficients, verifier_repartition
 from radcoeur import rad_edition as ed
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 SORTIES = {
     "VECT/DISP": marquer("Déplacement"), "VECT/VEL": marquer("Vitesse"),
@@ -28,7 +28,7 @@ SORTIES = {
     "BRICK/TENS/STRESS": marquer("Tenseur des contraintes"),
     "ELEM/VONM": marquer("Contrainte de von Mises"), "ELEM/EPSP": marquer("Déformation plastique"),
     "ELEM/ENER": marquer("Énergie"), "ELEM/HOURG": marquer("Énergie de hourglass"),
-    "ELEM/DENS": marquer("Masse volumique"), "MASS": marquer("Masse"),
+    "ELEM/AMS": marquer("Éléments traités par AMS"), "ELEM/DENS": marquer("Masse volumique"), "MASS": marquer("Masse"),
     "ELEM/DT": marquer("Pas de temps élémentaire"), "NODA/DT": marquer("Pas de temps nodal"),
     "NODA/DMAS": marquer("Masse ajoutée"),
 }
@@ -41,7 +41,8 @@ HISTORIQUES = {
 }
 MODES_DT = {"solveur": marquer("Automatique (défaut solveur)"),
             "element": marquer("Pas élémentaire"), "nodal": marquer("Pas nodal sans ajout de masse"),
-            "masse": marquer("Pas nodal avec mass scaling")}
+            "masse": marquer("Pas nodal avec mass scaling"),
+            "ams": marquer("Advanced Mass Scaling (AMS)")}
 REGLAGES_ENGINE = dict(mode_dt="solveur", facteur_dt="0.9", minimum_dt="",
                        debut_anim="0", fin_anim="", pas_anim="",
                        cycles_print=100, lignes_print=50, console=True,
@@ -187,6 +188,14 @@ class Calcul:
                 raise ValueError(tr("Chargements ou cartes illisibles."))
         if any(not isinstance(c[k], str) for c in obj.charges for k in ("debut", "arret") if k in c):
             raise ValueError(tr("Chargements ou cartes illisibles."))
+        for suivi in obj.suivis:
+            if "famille" in suivi and (not isinstance(suivi["famille"], str) or suivi["famille"] not in hist.FAMILLES):
+                raise ValueError(tr("Chargements ou cartes illisibles."))
+            if suivi.get("famille") == "SECTIO" and (not isinstance(suivi.get("cote"), str)
+                    or not isinstance(suivi.get("repere_section"), list)
+                    or len(suivi["repere_section"]) != 3
+                    or not all(isinstance(n, str) for n in suivi["repere_section"])):
+                raise ValueError(tr("Chargements ou cartes illisibles."))
         obj.options_engine()
         return obj
 
@@ -222,7 +231,7 @@ class Calcul:
             facteur = nombre(o["facteur_dt"])
             if not 0 < facteur <= 1:
                 raise ValueError(tr("Le facteur de pas de temps doit être dans ]0, 1]."))
-            if o["mode_dt"] == "masse":
+            if o["mode_dt"] in ("masse", "ams"):
                 mini = nombre(o["minimum_dt"])
                 if not 0 < mini <= fin:
                     raise ValueError(tr("Le pas cible du mass scaling doit être positif et inférieur ou égal à la durée."))
@@ -249,7 +258,7 @@ class Calcul:
         lignes = ["#RADIOSS ENGINE", f"/PRINT/{cycles}/{o['lignes_print']}",
                   f"/RUN/{racine(self.nom or nom)}/1", f"{fin:.16g}"]
         if facteur is not None:
-            mot = {"element": "/DT", "nodal": "/DT/NODA", "masse": "/DT/NODA/CST/0"}[o["mode_dt"]]
+            mot = {"element": "/DT", "nodal": "/DT/NODA", "masse": "/DT/NODA/CST/0", "ams": "/DT/AMS/0"}[o["mode_dt"]]
             lignes += [mot, reel(facteur) + reel(mini)]
         if self.sorties:
             # Conserver le format historique lorsque la fenêtre n'est pas personnalisée.
@@ -278,7 +287,7 @@ class Calcul:
                 lignes.append(carte["texte"].rstrip("\n"))
         return "\n".join(lignes) + "\n"
 
-    def problemes(self, nom, cibles, surfaces=None, pivots=()):
+    def problemes(self, nom, cibles, surfaces=None, pivots=(), *, elements=None, contacts=None):
         erreurs = []
         try:
             self.engine(nom)
@@ -320,8 +329,14 @@ class Calcul:
         if (suivis or self.bilan_pieces) and not self.historique.strip():
             erreurs.append(tr("Renseignez l’intervalle TH pour les historiques."))
         for s in suivis:
-            if s["genre"] not in HISTORIQUES or s["selection"] not in cibles:
-                erreurs.append(tr("Historique sans cible ou grandeur valide."))
+            try:
+                if s.get("famille", "NODE") == "NODE":
+                    if s["genre"] not in HISTORIQUES or s["selection"] not in cibles:
+                        raise ValueError(tr("Historique sans cible ou grandeur valide."))
+                else:
+                    hist.verifier_suivi(s, cibles, elements, contacts)
+            except ValueError as exc:
+                erreurs.append(f"{s['selection']} · {exc}")
         for i, carte in enumerate(self.cartes, 1):
             if carte.get("actif", True):
                 try:
@@ -330,7 +345,8 @@ class Calcul:
                     erreurs.append(f"{i} · {exc}")
         return erreurs
 
-    def completer(self, texte, groupes, surfaces, noeuds, aires=None, reperes=None):
+    def completer(self, texte, groupes, surfaces, noeuds, aires=None, reperes=None, *,
+                  elements=None, contacts=None, maillage=None):
         """Résout les /GRNOD après les ajouts matériau, contact et conditions."""
         corps, sep, fin = texte.rpartition("\n/END")
         if not sep or fin.strip():
@@ -338,7 +354,7 @@ class Calcul:
         lignes = []
         # Ne pas recopier tous les nœuds et éléments à chaque recherche d’identifiant.
         entetes = "\n".join(re.findall(r"^/.*", texte, re.MULTILINE))
-        pris = {f: ed.ids_utilises(entetes, f) for f in (*CHARGES, "FUNCT", "TH", "GRNOD")}
+        pris = {f: ed.ids_utilises(entetes, f) for f in (*CHARGES, "FUNCT", "TH", "GRNOD", "GRBRIC", "SECT")}
         for carte in self.cartes:
             if not carte.get("actif", True) or carte["destination"] != "Starter":
                 continue
@@ -411,11 +427,19 @@ class Calcul:
                 lignes += [entete + f"{0:10}{0:10}", reel(1) + reel(1) + reel(debut) + reel(arret)]
             else:
                 raise ValueError(tr("Type ou direction incorrecte."))
+        if self.options_engine()["mode_dt"] == "ams":
+            if re.search(r"^/AMS(?:/|$)", entetes, re.M | re.I) or any(
+                    l.splitlines()[0].upper() == "/AMS" for l in lignes if l):
+                raise ValueError(tr("Un ancien bloc /AMS est actif : désactivez-le avant d’activer AMS."))
+            lignes += ["/AMS", f"{0:10}"]
         if self.bilan_pieces:
             compteurs["TH"] += 1
             lignes += [f"/TH/PART/{compteurs['TH']}", "Bilan par piece", "DEF", f"{0:10}"]
         for suivi in self.suivis:
             if not suivi.get("actif", True):
+                continue
+            if suivi.get("famille", "NODE") != "NODE":
+                lignes.extend(hist.blocs(suivi, suivant, groupes, noeuds, elements or {}, contacts or {}, maillage))
                 continue
             compteurs["TH"] += 1
             cle, cible = suivi["genre"], suivi["selection"]

@@ -263,8 +263,17 @@ class ModeleSimulHub:
     def renommer_cible(self, ancien, nouveau):
         """Les chargements suivent les sélections et points de référence."""
         for c in self.calcul.charges + self.calcul.suivis:
-            if c["selection"].lower() == ancien.lower():
+            if c.get("famille") != "INTER" and c["selection"].lower() == ancien.lower():
                 c["selection"] = nouveau
+            if c.get("famille") == "SECTIO":
+                if c["cote"].lower() == ancien.lower():
+                    c["cote"] = nouveau
+                c["repere_section"] = [nouveau if n.lower() == ancien.lower() else n for n in c["repere_section"]]
+
+    def renommer_contact(self, ancien, nouveau):
+        for s in self.calcul.suivis:
+            if s.get("famille") == "INTER" and s["selection"] == ancien:
+                s["selection"] = nouveau
 
     def identite_de_tag(self, tag: int) -> dict | None:
         """Identité projetée sur un tag, y compris les références orphelines."""
