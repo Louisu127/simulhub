@@ -1,6 +1,6 @@
 # RadEdit — État des versions
 
-**Version de ce fichier : v1.15 (mis à jour le 2026-12-19 : éditeurs des bibliothèques déplacés dans SimulHub\bureau, partagés avec la page Modèle ; v1.14 : rad_config.py déplacé dans radcoeur, lot 6b de SimulHub ; v1.13 : chantier R, cœur sorti dans SimulHub\radcoeur, Python de SimulHub ; v1.12 : réglages personnels dans rad_config_local.ini ; v1.11 : interface en anglais, 0.24 ; v1.10 : socle de traduction de l'interface ; v1.9 : documentation en anglais)**
+**Version de ce fichier : v1.16 (mis à jour le 2026-12-22 : M5, matériaux au format du /BEGIN, `rad_gui` 0.23 ; v1.15 : éditeurs des bibliothèques déplacés dans SimulHub\bureau, partagés avec la page Modèle ; v1.14 : rad_config.py déplacé dans radcoeur, lot 6b de SimulHub ; v1.13 : chantier R, cœur sorti dans SimulHub\radcoeur, Python de SimulHub ; v1.12 : réglages personnels dans rad_config_local.ini ; v1.11 : interface en anglais, 0.24 ; v1.10 : socle de traduction de l'interface ; v1.9 : documentation en anglais)**
 Source : v1.7 du 2026-11-16, plus la livraison 0.23 (RadEdit web pour la version serveur de SimulHub).
 Ce fichier est la référence des versions par fichier.
 
@@ -177,10 +177,9 @@ Les préfixes R, G, M et E existent aussi dans SimulHub avec un autre sens. Les 
 - Import : les unités des axes de courbes et de faisceaux ne sont contrôlées qu'à l'insertion, pas à la lecture.
 - Import et export ne sont testés que par appels (offscreen) : les boîtes elles-mêmes restent à essayer à la main une fois.
 
-- **À vérifier au premier lancement des tests** : la famille sous laquelle `data_hierarchy.cfg` range /VISC/PRONY et /VISC/LPRONY. Le schéma dit `VISC`. Si l'index les range ailleurs, RadEdit les retrouve par alias seul (`_carte`). Si l'alias lui-même diffère (`USER_NAMES`), le test « catalogue réel » échoue en nommant la carte : corriger `alias` dans le `.toml`.
+- Vérifié le 2026-12-22 sur les `.cfg` réels : l'index nomme les deux viscosités VISC_PRONY et VISC_LPRONY, famille MAT. Le schéma 0.7 est corrigé (`collaboration/MATERIAUX.md`).
 - **À vérifier avant le premier calcul** :
   - convention de signe des courbes LAW70 ;
-  - comportement du starter avec des nu_i vides dans LAW62 ;
   - dimension de `mu_max` de LAW62 (« eddyviscosity » dans le `.cfg`) ;
   - lois qui acceptent Form = 1 de /VISC/LPRONY.
 - Non pris en charge : courbe de traction de LAW70 (Itens = 1), Itab = 1 ou 2 de /VISC/PRONY.

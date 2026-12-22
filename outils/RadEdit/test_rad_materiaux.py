@@ -277,12 +277,12 @@ VISC_LPRONY = (
 )
 
 
-def catalogue(biquad=BIQUAD_2026, ogden=OGDEN_2026, famille_visc="VISC") -> Catalogue:
+def catalogue(biquad=BIQUAD_2026, ogden=OGDEN_2026, famille_visc="MAT") -> Catalogue:
     """Catalogue minimal : les cartes utilisées par le schéma livré.
 
-    `famille_visc` : famille sous laquelle ranger /VISC/PRONY et LPRONY. Elle
-    n'a pas été vérifiée sur data_hierarchy.cfg ; un test la change pour
-    éprouver le repli par alias de `_carte`.
+    `famille_visc` : famille où ranger VISC_PRONY et VISC_LPRONY. C'est MAT dans
+    data_hierarchy.cfg (vérifié le 2026-12-22) ; un test la change pour éprouver
+    le repli par alias de `_carte`.
     """
     cat = Catalogue(version="radioss2026", racine=None)
     for famille, alias, gabarits, listes in (
@@ -298,8 +298,8 @@ def catalogue(biquad=BIQUAD_2026, ogden=OGDEN_2026, famille_visc="VISC") -> Cata
         ("MAT", ("LAW88",), LAW88, ()),
         ("MAT", ("FOAM_TAB", "LAW70"), LAW70, ()),
         ("MAT", ("VISC_HYP", "LAW62"), LAW62, LISTES_LAW62),
-        (famille_visc, ("PRONY",), VISC_PRONY, ()),
-        (famille_visc, ("LPRONY",), VISC_LPRONY, ()),
+        (famille_visc, ("VISC_PRONY",), VISC_PRONY, ()),
+        (famille_visc, ("VISC_LPRONY",), VISC_LPRONY, ()),
         ("FAIL", ("BIQUAD",), biquad, ()),
         ("CURVE", ("FUNCT",), FUNCT, ()),
     ):
@@ -1872,8 +1872,8 @@ def test_visc_sans_termes_refusee():
 
 
 def test_visc_famille_inconnue_trouvee_par_alias():
-    """Repli de `_carte` : /VISC/PRONY rangée ailleurs que dans la famille VISC."""
-    ins = rm.composer_insertion(SCHEMA, catalogue(famille_visc="MAT"), avec_prony(nez_sirx()),
+    """Repli de `_carte` : carte rangée dans une autre famille que celle du schéma."""
+    ins = rm.composer_insertion(SCHEMA, catalogue(famille_visc="VISC"), avec_prony(nez_sirx()),
                                 "law70", MG_MM_S, 7, nom_viscosite="visc_prony")
     assert "/VISC/PRONY/7" in ins.texte
 

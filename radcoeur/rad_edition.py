@@ -1,7 +1,7 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.11 (2026-12-22, articulations et ressorts, ED22) ; 0.10 (2026-12-22, contact sur des groupes existants, ED21) ; 0.9 (2026-12-21, rotations RBODY) ; 0.8 (2026-12-21, repères cartésiens fixes) ; 0.7 (2026-12-20 : liaisons rigides /RBODY, /RBE2, /RBE3, ED20) ;
+VERSION : 0.12 (2026-12-22, M5 : matériaux écrits au format du /BEGIN, ED23) ; 0.11 (2026-12-22, articulations et ressorts, ED22) ; 0.10 (2026-12-22, contact sur des groupes existants, ED21) ; 0.9 (2026-12-21, rotations RBODY) ; 0.8 (2026-12-21, repères cartésiens fixes) ; 0.7 (2026-12-20 : liaisons rigides /RBODY, /RBE2, /RBE3, ED20) ;
           0.6.1 (2026-12-19 : /BRIC20 rangé avec le maillage, hors arbre) ;
           0.6 (2026-12-19 : lot 7, groupes de nœuds et surfaces tirés
           d'une sélection à la souris, conditions sur ces nœuds, ED17–ED19) ;
@@ -172,6 +172,12 @@ INVARIANTS
       (matériau 0), sa /PROP et un élément /SPRING entre deux nœuds. Le
       contenu de la /PROP vient de l'appelant. L'élément porte le numéro de
       sa /PART : les deux familles n'ont pas d'autre auteur ici.
+  ED23 (0.12, M5) UN MATÉRIAU EST COMPOSÉ AU FORMAT DE LA VERSION DU /BEGIN
+      (C14 de rad_cartes), donc parfois antérieur à celui du catalogue : c'est
+      ainsi que le Starter le relira. Un paramètre qui n'existe pas dans cette
+      version est refusé en le nommant (M4 de rad_materiaux). Les CONTACTS
+      gardent le catalogue courant : leur recette est attachée au format de sa
+      création (K2 de rad_contacts).
 
 ================================================================================
 """
@@ -188,7 +194,7 @@ from pathlib import Path
 from . import rad_contacts, rad_fichier, rad_materiaux, rad_unites
 from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.11"
+__version__ = "0.12"
 
 LARGEUR = 10                         # ED1 : champs entiers de /PART
 COLONNE = {"propriete": 0, "materiau": 1}
@@ -781,6 +787,7 @@ def composer_materiau(modele: ModeleEditable, attente: list, schema, catalogue, 
         raise ErreurEdition(
             f"Unités du fichier illisibles : {erreur}. Le matériau n'est converti que dans "
             "les unités écrites dans /BEGIN.") from erreur
+    catalogue = catalogue.pour_version(rad_unites.version_begin(texte))       # ED23
     id_materiau = rad_materiaux.premier_id_libre(
         rad_materiaux.ids_utilises(texte, ("MAT",), avec_type=True))
     id_courbe = rad_materiaux.premier_id_libre(

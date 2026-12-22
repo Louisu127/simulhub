@@ -258,7 +258,7 @@ concernés.
 | Arruda-Boyce | LAW92 | mu, D, lambda_m |
 | Ajusté sur un essai | LAW69 | une courbe d'essai uniaxial |
 | Mousse élasto-plastique | LAW33 (FOAM_PLAS) | E, A/B/C ou une courbe d'écoulement, P0, Phi |
-| Mousse, squelette visqueux | LAW33, Ka = 1 | idem, plus E1, E2, Et et les viscosités |
+| Mousse, squelette visqueux | LAW33, Ka = 1 | idem, plus E1, E2 et les deux viscosités (obligatoires), Et |
 | Mousse visco-élastique | LAW35 (FOAM_VISC) | E, nu, E1, E2, n, C1 à C3 ou une courbe de pression |
 | Mousse hyperélastique tabulée | LAW88 | un faisceau de courbes de charge, décharge facultative |
 | **Mousse tabulée (0.21)** | **LAW70 (FOAM_TAB)** | **E0, Emax, un faisceau de courbes de charge, un faisceau de décharge facultatif** |
@@ -290,8 +290,8 @@ choix aucune / PRONY / LPRONY se fait à l'insertion.
 - `/VISC/PRONY` n'est prise en charge que par termes (Itab = 0). Les courbes
   de relaxation ou DMA (Itab = 1 ou 2) ne le sont pas.
 - `/VISC/LPRONY` n'est utilisable qu'avec une formulation en déformation
-  totale (`Ismstr = 10` ou `12` dans `/PROP/SOLID`). RadEdit ne peut pas le
-  vérifier depuis la bibliothèque. Le `.cfg` ne dit pas quelles lois acceptent
+  totale (`Ismstr = 10` ou `12` dans `/PROP/SOLID`). Ismstr automatique ne
+  convient pas avec LAW70. RadEdit ne peut pas le vérifier depuis la bibliothèque. Le `.cfg` ne dit pas quelles lois acceptent
   Form = 1 : à vérifier dans la documentation de la loi avant le premier
   calcul.
 
@@ -469,7 +469,7 @@ compatible) avec le VRAI catalogue désigné par
 `rad_config.ini` (et un second, 0.17, qui compose la recette de contact
 balistique sur ce même catalogue), et qui est ignoré (« skipped ») si l'installation est absente.
 **Le lancer au moins une fois sur la machine réelle** : c'est lui qui vérifie
-la famille (`VISC`) sous laquelle l'index range les deux viscosités.
+le nom (`VISC_PRONY`, `VISC_LPRONY`) sous lequel l'index range les deux viscosités.
 
 Les tests d'interface échouent aussi si une exception est levée dans un signal
 Qt : PySide6 se contente de l'imprimer, et le test passerait sinon.

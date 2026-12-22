@@ -170,6 +170,13 @@ INVARIANTS
       l'utilisateur, hors dépôt, protégé par la mise à jour) reste dans
       outils/RadEdit/ (radcoeur.DOSSIER_DONNEES) : SimulHub et RadEdit lisent
       la même bibliothèque, et rien n'est à déplacer sur un poste installé.
+  M13 (0.10, M5) CE QUE LE STARTER REFUSE EST REFUSÉ ICI, avant d'écrire, avec
+      le nom du paramètre. Les conditions sont DÉCLARÉES dans le schéma
+      ([[modeles.x.controles]]) et relevées dans les lecteurs du Starter : elles
+      ne traduisent aucun avis de modélisation. Un champ vide n'est contrôlé
+      que si la condition l'exige, puisque le Starter lui donne alors son
+      défaut. Les valeurs sont comparées dans l'unité du schéma, donc de la
+      même façon quel que soit le système du fichier.
 
 ================================================================================
 """
@@ -199,7 +206,7 @@ from .rad_cartes import (
 from .rad_insertion import LigneProposee, composer
 from .rad_unites import SystemeUnites, convertir, formater_nombre
 
-__version__ = "0.9"  # 2026-12-22 : contrôle des nombres non finis
+__version__ = "0.10"  # 2026-12-22 (M5) : contrôles déclarés par les modèles (M13) ; 0.9, 2026-12-22 : 2026-12-22 : contrôle des nombres non finis
 # 0.7 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 NOM_SCHEMA = "rad_materiaux_lois.toml"
@@ -421,6 +428,32 @@ class Option:
 
 
 @dataclass(frozen=True)
+class Controle:
+    """Une condition vérifiée avant d'écrire un modèle (M13).
+
+    Une seule forme par contrôle :
+      - `element` : valeur d'un paramètre, ou de chaque terme d'une colonne de
+        série (« serie.colonne »), comparée à `min` et `max` ;
+      - `somme` : somme de termes « parametre » ou « parametre*parametre », ou
+        d'une colonne de série, comparée aux mêmes bornes. Un terme vide vaut 0 ;
+      - `element` et `au_plus` ou `avant` : comparé à un second paramètre ;
+      - `element` et `exige_par` : ne peut être vide ou nul si le second ne
+        l'est pas.
+    `exclues` nomme les bornes qui sont elles-mêmes refusées.
+    """
+
+    motif: str
+    element: str = ""
+    somme: tuple[str, ...] = ()
+    min: float | None = None
+    max: float | None = None
+    exclues: tuple[str, ...] = ()
+    au_plus: str = ""
+    avant: str = ""
+    exige_par: str = ""
+
+
+@dataclass(frozen=True)
 class Modele:
     """Une loi matériau, un critère de rupture ou une viscosité additionnelle.
 
@@ -440,6 +473,7 @@ class Modele:
     lois_compatibles: tuple[str, ...] = ()
     options: tuple[Option, ...] = ()
     listes: tuple[SpecListe, ...] = ()
+    controles: tuple[Controle, ...] = ()              # M13
 
     @property
     def type(self) -> str:
@@ -1147,7 +1181,48 @@ def _valider_modele(cle, desc, parametres, courbes, faisceaux, series, types,
         lois_compatibles=tuple(desc.get("lois_compatibles", [])),
         options=tuple(options),
         listes=tuple(listes),
+        controles=tuple(_valider_controle(cle, rang, brut, parametres, series, refus)
+                        for rang, brut in enumerate(desc.get("controles", []), start=1)),
     )
+
+
+def _valider_controle(cle, rang, desc, parametres, series, refus) -> Controle:
+    """Valide un [[modeles.x.controles]] (M5, M13)."""
+    ou = f"modèle « {cle} », contrôle {rang}"
+    inconnues = set(desc) - {"motif", "element", "somme", "min", "max", "exclues",
+                             "au_plus", "avant", "exige_par"}
+    if inconnues:
+        raise refus(f"{ou} : clé inconnue « {', '.join(sorted(inconnues))} ».")
+    if not desc.get("motif"):
+        raise refus(f"{ou} : `motif` vide.")
+    if bool(desc.get("element")) == bool(desc.get("somme")):
+        raise refus(f"{ou} : donner `element` OU `somme`.")
+    seconds = [desc[c] for c in ("au_plus", "avant", "exige_par") if desc.get(c)]
+    bornes = [c for c in ("min", "max") if c in desc]
+    if len(seconds) + bool(bornes) != 1 or (seconds and desc.get("somme")):
+        raise refus(f"{ou} : donner des bornes, ou un seul second paramètre.")
+    for borne in bornes:
+        if isinstance(desc[borne], bool) or not isinstance(desc[borne], (int, float)):
+            raise refus(f"{ou} : `{borne}` doit être un nombre.")
+    exclues = tuple(desc.get("exclues", []))
+    if set(exclues) - set(bornes):
+        raise refus(f"{ou} : `exclues` ne peut citer que des bornes données.")
+    for terme in [desc["element"]] if desc.get("element") else desc["somme"]:
+        if "." in terme:
+            serie, colonne = terme.split(".", 1)
+            if serie not in series or colonne not in {c.nom for c in series[serie].colonnes}:
+                raise refus(f"{ou} : colonne de série « {terme} » inconnue.")
+            if seconds:
+                raise refus(f"{ou} : une colonne de série ne se compare qu'à des bornes.")
+        elif any(nom not in parametres for nom in terme.split("*")):
+            raise refus(f"{ou} : paramètre « {terme} » inconnu.")
+    if any(nom not in parametres for nom in seconds):
+        raise refus(f"{ou} : paramètre « {seconds[0]} » inconnu.")
+    return Controle(motif=str(desc["motif"]), element=str(desc.get("element", "")),
+                    somme=tuple(desc.get("somme", [])), min=desc.get("min"),
+                    max=desc.get("max"), exclues=exclues,
+                    au_plus=str(desc.get("au_plus", "")), avant=str(desc.get("avant", "")),
+                    exige_par=str(desc.get("exige_par", "")))
 
 
 # =============================================================================
@@ -1273,6 +1348,67 @@ def manquants(schema: Schema, materiau: Materiau, modele: Modele) -> list[str]:
         for nom in modele.obligatoires
         if not _renseigne(materiau, nom)
     ]
+
+
+def controler_modele(schema: Schema, materiau: Materiau, modele: Modele) -> list[str]:
+    """Motifs de refus des valeurs d'un matériau pour ce modèle (M13).
+
+    Liste vide si le Starter n'a rien à y redire, du moins dans ce que le
+    schéma déclare. Les éléments obligatoires absents sont l'affaire de
+    `manquants`, appelé avant.
+    """
+    def valeur(nom: str) -> float | None:
+        stockee = materiau.valeurs.get(nom)
+        return None if stockee is None else valeur_convertie(schema, nom, stockee)
+
+    def colonne(terme: str) -> list[tuple[str, float]]:
+        nom, col = terme.split(".", 1)
+        spec = schema.series[nom].colonne(col)
+        trouvees = []
+        for rang, ligne in enumerate(materiau.series.get(nom, []), start=1):
+            if col in ligne:
+                quoi = f"{spec.libelle}, terme {rang}"
+                trouvees.append((quoi, _vers_unite(schema, ligne[col], spec.unite, quoi)))
+        return trouvees
+
+    motifs: list[str] = []
+    for controle in modele.controles:
+        if controle.somme:
+            total = 0.0
+            for terme in controle.somme:
+                if "." in terme:
+                    total += sum(v for _, v in colonne(terme))
+                else:
+                    total += math.prod(valeur(nom) or 0.0 for nom in terme.split("*"))
+            mesures = [("somme", total)]
+        elif "." in controle.element:
+            mesures = colonne(controle.element)
+        else:
+            premiere = valeur(controle.element)
+            if controle.exige_par:
+                if valeur(controle.exige_par) and not premiere:
+                    motifs.append(controle.motif)
+                continue
+            if premiere is None:
+                continue
+            if controle.au_plus or controle.avant:
+                seconde = valeur(controle.au_plus or controle.avant)
+                # Le Starter lit un champ vide comme un zéro, donc « sans limite ».
+                if premiere and seconde and (premiere > seconde or
+                                             (controle.avant and premiere == seconde)):
+                    motifs.append(controle.motif)
+                continue
+            mesures = [(schema.libelle(controle.element), premiere)]
+        for quoi, mesure in mesures:
+            if not math.isfinite(mesure):
+                continue                          # dit par `controler_valeur`
+            trop_bas = controle.min is not None and (
+                mesure < controle.min or ("min" in controle.exclues and mesure == controle.min))
+            trop_haut = controle.max is not None and (
+                mesure > controle.max or ("max" in controle.exclues and mesure == controle.max))
+            if trop_bas or trop_haut:
+                motifs.append(f"{controle.motif} ({quoi} = {mesure:g})")
+    return motifs
 
 
 def option_disponible(materiau: Materiau, option: Option) -> bool:
@@ -1999,13 +2135,16 @@ class _Contexte:
 def _carte(catalogue: Catalogue, famille: str, alias: str, quoi: str) -> Carte:
     """Retrouve une carte dans sa famille, ou lève une erreur qui la nomme.
 
-    Repli (0.5) : si la famille ne donne rien, recherche par alias seul. La
-    famille d'une carte est le dossier de son .cfg dans l'index, et celle des
-    viscosités n'a pas pu être vérifiée sur data_hierarchy.cfg. Le repli est
+    Repli (0.5) : si la famille ne donne rien, recherche par le nom interne de
+    l'index (0.10 : VISC_PRONY s'y appelle ainsi depuis toujours, alors que son
+    alias est VISC jusqu'à radioss2025), puis par alias seul. La
+    famille d'une carte est le dossier de son .cfg dans l'index. Le repli est
     sans risque de valeur mal placée : une carte trouvée à tort n'aurait pas
     les champs attendus, et M4 refuserait alors la composition en les nommant.
     """
     carte = catalogue.par_famille_et_alias(famille, alias)
+    if carte is None or not carte.gabarits:
+        carte = catalogue.cartes.get(alias)
     if carte is None or not carte.gabarits:
         carte = catalogue.par_alias(alias)
     if carte is None or not carte.gabarits:
@@ -2257,7 +2396,7 @@ def _composer_modele(ctx: _Contexte, modele: Modele, id_objet: int) -> str:
                 raise ErreurMateriaux(
                     f"{modele.libelle} : le champ {champ_cfg} (« {quoi} ») n'existe pas "
                     f"dans la version {ctx.catalogue.version} de RADIOSS. Vider cette "
-                    "valeur ou changer de version dans rad_config.ini."
+                    "valeur, ou changer de version (/BEGIN du fichier, rad_config.ini)."
                 )
 
         if spec.repetee:
@@ -2494,6 +2633,10 @@ def composer_insertion(
                 f"{materiau.nom} — {modele.libelle} : éléments obligatoires non "
                 f"renseignés : {', '.join(absents)}."
             )
+        refuses = controler_modele(schema, materiau, modele)                 # M13
+        if refuses:
+            raise ErreurMateriaux(
+                f"{materiau.nom} — {modele.libelle} : " + " ; ".join(refuses) + ".")
         for option in modele.options:
             active = f"{modele.nom}.{option.nom}" in options_actives
             if active and not option_disponible(materiau, option):
