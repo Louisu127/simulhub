@@ -5481,8 +5481,8 @@ msgid "à jour"
 msgstr "up to date"
 
 #: bureau/hub_gui_geometrie.py
-msgid "Réglages de maillage"
-msgstr "Mesh settings"
+msgid "Raffinements et balayages"
+msgstr "Refinements and sweeps"
 
 #: bureau/hub_gui_geometrie.py
 msgid "désactivée"
@@ -5667,6 +5667,10 @@ msgstr "Axis: automatic (intersection of the cut planes)."
 #: bureau/hub_gui_geometrie.py
 msgid "Maillage écrit : {fichier}"
 msgstr "Mesh written: {fichier}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Anciennes tailles générales remplacées par une taille automatique pour chaque pièce. Vérifiez les fiches avant de mailler."
+msgstr "Legacy global sizes replaced with an automatic size for each part. Check the part settings before meshing."
 
 #: bureau/hub_gui_geometrie.py
 msgid "⚠ Réglages ou sélections changés depuis : maillage périmé, remaillez."
@@ -9992,6 +9996,9 @@ msgstr "Three points O, Y and Z are required."
 #: mailleur/hub_reperes.py
 msgid "Repère local invalide. Choisissez trois points distincts et non alignés."
 msgstr "Invalid local coordinate system. Choose three distinct non-collinear points."
+
+#~ msgid "Réglages de maillage"
+#~ msgstr "Mesh settings"
 
 #~ msgid "RÉGLAGES GÉNÉRAUX"
 #~ msgstr "GENERAL SETTINGS"

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maillage_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.11 (maillage par pièce) ; 1.10 (M8, prismes quadratiques) ; 1.8 (OG18, fermeture commune des secteurs collés) ; 1.7 (empreinte et résolution des entités du maillage) ; 1.6 (2026-12-20 : sélections de points et de pièces, points de référence et groupes des liaisons rigides, MC20–MC21) ; 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
+VERSION : 1.12 (autonomie des tailles par pièce) ; 1.11 (maillage par pièce) ; 1.10 (M8, prismes quadratiques) ; 1.8 (OG18, fermeture commune des secteurs collés) ; 1.7 (empreinte et résolution des entités du maillage) ; 1.6 (2026-12-20 : sélections de points et de pièces, points de référence et groupes des liaisons rigides, MC20–MC21) ; 1.5 (2026-12-19 : noms écrits dans le .inp rendus à l'appelant, MC19, onglet Modèle) ; 1.4 (2026-12-19 : réglages en lignes désactivables pour l'arbre de construction, MC18, rapport par ligne) ; 1.3 (2026-12-19 : révolution complète et assemblages, MC15–MC17, lots M6b et M5) ; 1.2 (2026-12-19 : hexas par balayage, éléments mélangés, MC12–MC14, lot M6a) ; 1.1 (2026-12-19 : *Surface par sélection nommée, MC11, lot M4) ; 1.0 (2026-12-19 : chantier mailleur, lot M3, MC1–MC10)
 ================================================================================
 
 ROLE DU MODULE
@@ -157,7 +157,7 @@ import numpy as np
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.11"
+__version__ = "1.12"
 
 FORMAT = 2                                           # 2 : éléments mélangés, peau à 4 colonnes (MC13, MC14)
 SEUIL_QUALITE = 0.1                                  # MC5
@@ -285,21 +285,25 @@ class ReglagesMaillage:
 
     @classmethod
     def pour_geometrie(cls, geometrie, donnees):
-        """Une fiche autonome par volume. Les valeurs d'un ancien fichier sont
-        copiées une fois. Toute nouvelle pièce reçoit ses propres valeurs."""
+        """Une fiche autonome par volume, initialisée selon sa propre boîte.
+
+        Une ancienne taille générale ne devient pas une taille locale fictive.
+        Seuls l'ordre et la finesse historiques sont copiés lors de la
+        migration, pour préserver les choix de formulation. Les fiches
+        existantes restent intactes, y compris les identités à réparer.
+        """
         anciens = cls.de_dict(donnees)
         r = anciens or cls()
         migration = anciens is not None and not r.par_piece
         for tag, piece in sorted(geometrie.pieces.items()):
             if tag <= 0 or tag in r.par_piece:
                 continue
-            if migration:
-                r.par_piece[tag] = r.dimensions()
-                continue
             triangles = geometrie.triangles[geometrie.triangles_de_faces(piece.faces)]
             points = geometrie.points[triangles.ravel()]
             diagonale = float(np.linalg.norm(np.ptp(points, axis=0))) if len(points) else 1.
             valeurs = cls.par_defaut(max(0.04, diagonale)).dimensions()
+            if migration:
+                valeurs.update(ordre=r.ordre, finesse=r.finesse)
             r.par_piece[tag] = valeurs
         return r
 

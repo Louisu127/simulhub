@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — test_hub_modele_identites.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (maillage par pièce) ; 1.1 (2026-12-20)
+VERSION : 1.3 (migration des tailles) ; 1.2 (maillage par pièce) ; 1.1 (2026-12-20)
 MF14 : scénarios de bout en bout, sans Qt ni Gmsh (unittest ou pytest)."""
 import json
 import os
@@ -19,7 +19,7 @@ from mailleur import hub_lanceur as hl
 from mailleur import ouvrier_gmsh as og
 from mailleur import hub_proprietes as hp
 
-__version__ = "1.1"
+__version__ = "1.3"
 
 
 def geometrie(tags=(1, 2), positions=(0, 10), noms=("A", "B")):
@@ -60,6 +60,7 @@ class Identites(unittest.TestCase):
         from mailleur.hub_maillage_cao import ReglagesMaillage
         fm.recaler(self.modele, self.g)
         r = ReglagesMaillage.pour_geometrie(self.g, {"taille": 3, "taille_min": .1})
+        taille_piece_2 = r.par_piece[2]["taille"]
         r.par_piece[1]["taille"] = 7
         self.modele.maillage = r.en_dict()
         fm.ecrire(self.modele)
@@ -70,7 +71,7 @@ class Identites(unittest.TestCase):
         relu = fm.lire(self.shm)
         fm.recaler(relu, geometrie(tags=(2, 1)))
         self.assertEqual(relu.maillage["par_piece"]["2"]["taille"], 7)
-        self.assertEqual(relu.maillage["par_piece"]["1"]["taille"], 3)
+        self.assertEqual(relu.maillage["par_piece"]["1"]["taille"], taille_piece_2)
 
     def test_formats_rotations_et_maillage_par_piece(self):
         from mailleur.hub_maillage_cao import ReglagesMaillage

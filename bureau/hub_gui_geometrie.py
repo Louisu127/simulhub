@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.13 (maillage par pièce) ; 1.11 (2026-12-21 : libération du trièdre) ; 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.14 (autonomie des fiches de maillage) ; 1.13 (maillage par pièce) ; 1.11 (2026-12-21 : libération du trièdre) ; 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -172,7 +172,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.13"
+__version__ = "1.14"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
@@ -1156,6 +1156,7 @@ class OngletGeometrie(QWidget):
             self._avertir(str(erreur))
             return None
         self.modifie = False
+        self._migration_tailles = False
         self._recalage = None
         self.titre_change.emit(self.titre_court())
         self._maj_modele()
@@ -1185,6 +1186,8 @@ class OngletGeometrie(QWidget):
             self.modele = None  # ne jamais remplacer des réglages illisibles lors d’un enregistrement
             self._avertir(str(erreur))
             reglages = ReglagesMaillage.pour_geometrie(self.geometrie, {})
+        self._migration_tailles = bool(self.modele and "taille" in self.modele.maillage
+                                      and "par_piece" not in self.modele.maillage)
         self._parametres_pieces = reglages.par_piece
         self._piece_active = next((t for t in sorted(self._parametres_pieces) if t > 0), None)
         self._courante = self._fiche_active()
@@ -1197,6 +1200,9 @@ class OngletGeometrie(QWidget):
         mini, maxi = self.geometrie.boite()
         self.champ_jeu.setValue(round(float(((maxi - mini) ** 2).sum() ** 0.5) * 1e-3, 4))
         self._remplissage = False
+        if self._migration_tailles:
+            self._marquer_modifie()  # rendre la migration enregistrable, sans écrire sur disque
+
 
     def _fiche_active(self):
         return (PIECE, self._piece_active) if self._piece_active is not None else (RESULTAT, 0)
@@ -1211,7 +1217,7 @@ class OngletGeometrie(QWidget):
         self.champ_finesse.setValue(v["finesse"])
 
     def _modifier_piece(self, *_):
-        if self._remplissage or self._piece_active is None:
+        if self._remplissage or self._piece_active is None or self._courante != (PIECE, self._piece_active):
             return
         self._parametres_pieces[self._piece_active] = dict(
             taille=self.champ_taille.value(), taille_min=self.champ_taille_min.value(),
@@ -1299,7 +1305,7 @@ class OngletGeometrie(QWidget):
             if tag in self.vue.pieces_cao:
                 item.setIcon(0, _pastille(self.vue.couleur_piece(tag)))
         etat = "" if self.maillage is None else (tr("périmé") if self.maillage_perime() else tr("à jour"))
-        branche = ligne(None, [tr("Réglages de maillage"), etat], (BRANCHE, "reglages"))
+        branche = ligne(None, [tr("Raffinements et balayages"), etat], (BRANCHE, "reglages"))
         if etat:
             branche.setForeground(1, QColor("#b45309" if self.maillage_perime() else "#15803d"))
         for i, r in enumerate(self._raffinements):
@@ -1319,7 +1325,7 @@ class OngletGeometrie(QWidget):
             icone = "⟳ " if b["genre"] == "revolution" else "▦ "
             ligne(branche, [icone + (b.get("nom") or str(i + 1)), detail], (BALAYAGE, i), b.get("actif", True))
         branche.setText(1, (branche.text(1) + " · " if branche.text(1) else "")
-                        + str(1 + len(self._raffinements) + len(self._balayages)))
+                        + str(len(self._raffinements) + len(self._balayages)))
         if len([p for p in self.geometrie.pieces if p]) >= 2 or self._liaisons:
             branche = ligne(None, [tr("Assemblage"), tr("{n} liaison(s)").format(n=len(self._liaisons))],
                             (BRANCHE, "assemblage"))
@@ -1355,7 +1361,7 @@ class OngletGeometrie(QWidget):
         cle = items[0].data(0, ROLE)
         self._mode_axe = False
         if cle[0] == BRANCHE:                                   # une branche : sa fiche naturelle
-            cle = {"reglages": self._fiche_active(), "assemblage": (PAIRES, 0),
+            cle = {"reglages": (RESULTAT, 0), "pieces": (RESULTAT, 0), "assemblage": (PAIRES, 0),
                    "resultat": (RESULTAT, 0)}.get(cle[1], self._courante)
         self._courante = cle
         self._poser_fiche(cle)
@@ -2035,6 +2041,8 @@ class OngletGeometrie(QWidget):
             etat = ""
         elif self.maillage is None:
             etat = tr("Pas encore maillé : réglez les lignes de l'onglet Maillage, puis « Mailler ».")
+            if getattr(self, "_migration_tailles", False):
+                etat += "\n" + tr("Anciennes tailles générales remplacées par une taille automatique pour chaque pièce. Vérifiez les fiches avant de mailler.")
             self.etiquette_maillage.setText(etat)
         else:
             texte = texte_maillage(self.maillage.resume())

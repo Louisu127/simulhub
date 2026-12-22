@@ -1,4 +1,4 @@
-"""SimulHub — maillage indépendant des volumes, version 1.0.
+"""SimulHub — maillage indépendant des volumes, version 1.1 (2026-12-22, tailles locales et raffinements).
 
 Gmsh applique setOrder au modèle entier. On isole donc les pièces libres
 et on ne garde ensemble que les volumes reliés par une interface conforme.
@@ -57,6 +57,8 @@ def mailler(gmsh, entree, reglages, mailler_groupe):
                        liaisons=[l for l in liaisons if l["a"] in faces and l["b"] in faces])
         options["raffinements"] = [dict(r, faces=[f for f in r["faces"] if f in faces])
                                    for r in reglages.get("raffinements", []) if faces.intersection(r["faces"])]
+        if options["raffinements"]:
+            options["taille_min"] = min(options["taille_min"], *(float(r["taille"]) for r in options["raffinements"]))
         options["balayages"] = []
         for i, ligne in enumerate(mc.balayages_lus(reglages), 1):
             sources = [f for f in ligne["faces"] if f["face"] in faces]
@@ -72,28 +74,87 @@ def mailler(gmsh, entree, reglages, mailler_groupe):
     return _assembler(resultats, reglages)
 
 
-def tailles_locales(gmsh, reglages, origines):
-    """Aux interfaces, la plus petite taille demandée prévaut."""
+def tailles_heterogenes(reglages):
+    """Le groupe conforme ne doit pas propager la finesse d'un volume à tous."""
     params = reglages.get("par_piece", {})
-    if len(params) < 2 or all(v == next(iter(params.values())) for v in params.values()):
+    return len({(v["taille"], v["taille_min"], v["finesse"]) for v in params.values()}) > 1
+
+
+def taille_volume(reglages, origines):
+    """Une taille par volume OCC ; un fragment commun garde la plus fine."""
+    params = reglages.get("par_piece")
+    if params:
+        return min(params[t]["taille"] for t in origines)
+    return reglages["taille"]  # appels historiques sans fiches par pièce
+
+
+def balayages_automatiques(gmsh, reglages, volumes, visees, origines, ligne):
+    """Regrouper les volumes par taille demandée, pas par taille minimale globale.
+
+    Une ligne imposant des couches ou une taille explicite conserve son sens.
+    Les volumes qui ont les mêmes tailles restent traités ensemble.
+    """
+    groupes = {}
+    couches = int(ligne.get("couches", 0))
+    for volume in sorted(volumes):
+        taille = 0. if couches > 0 else float(ligne.get("taille") or taille_volume(reglages, origines[volume]))
+        groupes.setdefault(taille, []).append(volume)
+    resultat = set()
+    for taille, tags in groupes.items():
+        ensemble = set(tags)
+        resultat.update(gmsh.model.mesh.setExtrudedAutomatic(
+            [(3, v) for v in tags] + [(2, f) for f, touches in visees.items() if touches & ensemble],
+            numElements=[couches] if couches > 0 else [], recombine=True, size=taille))
+    return resultat
+
+
+def _fermeture(modele, entites):
+    """Entités et leur bord, sans annulation des interfaces communes."""
+    entites = set(entites)
+    while entites:
+        yield from entites
+        entites = {(d, abs(t)) for d, t in modele.getBoundary(
+            sorted(entites), combined=False, oriented=False)} if any(d for d, _ in entites) else set()
+
+
+def tailles_locales(gmsh, reglages, origines, faces_origine=None):
+    """Contraintes propres aux entités, y compris les raffinements explicites.
+
+    La taille la plus fine ne prévaut que sur une entité partagée. Le facteur
+    de courbure ne doit pas agrandir un raffinement prescrit sur une face.
+    Les volumes de groupes hétérogènes utilisent leur taille propre, sans
+    propager uniformément la taille des surfaces adjacentes.
+    """
+    params = reglages.get("par_piece", {})
+    if not params:
         return False
     limites = {}
     for volume, tags in origines.items():
-        entites = {(3, volume)}
-        for dimension in (3, 2, 1, 0):
-            for entite in entites:
-                limites.setdefault(entite, set()).update(tags)
-            if dimension and entites:
-                entites = set(gmsh.model.getBoundary(list(entites), combined=False, oriented=False))
+        for entite in _fermeture(gmsh.model, [(3, volume)]):
+            limites.setdefault(entite, set()).update(tags)
     finesse = reglages["finesse"]
     bornes = {cle: [(params[t]["taille_min"], params[t]["taille"], finesse / params[t]["finesse"])
                     for t in tags] for cle, tags in limites.items()}
+    raffinements = {}
+    for r in reglages.get("raffinements", []):
+        faces = set(r["faces"])
+        cibles = [(2, f) for f, anciens in (faces_origine or {}).items() if faces.intersection(anciens)]
+        for cle in _fermeture(gmsh.model, cibles):
+            raffinements[cle] = min(raffinements.get(cle, float("inf")), float(r["taille"]))
+    heterogene = tailles_heterogenes(reglages)
 
     def dimension(dim, tag, x, y, z, lc):
-        valeurs = bornes.get((dim, tag))
+        cle = (dim, tag)
+        valeurs = bornes.get(cle)
         if not valeurs:
             return lc
-        return min(max(mini, min(maxi, lc * ratio)) for mini, maxi, ratio in valeurs)
+        if dim == 3 and heterogene:
+            # La transition des éléments conformes reste assurée par Gmsh.
+            return min(maxi for _, maxi, _ in valeurs)
+        taille = min(max(mini, min(maxi, lc * ratio)) for mini, maxi, ratio in valeurs)
+        # Une consigne locale explicite peut descendre sous la taille mini
+        # usuelle ; elle ne s'applique qu'à cette face et ses sous-entités.
+        return min(taille, raffinements.get(cle, float("inf")))
 
     gmsh.model.mesh.setSizeCallback(dimension)
     return True

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.13 (maillage par pièce) ; 1.12 (M8, révolution collée quadratique) ; 1.11 (OG18, secteurs collés) ; 1.10 (OG17, deux secteurs sur axe) ; 1.9 (2026-12-21 : intégration du préprocesseur) ; 1.8 (2026-12-20 : choix de points et de pièces, points de référence, liaisons rigides) ; 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
+VERSION : 1.14 (autonomie des réglages) ; 1.13 (maillage par pièce) ; 1.12 (M8, révolution collée quadratique) ; 1.11 (OG18, secteurs collés) ; 1.10 (OG17, deux secteurs sur axe) ; 1.9 (2026-12-21 : intégration du préprocesseur) ; 1.8 (2026-12-20 : choix de points et de pièces, points de référence, liaisons rigides) ; 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
 ================================================================================
 Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
 ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
@@ -30,7 +30,7 @@ from mailleur import hub_geometrie as hg  # noqa: E402
 from mailleur import hub_lanceur as hl  # noqa: E402
 from mailleur import ouvrier_gmsh as og  # noqa: E402
 
-__version__ = "1.13"
+__version__ = "1.14"
 
 
 def _cube(decalage=(0.0, 0.0, 0.0), premier_point=0, premiere_face=1, piece=1):
@@ -644,6 +644,7 @@ def test_onglet_section_maillage(fabrique, etude_cao, monkeypatch):
     onglet.recevoir_maillage(maillage())
     assert onglet.bouton_inp.isEnabled() and "2 éléments C3D4" in onglet.etiquette_maillage.text()
     assert onglet.ecrire_inp() == chemin.with_suffix(".inp") and "Maillage écrit" in onglet.etiquette_maillage.text()
+    assert onglet.choisir_ligne(("piece", 1))
     onglet.champ_taille.setValue(onglet.champ_taille.value() * 2)
     assert onglet.maillage_perime() and not onglet.bouton_inp.isEnabled() and onglet.ecrire_inp() is None
     onglet.recevoir_maillage(maillage())
@@ -651,6 +652,7 @@ def test_onglet_section_maillage(fabrique, etude_cao, monkeypatch):
     assert onglet.ecrire_inp() is None and "pas été écrit" in messages[-1]
     onglet.supprimer_selection()
     assert onglet.reglages().raffinements == []
+    assert onglet.choisir_ligne(("piece", 1))
     onglet.champ_taille_min.setValue(onglet.champ_taille.value() * 10)    # MC1 : refusé avant de lancer
     assert not onglet.lancer_maillage() and "Taille mini" in onglet.etiquette_maillage.text()
     onglet.fermer()
@@ -1445,7 +1447,7 @@ def test_revolution_collee_coupes_opposees(tmp_path, ordre):
 
 
 def test_fiches_maillage_par_piece(fabrique, etude_cao):
-    from bureau.hub_gui_geometrie import OngletGeometrie, PIECE
+    from bureau.hub_gui_geometrie import OngletGeometrie, PIECE, BRANCHE, RESULTAT, FICHE_RESULTAT
     from mailleur import hub_fichier_modele as fm
     cao, chemin = etude_cao
     onglet = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin)
@@ -1464,6 +1466,11 @@ def test_fiches_maillage_par_piece(fabrique, etude_cao):
     assert onglet.choisir_ligne((PIECE, 1))
     assert onglet.champ_taille.value() == .3 and onglet.champ_finesse.value() == 30
     assert onglet.choix_ordre.currentData() == 2 and onglet.champ_taille_min.value() == .01
+    signature = onglet._signature()
+    assert onglet.choisir_ligne((BRANCHE, "reglages"))
+    assert onglet._courante == (RESULTAT, 0) and onglet.fiches.currentIndex() == FICHE_RESULTAT
+    onglet.champ_taille.setValue(8)  # même un signal de la fiche cachée ne modifie rien
+    assert onglet._signature() == signature
     assert onglet.enregistrer() == chemin
     donnees = fm.lire(chemin).maillage
     assert "taille" not in donnees and "ordre" not in donnees
@@ -1490,7 +1497,9 @@ def test_independance_des_maillages(tmp_path):
     r = mc.ReglagesMaillage.pour_geometrie(g, {})
     assert r.par_piece[1]["taille"] < r.par_piece[2]["taille"]
     r = mc.ReglagesMaillage.pour_geometrie(g, dict(taille=4., taille_min=.2))
-    r.par_piece[2]["ordre"] = 2
+    assert r.par_piece[1]["taille"] < r.par_piece[2]["taille"]
+    r.par_piece[1].update(taille=4., taille_min=.2)
+    r.par_piece[2].update(taille=4., taille_min=.2, ordre=2)
     assert r.par_piece[1]["ordre"] == 1
     a, b = [_face(g, v, "Plane", lambda p: abs(p[0]-10) < 1e-6) for v in (1, 2)]
     r.liaisons = [dict(genre="contact", a=dict(face=a), b=dict(face=b), actif=True)]
@@ -1513,3 +1522,37 @@ def test_independance_des_maillages(tmp_path):
     colle = hl.mailler(chemin, r.pour_ouvrier({}))
     assert len(colle.noeuds_de_faces([a])[0])
     np.testing.assert_array_equal(colle.noeuds_de_faces([a])[0], colle.noeuds_de_faces([b])[0])
+
+
+def test_maillage_colle_taille_locale_face_opposee(tmp_path):
+    """Un raffinement du volume fin ne doit pas uniformiser le volume collé."""
+    from mailleur import hub_maillage_cao as mc
+    gmsh = pytest.importorskip("gmsh")
+    chemin = tmp_path / "deux_volumes.step"
+    gmsh.initialize(readConfigFiles=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        occ = gmsh.model.occ
+        occ.addBox(0, 0, 0, 10, 10, 10)
+        occ.addBox(10, 0, 0, 30, 10, 10)
+        occ.synchronize()
+        gmsh.write(str(chemin))
+    finally:
+        gmsh.finalize()
+    g = hl.lire_geometrie(chemin, utiliser_cache=False)
+    r = mc.ReglagesMaillage.pour_geometrie(g, {})
+    r.par_piece[1].update(taille=2., taille_min=.2)
+    r.par_piece[2].update(taille=5., taille_min=.5)
+    a, b = [_face(g, v, "Plane", lambda p: abs(p[0]-10) < 1e-6) for v in (1, 2)]
+    loin = _face(g, 2, "Plane", lambda p: abs(p[0]-40) < 1e-6)
+    r.liaisons = [dict(genre="collee", a=dict(face=a), b=dict(face=b), actif=True)]
+    m1 = hl.mailler(chemin, r.pour_ouvrier({}))
+    r.par_piece[1].update(taille=1., taille_min=.1)
+    m2 = hl.mailler(chemin, r.pour_ouvrier({}))
+    assert sum(m2.elements_pieces == 1) > sum(m1.elements_pieces == 1)
+    for m in (m1, m2):
+        np.testing.assert_array_equal(m.noeuds_de_faces([a])[0], m.noeuds_de_faces([b])[0])
+        assert len(m.noeuds_de_faces([a])[0]) > 0
+    # Une transition peut exister près de la liaison ; la face éloignée ne
+    # doit pas hériter du raffinement fin (qui quadruplerait sa densité).
+    assert len(m2.noeuds_de_faces([loin])[0]) <= 1.5 * len(m1.noeuds_de_faces([loin])[0])
