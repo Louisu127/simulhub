@@ -3090,6 +3090,30 @@ msgid "{libelle} — code de retour {code}"
 msgstr "{libelle} — return code {code}"
 
 #: bureau/hub_gui_calcul.py
+msgid "Réglages Engine"
+msgstr "Engine settings"
+
+#: bureau/hub_gui_calcul.py
+msgid "Contrôle du pas de temps"
+msgstr "Time step control"
+
+#: bureau/hub_gui_calcul.py
+msgid "Fin du calcul"
+msgstr "End of run"
+
+#: bureau/hub_gui_calcul.py
+msgid "Déduit du nombre d’intervalles"
+msgstr "Calculated from interval count"
+
+#: bureau/hub_gui_calcul.py
+msgid "Le mass scaling ajoute de la masse au modèle. Contrôlez la masse ajoutée et le bilan énergétique."
+msgstr "Mass scaling adds mass to the model. Check added mass and the energy balance."
+
+#: bureau/hub_gui_calcul.py
+msgid "Afficher aussi le journal dans la console"
+msgstr "Also print log to console"
+
+#: bureau/hub_gui_calcul.py
 msgid "Chargement temporel"
 msgstr "Time-dependent load"
 
@@ -3218,6 +3242,46 @@ msgid "Ajouter un chargement"
 msgstr "Add load"
 
 #: bureau/hub_gui_calcul.py
+msgid "Facteur de pas de temps"
+msgstr "Time step scale factor"
+
+#: bureau/hub_gui_calcul.py
+msgid "Pas cible du mass scaling (s)"
+msgstr "Mass scaling target step (s)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Début des animations (s)"
+msgstr "Animation start (s)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Arrêt des animations (s)"
+msgstr "Animation stop (s)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Intervalle ANIM imposé (s)"
+msgstr "Explicit ANIM interval (s)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Arrêt : erreur d’énergie (rapport)"
+msgstr "Stop: energy error (ratio)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Arrêt : masse ajoutée (rapport)"
+msgstr "Stop: added mass (ratio)"
+
+#: bureau/hub_gui_calcul.py
+msgid "Rapport décimal : 0,05 correspond à 5 %."
+msgstr "Decimal ratio: 0.05 means 5%."
+
+#: bureau/hub_gui_calcul.py
+msgid "Journal : cycles entre lignes"
+msgstr "Log: cycles between lines"
+
+#: bureau/hub_gui_calcul.py
+msgid "Journal : lignes entre en-têtes"
+msgstr "Log: lines between headers"
+
+#: bureau/hub_gui_calcul.py
 msgid "Temps (s) et valeur · deux colonnes à coller depuis le tableur"
 msgstr "Time (s) and value · paste two spreadsheet columns"
 
@@ -3342,8 +3406,20 @@ msgid "{n} points · de {debut} à {fin} s"
 msgstr "{n} points · from {debut} to {fin} s"
 
 #: bureau/hub_gui_calcul.py
+msgid "Facteur de pas : {v}"
+msgstr "Time step factor: {v}"
+
+#: bureau/hub_gui_calcul.py
+msgid "Pas cible : {v} s (masse ajoutée)"
+msgstr "Target step: {v} s (added mass)"
+
+#: bureau/hub_gui_calcul.py
 msgid "Intervalle ANIM · {pas} s"
 msgstr "ANIM interval · {pas} s"
+
+#: bureau/hub_gui_calcul.py
+msgid "De {debut} à {fin} s"
+msgstr "From {debut} to {fin} s"
 
 #: bureau/hub_gui_calcul.py
 msgid "Par aire"
@@ -3360,10 +3436,6 @@ msgstr "Load {n}"
 #: bureau/hub_gui_calcul.py
 msgid "La force s’applique à chaque nœud du groupe."
 msgstr "The force applies to each node in the group."
-
-#: bureau/hub_gui_calcul.py
-msgid "De {debut} à {fin} s"
-msgstr "From {debut} to {fin} s"
 
 #: bureau/hub_gui_calcul.py
 msgid "Force totale en N, pondérée par les aires du maillage initial. Sélection de faces seules. L’axe reste fixe."
@@ -9014,6 +9086,30 @@ msgid "Pression de contact"
 msgstr "Contact pressure"
 
 #: mailleur/hub_calcul.py
+msgid "Force de liaison collée"
+msgstr "Tied interface force"
+
+#: mailleur/hub_calcul.py
+msgid "Pression de liaison collée"
+msgstr "Tied interface pressure"
+
+#: mailleur/hub_calcul.py
+msgid "Forces internes"
+msgstr "Internal forces"
+
+#: mailleur/hub_calcul.py
+msgid "Forces externes"
+msgstr "External forces"
+
+#: mailleur/hub_calcul.py
+msgid "Moments de réaction"
+msgstr "Reaction moments"
+
+#: mailleur/hub_calcul.py
+msgid "Forces et moments des entités rigides"
+msgstr "Forces and moments of rigid entities"
+
+#: mailleur/hub_calcul.py
 msgid "Tenseur des contraintes"
 msgstr "Stress tensor"
 
@@ -9034,6 +9130,14 @@ msgid "Énergie de hourglass"
 msgstr "Hourglass energy"
 
 #: mailleur/hub_calcul.py
+msgid "Masse volumique"
+msgstr "Density"
+
+#: mailleur/hub_calcul.py
+msgid "Masse"
+msgstr "Mass"
+
+#: mailleur/hub_calcul.py
 msgid "Pas de temps élémentaire"
 msgstr "Element time step"
 
@@ -9044,6 +9148,26 @@ msgstr "Nodal time step"
 #: mailleur/hub_calcul.py
 msgid "Masse ajoutée"
 msgstr "Added mass"
+
+#: mailleur/hub_calcul.py
+msgid "Coordonnées"
+msgstr "Coordinates"
+
+#: mailleur/hub_calcul.py
+msgid "Rotations"
+msgstr "Rotations"
+
+#: mailleur/hub_calcul.py
+msgid "Vitesses angulaires"
+msgstr "Angular velocities"
+
+#: mailleur/hub_calcul.py
+msgid "Accélérations angulaires"
+msgstr "Angular accelerations"
+
+#: mailleur/hub_calcul.py
+msgid "Température nodale"
+msgstr "Nodal temperature"
 
 #: mailleur/hub_calcul.py
 msgid "Déplacements"
@@ -9062,8 +9186,20 @@ msgid "Réactions aux appuis"
 msgstr "Reaction forces"
 
 #: mailleur/hub_calcul.py
-msgid "Moments de réaction"
-msgstr "Reaction moments"
+msgid "Automatique (défaut solveur)"
+msgstr "Automatic (solver default)"
+
+#: mailleur/hub_calcul.py
+msgid "Pas élémentaire"
+msgstr "Element time step"
+
+#: mailleur/hub_calcul.py
+msgid "Pas nodal sans ajout de masse"
+msgstr "Nodal time step without added mass"
+
+#: mailleur/hub_calcul.py
+msgid "Pas nodal avec mass scaling"
+msgstr "Nodal time step with mass scaling"
 
 #: mailleur/hub_calcul.py
 msgid "Accélération volumique (mm/s²)"
@@ -9150,6 +9286,10 @@ msgid "Sortie d’animation inconnue."
 msgstr "Unknown animation output."
 
 #: mailleur/hub_calcul.py
+msgid "Mode de pas de temps inconnu."
+msgstr "Unknown time step mode."
+
+#: mailleur/hub_calcul.py
 msgid "Renseignez l’intervalle TH pour les historiques."
 msgstr "Set the TH interval to record time histories."
 
@@ -9160,6 +9300,22 @@ msgstr "Invalid Starter ending."
 #: mailleur/hub_calcul.py
 msgid "Nombre invalide « {v} »."
 msgstr "Invalid number “{v}”."
+
+#: mailleur/hub_calcul.py
+msgid "Fréquence du journal : 1 à 1 000 000 attendus."
+msgstr "Log frequency: expected 1 to 1,000,000."
+
+#: mailleur/hub_calcul.py
+msgid "Le facteur de pas de temps doit être dans ]0, 1]."
+msgstr "The time step factor must be greater than 0 and at most 1."
+
+#: mailleur/hub_calcul.py
+msgid "Les seuils d’arrêt doivent être des rapports strictement positifs, pas des pourcentages."
+msgstr "Stop thresholds must be strictly positive ratios, not percentages."
+
+#: mailleur/hub_calcul.py
+msgid "Fenêtre ANIM invalide : début, arrêt et intervalle doivent respecter la durée."
+msgstr "Invalid ANIM window: start, stop and interval must fit the run duration."
 
 #: mailleur/hub_calcul.py
 msgid "L’intervalle TH doit être positif et inférieur ou égal à la durée."
@@ -9176,6 +9332,18 @@ msgstr "Curve row {i} requires two columns."
 #: mailleur/hub_calcul.py
 msgid "Ligne {i}, temps négatif ou non croissant."
 msgstr "Row {i} has a negative or non-increasing time."
+
+#: mailleur/hub_calcul.py
+msgid "Le pas cible du mass scaling doit être positif et inférieur ou égal à la durée."
+msgstr "The mass scaling target step must be positive and no longer than the run duration."
+
+#: mailleur/hub_calcul.py
+msgid "Un ancien bloc /DT est actif : désactivez-le avant de régler le pas de temps."
+msgstr "A legacy /DT block is active: disable it before configuring the time step."
+
+#: mailleur/hub_calcul.py
+msgid "Un ancien bloc /STOP est actif : désactivez-le avant de régler les seuils d’arrêt."
+msgstr "A legacy /STOP block is active: disable it before configuring stop thresholds."
 
 #: mailleur/hub_calcul.py
 msgid "Sélection ou point de référence manquant."

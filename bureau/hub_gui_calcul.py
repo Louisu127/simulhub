@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — atelier Calcul — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-21, rotations RBODY) ; 1.5 (2026-12-21, mouvements imposés) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée). Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
+VERSION : 1.7 (2026-12-22, réglages Engine M7) ; 1.6 (2026-12-21, rotations RBODY) ; 1.5 (2026-12-21, mouvements imposés) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée). Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
 les chargements et les cartes. L'écriture n'utilise aucun widget.
 """
 from __future__ import annotations
@@ -18,11 +18,11 @@ from PySide6.QtWidgets import (
 )
 from coeur.hub_langue import tr
 from mailleur.hub_force_distribuee import DISTRIBUEE, verifier_repartition
-from mailleur.hub_calcul import MOUVEMENTS, ROTATIONS, periode, GRANDEURS, SORTIES, HISTORIQUES, nombre, points_courbe
+from mailleur.hub_calcul import MOUVEMENTS, ROTATIONS, periode, GRANDEURS, SORTIES, HISTORIQUES, MODES_DT, REGLAGES_ENGINE, nombre, points_courbe
 from mailleur.hub_export_rad import sorties
 from bureau.hub_gui_reperes import BoutonRepere
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 ROLE = Qt.UserRole
 
@@ -47,6 +47,70 @@ def valider_dialogue(dialogue, disposition, valider):
         dialogue.accept()
     boutons.accepted.connect(accepter)
     disposition.addWidget(boutons)
+
+
+class ReglagesEngine(QDialog):
+    """Fiche native des réglages avancés, sans saisie de cartes RAD."""
+    def __init__(self, parent, calcul):
+        super().__init__(parent)
+        self.setWindowTitle(tr("Réglages Engine"))
+        self.resize(490, 400)
+        d = QVBoxLayout(self)
+        f = QFormLayout()
+        d.addLayout(f)
+        o = calcul.options_engine()
+        mode = self.mode = QComboBox()
+        for code, libelle in MODES_DT.items():
+            mode.addItem(tr(libelle), code)  # LG8-ok
+        mode.setCurrentIndex(mode.findData(o["mode_dt"]))
+        f.addRow(tr("Contrôle du pas de temps"), mode)
+        champs = self.champs = {}
+        for cle, titre in (("facteur_dt", tr("Facteur de pas de temps")),
+                           ("minimum_dt", tr("Pas cible du mass scaling (s)")),
+                           ("debut_anim", tr("Début des animations (s)")),
+                           ("fin_anim", tr("Arrêt des animations (s)")),
+                           ("pas_anim", tr("Intervalle ANIM imposé (s)")),
+                           ("limite_energie", tr("Arrêt : erreur d’énergie (rapport)")),
+                           ("limite_masse", tr("Arrêt : masse ajoutée (rapport)"))):
+            champ = champs[cle] = QLineEdit(o[cle])
+            f.addRow(titre, champ)
+        champs["fin_anim"].setPlaceholderText(tr("Fin du calcul"))
+        champs["pas_anim"].setPlaceholderText(tr("Déduit du nombre d’intervalles"))
+        for cle in ("limite_energie", "limite_masse"):
+            champs[cle].setPlaceholderText(tr("Vide pour désactiver"))
+            champs[cle].setToolTip(tr("Rapport décimal : 0,05 correspond à 5 %."))
+        note = QLabel(tr("Le mass scaling ajoute de la masse au modèle. Contrôlez la masse ajoutée et le bilan énergétique."))
+        note.setWordWrap(True)
+        d.addWidget(note)
+        for cle, titre in (("cycles_print", tr("Journal : cycles entre lignes")),
+                           ("lignes_print", tr("Journal : lignes entre en-têtes"))):
+            widget = champs[cle] = QSpinBox()
+            widget.setRange(1, 1000000)
+            widget.setValue(o[cle])
+            f.addRow(titre, widget)
+        console = QCheckBox(tr("Afficher aussi le journal dans la console"))
+        console.setChecked(o["console"])
+        d.addWidget(console)
+        def adapter():
+            champs["facteur_dt"].setEnabled(mode.currentData() != "solveur")
+            champs["minimum_dt"].setEnabled(mode.currentData() == "masse")
+            note.setVisible(mode.currentData() == "masse")
+        mode.currentIndexChanged.connect(adapter)
+        adapter()
+        def resultat():
+            valeurs = dict(mode_dt=mode.currentData(), console=console.isChecked())
+            valeurs.update({k: w.value() if isinstance(w, QSpinBox) else w.text().strip()
+                            for k, w in champs.items()})
+            if valeurs["mode_dt"] != "masse":
+                valeurs["minimum_dt"] = ""
+            if valeurs["mode_dt"] == "solveur":
+                valeurs["facteur_dt"] = REGLAGES_ENGINE["facteur_dt"]
+            copie = deepcopy(calcul)
+            copie.reglages_engine = {k: v for k, v in valeurs.items() if v != REGLAGES_ENGINE[k]}
+            # Contrôle des réglages de la fiche et des anciens blocs /DT.
+            copie.engine("calcul")
+            return copie.reglages_engine
+        valider_dialogue(self, d, resultat)
 
 
 class Charge(QDialog):
@@ -240,6 +304,9 @@ class AtelierCalcul:
         self.bilan_pieces = QCheckBox(tr("Historique par pièce (/TH/PART)"))
         d.addWidget(self.bilan_pieces)
         self.temps = onglet._texte(d, note=True)
+        self.avances = QPushButton(tr("Réglages Engine"))
+        self.avances.clicked.connect(self.regler_engine)
+        d.addWidget(self.avances)
         onglet._surtitre(d, tr("RÉSULTATS ANIM"))
         self.options = QListWidget()
         self.options.setMinimumHeight(190)
@@ -298,6 +365,14 @@ class AtelierCalcul:
             self.legacy.append(bouton)
             d.addWidget(bouton)
         d.addStretch()
+
+    def regler_engine(self):
+        c = self.o.modele.calcul
+        dialogue = ReglagesEngine(self.o, c)
+        if dialogue.exec():
+            c.reglages_engine = dialogue.resultat
+            self.o._marquer_modifie()
+            self.o._maj_modele()
 
     def ouvrir_fichier(self, rang):
         try:
@@ -410,9 +485,19 @@ class AtelierCalcul:
             return
         c = self.o.modele.calcul
         try:
-            pas = nombre(c.fin) / c.intervalles
-            self.temps.setText(tr("Intervalle ANIM · {pas} s").format(pas=f"{pas:.6g}") if c.sorties
-                               else tr("Animations désactivées"))
+            o, fin, facteur, mini, debut, arret, pas = c.plan_engine()
+            textes = [tr(MODES_DT[o["mode_dt"]])]  # LG8-ok
+            if facteur is not None:
+                textes.append(tr("Facteur de pas : {v}").format(v=f"{facteur:.6g}"))
+            if o["mode_dt"] == "masse":
+                textes.append(tr("Pas cible : {v} s (masse ajoutée)").format(v=f"{mini:.6g}"))
+            if c.sorties:
+                textes.append(tr("Intervalle ANIM · {pas} s").format(pas=f"{pas:.6g}"))
+                textes.append(tr("De {debut} à {fin} s").format(debut=f"{debut:.6g}", fin=f"{arret:.6g}"))
+            else:
+                textes.append(tr("Animations désactivées"))
+            self.temps.setText(" · ".join(textes))
+            self.intervalles.setEnabled(not o["pas_anim"].strip())
         except (ValueError, ZeroDivisionError) as exc:
             self.temps.setText(str(exc))
         for bouton in self.legacy:
@@ -431,6 +516,8 @@ class AtelierCalcul:
         notes = self.branche.definitions.avertissements()
         if any(carte.get("actif", True) for carte in c.cartes):
             notes.append(tr("Cartes avancées · vérifier manuellement les références numériques."))
+        if c.reglages_engine.get("mode_dt") == "masse":
+            notes.append(tr("Le mass scaling ajoute de la masse au modèle. Contrôlez la masse ajoutée et le bilan énergétique."))
         if c.provisoire:
             notes.append(tr("Matériau provisoire autorisé pour les essais."))
         self.etat.setText("\n".join(["⚠ " + e for e in erreurs] + notes) or tr("Contrôles préliminaires réussis."))

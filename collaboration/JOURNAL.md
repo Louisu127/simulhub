@@ -1,6 +1,23 @@
 # Journal de reprise partagé
 
-## 2026-12-22 — Claude — M6, contacts et liaisons — en revue
+## 2026-12-22 — Codex — M7, rapprochement après M6
+
+- [PR 68](https://github.com/Louisu127/simulhub/pull/68) intégrée (8e1acde). Rapprochement de la [PR 67](https://github.com/Louisu127/simulhub/pull/67) : conserver les entrées M6 et M7, réunir la feuille de route et le catalogue anglais. Aucun changement de code fonctionnel par rapport aux deux lots.
+- Vérification sur l’arbre combiné : 30 tests unittest réussis (M7, export natif, preflight), 2 ignorés ; compilation des modules concernés et catalogue anglais vérifiés. Les suites liaisons, définitions CAO et géométrie nécessitent pytest, absent de l’environnement. Essais Qt et Windows toujours à faire.
+
+## 2026-12-22 — Codex — M7 Engine — en revue
+
+- Branche `gpt6/m7-engine` → `gpt6/chantier-preprocesseur`. Réglages /DT, /DT/NODA, /DT/NODA/CST/0, /STOP, /PRINT et fenêtre/intervalle ANIM ; variables ANIM et TH/NODE supplémentaires, clé facultative `calcul.reglages_engine` (sans changement de numéro .shm). Retour à l'automatique sans carte /DT. Les anciens blocs /DT et /STOP actifs sont protégés contre les doublons. Aucun changement dans les modules M6.
+- 42 tests réussis, 3 ignorés (Qt) : unittest M7 (9 réussis), export natif (14), préflight (7), identités (11), bibliothèques (1). Compilation Python et catalogue anglais vérifiés. pytest, PySide6 et Gmsh indisponibles ; suites pytest non exécutées. Le test M7 vérifie aussi la conservation des deux .rad après échec et du Starter lors d'un changement Engine valide.
+- Voir [guide M7](ENGINE.md) : cartes et limitations, essai Windows/solveur et localisation de la sortie TH CSV à confirmer avec les exécutables réels, pas de validation physique. Les demandes TH de sections/contacts et les variantes Engine avancées non couvertes restent à coordonner avec M6. Aucune fusion vers main.
+
+## 2026-12-22 — Codex — M7 Engine — en cours
+
+- Branche `gpt6/m7-engine` → `gpt6/chantier-preprocesseur`, base `f7c3390` (PR 66 fusionnée).
+- Périmètre : réglages Engine (temps, pas de temps, mass scaling, sorties ANIM/TH), `mailleur/hub_calcul.py`, `bureau/hub_gui_calcul.py`, tests et catalogue anglais. Aucun changement de format .shm ni de contrat de sélection M6 prévu ; préserver les cartes historiques et le Starter.
+- Audit TH Windows et limites des tests à consigner. M6 reste réservé à Claude.
+
+## 2026-12-22 — Claude — M6, contacts et liaisons — intégré (PR 68)
 
 - Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `f7c3390` (PR 66 intégrée). Consigne [M6_M7.md](M6_M7.md). Couverture, parcours et limites dans [CONTACTS.md](CONTACTS.md).
 - Livré : un rôle de contact reçoit des pièces ou une sélection nommée (faces, nœuds, éléments) depuis la fiche ou le menu 3D ; contact créé depuis une paire de faces du maillage ; recettes composées à blanc dans le bilan ; refus des nœuds liés deux fois par RBODY ou RBE2 ; remarques sur les cumuls avec /INTER/TYPE2 ; recette proposée depuis une carte /INTER du catalogue.
