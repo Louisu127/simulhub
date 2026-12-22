@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — Finalisation M6 — en cours
+
+- Branche `claude/project-thread-esnr66` (repartie de la cible à jour) → `gpt6/chantier-preprocesseur`, base `6632c76`. Consigne [M6_FINALISATION.md](M6_FINALISATION.md).
+- Ordre prévu : inventaire des cartes sur un catalogue CFG réel si Louis peut le donner, contacts TYPE7 et TYPE25 et leurs options, liaisons articulées et élastiques, contrôles de cumul, de jeu et de pénétration.
+- Fichiers prévus : hub_liaisons, hub_definitions_cao, hub_export_rad (Starter), rad_contacts, rad_edition, fiches contact et liaison du bureau, tests, catalogue anglais, CONTACTS.md.
+- Contrat M7 : accord sur le paramètre facultatif `interfaces_sorties` de `hub_definitions_cao.composer` (nom logique du contact → numéros des /INTER composées) annoncé dans `gpt6/m7-finalisation`. M7 l’ajoute, M6 ne le crée pas de son côté et garde les noms de contacts comme identité logique. M6 ne touche ni hub_calcul, ni hub_gui_calcul, ni les sorties TH.
+
 ## 2026-12-22 — Codex — M7, rapprochement après M6
 
 - [PR 68](https://github.com/Louisu127/simulhub/pull/68) intégrée (8e1acde). Rapprochement de la [PR 67](https://github.com/Louisu127/simulhub/pull/67) : conserver les entrées M6 et M7, réunir la feuille de route et le catalogue anglais. Aucun changement de code fonctionnel par rapport aux deux lots.
