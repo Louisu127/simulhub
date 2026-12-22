@@ -1,4 +1,4 @@
-<!-- File version: 1.4 (2026-12-19). Translated from README.md version 0.25.2. When the French README changes, update this file and the version above (tests/test_hub_traductions.py at the SimulHub root checks it). -->
+<!-- File version: 1.5 (2026-12-22). Translated from README.md version 0.25.3. When the French README changes, update this file and the version above (tests/test_hub_traductions.py at the SimulHub root checks it). -->
 # RadEdit 0.25 (Legacy)
 
 *[Version française](README.md)*
@@ -58,12 +58,12 @@ stay in French for now.
 Intended location: `SimulHub\outils\RadEdit\`
 
 RadEdit runs on **SimulHub's Python** (0.25). PySide6, pyside6-scintilla and
-pytest are listed in `requirements-bureau.txt` at the SimulHub root and are
+pytest are listed in `requirements.txt` at the SimulHub root and are
 installed with the rest (setup.exe, or SimulHub's `Installer_dependances.bat`;
 the one in this folder only calls it).
 
 > **Pinned versions.** pyside6-scintilla is built for ONE minor version of
-> PySide6: 5.6.9.0 requires PySide6 6.12. `requirements-bureau.txt` therefore
+> PySide6: 5.6.9.0 requires PySide6 6.12. `requirements.txt` therefore
 > pins `PySide6>=6.12,<6.13` and `pyside6-scintilla==5.6.9.0`. To upgrade,
 > change both **together**, then run `Lancer_tests.bat` again.
 

@@ -84,7 +84,7 @@ class SondesQt(unittest.TestCase):
         commande, = [l for l in SCRIPT.splitlines() if "--force-reinstall" in l]
         self.assertIn(' -I -m pip install ', commande)
         self.assertIn("--no-cache-dir", commande)
-        self.assertTrue(commande.endswith('-c "%DOSSIER%requirements-bureau.txt" PySide6 pyside6-scintilla'))
+        self.assertTrue(commande.endswith('-c "%DOSSIER%requirements.txt" PySide6 pyside6-scintilla'))
         self.assertLess(SCRIPT.index("call :verifier_qt -I"), SCRIPT.index("choice /C ON"))
         self.assertLess(SCRIPT.index("choice /C ON"), SCRIPT.index(commande))
         self.assertIn("call :verifier_qt", SCRIPT.split(commande)[1])

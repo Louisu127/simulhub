@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 0.25.2 (2026-12-19 : éditeurs des bibliothèques partagés avec la page Modèle de SimulHub) ; 0.25.1 (2026-12-18 : rad_config.py déplacé dans radcoeur, lot 6b de SimulHub) ; 0.25 (2026-12-18 : chantier R, cœur partagé et Python de SimulHub) ; 0.24 (2026-12-16) ; 0.22 (2026-11-16) -->
+<!-- Version de ce fichier : 0.25.3 (2026-12-22 : manifeste standard) ; 0.25.2 (2026-12-19 : éditeurs des bibliothèques partagés avec la page Modèle de SimulHub) ; 0.25.1 (2026-12-18 : rad_config.py déplacé dans radcoeur, lot 6b de SimulHub) ; 0.25 (2026-12-18 : chantier R, cœur partagé et Python de SimulHub) ; 0.24 (2026-12-16) ; 0.22 (2026-11-16) -->
 # RadEdit 0.25 (Legacy)
 
 Éditeur spécialisé pour les fichiers `.rad` d'OpenRADIOSS.
@@ -52,12 +52,12 @@ de cœur (analyse, matériaux, contacts) et les libellés de
 Emplacement prévu : `SimulHub\outils\RadEdit\`
 
 RadEdit tourne sur **le Python de SimulHub** (0.25). PySide6, pyside6-scintilla
-et pytest sont dans `requirements-bureau.txt`, à la racine de SimulHub, et
+et pytest sont dans `requirements.txt`, à la racine de SimulHub, et
 s'installent avec le reste (setup.exe, ou `Installer_dependances.bat` de
 SimulHub ; celui de ce dossier ne fait plus que l'appeler).
 
 > **Versions figées.** pyside6-scintilla est compilé pour UNE version mineure
-> de PySide6 : la 5.6.9.0 exige PySide6 6.12. `requirements-bureau.txt` fige
+> de PySide6 : la 5.6.9.0 exige PySide6 6.12. `requirements.txt` fige
 > donc `PySide6>=6.12,<6.13` et `pyside6-scintilla==5.6.9.0`. Pour monter de
 > version, changer les deux **ensemble**, puis relancer `Lancer_tests.bat`.
 

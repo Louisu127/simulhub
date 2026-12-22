@@ -1,0 +1,4 @@
+# RadEdit web : dépendances de son conteneur, sans Qt.
+trame>=4.0
+trame-vuetify>=3.3
+trame-code>=1.3

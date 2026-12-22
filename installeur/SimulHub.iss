@@ -1,6 +1,6 @@
 ﻿; =============================================================================
 ; SimulHub — installeur Windows (Inno Setup 6 ou 7)
-; version = 1.1 (2026-12-18 : plus d'option RadEdit, il tourne sur le Python de SimulHub) ; 1.0 (2026-12-17)
+; version = 1.2 (2026-12-22 : manifeste standard) ; 1.1 (2026-12-18 : plus d'option RadEdit, il tourne sur le Python de SimulHub) ; 1.0 (2026-12-17)
 ; =============================================================================
 ;
 ; CONTEXTE POUR REPRISE
@@ -18,10 +18,10 @@
 ;   2. pose un Python embeddable officiel dans {app}\python\, déjà préparé par
 ;      le workflow (fichier ._pth corrigé : ".." et "import site") ;
 ;   3. installe pip (get-pip.py, embarqué), puis les paquets de
-;      requirements-bureau.txt (PySide6, numpy, matplotlib, openpyxl, vtk...),
+;      requirements.txt (PySide6, numpy, matplotlib, openpyxl, vtk...),
 ;      TÉLÉCHARGÉS depuis PyPI : il faut Internet pendant l'installation ;
 ;   4. (supprimé en 1.1) RadEdit n'a plus son propre Python : il tourne sur
-;      celui de SimulHub, pyside6-scintilla est dans requirements-bureau.txt ;
+;      celui de SimulHub, pyside6-scintilla est dans requirements.txt ;
 ;   5. crée les raccourcis (menu Démarrer, Bureau en option).
 ;
 ; Variables passées par le workflow (ISCC /D...) :
@@ -140,7 +140,7 @@ begin
                      CustomMessage('Pip'));
   if Resultat = 0 then
     Resultat := Lancer(Python, '-m pip install --no-warn-script-location -r "' +
-                       ExpandConstant('{app}\requirements-bureau.txt') + '"',
+                       ExpandConstant('{app}\requirements.txt') + '"',
                        CustomMessage('Paquets'));
   if Resultat <> 0 then
   begin

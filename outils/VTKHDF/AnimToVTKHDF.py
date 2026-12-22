@@ -15,17 +15,17 @@ With nostatic:
 The actual conversion is performed by:
     python -m animtovtkhdf
 
-VERSION 1.1 (2026-12-17, SimulHub) : le convertisseur est lu dans la copie
+VERSION 1.2 (2026-12-22 : nom standard du manifeste) ; 1.1 (2026-12-17, SimulHub) : le convertisseur est lu dans la copie
 livree a cote de ce fichier (openradioss-to-vtkhdf/src), sans « pip install ».
 Avant, il fallait lancer install.bat dans chaque Python : le Python
 embeddable pose par le setup.exe de SimulHub ne l'avait pas (code 20).
-Ses dependances (numpy, h5py) sont dans requirements-bureau.txt.
+Ses dependances (numpy, h5py) sont dans requirements.txt.
 Le chemin est ajoute par la commande elle-meme (-c ... runpy), et non par
 PYTHONPATH : le Python embeddable ignore PYTHONPATH (fichier ._pth).
 Si le dossier livre manque, on retombe sur un animtovtkhdf installe par pip.
 """
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 
 import re

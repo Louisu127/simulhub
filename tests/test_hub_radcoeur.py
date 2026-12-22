@@ -166,7 +166,7 @@ def test_rad_racine_ajoute_la_racine_en_fin_une_seule_fois(monkeypatch):
 # =============================================================================
 
 def test_pyside6_fige_avec_pyside6_scintilla():
-    lignes = [l.strip() for l in (RACINE / "requirements-bureau.txt").read_text(
+    lignes = [l.strip() for l in (RACINE / "requirements.txt").read_text(
         encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
     pyside = [l for l in lignes if re.match(r"PySide6(?=[<>=!~ ]|$)", l)]
     scintilla = [l for l in lignes if l.lower().startswith("pyside6-scintilla")]

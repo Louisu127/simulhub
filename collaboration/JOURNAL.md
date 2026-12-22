@@ -6,8 +6,21 @@
 - Fichiers : bureau (hub_gui_geometrie, hub_gui_definitions, hub_gui_calcul, hub_gui_edition_cao, hub_gui_proprietes, hub_gui_articulations, hub_theme ; nouveaux hub_gui_bilan, hub_gui_regroupement, hub_gui_arbres), vue3d (hub_vue_geometrie, hub_edition_cao), catalogue anglais, test_hub_ergonomie.
 - Rien de modifié dans mailleur/ ni dans le format .shm. Même étude, mêmes deux .rad à l'octet avant et après.
 - Pour M8 : le piquage passe par `CapteurIndexe` (hub_edition_cao). Un nouveau type d'élément n'a rien à y ajouter, seul `TYPES` compte. L'ancien piquage désignait souvent un mauvais élément sur les pyramides. Une modification faite pendant un geste passe par `onglet.regroupement`.
-- Linux, Python 3.13, Qt et VTK hors écran, Gmsh 5.0.0 : résultats dans la PR. Windows, Starter et Engine non essayés.
+- Linux, Python 3.13, Qt et VTK hors écran, Gmsh 5.0.0, suite `tests/` après reprise de la PR 73 : 2030 réussis, 7 ignorés, 2 échecs déjà connus de test_hub_config_serveur. Windows, Starter et Engine non essayés.
 - Prochaine action : essais de Louis (liste dans le guide). Suite possible : annuler / rétablir, à cadrer.
+
+## 2026-12-22 — Codex — Refonte des README racine — en revue
+
+- Branche `gpt6/refonte-readme` → `gpt6/chantier-preprocesseur`, base `bd70553`. Refonte complète FR/EN des README racine ; aucun changement métier, installation, M8 ou M9. Fichier commun : journal. La PR 73 est intégrée.
+- Présentation centrée sur le produit, pipeline Mermaid bilingue, fonctions pré/calcul/post, installation et démarrage, distinction bureau/serveur, documentation et licences. Limites de validation indiquées ; versions FR 1.38 / EN 1.32 synchronisées.
+- Vérification des liens relatifs (LICENSE confirmé sur GitHub), des en-têtes par les lecteurs du test de traduction, des sections et de la parité des 11 liens du schéma. Pas de rendu Mermaid ni de suite pytest (pytest absent) ; aucun code modifié. Les guides détaillés restent en place.
+
+## 2026-12-22 — Codex — Infrastructure, dépendances et lisibilité — en revue
+
+- Branche `gpt6/dependances-lisibilite` → `gpt6/chantier-preprocesseur`, base `d6ece9b`. Lot indépendant de M8/M9 ; pas de déplacement de code métier ni de changement du format .shm.
+- Manifestes pip standardisés : `requirements.txt` à la racine (alias historique conservé), serveur existant et RadEdit web. Contraintes inchangées ; installateur, réparation et mise à jour adaptés, y compris restauration vers un manifeste ancien. Documentation dans [docs/](../docs/README.md), README FR/EN alignés sur le pipeline natif et la branche CalculiX distincte.
+- Tests Linux : 12 tests ciblés, 11 réussis, 1 ignoré Windows ; catalogue anglais et compilation vérifiés. Lecture pip des deux manifestes bureau identique. Windows, Docker, installation réelle et suite pytest non exécutés.
+- Le graphe GitHub dépend de la branche par défaut et de son activation ; aucune fusion main ni activation automatique de Dependabot.
 
 ## 2026-12-22 — Coordination — M9 confié à Claude, M8 phase 2 à Codex
 
