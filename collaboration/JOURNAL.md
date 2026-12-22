@@ -1,5 +1,11 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Codex — M5, contrôles des affectations — en cours
+
+- Branche `gpt6/m5-controles-materiaux` → `gpt6/chantier-preprocesseur`, base `2aa6b4a` (PR 63 et 64 intégrées). Fichiers communs : hub_export_rad, hub_definitions_cao, rad_materiaux, tests et suivi.
+- Objectif : contrôler les cartes matériaux réellement composables avant génération, les unités et les propriétés, sans introduire de validation physique.
+- Retour de Louis : réglages généraux de maillage encore présents et susceptibles de primer sur les réglages locaux. Ticket de reprise distinct du lot M5 ; aucune modification du mailleur dans cette branche.
+
 ## 2026-12-21 — Codex — Maillage par pièce — conflits PR 63 résolus
 
 - [PR 63](https://github.com/Louisu127/simulhub/pull/63), branche `gpt6/maillage-par-piece` rapprochée de `gpt6/chantier-preprocesseur` (4033cb3). Rotations et profils de matériaux conservés.
