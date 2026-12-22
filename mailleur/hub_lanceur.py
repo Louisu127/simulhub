@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_lanceur.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (cache par contenu, contrôle CAO) ; 1.4 (2026-12-19 : conversion .inp -> .rad par inp2rad, LM9, onglet Modèle) ; 1.3 (2026-12-19 : étapes assemblage, collage et révolution, lots M5 et M6b) ; 1.2 (2026-12-19 : avertissements de l'ouvrier gardés, LM8, lot M6a) ; 1.1 (2026-12-19 : maillage volumique, LM7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, LM1–LM6)
+VERSION : 1.6 (2026-12-22, M8 phase 2 : étape « transition ») ; 1.5 (cache par contenu, contrôle CAO) ; 1.4 (2026-12-19 : conversion .inp -> .rad par inp2rad, LM9, onglet Modèle) ; 1.3 (2026-12-19 : étapes assemblage, collage et révolution, lots M5 et M6b) ; 1.2 (2026-12-19 : avertissements de l'ouvrier gardés, LM8, lot M6a) ; 1.1 (2026-12-19 : maillage volumique, LM7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, LM1–LM6)
 ================================================================================
 
 ROLE DU MODULE
@@ -77,7 +77,7 @@ from mailleur import hub_geometrie
 from mailleur.hub_fichier_modele import empreinte_fichier
 from mailleur.ouvrier_gmsh import CODE_SANS_GMSH, FINESSE_PAR_DEFAUT
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 RACINE = Path(__file__).resolve().parents[1]
 EXTENSIONS_CAO = (".step", ".stp", ".iges", ".igs", ".brep")
@@ -93,6 +93,7 @@ ETAPES = {
     "maillage": marquer("Maillage des volumes (tétraèdres)…"),
     "balayage": marquer("Préparation des hexas par balayage…"),
     "ordre2": marquer("Passage aux éléments quadratiques…"),
+    "transition": marquer("Amélioration des tétraèdres près des pyramides…"),
     "qualite": marquer("Calcul de la qualité des éléments…"),
 }
 MESSAGE_SANS_GMSH = marquer(

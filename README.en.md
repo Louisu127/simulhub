@@ -1,4 +1,4 @@
-<!-- File version: 1.32 (2026-12-22: complete FR/EN rewrite). Translated from README.md version 1.38. -->
+<!-- File version: 1.33 (2026-12-22: hex / tet transitions). Translated from README.md version 1.39. -->
 # SimulHub
 
 **From geometry to mechanical simulation results.**
@@ -34,7 +34,7 @@ The main desktop workflow generates both RAD files directly, without mandatory I
 
 ### 3D preprocessor
 
-- **Geometry and meshing** — STEP, IGES and BREP import; Gmsh volume meshing, independent settings per part, local refinements, sweeping and revolution depending on geometry. Linear or quadratic tetrahedra, hexahedra and prisms; linear pyramids accepted in supported cases.
+- **Geometry and meshing** — STEP, IGES and BREP import; Gmsh volume meshing, independent settings per part, local refinements, sweeping and revolution depending on geometry. Linear or quadratic tetrahedra, hexahedra and prisms; linear pyramids between a hex part and a tet part glued together.
 - **Model building** — Part and entity tree, selection in the 3D view, persistent named selections, coordinate systems and reference points.
 - **Materials and properties** — Customizable libraries, import/export, material and failure profiles, part property assignment.
 - **Boundary conditions and loads** — Constraints, initial velocities, body acceleration, pressure, nodal or distributed forces and prescribed motion; moments and rotations on supported targets.

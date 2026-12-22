@@ -918,7 +918,7 @@ def test_assemblage_reel_vis_a_vis_chevauchement_collage_contact(assemblage_step
     """OG13 : 3 paires (plan partiel, plan entier, cylindre dans le trou),
     pas les faces coplanaires côte à côte ; chevauchement signalé. OG15 :
     collage = nœuds communs, numéros d'origine gardés ; MC16 : contact en
-    deux *Surface ; hexas collés à des tétras refusés en clair."""
+    deux *Surface ; hexas collés à des tétras : pyramides (OG19)."""
     from mailleur import hub_maillage_cao as mc
     g = hl.lire_geometrie(assemblage_step, utiliser_cache=False)
     pieces_des_paires = sorted(tuple(sorted(g.faces[a].pieces + g.faces[b].pieces)) for a, b, _j in g.vis_a_vis)
@@ -946,9 +946,9 @@ def test_assemblage_reel_vis_a_vis_chevauchement_collage_contact(assemblage_step
     cotes = mc.faces_d_elements(m, [socle], [1])[0]
     assert cotes and {e for e, _c in cotes} <= set(m.elements_ids[m.elements_pieces == 1].tolist())
     plat = _face(g, 1, "Plane", lambda p: abs(p[2]) < 1e-6)                # dessous du socle
-    with pytest.raises(hl.ErreurMailleur, match="pyramides"):
-        hl.mailler(assemblage_step, {"taille": 3, "taille_min": 0.3, "hexas": [plat],
-                                     "liaisons": [{"genre": "collee", "a": socle, "b": cote}]})
+    mixte = hl.mailler(assemblage_step, {"taille": 3, "taille_min": 0.3, "hexas": [plat],
+                                         "liaisons": [{"genre": "collee", "a": socle, "b": cote}]})
+    assert set(mixte.elements_types[mixte.elements_pieces == 3]) == {4, 5}   # OG19 (test_hub_m8_transitions)
 
 
 @pytest.fixture(scope="module")

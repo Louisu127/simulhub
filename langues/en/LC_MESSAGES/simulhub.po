@@ -10566,6 +10566,10 @@ msgid "Passage aux éléments quadratiques…"
 msgstr "Switching to quadratic elements…"
 
 #: mailleur/hub_lanceur.py
+msgid "Amélioration des tétraèdres près des pyramides…"
+msgstr "Improving tetrahedra next to pyramids…"
+
+#: mailleur/hub_lanceur.py
 msgid "Calcul de la qualité des éléments…"
 msgstr "Computing element quality…"
 

@@ -1,4 +1,6 @@
-# M8 — Familles d'éléments (phase 1)
+# M8 — Familles d'éléments
+
+Version 2.0 (2026-12-22, Claude : phase 2, transitions hexas / tétras) ; phase 1 par Codex (PR 71).
 
 ## Inventaire de la couverture
 
@@ -32,20 +34,40 @@ restent refusées. Le choix de la formulation appropriée et les essais réels
 restent nécessaires. Aucun changement de format .shm ou .npz ; une ancienne
 version de SimulHub rejettera toutefois un .npz contenant le nouveau type.
 
-## Limites et prochaine phase
+## Transition hexas / tétras (phase 2)
 
-- Pyramides linéaires acceptées si Gmsh en produit. Pas de mode « pyramides
-  uniquement ». Le blocage existant des transitions hexas/tétras entre
-  volumes collés reste en place : tester Gmsh sur une vraie interface quadrangle/
-  triangle et sa conformité, puis ouvrir ce cas. Le test mixte de phase 1
-  contrôle des connectivités synthétiques ; il ne valide pas cette transition.
-- Pyramides quadratiques, coques, poutres, ressorts et SPH : non modélisables
-  nativement dans ce mailleur volumique. L'affichage éventuel d'une carte
-  importée ne signifie pas que le préprocesseur peut la générer.
-- Phase 2 après M6 : valider extraction des surfaces et compatibilité avec
-  liaisons, contacts, historiques ; tester les transitions conformes Gmsh et
-  les BRIC20 dégénérés au Starter. Décider ensuite avec Louis du périmètre des
-  familles non volumiques (coques en particulier).
-- Essais Windows, Qt et solveur réel non effectués dans la phase 1.
-- Le parcours CalculiX/PrePoMax reste distinct. L'export .inp de SimulHub
-  refuse une étude comprenant des pyramides, sans remplacer de fichier existant.
+Deux pièces **collées**, l'une balayée en hexas, l'autre en tétraèdres : Gmsh pose
+une pyramide sur chaque quadrangle de l'interface, dans la pièce en tétraèdres.
+Les nœuds restent communs, aucune carte de liaison n'est écrite. Règle OG19 de
+`mailleur/ouvrier_gmsh.py`.
+
+- Une passe d'optimisation suit le maillage, et la taille des tétraèdres part de
+  celle de l'interface. Sans cela, le minSICN tombait à 0,015 sur deux blocs simples ;
+  il est de 0,20 au moins sur les blocs essayés (rapports de taille de 1/3 à 3).
+- La pièce en tétraèdres contient alors des C3D4 et des C3D5. Elle garde une seule
+  propriété : Isolid s'applique aux pyramides, Itetra4 aux tétraèdres.
+- Contrôlé avec Gmsh 5.0.0 : aucune fente, volume exact, faces collées lues des deux
+  côtés, peau fermée, pression, force répartie, corps rigide, /TH/BRIC et relecture
+  des deux .rad.
+
+### Cas refusés ou limités
+
+| Cas | Comportement | Que faire |
+| --- | --- | --- |
+| Second ordre | Refusé : pas de pyramide à 13 nœuds dans RADIOSS | Linéaire, ou hexas des deux côtés, ou contact collé |
+| Révolution complète collée à des tétras | Refusé : seule la pièce balayée serait recopiée | Décocher le tour complet, ou balayer les deux |
+| Face collée plus petite que la face de la pièce à balayer | La grande pièce reste en tétras, avertissement | Contact collé (/INTER/TYPE2) |
+| Départ choisi sur une face collée | La ligne balaie les deux pièces qui la partagent | Choisir la face opposée |
+| Export .inp (CalculiX) | Refusé avec des pyramides | Génération native |
+
+## Reste à vérifier
+
+- Starter et Engine réels sur des pyramides, et sur des BRIC20 dégénérés (C3D15).
+- Fiche et vue 3D sous Windows.
+
+## Hors du lot
+
+Pyramides quadratiques, coques, poutres et SPH ne sont pas produits par le mailleur.
+Afficher une carte importée ne veut pas dire que le préprocesseur sait la générer.
+Décision de Louis (22/12) : les coques feront un lot à part, après la fiabilisation. À prévoir : une surface moyenne, une épaisseur par
+pièce, /SHELL et /SH3N, /PROP/SHELL, et des contacts qui tiennent compte de l'épaisseur.
