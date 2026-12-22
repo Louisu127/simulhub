@@ -963,3 +963,14 @@ def test_face_entiere_sous_un_clic_reel(vue):
         pytest.skip("rendu hors écran sans profondeur sur ce poste")
     assert trouve["piece"] == 1 and len(trouve["faces"]) == 1
     assert vue.face_entiere_sous(1, 1) is None                       # rien dans le coin
+
+
+def test_page_modele_sans_titre_boutons_au_bout_des_onglets(page, bille):
+    """U26 : pas de ligne de titre ; les boutons suivent l'ouverture et la fermeture."""
+    assert page.onglets.cornerWidget() is None and not page.commandes.isHidden()
+    for _ in range(2):                                              # aller-retour, deux fois
+        page.ouvrir(bille)
+        assert page.onglets.cornerWidget() is page.commandes and not page.commandes.isHidden()
+        page.fermer_onglet(0)
+        assert page.onglets.cornerWidget() is None and page.layout().itemAt(0).widget() is page.commandes
+        assert not page.commandes.isHidden()

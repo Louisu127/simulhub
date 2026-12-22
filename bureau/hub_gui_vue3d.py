@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.6 (2026-12-21 : libération du trièdre) ; 2.5 (2026-12-20, accès à la barre des fichiers pour PageModele) ; 2.4 (2026-12-19 : chantier mailleur, lot M2 — un onglet modifié peut refuser de se fermer, titre suivi, U25) ; 2.3 (2026-12-19 : chantier mailleur, lot M1 — les fichiers CAO
+VERSION : 2.7 (2026-12-22 : page sans titre, U26) ; 2.6 (2026-12-21 : libération du trièdre) ; 2.5 (2026-12-20, accès à la barre des fichiers pour PageModele) ; 2.4 (2026-12-19 : chantier mailleur, lot M2 — un onglet modifié peut refuser de se fermer, titre suivi, U25) ; 2.3 (2026-12-19 : chantier mailleur, lot M1 — les fichiers CAO
           (STEP, IGES, BREP) vont aussi à la page Modèle (U21)) ;
           2.2 (2026-12-17 : refonte RF3 — « Ouvrir dans la page Courbes »
           depuis le panneau des courbes (U24)) ;
@@ -181,6 +181,9 @@ U24 (2.2) Passerelle vers la page Courbes (refonte RF3) : « Page Courbes… »
     ce fichier dans l'assistant (G36). Rien n'est passé en mémoire : un
     modèle de courbes ne référence que des fichiers (T2 de hub_courbes),
     et un fichier temporaire disparaîtrait de ses références.
+U26 (2.7) TITRE facultatif : une page dont TITRE est vide (page Modèle, demande
+    de Louis) range ses boutons au bout des sous-onglets, sans ligne à part.
+    Sans fichier ouvert, ils restent au-dessus de l'aide.
 U25 (2.4) FERMETURE REFUSABLE : un onglet qui a `peut_fermer` (onglet CAO de
     la page Modèle, GG11) est consulté avant sa fermeture par la croix ou au
     changement d'étude ; « Annuler » le garde ouvert. `peut_tout_fermer`
@@ -219,6 +222,7 @@ from PySide6.QtWidgets import (
     QProgressDialog,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSlider,
     QSpinBox,
     QSplitter,
@@ -236,7 +240,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "2.6"
+__version__ = "2.7"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
@@ -1884,16 +1888,22 @@ class PageVue3D(QWidget):
         self._dossier_depart = dossier_depart or (lambda: None)
         colonne = QVBoxLayout(self)
         colonne.setContentsMargins(16, 14, 16, 12)
-        haut = self.barre_fichiers = QHBoxLayout()
-        titre = QLabel(tr(self.TITRE))  # LG8-ok
-        titre.setProperty("role", "titre_liste")
-        haut.addWidget(titre, 1)
+        self.commandes = QWidget()
+        haut = self.barre_fichiers = QHBoxLayout(self.commandes)
+        haut.setContentsMargins(0, 0, 0, 0)
+        self.commandes.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)   # en haut, même page vide
+        if self.TITRE:
+            titre = QLabel(tr(self.TITRE))  # LG8-ok
+            titre.setProperty("role", "titre_liste")
+            haut.addWidget(titre, 1)
+        else:                                                            # U26
+            haut.addStretch(1)
         bouton_ouvrir = QPushButton(tr("Ouvrir un fichier…"))
         hub_theme.poser_icone(bouton_ouvrir, "dossier_ouvert")
         bouton_ouvrir.setToolTip(tr(self.BULLE_OUVRIR))  # LG8-ok
         bouton_ouvrir.clicked.connect(self.choisir_fichier)
         haut.addWidget(bouton_ouvrir)
-        colonne.addLayout(haut)
+        colonne.addWidget(self.commandes)
         self.aucun_fichier = QLabel(tr(self.AIDE_VIDE))  # LG8-ok
         self.aucun_fichier.setProperty("role", "vide")
         self.aucun_fichier.setWordWrap(True)
@@ -1902,6 +1912,7 @@ class PageVue3D(QWidget):
         self.onglets.setTabsClosable(True)
         self.onglets.setDocumentMode(True)
         self.onglets.setMovable(True)
+        self.onglets.tabBar().setDrawBase(bool(self.TITRE))              # U26 : pas de filet au-dessus des boutons
         self.onglets.tabCloseRequested.connect(self.fermer_onglet)
         colonne.addWidget(self.onglets, 1)
         self._actualiser()
@@ -2048,6 +2059,14 @@ class PageVue3D(QWidget):
         vide = self.onglets.count() == 0
         self.aucun_fichier.setVisible(vide)
         self.onglets.setVisible(not vide)
+        if not self.TITRE:                                               # U26
+            au_bout = self.onglets.cornerWidget() is self.commandes
+            if not vide and not au_bout:
+                self.onglets.setCornerWidget(self.commandes)
+            elif vide and au_bout:
+                self.onglets.setCornerWidget(None)
+                self.layout().insertWidget(0, self.commandes)
+            self.commandes.show()
         self.nombre_change.emit(self.onglets.count())
 
     def _avertir(self, titre: str, message: str) -> None:

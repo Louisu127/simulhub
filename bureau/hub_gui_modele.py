@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.3 (2026-12-21 : libération du trièdre) ; 2.2 (2026-12-20, accès permanent aux bibliothèques) ; 2.1 (2026-12-19 : règle du .inp du mailleur passée à l'onglet CAO, GM19, lot M3) ; 2.0 (2026-12-19 : fichier modèle SimulHub .shm ouvert dans la page, GM19, lot M2 du chantier mailleur) ; 1.9 (2026-12-19 : chantier mailleur, lot M1 — un fichier CAO
+VERSION : 2.4 (2026-12-22, demande de Louis : page sans titre) ; 2.3 (2026-12-21 : libération du trièdre) ; 2.2 (2026-12-20, accès permanent aux bibliothèques) ; 2.1 (2026-12-19 : règle du .inp du mailleur passée à l'onglet CAO, GM19, lot M3) ; 2.0 (2026-12-19 : fichier modèle SimulHub .shm ouvert dans la page, GM19, lot M2 du chantier mailleur) ; 1.9 (2026-12-19 : chantier mailleur, lot M1 — un fichier CAO
           s'ouvre dans un onglet de géométrie, GM18) ;
           1.8 (2026-12-19 : lot M0 du chantier mailleur, mode « face
           entière » avec angle limite, GM17) ;
@@ -195,10 +195,9 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "2.3"
+__version__ = "2.4"
 
 # Textes de la page (GM6), traduits à l'affichage (LG8 de hub_langue).
-TITRE_PAGE = marquer("Modèle")
 BULLE_OUVRIR = marquer("Ouvrir un modèle .rad (starter) ou .inp, une géométrie CAO "
                        "(STEP, IGES, BREP) ou un fichier modèle SimulHub (.shm), dans un nouveau sous-onglet.")
 AIDE_VIDE = marquer("Aucun modèle ouvert. Depuis une étude : clic droit sur un starter "
@@ -1773,7 +1772,7 @@ class PageModele(PageVue3D):
     seuls les textes, les fichiers acceptés et l'onglet créé changent.
     """
 
-    TITRE = TITRE_PAGE
+    TITRE = ""                              # U26 : le rail dit déjà « Modèle »
     BULLE_OUVRIR = BULLE_OUVRIR
     AIDE_VIDE = AIDE_VIDE
     TITRE_DIALOGUE = TITRE_DIALOGUE
