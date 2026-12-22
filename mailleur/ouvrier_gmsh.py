@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — ouvrier_gmsh.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.12 (2026-12-22, M8 phase 2 : hexas collés à des tétras, OG19) ; 1.11 (M8, pyramides linéaires natives) ; 1.10 (tailles et balayages locaux) ; 1.9 (maillage par pièce) ; 1.8 (M8, prismes quadratiques) ; 1.7 (OG18, révolutions collées) ; 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
+VERSION : 1.13 (2026-12-22 : révolution complète reprise par la coupe, OG20) ; 1.12 (2026-12-22, M8 phase 2 : hexas collés à des tétras, OG19) ; 1.11 (M8, pyramides linéaires natives) ; 1.10 (tailles et balayages locaux) ; 1.9 (maillage par pièce) ; 1.8 (M8, prismes quadratiques) ; 1.7 (OG18, révolutions collées) ; 1.6 (révolution explicite de secours, OG17) ; 1.5 (signature OCC, contrôle des volumes importés) ; 1.4 (2026-12-19 : lignes de balayage, OG16, arbre de construction) ; 1.3 (2026-12-19 : assemblages et révolution complète, OG13–OG15, lots M5 et M6b) ; 1.2 (2026-12-19 : hexas par balayage, OG11–OG12, lot M6a) ; 1.1 (2026-12-19 : commande « mailler », OG8–OG10, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, OG1–OG7 ; noms génériques d'exportateur écartés)
 ================================================================================
 
 ROLE DU MODULE
@@ -111,6 +111,15 @@ OG19 (1.12) TRANSITION HEXAS / TÉTRAS entre pièces collées. L'interface est
       pièce en tétraèdres resterait un secteur décollé des copies.
     Une face collée découpée par une voisine plus petite n'est plus un
     balayage pour Gmsh : la pièce reste en tétraèdres, l'avertissement le dit.
+OG20 (1.13) REPRISE D'UNE RÉVOLUTION COMPLÈTE. Pour certains secteurs (vu sur
+    une section carrée 10 × 10), setExtrudedAutomatic place les nœuds
+    intérieurs de la coupe d'arrivée à quelques centièmes de mm de l'image
+    de la coupe de départ : les copies ne se raccordent plus et la pièce
+    restait un secteur. Ces pièces sont alors remaillées UNE fois en
+    refaisant le secteur depuis sa coupe (OG17), dont les deux coupes se
+    correspondent exactement. La tolérance de raccord n'est pas relâchée, et
+    un secteur qui se raccordait déjà garde son maillage. Prix : un second
+    maillage de ces pièces. Ne concerne pas les pièces collées (OG18).
 OG6 Numéros (tags) de Gmsh gardés tels quels (GT2) ; aucun renumérotage.
 OG7 Les noms venus du STEP (Geometry.OCCImportLabels) sont gardés : nom de
     pièce = dernier élément du nom du volume (« Shapes/Ensemble/Bride » ->
@@ -125,7 +134,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-__version__ = "1.12"
+__version__ = "1.13"
 
 # Identifiants Gmsh (pas le nombre de nœuds) -> taille de connectivité.
 # 7 est la pyramide linéaire ; 14/19 (pyramides d'ordre 2) restent refusés.
@@ -678,10 +687,26 @@ def mailler_cao(gmsh, entree: Path, reglages: dict):
     return _mailler_groupe(gmsh, entree, reglages)
 
 
-def _mailler_groupe(gmsh, entree: Path, reglages: dict):
+def _volumes_non_raccordes(maillage, revolutions, volumes_de_face) -> set[int]:
+    """OG20. Volumes balayés d'une révolution complète dont les deux coupes
+    maillées ne se correspondent pas. Une extrusion n'en est pas une (MC15)."""
+    from mailleur import hub_maillage_cao as mc
+
+    return {volume for nom, ligne in revolutions
+            for source in (int(f["face"]) for f in ligne["faces"])
+            for volume in volumes_de_face.get(source, [])
+            if volume in maillage.rapport.get(nom, {}).get("balayes", [])
+            and mc.trouver_revolution(maillage, volume, source, ligne.get("axe")) is None
+            and not mc.est_extrusion(maillage, volume, source)}
+
+
+def _mailler_groupe(gmsh, entree: Path, reglages: dict, a_reprendre: frozenset = frozenset()):
     """Maillage volumique de la CAO (OG8–OG15) ; rend une
     hub_maillage_cao.MaillageCAO qui ne parle que des numéros de faces et de
-    volumes d'ORIGINE (ceux de la géométrie affichée)."""
+    volumes d'ORIGINE (ceux de la géométrie affichée).
+
+    `a_reprendre` : volumes à refaire depuis leur coupe (OG20), rempli
+    seulement par l'appel que cette fonction se fait à elle-même."""
     import numpy as np
 
     from mailleur import hub_maillage_cao as mc
@@ -813,7 +838,8 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
                 raise RuntimeError(f"MAILLAGE volume {volumes_origine.get(volume, [volume])[0]} : balayé par "
                                    f"« {pris[volume]} » et par « {nom} » ; une seule ligne par pièce")
             pris[volume] = nom
-        auto = tous - communs
+        reprises = tous & a_reprendre                                    # OG20 : OG17 d'abord
+        auto = tous - communs - reprises
         ceux_ci = balayages_automatiques(gmsh, reglages, auto, visees, volumes_origine, ligne)
         ceux_ci |= tous & communs
         if ligne["genre"] == "revolution" and not collees:
@@ -839,6 +865,8 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
                 # Front de Delaunay pour quadrangles sur la coupe seule.
                 gmsh.model.mesh.setAlgorithm(2, profil, 8)
                 gmsh.model.mesh.setRecombine(2, profil)
+        # OG20 : secteur impossible à refaire (OG17 l'a refusé), balayage habituel.
+        ceux_ci |= balayages_automatiques(gmsh, reglages, reprises & tous - ceux_ci, visees, volumes_origine, ligne)
         balayes |= ceux_ci
         if ligne["genre"] == "revolution" and ligne.get("complet"):
             completes |= ceux_ci
@@ -953,6 +981,11 @@ def _mailler_groupe(gmsh, entree: Path, reglages: dict):
     maillage.rapport = rapport
     revolutions = [(l["nom"] or str(i), l) for i, l in enumerate(lignes, start=1)
                    if l.get("actif", True) and l["genre"] == "revolution" and l.get("complet")]
+    if revolutions and not collees and not a_reprendre:                  # OG20, une seule reprise
+        non_raccordes = _volumes_non_raccordes(maillage, revolutions, volumes_de_face)
+        if non_raccordes:
+            gmsh.model.remove()
+            return _mailler_groupe(gmsh, entree, reglages, frozenset(non_raccordes))
     if revolutions:                                                      # OG14, par ligne (OG16)
         _dire("AVANCEMENT", "revolution")
     if groupe:

@@ -1,5 +1,13 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — Correctif, révolution complète d'une section carrée — en revue
+
+- Branche `claude/project-thread-90mfl8` → `gpt6/chantier-preprocesseur`, base `afa910b`. Fichiers : ouvrier_gmsh 1.13 (OG20), test_hub_geometrie 1.15, docs/etat_versions. Aucun changement du .shm, du .npz ni de l'interface. **Pour Codex : ce lot touche la révolution des PR 59 et 60, OG17 et OG18 sont conservées.**
+- Défaut : un quart d'anneau isolé de section carrée restait un quart malgré « Faire le tour complet ». Le balayage automatique de Gmsh décale les nœuds intérieurs d'une coupe (0,04 mm sur 10 × 10), donc les copies ne se raccordent pas.
+- Correction : ces pièces sont remaillées une fois en refaisant le secteur depuis sa coupe (OG17). La tolérance de raccord ne change pas. Les secteurs déjà raccordés gardent leur maillage.
+- Essai Linux, Gmsh 5.0.0, 30 anneaux (cinq sections, trois tailles, quarts et sixièmes) : 17 complétés avant, 30 après. Suite `tests/` sous Linux : seuls les 2 échecs connus de test_hub_config_serveur. Windows et solveur non essayés.
+- Prochaine action : revue, puis étape B du guide d'essais de Louis sur une pièce réelle.
+
 ## 2026-12-22 — Claude — M8 phase 2, transitions hexas / tétras — en revue
 
 - Branche `claude/project-thread-bttq7c` → `gpt6/chantier-preprocesseur`, base `64dd8e9`. Louis a confié la fin de M8 à Claude. **Pour Codex : ne pas reprendre la phase 2.**
