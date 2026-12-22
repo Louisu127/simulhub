@@ -150,6 +150,13 @@ INVARIANTS
       côté cible mettrait ses segments des deux côtés de l'interface
       d'impact, et le starter ne le signalerait probablement pas. La
       composition est refusée en nommant la pièce et les rôles.
+  K13 (0.5, M6) UN GROUPE PEUT DÉJÀ EXISTER DANS LE DECK. Un groupe cité dans
+      `Affectation.existants` n'est pas composé : l'interface reçoit le numéro
+      d'une carte déjà écrite (surface de faces, groupe de nœuds ou de solides
+      d'une sélection). L'appelant garantit que la carte existe et qu'elle est
+      de la même famille. Sans `existants`, rien ne change (RadEdit Legacy).
+  K14 (0.5, M6) `proposer_recette` lit les colonnes du catalogue, jamais une
+      table de types /INTER écrite ici : un en-tête illisible est refusé.
   K12 (0.4, chantier R) LA BIBLIOTHÈQUE RESTE CHEZ RADEDIT. Le module vit
       dans radcoeur/, mais `rad_contacts.json` (données de l'utilisateur, hors
       dépôt, protégé par la mise à jour) reste dans outils/RadEdit/
@@ -174,7 +181,7 @@ from .rad_insertion import LigneProposee, composer as composer_carte, sequence_p
 from .rad_insertion import formater_ligne, valider_valeur
 from .rad_unites import SystemeUnites, convertir, formater_nombre
 
-__version__ = "0.4"  # 0.4 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
+__version__ = "0.5"  # 0.5 (2026-12-22, M6) : groupes existants (K13), recette proposée (K14) ; 0.4 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 NOM_BIBLIOTHEQUE = "rad_contacts.json"
 
@@ -440,6 +447,47 @@ def lignes_par_defaut(carte: Carte) -> tuple[list[LigneContact], str]:
             sources=sources,
         ))
     return lignes, avertissement
+
+
+# K14 : en-têtes de colonnes des .cfg (« grnd_IDs », « surf_IDm »...) -> groupe
+# que cette colonne attend. Une paire de surfaces vaut aussi en auto-contact.
+_COLONNE_GROUPE = re.compile(r"(grnd|grnod|surf|grbric)_?ids?_?[sm12]?", re.I)
+_MOT_DE_COLONNE = {"grnd": "/GRNOD/PART", "grnod": "/GRNOD/PART",
+                   "surf": "/SURF/PART/EXT", "grbric": "/GRBRIC/PART"}
+
+
+def proposer_recette(catalogue: Catalogue, mot_cle: str, nom: str) -> tuple[Contact, str]:
+    """Recette à deux rôles prête à compléter, et un avertissement éventuel (K14).
+
+    Les deux premières colonnes de la première ligne de données doivent être
+    des groupes reconnus par leur en-tête : côté secondaire, puis principal.
+    Les autres champs restent vides (défauts du solveur). Comme pour
+    `lignes_par_defaut`, les lignes facultatives du .cfg sont à trier.
+
+    Raises:
+        ErreurContacts : carte inconnue, ou colonnes de groupes non reconnues.
+    """
+    mot_cle = normaliser_mot_cle(mot_cle)
+    carte = carte_de(catalogue, mot_cle)
+    if carte is None or carte.famille != "INTER":
+        raise ErreurContacts(f"« {mot_cle} » est inconnu du catalogue {catalogue.version}.")
+    lignes, avertissement = lignes_par_defaut(carte)
+    roles = [Role("secondaire", "Secondaire"), Role("principal", "Principal")]
+    groupes: list[GroupeContact] = []
+    ligne = next((l for l in lignes if SOURCE_TITRE not in l.sources), None)
+    gabarit = trouver_gabarit(carte, ligne.format, ligne.champs) if ligne is not None else None
+    for role, champ in zip(roles, gabarit.champs if gabarit is not None else ()):
+        trouve = _COLONNE_GROUPE.fullmatch(champ.etiquette.lstrip("#").strip())
+        if champ.type != "entier" or trouve is None:
+            break
+        groupes.append(GroupeContact(role.nom, _MOT_DE_COLONNE[trouve.group(1).lower()]))
+    if len(groupes) != 2:
+        raise ErreurContacts(f"{mot_cle} : les colonnes des deux côtés ne sont pas reconnues dans le "
+                             "catalogue. Créer la recette à la main dans l'éditeur.")
+    for rang, groupe in enumerate(groupes):
+        ligne.sources[rang] = PREFIXE_GROUPE + groupe.nom
+    return Contact(nom=nom, version_radioss=catalogue.version, roles=roles, groupes=groupes,
+                   interfaces=[InterfaceContact("Interface", mot_cle, lignes)]), avertissement
 
 
 # =============================================================================
@@ -1268,13 +1316,16 @@ def premier_libre(utilises: set[int], base: int) -> int:
 
 def attribuer_ids(contact: Contact, recensement: Recensement,
                   base_surf: int, base_grnod: int, base_inter: int,
-                  base_grbric: int | None = None) -> Attribution:
+                  base_grbric: int | None = None,
+                  existants: dict[str, int] | None = None) -> Attribution:
     """Attribue un identifiant à chaque groupe et à chaque interface (K5).
 
     Les groupes sont servis dans l'ordre de la recette, puis les interfaces.
     Chaque identifiant attribué est aussitôt compté comme pris, pour que deux
-    cartes de la même insertion ne reçoivent jamais le même.
+    cartes de la même insertion ne reçoivent jamais le même. Un groupe de
+    `existants` garde le numéro de la carte déjà présente (K13).
     """
+    existants = existants or {}
     pris = {famille: set(ids) for famille, ids in recensement.ids.items()}
     for famille in FAMILLES_IDS:
         pris.setdefault(famille, set())
@@ -1284,6 +1335,9 @@ def attribuer_ids(contact: Contact, recensement: Recensement,
     attribution = Attribution()
     for groupe in contact.groupes:
         famille = groupe.famille
+        if groupe.nom in existants:
+            attribution.groupes[groupe.nom] = existants[groupe.nom]     # K13
+            continue
         if famille not in bases:
             continue                        # refusé par controler_structure
         identifiant = premier_libre(pris[famille], bases[famille])
@@ -1296,10 +1350,12 @@ def attribuer_ids(contact: Contact, recensement: Recensement,
     return attribution
 
 
-def conflits(contact: Contact, attribution: Attribution, recensement: Recensement) -> list[str]:
+def conflits(contact: Contact, attribution: Attribution, recensement: Recensement,
+             existants=()) -> list[str]:
     """Identifiants en collision, avec le deck ou entre eux. Vide si aucun.
 
-    Sert quand l'utilisateur a modifié à la main un identifiant proposé.
+    Sert quand l'utilisateur a modifié à la main un identifiant proposé. Les
+    groupes `existants` (K13) sont dans le deck par définition : non contrôlés.
     """
     motifs: list[str] = []
     vus: dict[str, dict[int, str]] = {f: {} for f in FAMILLES_IDS}
@@ -1317,7 +1373,7 @@ def conflits(contact: Contact, attribution: Attribution, recensement: Recensemen
         vus[famille][identifiant] = quoi
 
     for groupe in contact.groupes:
-        if groupe.famille in vus:
+        if groupe.famille in vus and groupe.nom not in existants:
             controler(groupe.famille, attribution.groupes.get(groupe.nom), f"Groupe {groupe.nom}")
     for interface in contact.interfaces:
         controler("INTER", attribution.interfaces.get(interface.nom),
@@ -1335,12 +1391,14 @@ class Affectation:
 
     `pieces` : identifiants de pièces par nom de rôle. `valeurs` : valeurs des
     paramètres, dans l'unité du paramètre ; un paramètre absent prend sa
-    valeur par défaut, et reste blanc s'il n'en a pas.
+    valeur par défaut, et reste blanc s'il n'en a pas. `existants` : numéro
+    de la carte déjà présente dans le deck, par clé de groupe (K13).
     """
 
     pieces: dict[str, list[int]]
     attribution: Attribution
     valeurs: dict[str, float] = field(default_factory=dict)
+    existants: dict[str, int] = field(default_factory=dict)
 
 
 def valeur_de(parametre: ParametreContact, affectation: Affectation) -> float | None:
@@ -1391,7 +1449,7 @@ def controler_affectation(contact: Contact, affectation: Affectation) -> list[st
     `composer` le rappelle avant d'écrire quoi que ce soit.
     """
     motifs: list[str] = []
-    for nom_role in dict.fromkeys(g.role for g in contact.groupes):
+    for nom_role in dict.fromkeys(g.role for g in contact.groupes if g.nom not in affectation.existants):
         if not affectation.pieces.get(nom_role):
             role = contact.role(nom_role)
             motifs.append(f"Aucune pièce n'est affectée au rôle "
@@ -1449,6 +1507,8 @@ def composer(
 
     blocs: list[str] = []
     for groupe in contact.groupes:
+        if groupe.nom in affectation.existants:
+            continue                                                    # K13
         blocs.append(_composer_groupe(contact, catalogue, groupe, affectation))
     for interface in contact.interfaces:
         blocs.append(_composer_interface(contact, catalogue, unites_deck, table_unites,

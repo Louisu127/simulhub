@@ -1,5 +1,10 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Codex — M7, rapprochement après M6
+
+- [PR 68](https://github.com/Louisu127/simulhub/pull/68) intégrée (8e1acde). Rapprochement de la [PR 67](https://github.com/Louisu127/simulhub/pull/67) : conserver les entrées M6 et M7, réunir la feuille de route et le catalogue anglais. Aucun changement de code fonctionnel par rapport aux deux lots.
+- Vérification sur l’arbre combiné : 30 tests unittest réussis (M7, export natif, preflight), 2 ignorés ; compilation des modules concernés et catalogue anglais vérifiés. Les suites liaisons, définitions CAO et géométrie nécessitent pytest, absent de l’environnement. Essais Qt et Windows toujours à faire.
+
 ## 2026-12-22 — Codex — M7 Engine — en revue
 
 - Branche `gpt6/m7-engine` → `gpt6/chantier-preprocesseur`. Réglages /DT, /DT/NODA, /DT/NODA/CST/0, /STOP, /PRINT et fenêtre/intervalle ANIM ; variables ANIM et TH/NODE supplémentaires, clé facultative `calcul.reglages_engine` (sans changement de numéro .shm). Retour à l'automatique sans carte /DT. Les anciens blocs /DT et /STOP actifs sont protégés contre les doublons. Aucun changement dans les modules M6.
@@ -11,6 +16,18 @@
 - Branche `gpt6/m7-engine` → `gpt6/chantier-preprocesseur`, base `f7c3390` (PR 66 fusionnée).
 - Périmètre : réglages Engine (temps, pas de temps, mass scaling, sorties ANIM/TH), `mailleur/hub_calcul.py`, `bureau/hub_gui_calcul.py`, tests et catalogue anglais. Aucun changement de format .shm ni de contrat de sélection M6 prévu ; préserver les cartes historiques et le Starter.
 - Audit TH Windows et limites des tests à consigner. M6 reste réservé à Claude.
+
+## 2026-12-22 — Claude — M6, contacts et liaisons — intégré (PR 68)
+
+- Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `f7c3390` (PR 66 intégrée). Consigne [M6_M7.md](M6_M7.md). Couverture, parcours et limites dans [CONTACTS.md](CONTACTS.md).
+- Livré : un rôle de contact reçoit des pièces ou une sélection nommée (faces, nœuds, éléments) depuis la fiche ou le menu 3D ; contact créé depuis une paire de faces du maillage ; recettes composées à blanc dans le bilan ; refus des nœuds liés deux fois par RBODY ou RBE2 ; remarques sur les cumuls avec /INTER/TYPE2 ; recette proposée depuis une carte /INTER du catalogue.
+- Contrat .shm : clé facultative `cibles` {rôle: nom de sélection} dans une ligne de contact, écrite seulement si elle sert. Aucun nouveau numéro de format, aucune migration. Un lecteur antérieur voit un rôle vide et refuse de générer ; s’il réenregistre l’étude, la clé est perdue.
+- API : `rad_contacts.Affectation.existants`, `attribuer_ids(existants)`, `rad_edition.composer_contact(existants)`, facultatifs. `hub_export_rad.problemes_affectations(selections=)` facultatif. Nouveau module `mailleur/hub_liaisons.py`. `mc.faces_d_elements` filtre les éléments avant l’index, résultat inchangé.
+- Aucun changement dans hub_calcul, hub_gui_calcul ni dans l’Engine (M7). Le bilan de Calcul affiche les remarques par `Definitions.avertissements()`, déjà appelé.
+- Tests : voir la PR et CONTACTS.md. Suite complète Linux, Python 3.12, Qt hors écran. Deux échecs connus de test_hub_config_serveur (ini bureau et serveur différents), déjà présents avant le lot et adaptés seulement dans la PR 56.
+- Non exécuté : Windows, catalogue CFG réel, bibliothèque réelle de Louis, Starter et Engine.
+- Documentation rétablie depuis main et l’ancien chantier-mailleur : passages C3D15 (PR 45) de docs/etat_versions.md et du journal Claude. Les versions des lots 54 à 66 restent à lire dans les en-têtes de modules et ce journal.
+- Reprise pour Codex : après fusion de M6, fusionner la cible dans M7 et relancer test_hub_liaisons, test_hub_definitions_cao, test_hub_export_rad, test_hub_preflight, test_hub_geometrie et le catalogue anglais. Suite possible après essai : lire Spotflag et les options des cartes avec un catalogue réel.
 
 ## 2026-12-22 — Codex — Mailleur, autonomie des réglages — en revue
 

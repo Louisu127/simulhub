@@ -663,6 +663,8 @@ def faces_d_elements(maillage: MaillageCAO, faces, pieces=None) -> tuple[list[tu
         return [], 0
     permis = (np.ones(len(maillage.elements), dtype=bool) if pieces is None
               else np.isin(maillage.elements_pieces, np.asarray(list(pieces), dtype=np.int64)))
+    # Seuls les éléments qui touchent ces facettes par trois nœuds peuvent les porter.
+    permis &= np.isin(maillage.elements, np.unique(facettes[facettes >= 0])).sum(axis=1) >= 3
     # Index de toutes les faces d'éléments, par sommets triés.
     index: dict[tuple, list] = {}
     for k in np.unique(maillage.elements_types).tolist():

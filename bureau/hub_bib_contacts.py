@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — bureau/hub_bib_contacts.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-20, échanges sans catalogue) ; 1.0 (2026-12-19 : éditeur de la bibliothèque de contacts sorti de
+VERSION : 1.2 (2026-12-22, M6 : recette proposée depuis le catalogue, BK12) ; 1.1 (2026-12-20, échanges sans catalogue) ; 1.0 (2026-12-19 : éditeur de la bibliothèque de contacts sorti de
           RadEdit (rad_gui_contacts 0.5), partagé par SimulHub et RadEdit Legacy)
 ================================================================================
 
@@ -81,6 +81,9 @@ BK9 DEUX ÉDITEURS SUR LE MÊME FICHIER. À l'ouverture, la bibliothèque est
 BK10 Textes en français, marqués pour la traduction (hub_langue). Les
     messages qui viennent de radcoeur (motifs de rad_contacts) ne sont pas
     traduits.
+BK12 (1.2) « Depuis le catalogue… » crée une recette à deux rôles pour une carte
+    /INTER choisie (K14 de rad_contacts). C'est un point de départ : les
+    lignes facultatives et les options restent à vérifier dans la fiche.
 BK11 Sans CFG, importer, exporter et enregistrer conservent les recettes
     telles quelles. Aucune relecture de la fiche ni validation de carte.
 Décisions de conception (2026-10-27), à ne pas « corriger » sans en
@@ -119,7 +122,7 @@ from radcoeur.rad_contacts import (
 from radcoeur.rad_unites import lire_begin
 from radcoeur.rad_unites import systeme as systeme_unites
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 
 def _relire(atelier):
@@ -256,7 +259,9 @@ class BoiteContacts(QDialog):
         self.liste = QListWidget()
         self.liste.currentItemChanged.connect(self._changer_de_recette)
         gauche.addWidget(self.liste, 1)
-        for libelle, action in ((tr("Nouvelle"), self.nouvelle), (tr("Dupliquer"), self.dupliquer),
+        for libelle, action in ((tr("Nouvelle"), self.nouvelle),
+                                (tr("Depuis le catalogue…"), lambda: self.nouvelle_du_catalogue()),
+                                (tr("Dupliquer"), self.dupliquer),
                                 (tr("Supprimer"), self.supprimer)):
             bouton = QPushButton(libelle)
             bouton.clicked.connect(action)
@@ -534,6 +539,30 @@ class BoiteContacts(QDialog):
         self.bibliotheque.contacts.append(contact)
         self.modifie = True
         self._remplir_liste(contact.nom)
+
+    def nouvelle_du_catalogue(self, choix: str | None = None) -> None:
+        """BK12. Recette à deux rôles pour une carte /INTER du catalogue."""
+        if self.catalogue is None or (self.courant is not None and self.relire()):
+            return
+        if choix is None:
+            alias = rk.alias_d_interfaces(self.catalogue)
+            if not alias:
+                QMessageBox.warning(self, tr("Aucune interface"),
+                                    tr("Le catalogue ne décrit aucune carte /INTER."))
+                return
+            choix, ok = QInputDialog.getItem(self, tr("Nouvelle recette"), tr("Carte /INTER :"), alias, 0, False)
+            if not ok:
+                return
+        try:
+            contact, avertissement = rk.proposer_recette(
+                self.catalogue, f"/INTER/{choix}", self._nom_libre(choix.replace("/", " ")))
+        except ErreurRadEdit as erreur:
+            QMessageBox.warning(self, tr("Recette non proposée"), str(erreur))
+            return
+        self.bibliotheque.contacts.append(contact)
+        self.modifie = True
+        self._remplir_liste(contact.nom)
+        self.etat.setText(avertissement)
 
     def dupliquer(self) -> None:
         if self.courant is None or self.relire():

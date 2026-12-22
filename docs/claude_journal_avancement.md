@@ -4,6 +4,21 @@
 
 ---
 
+## 2026-12-22 — Préprocesseur, M6 : contacts et liaisons
+
+Louis reprend le chantier du préprocesseur avec deux IA (Claude et Codex). M6
+est confié à Claude : contacts sur des sélections nommées, contrôles avant
+génération, liaisons. Récit et limites dans collaboration/JOURNAL.md et
+collaboration/CONTACTS.md, versions dans etat_versions v3.48.
+
+## 2026-12-19 — inp2rad : pentas du second ordre
+
+Après la fusion de la PR #40, Louis demande aussi les C3D15. Radioss n'ayant
+pas de penta à 15 nœuds, ils deviennent des /BRIC20 dégénérés (coins 3 = 4,
+7 = 8, milieux des arêtes écrasées à 0), dans la même pièce et la même
+propriété Isolid 16 que les hexas. La vue 3D les relit en pentas à 15 nœuds.
+Pas encore lancé dans le starter. Détail dans etat_versions v3.39.
+
 ## 2026-12-19 — inp2rad : hexas du second ordre
 
 Louis signale qu'inp2rad ne gère pas les hexas du second ordre. Reproduit sur
