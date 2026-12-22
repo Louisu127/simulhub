@@ -1679,3 +1679,124 @@ def test_maillage_colle_taille_locale_face_opposee(tmp_path):
     # Une transition peut exister près de la liaison ; la face éloignée ne
     # doit pas hériter du raffinement fin (qui quadruplerait sa densité).
     assert len(m2.noeuds_de_faces([loin])[0]) <= 1.5 * len(m1.noeuds_de_faces([loin])[0])
+
+
+# =============================================================================
+# M6 : articulations, jeux et paires modifiées (GD14)
+# =============================================================================
+
+def test_articulation_dans_l_interface(fabrique, etude_cao):
+    """GD14, AG2 : fiche, points proposés, genre changé, renommage suivi, aller-retour du .shm."""
+    from bureau import hub_gui_definitions as gd
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    from mailleur import hub_articulations as ha, hub_definitions_cao as dc, hub_fichier_modele as fm
+    cao, chemin = etude_cao
+    o = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin)
+    try:
+        o.afficher(geometrie_deux_cubes())
+        b = o.branche_modele
+        for piece in (1, 2):
+            o.choisir_pieces([piece])
+            o.nommer_choix(f"Bloc {piece}")
+        b.definitions.references = [dc.reference(n, xyz=("1", "0", "0")) for n in ("P1", "P2", "Axe")]
+        b.definitions.rigides = [dc.rigide("C1", dc.RBODY, "P1", ["Bloc 1"]), dc.rigide("C2", dc.RBODY, "P2", ["Bloc 2"])]
+        # Point entraîné coché dans la fiche du corps ; le maître n'y est pas proposé.
+        b.remplir()
+        b.choisir((gd.RIGIDE, 0))
+        noms = [b.liste_points_rigide.item(i).text() for i in range(b.liste_points_rigide.count())]
+        assert noms == ["P2", "Axe"]
+        b.liste_points_rigide.item(1).setCheckState(gd.Qt.Checked)
+        assert b.definitions.rigides[0]["points"] == ["Axe"]
+        rang = b.ajouter_articulation()
+        l = b.definitions.articulations[rang]
+        assert (l["a"], l["b"], l["genre"]) == ("P2", "Axe", ha.PIVOT)
+        f = b.articulation
+        assert o.fiches.currentWidget() is f.fiche and f.tableau.rowCount() == 1
+        assert any("raideur de blocage" in p for p in b.problemes())
+        f.blocage.setText("1e5")
+        f.blocage.editingFinished.emit()
+        f.tableau.item(0, 0).setText("100")
+        assert l["reglages"] == {"Rx": {"raideur": "100"}} and not b.problemes()
+        f.genre.setCurrentIndex(f.genre.findData(ha.CYLINDRIQUE))
+        assert f.tableau.rowCount() == 2 and l["reglages"] == {"Rx": {"raideur": "100"}}
+        assert any(c.startswith("symbole_") for c in o.vue._acteurs_choix)
+        f.genre.setCurrentIndex(f.genre.findData(ha.RESSORT))
+        assert not f.axe.isEnabled() and l["reglages"] == {} and any("masse" in p for p in b.problemes())
+        f.genre.setCurrentIndex(f.genre.findData(ha.FIXE))
+        b.dupliquer((gd.ARTICULATION, 0))
+        assert [x["actif"] for x in b.definitions.articulations] == [True, False]
+        b.choisir((gd.REFERENCE, 2))
+        b.champ_nom_reference.setText("Charnière")
+        b.champ_nom_reference.editingFinished.emit()
+        assert l["b"] == "Charnière" and b.definitions.rigides[0]["points"] == ["Charnière"]
+        assert o.enregistrer() == chemin
+        assert dc.Definitions.de_dict(fm.lire(chemin).definitions).articulations == b.definitions.articulations
+        b.supprimer((gd.ARTICULATION, 1))
+        assert len(b.definitions.articulations) == 1
+    finally:
+        o.fermer()
+
+
+def test_controle_des_jeux(fabrique, etude_cao):
+    """GD14 : demandé par un bouton, il choisit les nœuds en cause et ne change rien à l'étude."""
+    from types import SimpleNamespace
+    from radcoeur import rad_contacts as rk
+    from test_hub_maillage_cao import maillage
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    cao, chemin = etude_cao
+    recette = _recette_deux_surfaces()
+    recette.interfaces = [rk.InterfaceContact("Choc", "/INTER/TYPE25", [rk.LigneContact(
+        "%10d%10d", ("s1", "s2"), ["@groupe:A:/SURF/PART/EXT", "@groupe:B:/SURF/PART/EXT"])])]
+    ressources = SimpleNamespace(materiaux=[], contacts=SimpleNamespace(contacts=[recette]))
+    o = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin, ressources_modele=ressources)
+    try:
+        o.afficher(geometrie_deux_cubes())
+        b = o.branche_modele
+        b.ajouter_contact()
+        b.definitions.contacts[0]["roles"] = {r: [i] for i, r in enumerate(b.definitions.contacts[0]["roles"], 1)}
+        assert not b.controler_jeux() and "Maillage" in b.etiquette_jeux.text()
+        o.recevoir_maillage(maillage())
+        avant = b.definitions.en_dict()
+        mesures = b.controler_jeux()
+        assert mesures and b.etiquette_jeux.text() and b.definitions.en_dict() == avant
+        o.montrer_noeuds([int(o.maillage.noeuds_ids[0])])
+        assert o.mode_choix == "noeuds" and len(o.noeuds_choisis) == 1
+    finally:
+        o.fermer()
+
+
+def test_contact_suit_sa_paire_modifiee(fabrique, etude_cao, monkeypatch):
+    """Remplacer les faces d'une paire propose de mettre à jour son contact, sans l'imposer."""
+    from types import SimpleNamespace
+    from bureau.hub_gui_geometrie import OngletGeometrie, LIAISON
+    cao, chemin = etude_cao
+    ressources = SimpleNamespace(materiaux=[], contacts=SimpleNamespace(contacts=[_recette_deux_surfaces()]))
+    o = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin, ressources_modele=ressources)
+    reponse, demandes = {"oui": False}, []
+    monkeypatch.setattr(o, "_confirmer_contacts", lambda noms, ligne: demandes.append(noms) or reponse["oui"])
+    try:
+        o.afficher(geometrie_deux_cubes())
+        o.poser_liaison("contact", [(5, 12)])
+        o.choisir_ligne((LIAISON, 0))
+        assert o.contact_de_liaison()
+        faces = lambda: [s.numeros() for s in o.modele.selections]
+        assert faces() == [[5], [12]]
+
+        def remplacer(choix):
+            o.choisir_ligne((LIAISON, 0))
+            o.choisir_faces(choix)
+            assert o.reparer_liaison()
+        remplacer([1, 7])                                              # refusé : le contact reste
+        assert demandes == [["Contact 1"]] and faces() == [[5], [12]]
+        remplacer([12, 5])                                             # ordre des clics : A garde sa pièce
+        assert [o._liaisons[0][c]["face"] for c in ("a", "b")] == [5, 12]
+        reponse["oui"] = True
+        remplacer([7, 1])
+        assert faces() == [[1], [7]]
+        # Une sélection retouchée n'est plus celle de la paire.
+        o.modele.selections[0].faces.append(o.modele.selections[1].faces[0])
+        n = len(demandes)
+        remplacer([5, 12])
+        assert len(demandes) == n
+    finally:
+        o.fermer()

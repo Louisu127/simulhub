@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_fichier_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 3.4 (2026-12-21, maillage par pièce) ; 3.3 (2026-12-21, rotations RBODY) ; 3.2 (2026-12-21, mouvements imposés) ; 3.1 (2026-12-21, repères cartésiens fixes) ; 2.2 (sélections liées au maillage) ; 2.1 (calcul et sélections à réparer) ; 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
+VERSION : 3.5 (2026-12-22, format 8 des articulations, MF16) ; 3.4 (2026-12-21, maillage par pièce) ; 3.3 (2026-12-21, rotations RBODY) ; 3.2 (2026-12-21, mouvements imposés) ; 3.1 (2026-12-21, repères cartésiens fixes) ; 2.2 (sélections liées au maillage) ; 2.1 (calcul et sélections à réparer) ; 2.0 (identités persistantes MF14) ; 1.5 (2026-12-20 : sélections de points CAO et de pièces entières, MF13) ; 1.4 (2026-12-19 : clé « definitions » de l'onglet Modèle, MF12) ; 1.3 (2026-12-19 : recalage des faces des lignes de balayage, MF11, arbre de construction) ; 1.2 (2026-12-19 : recalage des faces des liaisons, MF10, lot M5) ; 1.1 (2026-12-19 : recalage des faces sources des hexas, MF9, lot M6a) ; 1.0 (2026-12-19 : chantier mailleur, lot M2, MF1–MF8)
 ================================================================================
 
 ROLE DU MODULE
@@ -100,6 +100,8 @@ MF14 (2.0) Identités des pièces : le format 2 écrit les UUID dans les
 MF15 (3.0) Identités des faces et sommets : signatures, UUID des pièces
     parentes et références perdues conservées. Les correspondances ambiguës
     sont refusées. Les règles de maillage perdues restent à réparer.
+MF16 (3.5, M6) Le format 8 n'est écrit que si l'étude a des articulations ou
+    des points entraînés (DC17, DC18). Les autres études gardent leur format.
 MF8 VERSION DU FORMAT : un fichier d'un autre `format` ou d'une
     `version_format` plus récente est refusé à la lecture (ErreurModele),
     jamais lu à moitié. Les clés inconnues sont gardées telles quelles
@@ -121,7 +123,7 @@ from coeur.hub_langue import tr
 from mailleur import hub_identite_cao as ic
 from mailleur.hub_calcul import Calcul, ROTATIONS
 
-__version__ = "3.4"
+__version__ = "3.5"
 
 NOM_HEXAS = "Hexas"                      # MF9 : nom des sources dans le rapport de recalage
 NOM_LIAISON = "Liaison {numero}"         # MF10 : nom d'une liaison dans le rapport
@@ -131,7 +133,8 @@ FORMAT_IDENTITES = 3
 FORMAT_REPERES = 4
 FORMAT_MOUVEMENTS = 5
 FORMAT_ROTATIONS = 6
-VERSION_FORMAT = 7  # maillage par pièce
+FORMAT_PIECES = 7  # maillage par pièce
+VERSION_FORMAT = 8  # articulations et points entraînés (MF16)
 LONGUEUR_NOM_MAX = 80                     # MF5
 # MF7 : tolérance du repère, en fraction de la diagonale de la géométrie.
 TOLERANCE_RELATIVE = 1e-3
@@ -410,8 +413,11 @@ class ModeleSimulHub:
                     [*self.definitions.get("conditions", []), *self.calcul.charges])
         mouvement = any(c.get("genre") == "IMPACC" or "debut" in c or "arret" in c
                         for c in self.calcul.charges)
-        if "par_piece" in self.maillage:
+        if self.definitions.get("articulations") or any(
+                r.get("points") for r in self.definitions.get("rigides", [])):   # MF16
             version = VERSION_FORMAT
+        elif "par_piece" in self.maillage:
+            version = FORMAT_PIECES
         elif (any(c.get("genre") in ROTATIONS for c in self.calcul.charges)
                 or any(c.get("genre") == "INIROT" for c in self.definitions.get("conditions", []))):
             version = FORMAT_ROTATIONS
@@ -538,7 +544,8 @@ def lire(chemin: str | Path) -> ModeleSimulHub:
     if not isinstance(donnees, dict) or donnees.get("format") != FORMAT:
         raise ErreurModele(tr("{fichier} n'est pas un fichier modèle SimulHub.").format(fichier=chemin.name))
     version = donnees.get("version_format")
-    if type(version) is not int or version not in (1, 2, FORMAT_IDENTITES, FORMAT_REPERES, FORMAT_MOUVEMENTS, FORMAT_ROTATIONS, VERSION_FORMAT):
+    if type(version) is not int or version not in (1, 2, FORMAT_IDENTITES, FORMAT_REPERES, FORMAT_MOUVEMENTS, FORMAT_ROTATIONS, FORMAT_PIECES,
+                                                   VERSION_FORMAT):
         raise ErreurModele(tr("{fichier} vient d'un SimulHub plus récent (format {version}) : mettez SimulHub à jour.").format(
             fichier=chemin.name, version=version))
     try:

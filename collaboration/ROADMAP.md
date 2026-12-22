@@ -9,7 +9,7 @@
 | M3 | Rapprochement avec main et correctifs d’intégration | [PR 56](https://github.com/Louisu127/simulhub/pull/56) en brouillon. Ne pas fusionner. Cette branche ne suit pas automatiquement le chantier. |
 | M4 | Conditions, chargements et repères | Repères cartésiens intégrés par la [PR 57](https://github.com/Louisu127/simulhub/pull/57). [Translations intégrées par la PR 58](https://github.com/Louisu127/simulhub/pull/58). [PR 62 rotations et moments sur RBODY](https://github.com/Louisu127/simulhub/pull/62) intégrée ; essais Windows à faire. |
 | M5 | Matériaux, propriétés, rupture | [PR 64 profils intégrée](https://github.com/Louisu127/simulhub/pull/64). [PR 65 contrôle préalable intégrée](https://github.com/Louisu127/simulhub/pull/65) ; vérifier les CFG réels et les unités. |
-| M6 | Contacts et liaisons | [PR 68 intégrée](https://github.com/Louisu127/simulhub/pull/68). Rôles sur sélections nommées, contrôles à blanc, recette proposée depuis le catalogue, nœuds partagés. [Couverture et limites](CONTACTS.md). [Finalisation M6 confiée à Claude](M6_FINALISATION.md) : contacts par type, contrôlés sur les CFG réels, en revue ; liaisons articulées et contrôles de cumul ensuite. Essais Windows et Starter réel à faire. |
+| M6 | Contacts et liaisons | [PR 68 intégrée](https://github.com/Louisu127/simulhub/pull/68). Rôles sur sélections nommées, contrôles à blanc, recette proposée depuis le catalogue, nœuds partagés. [Couverture et limites](CONTACTS.md). [Finalisation M6 confiée à Claude](M6_FINALISATION.md) : contacts par type intégrés, [PR 70](https://github.com/Louisu127/simulhub/pull/70) ; articulations, ressorts, contrôles de cumul et de jeu en revue. Exclusions de cartes acceptées par Louis pour l’instant (22/12). Fonctionnellement terminé après cette PR ; « validé » seulement après ses essais Windows et Starter réel. |
 | M7 | Paramétrage Engine | PR 67 intégrée ; lot final en revue : AMS, historiques solides/contacts, sections de mesure. Tests de génération effectués ; essais Windows/solveur et validation Louis en attente. Autres fonctions Engine reportées après main et fiabilisation physique. |
 | Mailleur | Révolution de deux secteurs STEP | [OG17 intégré](https://github.com/Louisu127/simulhub/pull/59), [OG18 intégré](https://github.com/Louisu127/simulhub/pull/60). Essai bureau Windows à faire. |
 | M8 | Familles d’éléments | [PR 61 C3D15 et C3D20 intégrée](https://github.com/Louisu127/simulhub/pull/61). Contrôler les BRIC20 dégénérés dans le solveur. |
@@ -29,6 +29,7 @@ et les autres combinaisons de lois, de propriétés et de rupture.
 
 ## Décisions de Louis en vigueur
 
+- 22/12 : les 13 cartes /INTER sans proposition automatique (voir [CONTACTS.md](CONTACTS.md)) sont exclues pour l’instant. À terme, simuler des matières explosives : prévoir les contacts fluides et les maillages ALE.
 - Une PR par étape significative et information immédiate à son ouverture. Les ajouts du préprocesseur ciblent `gpt6/chantier-preprocesseur`.
 - Aucune fusion vers `main` avant revue complète des fonctionnalités et feu vert explicite de Louis après utilisation. Le nombre de tests réussis ne vaut pas accord.
 - Le bureau privilégie SimulHub → Starter et Engine natifs. CalculiX garde le parcours PrePoMax. L’édition manuelle des cartes passe par RadEdit Legacy.

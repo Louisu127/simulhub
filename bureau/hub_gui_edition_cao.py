@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_gui_edition_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-22, M6 : choix du type de contact, rôles nommés) ; 1.6 (2026-12-22, M6 : contacts et liaisons depuis la vue) ; 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, mouvements imposés) ; 1.3 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée).
+VERSION : 1.8 (2026-12-22, M6 : axes des articulations) ; 1.7 (2026-12-22, M6 : choix du type de contact, rôles nommés) ; 1.6 (2026-12-22, M6 : contacts et liaisons depuis la vue) ; 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, mouvements imposés) ; 1.3 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée).
 EC1 Les filtres de vue ne modifient pas le modèle.
 EC2 Le menu de la vue délègue les affectations à la branche Modèle.
 """
@@ -19,7 +19,7 @@ from mailleur.hub_force_distribuee import DISTRIBUEE
 from vue3d.hub_edition_cao import AXES, ROLES
 
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 
 class EditionCAO:
@@ -218,7 +218,7 @@ class EditionCAO:
             modifier = menu.addMenu(tr("Modifier"))
             for famille, lignes in ((gd.MATERIAU, b.definitions.materiaux), (gd.CONDITION, b.definitions.conditions),
                                     (gd.PROPRIETE, b.definitions.proprietes), (gd.CONTACT, b.definitions.contacts),
-                                    (gd.RIGIDE, b.definitions.rigides)):
+                                    (gd.RIGIDE, b.definitions.rigides)):  # une articulation cite des points, pas une sélection
                 for i, ligne in enumerate(lignes):
                     pieces = set(ligne.get("pieces", []))
                     for role in ligne.get("roles", {}).values():
@@ -257,6 +257,34 @@ class EditionCAO:
         noms = (tr("cyan"), tr("orange"), tr("vert"), tr("violet"))
         self.legende.setText("   ·   ".join(f"{nom} ({noms[i % len(ROLES)]})" for i, nom in enumerate(roles)))
         self.o.zone.rendre()
+
+    def articulation(self, ligne):
+        """AG3. Degrés libres dessinés au point A ; un trait relie A et B pour un ressort."""
+        from mailleur import hub_articulations as ha
+        vue = self.o.vue
+        try:
+            points = [np.asarray(p) for c in ("a", "b") if ligne[c]
+                      for p in self.positions({"selection": ligne[c]}, None)[:1]]
+            if not points or ligne["genre"] not in ha.GENRES:
+                return
+            libelle = tr(ha.LIBELLES[ligne["genre"]])  # LG8-ok : marquer()
+            if ligne["genre"] == ha.RESSORT:
+                if len(points) == 2 and np.linalg.norm(points[1] - points[0]):
+                    sens = (points[1] - points[0]) / np.linalg.norm(points[1] - points[0])
+                    vue.ajouter_symboles(points, [sens, -sens], ROLES[1])
+                self.legende.setText(f"{ligne['nom']} · {libelle}")
+                return
+            axes = ha.axes_locaux(ligne)
+            libres = ha.degres(ligne["genre"])
+            for degre in libres:
+                i = "xyz".index(degre[1])
+                vue.ajouter_symboles(points[:1], [axes[i]], AXES[i], rotation=degre[0] == "R")
+            self.legende.setText(f"{ligne['nom']} · {libelle} · " + tr("degrés libres : {libres}").format(
+                libres=", ".join(libres) or tr("aucun")) + " · " + tr("X rouge, Y vert, Z bleu"))
+        except ValueError as exc:
+            self.legende.setText(str(exc))
+        finally:
+            self.o.zone.rendre()
 
     def positions(self, ligne, s):
         o, m = self.o, self.o.maillage

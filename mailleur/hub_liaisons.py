@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_liaisons.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-22, M6 : options hors catalogue et érosion, LI5–LI6) ; 1.0 (2026-12-22, lot M6 : contacts et liaisons)
+VERSION : 1.2 (2026-12-22, M6 : cumuls entre collages, mouvements imposés, articulations, LI7–LI8) ; 1.1 (2026-12-22, M6 : options hors catalogue et érosion, LI5–LI6) ; 1.0 (2026-12-22, lot M6 : contacts et liaisons)
 ================================================================================
 
 ROLE DU MODULE
@@ -42,6 +42,13 @@ LI5 (1.1) Une valeur d'indicateur absente des choix du .cfg est une REMARQUE :
 LI6 (1.1) /SURF/PART/ALL contient les faces internes, pour suivre la matière
     mise à nu par l'érosion. Une sélection de faces ne donne que la peau :
     le remplacement est signalé.
+LI7 (1.2) CUMULS ENTRE /INTER/TYPE2 : nœuds secondaires communs, chaîne
+    (secondaires de l'un sur la surface principale de l'autre) et boucle
+    sont des REMARQUES. Le solveur écarte les nœuds trop loin de la surface
+    et certaines formulations sont en pénalité : seul le Starter tranche. Un
+    mouvement imposé sur des nœuds secondaires ou esclaves est signalé de même.
+LI8 (1.2) Un ressort entre deux points confondus est refusé (pas de
+    direction) ; des points d'articulation décalés sont signalés.
 ================================================================================
 """
 from __future__ import annotations
@@ -51,8 +58,9 @@ import numpy as np
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc
 from mailleur import hub_maillage_cao as mc
+from mailleur.hub_calcul import MOUVEMENTS, ROTATIONS
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 TYPE2 = "/INTER/TYPE2"
 # Spotflag de /INTER/TYPE2 en pénalité, ou qui y passe en cas de conflit.
@@ -153,8 +161,59 @@ def _cotes_type2(recette, interface, valeurs):
     return (*(groupes + [None, None])[:2], tolerant)
 
 
-def interactions(definitions, m, selections, recettes=(), pieces_de_face=None) -> tuple[list[str], list[str]]:
-    """LI3, LI4. (refus, remarques) lus dans le maillage `m`.
+def _cumuls_type2(collages) -> list[str]:
+    """LI7. `collages` : (nom, nœuds secondaires, nœuds principaux), hors pénalité."""
+    remarques = []
+    for i, (a, secondaires_a, principaux_a) in enumerate(collages):
+        for b, secondaires_b, principaux_b in collages[i + 1:]:
+            communs = len(np.intersect1d(secondaires_a, secondaires_b))
+            if communs:
+                remarques.append(tr("{a} et {b} : {n} nœud(s) secondaire(s) communs à deux /INTER/TYPE2.").format(
+                    a=a, b=b, n=communs))
+            ab = len(np.intersect1d(secondaires_a, principaux_b))
+            ba = len(np.intersect1d(secondaires_b, principaux_a))
+            if ab and ba:
+                remarques.append(tr("{a} et {b} : ces /INTER/TYPE2 dépendent l'un de l'autre (boucle). Inversez les "
+                                    "rôles de l'un des deux.").format(a=a, b=b))
+            elif ab or ba:
+                premier, second = (a, b) if ab else (b, a)
+                remarques.append(tr("{a} : des nœuds secondaires sont sur la surface principale de « {b} » (chaîne de "
+                                    "/INTER/TYPE2). Vérifiez les messages du Starter.").format(a=premier, b=second))
+    return remarques
+
+
+def _articulations(definitions, m, de_selection) -> tuple[list[str], list[str]]:
+    """LI8. (refus, remarques) sur la position des points des articulations actives."""
+    from mailleur import hub_articulations as ha
+    refus, remarques = [], []
+
+    def position(nom):
+        r = definitions.reference_nommee(nom)
+        if r is None or not r["actif"]:
+            return None
+        if r["mode"] == dc.CENTRE:
+            rangs = de_selection(r["selection"])
+            return (m.noeuds[rangs].min(axis=0) + m.noeuds[rangs].max(axis=0)) / 2 if len(rangs) else None
+        return np.array([dc._nombre(v) for v in r["xyz"]])
+
+    tolerance = 1e-6 * float(np.linalg.norm(m.noeuds.max(axis=0) - m.noeuds.min(axis=0)))
+    for l in (l for l in definitions.articulations if l["actif"]):
+        try:
+            a, b = position(l["a"]), position(l["b"])
+            if a is not None and b is not None:
+                non, note = ha.geometrie(l, a, b, tolerance)
+                refus += non
+                remarques += note
+        except ValueError:
+            continue                                    # déjà refusé par Definitions.problemes
+    return refus, remarques
+
+
+def interactions(definitions, m, selections, recettes=(), pieces_de_face=None,
+                 charges=()) -> tuple[list[str], list[str]]:
+    """LI3, LI4, LI7, LI8. (refus, remarques) lus dans le maillage `m`.
+
+    `charges` : chargements du calcul, pour les mouvements imposés.
 
     Les sélections à réparer ou d'un autre maillage sont ignorées ici : les
     contrôles de l'export les refusent déjà par leur nom. `pieces_de_face` :
@@ -206,6 +265,17 @@ def interactions(definitions, m, selections, recettes=(), pieces_de_face=None) -
             if (ddl & ddl_r).any() and len(np.intersect1d(noeuds, lies)):
                 remarques.append(tr("{a} : bloque des nœuds liés par « {b} ». Bloquez plutôt le point de "
                                     "référence.").format(a=c["nom"], b=r["nom"]))
+    # --- mouvements imposés sur des nœuds esclaves (LI7) ---------------------------
+    imposes = [(c, de_selection(c["selection"])) for c in charges
+               if c.get("actif", True) and c["genre"] in MOUVEMENTS]
+    for c, noeuds in imposes:
+        for r, lies, ddl_r in esclaves:
+            tournant = c["genre"] in ROTATIONS
+            if ddl_r[3:].any() if tournant else ddl_r[:3].any():
+                if len(np.intersect1d(noeuds, lies)):
+                    remarques.append(tr("{a} : impose un mouvement à des nœuds liés par « {b} ». Appliquez-le plutôt "
+                                        "au point de référence.").format(a=c["nom"], b=r["nom"]))
+    collages = []                                       # LI7 : /INTER/TYPE2 cinématiques
     # --- contacts ----------------------------------------------------------------
     par_recette = {r.nom: r for r in recettes}
     for c in definitions.contacts:
@@ -240,10 +310,15 @@ def interactions(definitions, m, selections, recettes=(), pieces_de_face=None) -
                                     "collée dans le maillage n'a pas besoin de cette liaison.").format(a=c["nom"]))
             if tolerant:
                 continue
+            collages.append((c["nom"], noeuds, de_role(c, principal.role) if principal is not None
+                             else np.zeros(0, dtype=np.int64)))
             autres = [(r["nom"], n) for r, n, _ in esclaves] + [(b["nom"], n) for b, n, _ in blocages]
+            autres += [(i["nom"], n) for i, n in imposes]
             for nom, pris in autres:
                 if len(np.intersect1d(noeuds, pris)):
                     remarques.append(tr("{a} : des nœuds secondaires du /INTER/TYPE2 sont aussi tenus par « {b} ». "
                                         "Conditions cinématiques à vérifier (Spotflag 27 ou 28).").format(
                                             a=c["nom"], b=nom))
-    return refus, remarques
+    remarques += _cumuls_type2(collages)
+    refus_a, remarques_a = _articulations(definitions, m, de_selection)
+    return refus + refus_a, remarques + remarques_a
