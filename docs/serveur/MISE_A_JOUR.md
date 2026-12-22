@@ -1,6 +1,6 @@
 # SimulHub serveur — mise à jour automatique
 
-**Version de ce guide : 2.2 (2026-12-14) ; 2.2 : étiquette avec ou sans « v », images publiques d'office ; 2.1 : dépôt et images publics, plus de jeton ; 1.1 : fichiers Docker dans `serveur/docker/` ; 2.0 : quatre images (proxy), mise en place déplacée dans INSTALLATION_SERVEUR.md.** Remplace la construction des images sur le serveur (`serveur/docker/construire_images.sh`, qui reste utilisable en secours).
+**Version de ce guide : 2.3 (2026-12-22) ; 2.3 : préversions ; 2.2 : étiquette avec ou sans « v », images publiques d'office ; 2.1 : dépôt et images publics, plus de jeton ; 1.1 : fichiers Docker dans `serveur/docker/` ; 2.0 : quatre images (proxy), mise en place déplacée dans INSTALLATION_SERVEUR.md.** Remplace la construction des images sur le serveur (`serveur/docker/construire_images.sh`, qui reste utilisable en secours).
 
 ## Le principe
 
@@ -18,6 +18,7 @@ serveur : Portainer télécharge les nouvelles images et relance la stack
 ```
 
 - Un envoi de code ordinaire (sur `main`) **ne change rien** au serveur. Seule une étiquette `v7.5` ou `7.5` (par exemple) publie une version.
+- Une préversion (`v8.0-pre1`, avec un tiret) construit l'installeur Windows mais **ne touche pas** au serveur. L'étiquette doit reprendre le contenu du fichier `VERSION`.
 - Si une image ne se construit pas, la branche `deploiement` ne bouge pas : le serveur garde la version d'avant.
 - Les études, réglages et le préfixe Wine sont dans `/srv/simulhub` : ils ne bougent pas.
 - **Une mise à jour relance les conteneurs : un calcul en cours est perdu** (marqué « interrompu »). Je ne publie donc une version que quand tu me le dis.

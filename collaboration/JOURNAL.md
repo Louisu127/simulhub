@@ -1,5 +1,13 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — Installeur de la préversion 8.0 — en revue
+
+- Branche `claude/project-thread-1buoxk` → `main`, base `1398d7e`. Demande de Louis : la release `pre_v8` n'a pas produit d'installeur.
+- Cause : `VERSION` disait encore 7.5, le contrôle WI1 a refusé l'étiquette `pre_v8`. `VERSION` passe à `8.0-pre1`, à publier sous l'étiquette `v8.0-pre1`.
+- images.yml 1.4 : une étiquette à tiret ne redéploie pas le serveur. **Pour Codex : une version s'écrit d'abord dans `VERSION`, puis dans l'étiquette.**
+- Essai sur un poste Windows de GitHub (run 51199442023) : setup.exe construit et installé en silence, paquets pip dont Gmsh 5.0.0 chargés, un cube maillé, SimulHub encore ouvert après 25 s (affichage hors écran). Poste de Louis non essayé.
+- Reste ouvert : VS4 ignore le suffixe, donc un poste en `8.0-pre1` ne se verra pas proposer `8.0`. Décision de Louis attendue.
+
 ## 2026-12-22 — Claude — Nettoyage du dépôt — en revue
 
 - Branche `claude/project-thread-s6a2v2` → `main`, base `10efdfb`. Demande de Louis. Aucun module de l'application modifié.

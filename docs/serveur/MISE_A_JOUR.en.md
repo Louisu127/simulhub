@@ -21,6 +21,7 @@ server: Portainer downloads the new images and restarts the stack
 ```
 
 - An ordinary code push (to `main`) **changes nothing** on the server. Only a tag such as `v7.5` or `7.5` releases a version.
+- A pre-release (`v8.0-pre1`, with a hyphen) builds the Windows installer but **does not touch** the server. The tag must match the content of the `VERSION` file.
 - If an image fails to build, the `deploiement` branch does not move: the server keeps the previous version.
 - Studies, settings and the Wine prefix live in `/srv/simulhub`: they do not move.
 - **An update restarts the containers: a running computation is lost** (marked "interrompu", interrupted). Only release a version when no run is in progress.

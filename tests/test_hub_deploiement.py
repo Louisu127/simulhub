@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_deploiement.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-16 : alignés sur workflow 1.3 et compose 2.1) ; 1.1 (2026-12-14 : quatre images, 7.4)
+VERSION : 1.3 (2026-12-22 : une préversion ne redéploie pas le serveur) ; 1.2 (2026-12-16 : alignés sur workflow 1.3 et compose 2.1) ; 1.1 (2026-12-14 : quatre images, 7.4)
 ================================================================================
 Garde-fous de la mise à jour automatique du serveur (workflow
 .github/workflows/images.yml, invariants G1–G3) : le compose du serveur et le
@@ -20,7 +20,7 @@ import pytest
 
 yaml = pytest.importorskip("yaml")
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 ICI = Path(__file__).resolve().parents[1]
 COMPOSE = ICI / "serveur" / "docker" / "docker-compose.yml"
@@ -70,7 +70,11 @@ def test_un_push_sur_main_ne_deploie_rien():
     declencheurs = flux.get("on") or flux.get(True)    # « on » lu comme booléen par YAML 1.1
     assert set(declencheurs) == {"push", "workflow_dispatch"}
     assert set(declencheurs["push"]) == {"tags"}
-    assert sorted(declencheurs["push"]["tags"]) == ["[0-9]*", "v*"]
+    # Workflow 1.4 : les étiquettes à tiret (préversions) sont exclues. GitHub
+    # lit les motifs dans l'ordre : l'exclusion doit venir en dernier.
+    motifs = declencheurs["push"]["tags"]
+    assert sorted(motifs[:-1]) == ["[0-9]*", "v*"]
+    assert motifs[-1] == "!*-*"
 
 
 def test_donnees_personnelles_hors_du_depot():
