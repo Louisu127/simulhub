@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — M9, ergonomie et performances 3D — en cours
+
+- Branche `claude/project-thread-w3pqan` → `gpt6/chantier-preprocesseur`, base `d6ece9b` (PR 71 et 72 intégrées). Consigne [M9_M8.md](M9_M8.md).
+- Fichiers prévus : bureau/hub_gui_geometrie, hub_gui_definitions, hub_gui_edition_cao, hub_gui_reperes, hub_gui_calcul ; vue3d/hub_vue_geometrie, hub_edition_cao ; tests Qt et VTK, catalogue anglais, un guide M9.
+- Zones réservées à Codex non modifiées : ouvrier_gmsh, hub_maillage_cao, hub_maillage_pieces, hub_export_rad, hub_proprietes. Aucun changement prévu du format .shm, des tables de types ni de la sémantique du piquage.
+- Dépendance : rapprocher M8 phase 2 avant la fusion si elle est intégrée entre-temps.
+
 ## 2026-12-22 — Coordination — M9 confié à Claude, M8 phase 2 à Codex
 
 - PR 71 et 72 intégrées ; cible `80e5689`. [Mission M9 et contrats partagés](M9_M8.md) ; départ de la tête actuelle du chantier, branches indépendantes et PR par milestone.
