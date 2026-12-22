@@ -1,5 +1,11 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — Test de l'étude exemple : autres projets tolérés — en revue
+
+- Branche `claude/exemple-autres-projets-1797975453` → `gpt6/chantier-preprocesseur`. Fichiers : test_hub_etude_exemple 2.1, docs/etat_versions v3.59. Aucun module de l'application modifié.
+- Après la PR 82, la suite termine sous Windows en 3 min 10 (2072 passés, 42 ignorés). Restaient 13 erreurs : la fixture exigeait que `exemples/` ne contienne que le projet exemple ; Louis y a un projet « test2 ». Le projet est maintenant cherché par son nom.
+- Linux : test_hub_etude_exemple 21 passés (dont 1 nouveau).
+
 ## 2026-12-22 — Claude — Suite de tests sous Windows : blocage de plusieurs heures — en revue
 
 - Branche `claude/tests-windows-blocage-1797974632` → `gpt6/chantier-preprocesseur`, base `3b12c21`. Fichiers : tests/conftest.py 1.2, pytest.ini 1.2, test_hub_config_serveur 1.4 (copie exacte de la PR 56), test_hub_vtkhdf 1.2, test_hub_gui_vue3d 1.10, test_hub_maillage 1.3, test_hub_cas_reference 1.1, test_hub_boites_modales 1.0 (nouveau), docs/etat_versions. Aucun module de l'application modifié.

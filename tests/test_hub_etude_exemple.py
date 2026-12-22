@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_etude_exemple.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.0 (2026-12-17 : nouvelle étude exemple « Exemple SimulHub / Etude 1 », bille caoutchouc) ; 1.2 (2026-12-17 : .ini lu sans réglages personnels, I22) ; 1.1 (2026-12-16 : source du modèle de courbes) ; 1.0 : création
+VERSION : 2.1 (2026-12-22 : un autre projet dans exemples/ (« test2 » chez Louis) ne fait plus échouer la fixture) ; 2.0 (2026-12-17 : nouvelle étude exemple « Exemple SimulHub / Etude 1 », bille caoutchouc) ; 1.2 (2026-12-17 : .ini lu sans réglages personnels, I22) ; 1.1 (2026-12-16 : source du modèle de courbes) ; 1.0 : création
 ================================================================================
 
 ROLE DU MODULE
@@ -61,7 +61,7 @@ import pytest
 from coeur import hub_core
 from coeur.hub_core import ETAPE_NON_CLASSE, charger_configuration, scanner
 
-__version__ = "2.0"
+__version__ = "2.1"
 
 RACINE_DEPOT = Path(__file__).resolve().parents[1]
 INI = RACINE_DEPOT / "hub_config.ini"
@@ -95,9 +95,32 @@ def config():
 def etude(config):
     """L'étude « Etude 1 » telle que le scan la construit."""
     projets, _journal = scanner(config)
-    assert [p.nom for p in projets] == [PROJET]
-    assert [e.nom for e in projets[0].etudes] == [NOM_ETUDE]
-    return projets[0].etudes[0]
+    # (2.1) On cherche le projet par son nom au lieu d'exiger qu'il soit seul :
+    # exemples/ est une racine où l'utilisateur peut créer ses propres projets
+    # (chez Louis, « test2 », 2026-12-22), et ni Git ni la mise à jour (qui ne
+    # touche jamais exemples/) ne les retirent. Toute la fixture échouait alors.
+    return _etude_exemple(projets)
+
+
+def _etude_exemple(projets):
+    """L'étude exemple parmi les projets scannés, d'autres pouvant exister."""
+    projet, = [p for p in projets if p.nom == PROJET]
+    assert [e.nom for e in projet.etudes] == [NOM_ETUDE]
+    return projet.etudes[0]
+
+
+def test_un_ancien_dossier_d_exemple_ne_gene_pas(config, tmp_path):
+    """Cas limite (2.1) : un autre projet à côté de l'exemple, comme « test2 »
+    chez Louis, ne cache pas l'étude exemple."""
+    ancien = tmp_path / "test2" / "etude"
+    ancien.mkdir(parents=True)
+    (ancien / "Impact.vtkhdf").write_bytes(b"x")
+    autre = hub_core.Configuration.__new__(hub_core.Configuration)
+    autre.__dict__.update(config.__dict__)
+    autre.racines = [RACINE_EXEMPLES, tmp_path]
+    projets, _journal = scanner(autre)
+    assert len(projets) == 2
+    assert _etude_exemple(projets).nom == NOM_ETUDE
 
 
 # --- X2 : modèle positionnel ---------------------------------------------------
