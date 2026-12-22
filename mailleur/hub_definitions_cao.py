@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_definitions_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-22, contrôle préalable des matériaux) ; 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.3 (2026-12-20, contrôle du catalogue avant composition) ; 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
+VERSION : 1.7 (2026-12-22, contacts sur des sélections nommées, DC16) ; 1.6 (2026-12-22, contrôle préalable des matériaux) ; 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.3 (2026-12-20, contrôle du catalogue avant composition) ; 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, DC1–DC9)
 ================================================================================
 
@@ -40,7 +40,8 @@ FORMAT (clé « definitions » du .shm)
      "conditions": [{"nom", "actif", "genre": "BCS" | "INIVEL",
                      "pieces": [volumes], "selection": "",
                      "ddl": [6 booléens], "vitesse": ["", "", ""]}],
-     "contacts":   [{"nom", "actif", "recette", "roles": {rôle: [volumes]}}],
+     "contacts":   [{"nom", "actif", "recette", "roles": {rôle: [volumes]},
+                     "cibles": {rôle: sélection}}],            (1.7, si non vide)
      "references": [{"nom", "actif", "mode": "coordonnees" | "centre",
                      "xyz": ["", "", ""], "selection": ""}],             (1.1)
      "rigides":    [{"nom", "actif", "genre": "RBODY" | "RBE2" | "RBE3",
@@ -99,6 +100,11 @@ DC14 Les propriétés solides sont résolues dans hub_export_rad avec les
     topologies du maillage. Une conversion ancienne ne les applique pas.
 DC15 Une surcharge scalaire porte son unité. Elle est vérifiée à chaque
     composition, sans modifier la ressource partagée.
+DC16 (1.7, M6) UN RÔLE DE CONTACT reçoit des pièces OU une sélection nommée
+    (clé facultative « cibles »). Le rôle garde alors une liste vide dans
+    « roles » : un SimulHub antérieur, qui ignore « cibles », refuse de
+    générer au lieu d'écrire un contact partiel. Le format du .shm ne change
+    pas. Seule la génération native sait relier ces groupes.
 DC9 RECALAGE DES NOMS : renommer une sélection renomme ses citations ;
     la supprimer retire la cible des conditions qui la citaient (elles
     deviennent invalides, dites, jamais effacées).
@@ -119,7 +125,7 @@ import math
 from mailleur import hub_reperes as rp
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 BCS, INIVEL = "BCS", "INIVEL"
 INIROT = "INIROT"
@@ -176,10 +182,15 @@ def condition(genre: str, nom: str, pieces=(), selection: str = "", ddl=(False,)
             "ddl": [bool(d) for d in ddl], "vitesse": [str(v).strip() for v in vitesse]}
 
 
-def contact(nom: str, recette: str = "", roles: dict | None = None, actif: bool = True, parametres=None) -> dict:
-    """Une ligne « contact » : recette de la bibliothèque, pièces par rôle."""
-    return {"parametres": _parametres(parametres), "nom": str(nom), "actif": bool(actif), "recette": str(recette),
-            "roles": {str(r): sorted({int(p) for p in v}) for r, v in (roles or {}).items()}}
+def contact(nom: str, recette: str = "", roles: dict | None = None, actif: bool = True, parametres=None,
+            cibles: dict | None = None) -> dict:
+    """Une ligne « contact » : recette de la bibliothèque, pièces ou sélection par rôle (DC16)."""
+    if cibles is not None and not isinstance(cibles, dict):
+        raise ErreurDefinitions(tr("Sélections du contact illisibles."))
+    cibles = {str(r): str(n) for r, n in (cibles or {}).items() if n}
+    roles = {**(roles or {}), **{r: (roles or {}).get(r, []) for r in cibles}}
+    return {**({"cibles": cibles} if cibles else {}), "parametres": _parametres(parametres), "nom": str(nom), "actif": bool(actif), "recette": str(recette),
+            "roles": {str(r): sorted({int(p) for p in v}) for r, v in roles.items()}}
 
 
 def reference(nom: str, mode: str = COORDONNEES, xyz=("0", "0", "0"), selection: str = "",
@@ -210,6 +221,8 @@ class Definitions:
     rigides: list[dict] = field(default_factory=list)             # DC11
 
     proprietes: list[dict] = field(default_factory=list)       # DC14
+    # Remarques lues dans le maillage (LI3 de hub_liaisons), jamais enregistrées.
+    remarques: list[str] = field(default_factory=list, compare=False, repr=False)
 
     @classmethod
     def de_dict(cls, donnees: dict | None) -> "Definitions":
@@ -227,7 +240,7 @@ class Definitions:
                                       c.get("actif", True), c.get("repere"))
                             for c in donnees.get("conditions", [])],
                 contacts=[contact(c["nom"], c.get("recette", ""), c.get("roles", {}), c.get("actif", True),
-                                  c.get("parametres"))
+                                  c.get("parametres"), c.get("cibles"))
                           for c in donnees.get("contacts", [])],
                 references=[reference(r["nom"], r.get("mode", COORDONNEES), r.get("xyz", ("0", "0", "0")),
                                       r.get("selection", ""), r.get("actif", True))
@@ -286,6 +299,11 @@ class Definitions:
             if c["selection"] and c["selection"].lower() == a:
                 c["selection"] = nouveau
                 change = True
+        for c in self.contacts:                                                  # DC16
+            for role, nom in c.get("cibles", {}).items():
+                if nom.lower() == a:
+                    c["cibles"][role] = nouveau
+                    change = True
         for r in self.rigides:
             if r["reference"].lower() == a:
                 r["reference"] = nouveau
@@ -303,6 +321,10 @@ class Definitions:
             if c["selection"] and c["selection"].lower() == a:
                 c["selection"] = ""
                 change = True
+        for c in self.contacts:                                                  # DC16 : rôle vide, dit invalide
+            for role in [r for r, nom in c.get("cibles", {}).items() if nom.lower() == a]:
+                del c["cibles"][role]
+                change = True
         for r in self.rigides:
             if r["reference"].lower() == a:
                 r["reference"] = ""
@@ -317,7 +339,8 @@ class Definitions:
         cites = {r["reference"].lower() for r in self.rigides if r["actif"]}
         cites |= {c["selection"].lower() for c in self.conditions if c["actif"] and c["selection"]}
         return [tr("{nom} : ni liaison ni condition ; seul, un point de référence n'a pas de masse.").format(
-                    nom=r["nom"]) for r in self.references if r["actif"] and r["nom"].lower() not in cites]
+                    nom=r["nom"]) for r in self.references if r["actif"] and r["nom"].lower() not in cites
+                ] + list(self.remarques)
 
     # --- DC3 --------------------------------------------------------------------------
 
@@ -380,8 +403,19 @@ class Definitions:
         for c in self.contacts:
             if not c["recette"]:
                 motifs.append(tr("{nom} : aucune recette choisie.").format(nom=c["nom"]))
-            elif not c["roles"] or not all(c["roles"].values()):
-                motifs.append(tr("{nom} : chaque rôle doit avoir au moins une pièce.").format(nom=c["nom"]))
+            elif not c["roles"] or not all(v or c.get("cibles", {}).get(r) for r, v in c["roles"].items()):
+                motifs.append(tr("{nom} : chaque rôle doit avoir au moins une pièce ou une sélection.").format(nom=c["nom"]))
+            vues: dict[str, str] = {}
+            for role, selection in c.get("cibles", {}).items():                  # DC16
+                if c["roles"].get(role):
+                    motifs.append(tr("{nom} : choisissez des pièces OU une sélection nommée.").format(nom=c["nom"]))
+                if selections is not None and selection.lower() not in connues:
+                    motifs.append(tr("{nom} : pas de sélection « {selection} ».").format(
+                        nom=c["nom"], selection=selection))
+                if selection.lower() in vues:
+                    motifs.append(tr("{nom} : la sélection « {selection} » tient deux rôles.").format(
+                        nom=c["nom"], selection=selection))
+                vues[selection.lower()] = role
         noms_rp: set[str] = set()
         for r in self.references:                                                # DC10
             if r["nom"].lower() in connues or r["nom"].lower() in noms_rp:
@@ -565,6 +599,9 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources, reper
                                     or tr("Catalogue des cartes indisponible. Vérifiez cfg_radioss dans rad_config.ini."))
     parts = {p.titre.strip(): n for n, p in modele.pieces.items()}
     grnod = _par_titre(modele, "GRNOD", "/GRNOD/NODE")
+    # DC16 : cartes que l'export natif écrit pour une sélection, par famille.
+    groupes_selection = {"GRNOD": grnod, "SURF": _par_titre(modele, "SURF", "/SURF/SEG"),
+                         "GRBRIC": _par_titre(modele, "GRBRIC", "/GRBRIC/BRIC")}
 
     def piece_rad(volume: int, ligne: str) -> int:
         nom = noms_inp.get("pieces", {}).get(int(volume))
@@ -629,10 +666,23 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources, reper
         if recette is None:
             raise ErreurDefinitions(tr("{ligne} : recette « {recette} » absente de la bibliothèque.").format(
                 ligne=c["nom"], recette=c["recette"]))
+        cibles = c.get("cibles", {})
+        existants = {}
+        for groupe in getattr(recette, "groupes", ()):
+            if groupe.role in cibles:
+                titre = next((v for k, v in noms_inp.get("selections", {}).items()
+                              if k.lower() == cibles[groupe.role].lower()), None)
+                numero = groupes_selection.get(groupe.famille, {}).get(titre)
+                if numero is None:
+                    raise ErreurDefinitions(tr("{ligne} : la sélection « {selection} » n'a pas de carte /{famille} "
+                                               "dans le starter.").format(
+                                                   ligne=c["nom"], selection=cibles[groupe.role], famille=groupe.famille))
+                existants[groupe.nom] = numero
         try:
             ajout = rad_edition.composer_contact(
                 modele, attente, ressources.catalogue, ressources.schema.unites, ressources.reglages.contacts,
-                recette, {r: [piece_rad(v, c["nom"]) for v in vols] for r, vols in c["roles"].items()},
+                recette, {r: [piece_rad(v, c["nom"]) for v in vols] for r, vols in c["roles"].items() if r not in cibles},
+                existants=existants,
                 valeurs=valeurs_locales(c.get("parametres", {}), {p.nom: p for p in getattr(recette, "parametres", ())}))
             attente = modele.ajouter(attente, ajout)
         except (ErreurRadEdit, ErreurDefinitions) as erreur:
@@ -726,6 +776,8 @@ def appliquer(copie: str | Path, definitions: Definitions, noms_inp: dict, resso
     from radcoeur.rad_cartes import ErreurRadEdit
     if any(p["actif"] for p in definitions.proprietes):
         raise ErreurDefinitions(tr("Utilisez la génération native des deux .rad pour les propriétés solides."))
+    if any(c["actif"] and c.get("cibles") for c in definitions.contacts):                      # DC16
+        raise ErreurDefinitions(tr("Utilisez la génération native des deux .rad pour les contacts sur des sélections."))
     copie = Path(copie)
     original = rad_edition.chemin_original(copie)
     if not original.is_file():

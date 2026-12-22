@@ -1349,6 +1349,82 @@ def test_reparation_liaison_depuis_la_vue(fabrique, etude_cao):
         onglet.fermer()
 
 
+def _recette_deux_surfaces():
+    from radcoeur import rad_contacts as rk
+    return rk.Contact(nom="Essai", roles=[rk.Role("A", "Côté A"), rk.Role("B", "Côté B")],
+                      groupes=[rk.GroupeContact("A", "/SURF/PART/EXT"), rk.GroupeContact("B", "/SURF/PART/EXT")])
+
+
+def test_contact_sur_faces_choisies_et_relu(fabrique, etude_cao):
+    """GD12, DC16 : faces et pièces mélangées, enregistrées puis relues ; sélection renommée suivie."""
+    from types import SimpleNamespace
+    from bureau import hub_gui_definitions as gd
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    from mailleur import hub_fichier_modele as fm
+    cao, chemin = etude_cao
+    ressources = SimpleNamespace(materiaux=[], contacts=SimpleNamespace(contacts=[_recette_deux_surfaces()]))
+    o = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin, ressources_modele=ressources)
+    try:
+        o.afficher(geometrie_deux_cubes())
+        b = o.branche_modele
+        o._demander_nom = lambda titre, propose: propose
+        b.ajouter_contact()
+        o.vider_choix()
+        assert not b.affecter_role_choix("A")                      # rien de choisi
+        o.choisir_faces([2, 3])
+        assert b.affecter_role_choix("A")
+        o.choisir_pieces([2])
+        b.affecter_role("B")
+        nom = o.modele.selections[0].nom
+        ligne = b.definitions.contacts[0]
+        assert ligne["roles"] == {"A": [], "B": [2]} and ligne["cibles"] == {"A": nom}
+        assert not b.listes_roles["A"].isEnabled() and b.listes_roles["B"].isEnabled()
+        assert b._faces_roles(ligne)["A"] == [2, 3]
+        o.choisir_faces([2, 3])                                    # même choix : même sélection
+        assert b.affecter_role_choix("A") and len(o.modele.selections) == 1
+        o.selection_courante = o.modele.selections[0]
+        assert o.renommer_selection("Dessus")
+        assert b.definitions.contacts[0]["cibles"] == {"A": "Dessus"}
+        assert o.enregistrer()
+        relu = fm.lire(chemin)
+        assert relu.definitions["contacts"][0]["cibles"] == {"A": "Dessus"}
+        # Revenir à des pièces retire la sélection du rôle.
+        b.choisir((gd.CONTACT, 0))
+        o.choisir_pieces([1])
+        b.affecter_role("A")
+        assert "cibles" not in b.definitions.contacts[0]
+        assert b.definitions.contacts[0]["roles"]["A"] == [1]
+    finally:
+        o.fermer()
+
+
+def test_contact_depuis_une_paire(fabrique, etude_cao):
+    """La paire « contact » donne deux sélections persistantes ; pas de doublon."""
+    from types import SimpleNamespace
+    from bureau.hub_gui_geometrie import OngletGeometrie, LIAISON
+    cao, chemin = etude_cao
+    ressources = SimpleNamespace(materiaux=[], contacts=SimpleNamespace(contacts=[_recette_deux_surfaces()]))
+    o = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin, ressources_modele=ressources)
+    try:
+        o.afficher(geometrie_deux_cubes())
+        assert o.poser_liaison("collee", [(5, 12)]) == 1
+        o.choisir_ligne((LIAISON, 0))
+        assert not o.bouton_contact_liaison.isEnabled() and not o.contact_de_liaison()
+        o._liaisons[0]["genre"] = "contact"
+        o._reglage_change()
+        o.choisir_ligne((LIAISON, 0))
+        assert o.contact_de_liaison()
+        contacts = o.branche_modele.definitions.contacts
+        assert [o.modele.selection(n).numeros() for n in contacts[0]["cibles"].values()] == [[5], [12]]
+        assert contacts[0]["roles"] == {"A": [], "B": []}
+        o.choisir_ligne((LIAISON, 0))
+        assert o.contact_de_liaison()
+        assert len(o.modele.selections) == 2 and contacts[1]["cibles"] == contacts[0]["cibles"]
+        assert not o.branche_modele.problemes()
+    finally:
+        o.fermer()
+
+
 def test_second_import_signatures_faces_reel(plaque_step):
     """GT11 : les mesures OCC restent identiques avant/après triangulation."""
     from mailleur import hub_maillage_cao as mc

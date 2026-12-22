@@ -188,7 +188,9 @@ class Preflight(unittest.TestCase):
         o.empreinte_maillage = o.maillage.empreinte()
         b = SimpleNamespace(onglet=o, definitions=d, ressources=lambda: ressources,
                             _pieces=lambda: {2: "Bloc"}, _noms_selections=lambda: [])
-        for nom in ("_analyse_maillage", "problemes", "problemes_export"):
+        o.geometrie = SimpleNamespace(faces={})
+        b._recettes = lambda: [recette]
+        for nom in ("_analyse_maillage", "problemes", "problemes_export", "_interactions"):
             setattr(b, nom, MethodType(getattr(BrancheModele, nom), b))
         with patch.object(ex, "controler", wraps=ex.controler) as controler:
             self.assertIn("651", "\n".join(b.problemes_export()))

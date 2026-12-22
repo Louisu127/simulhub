@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.14 (autonomie des fiches de maillage) ; 1.13 (maillage par pièce) ; 1.11 (2026-12-21 : libération du trièdre) ; 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.15 (2026-12-22, M6 : contact du Starter depuis une paire de faces) ; 1.14 (autonomie des fiches de maillage) ; 1.13 (maillage par pièce) ; 1.11 (2026-12-21 : libération du trièdre) ; 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -172,7 +172,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.14"
+__version__ = "1.15"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
@@ -675,6 +675,12 @@ class OngletGeometrie(QWidget):
         self.bouton_reparer_liaison = QPushButton(tr("Remplacer par les deux faces choisies"))
         self.bouton_reparer_liaison.clicked.connect(self.reparer_liaison)
         disposition.addWidget(self.bouton_reparer_liaison)
+        self.bouton_contact_liaison = QPushButton(tr("Définir le contact dans Modèle"))
+        self.bouton_contact_liaison.setToolTip(
+            tr("Nomme les deux faces et crée un contact du Starter. Sans lui, la paire « Contact » donne "
+               "seulement deux surfaces."))
+        self.bouton_contact_liaison.clicked.connect(lambda: self.contact_de_liaison())
+        disposition.addWidget(self.bouton_contact_liaison)
         disposition.addStretch(1)
         self.fiches.addWidget(fiche)                                   # FICHE_LIAISON
 
@@ -1407,6 +1413,7 @@ class OngletGeometrie(QWidget):
                     texte += "\n" + tr("Liaison à réparer : face non reconnue. Remplacez les faces, désactivez ou supprimez la liaison.")
                 self.etiquette_liaison.setText(texte)
                 self.bouton_reparer_liaison.setEnabled(self._peut_reparer_liaison())
+                self.bouton_contact_liaison.setEnabled(l["genre"] == "contact" and not self._liaison_perdue(l))
                 self.fiches.setCurrentIndex(FICHE_LIAISON)
             elif genre == PAIRES:
                 self.fiches.setCurrentIndex(FICHE_PAIRES)
@@ -1488,8 +1495,35 @@ class OngletGeometrie(QWidget):
             return
         self._liaisons[i]["actif"] = self.case_actif_liaison.isChecked()
         self._liaisons[i]["genre"] = self.choix_genre_liaison.currentData()
+        self.bouton_contact_liaison.setEnabled(self._liaisons[i]["genre"] == "contact"
+                                               and not self._liaison_perdue(self._liaisons[i]))
         self._reglage_change()
         self._remplir_paires()
+
+    def contact_de_liaison(self) -> bool:
+        """Nomme les deux faces d'une paire « contact » et en fait un contact (GD12).
+
+        Une sélection qui contient exactement la même face est réutilisée."""
+        from mailleur import hub_fichier_modele as fm
+        genre, i = self._courante
+        if self.modele is None or self.geometrie is None or genre != LIAISON or i >= len(self._liaisons):
+            return False
+        ligne = self._liaisons[i]
+        if ligne["genre"] != "contact" or self._liaison_perdue(ligne):
+            return False
+        noms = []
+        for cote in ("a", "b"):
+            face = int(ligne[cote]["face"])
+            selection = next((s for s in self.modele.selections if s.numeros() == [face] and not s.points
+                              and not s.pieces and not s.de_maillage() and not s.a_reparer()), None)
+            if selection is None:
+                selection = self.modele.ajouter_selection(self.modele.nom_libre(tr("Face de contact")),
+                                                          [fm.face_retenue(self.geometrie, face, self.modele)])
+            noms.append(selection.nom)
+        self._apres_changement()
+        self.onglets_arbres.setCurrentWidget(self.branche_modele.arbre)
+        self.branche_modele.ajouter_contact(selections=noms)
+        return True
 
     def _peut_reparer_liaison(self) -> bool:
         genre, i = self._courante

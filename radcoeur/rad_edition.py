@@ -1,7 +1,7 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.9 (2026-12-21, rotations RBODY) ; 0.8 (2026-12-21, repères cartésiens fixes) ; 0.7 (2026-12-20 : liaisons rigides /RBODY, /RBE2, /RBE3, ED20) ;
+VERSION : 0.10 (2026-12-22, contact sur des groupes existants, ED21) ; 0.9 (2026-12-21, rotations RBODY) ; 0.8 (2026-12-21, repères cartésiens fixes) ; 0.7 (2026-12-20 : liaisons rigides /RBODY, /RBE2, /RBE3, ED20) ;
           0.6.1 (2026-12-19 : /BRIC20 rangé avec le maillage, hors arbre) ;
           0.6 (2026-12-19 : lot 7, groupes de nœuds et surfaces tirés
           d'une sélection à la souris, conditions sur ces nœuds, ED17–ED19) ;
@@ -164,6 +164,10 @@ INVARIANTS
         /RBE3  : Node_IDr Trarot_ref N_set(=1) I_modif Iform, puis
                  WT(20) Trarot_M Skew_ID grnd_ID.
       Trarot = six 0/1 « TTT RRR » en 10 colonnes, comme /BCS (ED14).
+  ED21 (0.10, M6) CONTACT SUR DES GROUPES EXISTANTS : `composer_contact(...,
+      existants=...)` cite une /SURF, un /GRNOD ou un /GRBRIC déjà écrit au
+      lieu d'en créer un (K13). Son numéro doit exister dans la famille
+      attendue, sinon refus.
 
 ================================================================================
 """
@@ -180,7 +184,7 @@ from pathlib import Path
 from . import rad_contacts, rad_fichier, rad_materiaux, rad_unites
 from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.9"
+__version__ = "0.10"
 
 LARGEUR = 10                         # ED1 : champs entiers de /PART
 COLONNE = {"propriete": 0, "materiau": 1}
@@ -803,13 +807,16 @@ def composer_materiau(modele: ModeleEditable, attente: list, schema, catalogue, 
 
 def composer_contact(modele: ModeleEditable, attente: list, catalogue, table_unites,
                      reglages_contacts, contact, pieces: dict[str, list[int]],
-                     valeurs: dict[str, float] | None = None) -> AjoutContact:
+                     valeurs: dict[str, float] | None = None,
+                     existants: dict[str, int] | None = None) -> AjoutContact:
     """Compose une recette de contact pour ce fichier (ED9, ED11).
 
     `table_unites` : table des unités du schéma des matériaux (partagée par
     rad_contacts). `reglages_contacts` : section [contacts] de
     rad_config.ini (bases des identifiants). `pieces` : numéros de pièces par
     nom de rôle. `valeurs` : paramètres saisis, dans l'unité du paramètre.
+    `existants` : numéro d'un groupe déjà écrit dans le fichier principal, par
+    clé de groupe de la recette (ED21, K13 de rad_contacts).
 
     Raises:
         ErreurEdition : unités illisibles, pièce absente du fichier principal.
@@ -829,22 +836,28 @@ def composer_contact(modele: ModeleEditable, attente: list, catalogue, table_uni
         if absentes:
             raise ErreurEdition("Pièce(s) absente(s) du fichier principal : "
                                 + ", ".join(str(n) for n in absentes) + ".")
+    existants = dict(existants or {})
+    for nom, numero in existants.items():                              # ED21
+        groupe = contact.groupe(nom)
+        if groupe is None or numero not in recensement.ids.get(groupe.famille, ()):
+            raise ErreurEdition(f"Groupe {nom} : aucune carte n°{numero} dans le fichier principal.")
     motifs = rad_contacts.controler_surfaces_maillage(contact, pieces, recensement)
     if motifs:
         raise ErreurEdition("Insertion refusée : " + " ; ".join(motifs))
     attribution = rad_contacts.attribuer_ids(
         contact, recensement, reglages_contacts.base_id_surf,
         reglages_contacts.base_id_grnod, reglages_contacts.base_id_inter,
-        getattr(reglages_contacts, "base_id_grbric", None))
-    motifs = rad_contacts.conflits(contact, attribution, recensement)
+        getattr(reglages_contacts, "base_id_grbric", None), existants)
+    motifs = rad_contacts.conflits(contact, attribution, recensement, existants)
     if motifs:
         raise ErreurEdition("Insertion refusée : " + " ; ".join(motifs))
     affectation = rad_contacts.Affectation(pieces={r: list(n) for r, n in pieces.items()},
-                                           attribution=attribution, valeurs=dict(valeurs or {}))
+                                           attribution=attribution, valeurs=dict(valeurs or {}),
+                                           existants=existants)
     bloc = rad_contacts.composer(contact, catalogue, unites, table_unites, affectation)
     ids: dict[str, list[int]] = {f: [] for f in rad_contacts.FAMILLES_IDS}
     for groupe in contact.groupes:
-        if groupe.nom in attribution.groupes:
+        if groupe.nom in attribution.groupes and groupe.nom not in existants:
             ids[groupe.famille].append(attribution.groupes[groupe.nom])
     ids["INTER"] += list(attribution.interfaces.values())
     libelles = []
