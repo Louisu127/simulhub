@@ -1637,6 +1637,10 @@ msgstr "duplicate name in the file"
 msgid "Bibliothèque de contacts"
 msgstr "Contact library"
 
+#: bureau/hub_bib_contacts.py
+msgid "Rechercher"
+msgstr "Search"
+
 #: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
 msgid "Importer…"
 msgstr "Import…"
@@ -1702,8 +1706,16 @@ msgid "Une surface ou un groupe de nœuds par couple (rôle, mot-clé). Il est c
 msgstr "One surface or node group per (role, keyword) pair. It is created once at insertion and reused by all the interfaces that cite it. To change it, remove it and add another one."
 
 #: bureau/hub_bib_contacts.py
+msgid "Type ajouté. Réglez ses paramètres, puis enregistrez la bibliothèque."
+msgstr "Type added. Set its parameters, then save the library."
+
+#: bureau/hub_bib_contacts.py
 msgid "Supprimer la recette"
 msgstr "Delete the recipe"
+
+#: bureau/hub_bib_contacts.py
+msgid "réservée"
+msgstr "reserved"
 
 #: bureau/hub_bib_contacts.py
 msgid "Retrait impossible"
@@ -1772,6 +1784,10 @@ msgstr "The recipes are added to the editor list, not yet to the file: save afte
 #: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
 msgid "Importer"
 msgstr "Import"
+
+#: bureau/hub_bib_contacts.py
+msgid "Types courants…"
+msgstr "Common types…"
 
 #: bureau/hub_bib_contacts.py
 msgid "Nouvelle"
@@ -1866,8 +1882,16 @@ msgid "(copie)"
 msgstr "(copy)"
 
 #: bureau/hub_bib_contacts.py
+msgid "Suppression refusée"
+msgstr "Deletion refused"
+
+#: bureau/hub_bib_contacts.py
 msgid "Vide (défaut RADIOSS)"
 msgstr "Empty (RADIOSS default)"
+
+#: bureau/hub_bib_contacts.py
+msgid "Ligne {numero} : {noms}"
+msgstr "Line {numero}: {noms}"
 
 #: bureau/hub_bib_contacts.py bureau/hub_gui_vue3d.py serveur/appli/hub_web.py
 msgid "Champ"
@@ -1989,7 +2013,7 @@ msgstr "Check all"
 msgid "Tout décocher"
 msgstr "Uncheck all"
 
-#: bureau/hub_bib_contacts.py bureau/hub_gui_definitions.py
+#: bureau/hub_bib_contacts.py
 msgid "Recette"
 msgstr "Recipe"
 
@@ -2026,6 +2050,14 @@ msgid "Nouveau contact"
 msgstr "New contact"
 
 #: bureau/hub_bib_contacts.py
+msgid "Types de contact courants"
+msgstr "Common contact types"
+
+#: bureau/hub_bib_contacts.py
+msgid "Type non ajouté"
+msgstr "Type not added"
+
+#: bureau/hub_bib_contacts.py
 msgid "Recette non proposée"
 msgstr "No recipe proposed"
 
@@ -2040,10 +2072,6 @@ msgstr "Generated title"
 #: bureau/hub_bib_contacts.py
 msgid "Valeur fixe (entier)"
 msgstr "Fixed value (integer)"
-
-#: bureau/hub_bib_contacts.py
-msgid "Ligne {numero} : {noms}"
-msgstr "Line {numero}: {noms}"
 
 #: bureau/hub_bib_contacts.py
 msgid "Colonnes réservées vides par le .cfg."
@@ -2098,6 +2126,10 @@ msgid "Chaque recette doit avoir un nom, différent des autres."
 msgstr "Each recipe must have a name, different from the others."
 
 #: bureau/hub_bib_contacts.py
+msgid "Type employé par l'étude"
+msgstr "Type used by the study"
+
+#: bureau/hub_bib_contacts.py
 msgid "Importer {fichier}"
 msgstr "Import {fichier}"
 
@@ -2108,6 +2140,14 @@ msgstr "Role A"
 #: bureau/hub_bib_contacts.py
 msgid "Rôle B"
 msgstr "Role B"
+
+#: bureau/hub_bib_contacts.py
+msgid "« {nom} » est employé par l'étude ouverte : {contacts}. Changez d'abord le type de ces contacts."
+msgstr "“{nom}” is used by the open study: {contacts}. Change the type of these contacts first."
+
+#: bureau/hub_bib_contacts.py
+msgid "écrite seulement si {condition}"
+msgstr "written only if {condition}"
 
 #: bureau/hub_bib_contacts.py
 msgid "groupe {nom}"
@@ -2122,8 +2162,8 @@ msgid "L'interface « {nom} » existe déjà."
 msgstr "Interface “{nom}” already exists."
 
 #: bureau/hub_bib_contacts.py
-msgid "Paramètre(s) sans valeur par défaut, laissé(s) blanc(s) : {liste}. Il faudra les saisir à l'insertion."
-msgstr "Parameter(s) without a default value, left blank: {liste}. They will have to be entered at insertion."
+msgid "Paramètre(s) sans valeur par défaut : {liste}. Ils se règlent dans l'étude ; laissés vides, RADIOSS applique ses propres défauts."
+msgstr "Parameter(s) without a default value: {liste}. They are set in the study; if left empty, RADIOSS applies its own defaults."
 
 #: bureau/hub_bib_contacts.py
 msgid "« {fichier} » est la bibliothèque en service : l'importer en elle-même ne ferait que doubler ses recettes."
@@ -2164,6 +2204,10 @@ msgstr "Deck units: {unites} ({origine})."
 #: bureau/hub_bib_contacts.py
 msgid "Unités de rad_config.ini : {unites} (pas de /BEGIN lisible dans le fichier ouvert)."
 msgstr "Units of rad_config.ini: {unites} (no readable /BEGIN in the open file)."
+
+#: bureau/hub_bib_contacts.py
+msgid "L'étude ouverte emploie encore : {liste}. Ses contacts seront à réaffecter au nouveau nom. Enregistrer quand même ?"
+msgstr "The open study still uses: {liste}. Its contacts will have to be reassigned to the new name. Save anyway?"
 
 #: bureau/hub_bib_contacts.py
 msgid "ID de : {role} {mot_cle}"
@@ -3538,8 +3582,8 @@ msgid "Contact de la bibliothèque"
 msgstr "Library contact"
 
 #: bureau/hub_gui_contact.py
-msgid "Recette :"
-msgstr "Recipe:"
+msgid "Type de contact :"
+msgstr "Contact type:"
 
 #: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py
 msgid "Unités du fichier :"
@@ -3549,7 +3593,7 @@ msgstr "File units:"
 msgid "Paramètres (pour cette insertion seulement)"
 msgstr "Parameters (for this insertion only)"
 
-#: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py bureau/hub_gui_reglages.py bureau/hub_gui_vue3d.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
+#: bureau/hub_gui_contact.py bureau/hub_gui_materiau.py bureau/hub_gui_reglages.py bureau/hub_gui_type_contact.py bureau/hub_gui_vue3d.py bureau/hub_notes.py serveur/appli/hub_web.py serveur/appli/hub_web_courbes.py
 msgid "Annuler"
 msgstr "Cancel"
 
@@ -4610,6 +4654,10 @@ msgid "CONTACT"
 msgstr "CONTACT"
 
 #: bureau/hub_gui_definitions.py
+msgid "Type de contact"
+msgstr "Contact type"
+
+#: bureau/hub_gui_definitions.py
 msgid "POINT DE RÉFÉRENCE"
 msgstr "REFERENCE POINT"
 
@@ -4742,8 +4790,8 @@ msgid "Vitesse angulaire initiale"
 msgstr "Initial angular velocity"
 
 #: bureau/hub_gui_definitions.py bureau/hub_gui_edition_cao.py
-msgid "Contact entre pièces"
-msgstr "Contact between parts"
+msgid "Contact…"
+msgstr "Contact…"
 
 #: bureau/hub_gui_definitions.py
 msgid "Liaison rigide"
@@ -4780,6 +4828,10 @@ msgstr "For a selection, its nodes (/GRNOD/NODE). For parts, all their nodes (/G
 #: bureau/hub_gui_definitions.py
 msgid "Vitesse dans les unités du starter (mm/s), écrite telle quelle."
 msgstr "Velocity in the starter units (mm/s), written as is."
+
+#: bureau/hub_gui_definitions.py
+msgid " (et {n} autre(s))"
+msgstr " (and {n} more)"
 
 #: bureau/hub_gui_definitions.py
 msgid "Pièces cochées"
@@ -4826,8 +4878,20 @@ msgid "⚠ {nom} (pièce non reconnue)"
 msgstr "⚠ {nom} (unrecognised part)"
 
 #: bureau/hub_gui_definitions.py
+msgid "Choisissez un type de contact."
+msgstr "Choose a contact type."
+
+#: bureau/hub_gui_definitions.py
+msgid "La bibliothèque est vide. « Gérer… » puis « Types courants… » propose des contacts prêts à régler."
+msgstr "The library is empty. “Manage…” then “Common types…” offers contacts ready to be set up."
+
+#: bureau/hub_gui_definitions.py
 msgid "(par défaut : {loi})"
 msgstr "(default: {loi})"
+
+#: bureau/hub_gui_definitions.py
+msgid "« {nom} » n'est pas dans la bibliothèque."
+msgstr "“{nom}” is not in the library."
 
 #: bureau/hub_gui_definitions.py
 msgid "Starter écrit : {fichier}"
@@ -4852,6 +4916,10 @@ msgstr "The reference point is the independent node; the checked DOFs of the lin
 #: bureau/hub_gui_definitions.py
 msgid "Le point de référence est le nœud dépendant : il suit la moyenne pondérée des nœuds liés (translations de ces nœuds seulement, poids 1)."
 msgstr "The reference point is the dependent node: it follows the weighted average of the linked nodes (translations of these nodes only, weight 1)."
+
+#: bureau/hub_gui_definitions.py
+msgid "ce type n'a que {n} rôle(s)."
+msgstr "this type has only {n} role(s)."
 
 #: bureau/hub_gui_edition_cao.py
 msgid "Par numéro…"
@@ -7003,6 +7071,46 @@ msgstr "Fixed local coordinate system…"
 #: bureau/hub_gui_reperes.py
 msgid "Copier depuis « {nom} »"
 msgstr "Copy from “{nom}”"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Aucune interface."
+msgstr "No interface."
+
+#: bureau/hub_gui_type_contact.py
+msgid "Modélisé par 1 interface : {liste}"
+msgstr "Modelled by 1 interface: {liste}"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Modélisé par {n} interfaces : {liste}"
+msgstr "Modelled by {n} interfaces: {liste}"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Rechercher un nom, une catégorie ou une interface"
+msgstr "Search for a name, a category or an interface"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Choisir"
+msgstr "Choose"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Choisir un type de contact"
+msgstr "Choose a contact type"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Sans catégorie"
+msgstr "No category"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Choisissez un type de contact dans la liste."
+msgstr "Choose a contact type from the list."
+
+#: bureau/hub_gui_type_contact.py
+msgid "À remplir : {roles}"
+msgstr "To fill in: {roles}"
+
+#: bureau/hub_gui_type_contact.py
+msgid "Inutilisable : {motif}"
+msgstr "Not usable: {motif}"
 
 #: bureau/hub_gui_vue3d.py
 msgid "Résultats VTKHDF (*.vtkhdf *.hdf)"
@@ -10130,6 +10238,10 @@ msgid "{a} : bloque des nœuds liés par « {b} ». Bloquez plutôt le point de 
 msgstr "{a}: fixes nodes tied by “{b}”. Fix the reference point instead."
 
 #: mailleur/hub_liaisons.py
+msgid "{a} : ce type suit aussi les faces internes mises à nu par l'érosion. Avec la sélection « {s} », seule la peau choisie est en contact. Affectez la pièce entière pour les garder."
+msgstr "{a}: this type also follows the inner faces exposed by erosion. With the selection “{s}”, only the chosen skin is in contact. Assign the whole part to keep them."
+
+#: mailleur/hub_liaisons.py
 msgid "{a} : les deux côtés du /INTER/TYPE2 ont des nœuds communs. Une paire déjà collée dans le maillage n'a pas besoin de cette liaison."
 msgstr "{a}: both sides of the /INTER/TYPE2 share nodes. A pair already glued in the mesh does not need this tie."
 
@@ -10424,6 +10536,15 @@ msgstr "Three points O, Y and Z are required."
 #: mailleur/hub_reperes.py
 msgid "Repère local invalide. Choisissez trois points distincts et non alignés."
 msgstr "Invalid local coordinate system. Choose three distinct non-collinear points."
+
+#~ msgid "Paramètre(s) sans valeur par défaut, laissé(s) blanc(s) : {liste}. Il faudra les saisir à l'insertion."
+#~ msgstr "Parameter(s) without a default value, left blank: {liste}. They will have to be entered at insertion."
+
+#~ msgid "Recette :"
+#~ msgstr "Recipe:"
+
+#~ msgid "Contact entre pièces"
+#~ msgstr "Contact between parts"
 
 #~ msgid "Historique nodal"
 #~ msgstr "Nodal time history"

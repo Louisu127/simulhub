@@ -172,6 +172,9 @@ le nombre de cartes peut atteindre le nombre de nœuds ciblés.
   **Affecter les faces ou nœuds choisis**, ou le menu de la vue
   **Affecter à « … »**. La sélection nommée correspondante est créée au
   besoin et reste réparable après un nouvel import.
+- Un contact se définit par son **Type de contact**, pris dans la
+  bibliothèque. La fiche indique les interfaces qui le modélisent. Si la
+  bibliothèque est vide, **Gérer…** puis **Types courants…** en propose six.
 - Dans la fiche d'un contact, choisir les pièces dans la vue et cliquer
   sur **Affecter les pièces sélectionnées** sous le rôle voulu. La liste de
   ce rôle est remplacée. Les couleurs représentent les rôles de la recette

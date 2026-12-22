@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.11 (M7, historiques et sections) ; 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
+VERSION : 1.12 (2026-12-22, M6 : remarques sur les options de contact) ; 1.11 (M7, historiques et sections) ; 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
 Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
@@ -27,7 +27,7 @@ from mailleur.hub_force_distribuee import DISTRIBUEE, aires_nodales, contour
 from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
 
-__version__ = "1.10"
+__version__ = "1.12"
 
 # Rangs Gmsh -> ordre du Starter (composés avec la permutation du convertisseur).
 SOLIDES = {
@@ -376,6 +376,8 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
                                       selections=selections)
     biblio = getattr(ressources, "contacts", None)
     refus, remarques = hl.interactions(definitions, m, selections, biblio.contacts if biblio else (), pieces_de_face)
+    remarques += hl.remarques_options(definitions, biblio.contacts if biblio else (),
+                                      getattr(ressources, "catalogue", None))
     erreurs += refus
     erreurs += problemes_ams(calcul, definitions, types)
     sans = set(types) - {p for mat in definitions.materiaux if mat["actif"] for p in mat["pieces"]}

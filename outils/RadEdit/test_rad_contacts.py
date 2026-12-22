@@ -55,8 +55,8 @@ from radcoeur.rad_unites import systeme
 # Catalogue d'essai (gabarits réels radioss2026)
 # =============================================================================
 
-def _g(format_brut: str, noms: list[str], commentaire: str = "") -> Gabarit:
-    return Gabarit(format=format_brut,
+def _g(format_brut: str, noms: list[str], commentaire: str = "", condition: str = "") -> Gabarit:
+    return Gabarit(format=format_brut, condition=condition,
                    champs=nommer_champs(analyser_format(format_brut), noms, commentaire),
                    commentaire=commentaire)
 
@@ -81,7 +81,8 @@ LIGNE_BLANCS = _g(
     "#      IBC                        Inacti                VISs                VISf              Bumult",
 )
 LIGNE_C = _g("%20lg%20lg%20lg%20lg%20lg", ["C1", "C2", "C3", "C4", "C5"],
-             "#                 C1                  C2                  C3                  C4                  C5")
+             "#                 C1                  C2                  C3                  C4                  C5",
+             "(Ifric > 0)")
 TYPE19 = (TITRE, LIGNE_SURFACES, LIGNE_GAP, LIGNE_STFAC, LIGNE_BLANCS, LIGNE_C)
 
 LISTE_IDS = ListeCellules(

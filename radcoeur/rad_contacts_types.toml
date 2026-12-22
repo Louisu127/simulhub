@@ -1,0 +1,178 @@
+# ==============================================================================
+# rad_contacts_types.toml — TYPES DE CONTACT COURANTS (K17 de rad_contacts.py)
+# version = 1.0 (2026-12-22, M6)
+# ==============================================================================
+# CONTEXTE POUR REPRISE
+# ---------------------
+# L'utilisateur choisit un TYPE DE CONTACT, modélisé par une ou plusieurs
+# interfaces RADIOSS. Ce fichier décrit les types proposés pour démarrer une
+# bibliothèque : l'éditeur (hub_bib_contacts, BK13) en fait des recettes
+# ordinaires de rad_contacts.json, que l'utilisateur modifie ensuite.
+#
+# RÈGLES
+#  1. Aucune mise en page ici : `champs` associe un NOM DE CHAMP du .cfg à une
+#     source de recette. Les lignes et colonnes viennent du catalogue installé.
+#     Un champ absent du catalogue refuse le type, sans remplacement.
+#  2. Aucune valeur physique choisie à la place de l'utilisateur : frottement,
+#     jeu et pénétrations initiales sont des paramètres VIDES (défaut RADIOSS).
+#     Seule exception : Idel = 1 dans le type « Perforation avec érosion »,
+#     dont c'est l'objet ; la valeur est un paramètre visible et modifiable.
+#  3. Rôles des colonnes d'après la documentation Altair et les en-têtes .cfg :
+#     TYPE25 et TYPE24, surf_ID1 seul = auto-contact ; TYPE19, un seul côté
+#     rempli = auto-contact. /SURF/PART/ALL (faces internes, pour l'érosion)
+#     n'est pas documenté pour TYPE25 : le type avec érosion emploie TYPE19.
+#  4. Noms, rôles et interfaces entrent dans les titres du .rad : latin-1, donc
+#     « Noeuds » et non « Nœuds ».
+#  5. Aucun de ces types n'a encore été lu par un Starter réel.
+
+# Cartes que « Depuis le catalogue… » ne propose pas : leurs colonnes se lisent,
+# mais leur usage documenté n'est pas un contact entre deux corps volumiques.
+[hors_modele]
+"/INTER/TYPE1" = "interface entre un maillage ALE et un maillage lagrangien."
+"/INTER/TYPE9" = "interface entre un maillage ALE et un maillage lagrangien, avec glissement."
+"/INTER/TYPE11" = "contact entre lignes d'arêtes ; SimulHub n'a pas encore de sélection de lignes."
+"/INTER/SUB" = "sous-partie d'un contact existant, pour ses sorties."
+"/INTER/GUIDED_CABLE" = "câble guidé, sur des éléments 1D absents de SimulHub."
+"/INTER/TYPE12" = "raccord entre deux maillages fluides."
+"/INTER/TYPE18" = "interaction fluide et structure."
+"/INTER/TYPE22" = "interaction fluide et structure."
+"/INTER/TYPE8" = "jonc de retenue d'emboutissage, réservé aux coques."
+"/INTER/TYPE14" = "le côté principal est un hyper-ellipsoïde (/SURF/ELLIPS), pas la peau d'une pièce."
+"/INTER/TYPE15" = "le côté principal est un hyper-ellipsoïde (/SURF/ELLIPS), pas la peau d'une pièce."
+"/INTER/TYPE23" = "contact réservé aux airbags."
+"/INTER/LAGMUL/TYPE17" = "contact entre coques épaisses à 16 nœuds, absentes de SimulHub."
+
+[[types]]
+nom = "Contact entre deux corps"
+categorie = "contact"
+description = "Deux corps qui peuvent se toucher. Surfaces symétriques, sans auto-contact."
+roles = [
+    { nom = "corps_a", libelle = "Corps A" },
+    { nom = "corps_b", libelle = "Corps B" },
+]
+parametres = [
+    { nom = "frottement", libelle = "Coefficient de frottement", description = "Fric (Coulomb). Vide : sans frottement." },
+    { nom = "inacti", libelle = "Pénétrations initiales (Inacti)", type = "entier" },
+    { nom = "idel", libelle = "Éléments supprimés (Idel)", type = "entier" },
+    { nom = "istf", libelle = "Calcul de la raideur (Istf)", type = "entier" },
+    { nom = "debut", libelle = "Activation", unite = "ms", description = "Tstart" },
+    { nom = "fin", libelle = "Désactivation", unite = "ms", description = "Tstop" },
+]
+[[types.interfaces]]
+nom = "Corps A - corps B"
+carte = "/INTER/TYPE25"
+champs = { secondaryentityids = "@groupe:corps_a:/SURF/PART/EXT", mainentityids = "@groupe:corps_b:/SURF/PART/EXT", FRIC = "@parametre:frottement", INACTIV = "@parametre:inacti", TYPE24_Idel = "@parametre:idel", Istf = "@parametre:istf", TSTART = "@parametre:debut", TSTOP = "@parametre:fin" }
+
+[[types]]
+nom = "Auto-contact d'un corps"
+categorie = "contact"
+description = "Un corps qui se replie ou s'écrase sur lui-même."
+roles = [{ nom = "corps", libelle = "Corps" }]
+parametres = [
+    { nom = "frottement", libelle = "Coefficient de frottement", description = "Fric (Coulomb). Vide : sans frottement." },
+    { nom = "inacti", libelle = "Pénétrations initiales (Inacti)", type = "entier" },
+    { nom = "idel", libelle = "Éléments supprimés (Idel)", type = "entier" },
+    { nom = "istf", libelle = "Calcul de la raideur (Istf)", type = "entier" },
+    { nom = "debut", libelle = "Activation", unite = "ms", description = "Tstart" },
+    { nom = "fin", libelle = "Désactivation", unite = "ms", description = "Tstop" },
+]
+[[types.interfaces]]
+nom = "Auto-contact"
+carte = "/INTER/TYPE25"
+champs = { secondaryentityids = "@groupe:corps:/SURF/PART/EXT", FRIC = "@parametre:frottement", INACTIV = "@parametre:inacti", TYPE24_Idel = "@parametre:idel", Istf = "@parametre:istf", TSTART = "@parametre:debut", TSTOP = "@parametre:fin" }
+
+[[types]]
+nom = "Impact avec auto-contact des deux corps"
+categorie = "contact"
+description = "Contact entre deux corps, plus l'auto-contact de chacun."
+roles = [
+    { nom = "projectile", libelle = "Projectile" },
+    { nom = "cible", libelle = "Cible" },
+]
+parametres = [
+    { nom = "frottement", libelle = "Frottement entre les corps", description = "Fric (Coulomb), interface entre les deux corps. Vide : sans frottement." },
+    { nom = "frottement_auto", libelle = "Frottement des auto-contacts", description = "Fric (Coulomb), auto-contacts. Vide : sans frottement." },
+    { nom = "inacti", libelle = "Pénétrations initiales (Inacti)", type = "entier" },
+    { nom = "idel", libelle = "Éléments supprimés (Idel)", type = "entier" },
+    { nom = "istf", libelle = "Calcul de la raideur (Istf)", type = "entier" },
+]
+[[types.interfaces]]
+nom = "Projectile - cible"
+carte = "/INTER/TYPE25"
+champs = { secondaryentityids = "@groupe:projectile:/SURF/PART/EXT", mainentityids = "@groupe:cible:/SURF/PART/EXT", FRIC = "@parametre:frottement", INACTIV = "@parametre:inacti", TYPE24_Idel = "@parametre:idel", Istf = "@parametre:istf" }
+[[types.interfaces]]
+nom = "Auto-contact projectile"
+carte = "/INTER/TYPE25"
+champs = { secondaryentityids = "@groupe:projectile:/SURF/PART/EXT", FRIC = "@parametre:frottement_auto", INACTIV = "@parametre:inacti", TYPE24_Idel = "@parametre:idel", Istf = "@parametre:istf" }
+[[types.interfaces]]
+nom = "Auto-contact cible"
+carte = "/INTER/TYPE25"
+champs = { secondaryentityids = "@groupe:cible:/SURF/PART/EXT", FRIC = "@parametre:frottement_auto", INACTIV = "@parametre:inacti", TYPE24_Idel = "@parametre:idel", Istf = "@parametre:istf" }
+
+[[types]]
+nom = "Perforation avec érosion"
+categorie = "contact"
+description = "Contact entre deux corps et auto-contact de chacun, sur toutes les faces, pour suivre la matière mise à nu quand des éléments sont supprimés."
+roles = [
+    { nom = "projectile", libelle = "Projectile" },
+    { nom = "cible", libelle = "Cible" },
+]
+parametres = [
+    { nom = "gap", libelle = "Jeu minimal (Gapmin)", unite = "mm", description = "Gapmin. Vide : calculé par RADIOSS." },
+    { nom = "frottement", libelle = "Coefficient de frottement", description = "Fric (Coulomb). Vide : sans frottement." },
+    { nom = "idel", libelle = "Éléments supprimés (Idel)", type = "entier", defaut = 1, description = "1 : un segment disparaît quand tous ses éléments sont supprimés." },
+    { nom = "inacti", libelle = "Pénétrations initiales (Inacti)", type = "entier" },
+    { nom = "istf", libelle = "Calcul de la raideur (Istf)", type = "entier" },
+]
+[[types.interfaces]]
+nom = "Projectile - cible"
+carte = "/INTER/TYPE19"
+champs = { secondaryentityids = "@groupe:projectile:/SURF/PART/ALL", mainentityids = "@groupe:cible:/SURF/PART/ALL", GAP = "@parametre:gap", FRIC = "@parametre:frottement", Idel7 = "@parametre:idel", INACTIV = "@parametre:inacti", type7_Istf = "@parametre:istf" }
+[[types.interfaces]]
+nom = "Auto-contact projectile"
+carte = "/INTER/TYPE19"
+champs = { secondaryentityids = "@groupe:projectile:/SURF/PART/ALL", GAP = "@parametre:gap", FRIC = "@parametre:frottement", Idel7 = "@parametre:idel", INACTIV = "@parametre:inacti", type7_Istf = "@parametre:istf" }
+[[types.interfaces]]
+nom = "Auto-contact cible"
+carte = "/INTER/TYPE19"
+champs = { secondaryentityids = "@groupe:cible:/SURF/PART/ALL", GAP = "@parametre:gap", FRIC = "@parametre:frottement", Idel7 = "@parametre:idel", INACTIV = "@parametre:inacti", type7_Istf = "@parametre:istf" }
+
+[[types]]
+nom = "Noeuds contre une surface"
+categorie = "contact"
+description = "Les nœuds d'un corps contre la surface d'un autre. Un seul sens de contrôle : le côté principal est de préférence le plus raide ou le moins finement maillé."
+roles = [
+    { nom = "noeuds", libelle = "Noeuds (secondaire)" },
+    { nom = "surface", libelle = "Surface (principal)" },
+]
+parametres = [
+    { nom = "gap", libelle = "Jeu minimal (Gapmin)", unite = "mm", description = "Gapmin. Vide : calculé par RADIOSS." },
+    { nom = "frottement", libelle = "Coefficient de frottement", description = "Fric (Coulomb). Vide : sans frottement." },
+    { nom = "inacti", libelle = "Pénétrations initiales (Inacti)", type = "entier" },
+    { nom = "idel", libelle = "Éléments supprimés (Idel)", type = "entier" },
+    { nom = "istf", libelle = "Calcul de la raideur (Istf)", type = "entier" },
+    { nom = "debut", libelle = "Activation", unite = "ms", description = "Tstart" },
+    { nom = "fin", libelle = "Désactivation", unite = "ms", description = "Tstop" },
+]
+[[types.interfaces]]
+nom = "Noeuds - surface"
+carte = "/INTER/TYPE7"
+champs = { secondaryentityids = "@groupe:noeuds:/GRNOD/PART", mainentityids = "@groupe:surface:/SURF/PART/EXT", GAP = "@parametre:gap", FRIC = "@parametre:frottement", INACTIV = "@parametre:inacti", Idel7 = "@parametre:idel", type7_Istf = "@parametre:istf", TSTART = "@parametre:debut", TSTOP = "@parametre:fin" }
+
+[[types]]
+nom = "Collage de deux maillages"
+categorie = "assemblage"
+description = "Attache les nœuds d'un corps à la surface d'un autre, sans nœuds communs. Les maillages peuvent être différents."
+roles = [
+    { nom = "noeuds", libelle = "Noeuds attachés (secondaire)" },
+    { nom = "surface", libelle = "Surface support (principal)" },
+]
+parametres = [
+    { nom = "distance", libelle = "Distance de recherche", unite = "mm", description = "dsearch. Vide : calculée par RADIOSS." },
+    { nom = "formulation", libelle = "Formulation (Spotflag)", type = "entier" },
+    { nom = "ignore", libelle = "Nœuds sans surface en face (Ignore)", type = "entier" },
+]
+[[types.interfaces]]
+nom = "Collage"
+carte = "/INTER/TYPE2"
+champs = { secondaryentityids = "@groupe:noeuds:/GRNOD/PART", mainentityids = "@groupe:surface:/SURF/PART/EXT", dsearch = "@parametre:distance", WFLAG = "@parametre:formulation", SECONDARY_NODES_TO_DELETE = "@parametre:ignore" }

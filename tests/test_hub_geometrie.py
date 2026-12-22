@@ -1398,6 +1398,53 @@ def test_contact_sur_faces_choisies_et_relu(fabrique, etude_cao):
         o.fermer()
 
 
+def test_choix_du_type_de_contact(fabrique, etude_cao, monkeypatch):
+    """GD13 : le type est demandé dès qu'il y en a deux ; annuler ne crée rien."""
+    from types import SimpleNamespace
+    from bureau import hub_gui_definitions as gd
+    from bureau.hub_gui_geometrie import OngletGeometrie, LIAISON
+    from radcoeur import rad_contacts as rk
+    cao, chemin = etude_cao
+    seul = rk.Contact(nom="Auto", categorie="contact", roles=[rk.Role("c", "Corps")],
+                      groupes=[rk.GroupeContact("c", "/SURF/PART/EXT")])
+    ressources = SimpleNamespace(materiaux=[], contacts=SimpleNamespace(contacts=[seul, _recette_deux_surfaces()]))
+    o = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin, ressources_modele=ressources)
+    reponse, vus = {"nom": None}, []
+
+    class Boite(gd.BoiteTypeContact):
+        def exec(self):
+            vus.append({c.nom: c.motif for _, c in self.items})
+            if reponse["nom"] is None:
+                return 0
+            self.choisir(reponse["nom"])
+            self.accept()
+            return int(self.choix is not None)
+
+    monkeypatch.setattr(gd, "BoiteTypeContact", Boite)
+    try:
+        o.afficher(geometrie_deux_cubes())
+        b = o.branche_modele
+        assert o.poser_liaison("contact", [(5, 12)]) == 1
+        o.choisir_ligne((LIAISON, 0))
+        assert not o.contact_de_liaison()                          # annulé
+        assert not b.definitions.contacts and not o.modele.selections
+        reponse["nom"] = "Auto"                                    # un seul rôle pour deux faces
+        assert not o.contact_de_liaison() and vus[-1]["Auto"] and not vus[-1]["Essai"]
+        reponse["nom"] = "Essai"
+        assert o.contact_de_liaison()
+        assert [c["recette"] for c in b.definitions.contacts] == ["Essai"] and len(o.modele.selections) == 2
+        reponse["nom"] = "Auto"
+        assert b.nouveau_contact() and b.definitions.contacts[1]["roles"] == {"c": []}
+        assert "Aucune interface" in b.etiquette_type.text()
+        assert b._contacts_cites() == {"Essai": ["Contact 1"], "Auto": ["Contact 2"]}
+        # Un type disparu de la bibliothèque est dit, pas remplacé.
+        ressources.contacts.contacts.remove(seul)
+        b.poser_fiche()
+        assert "Auto" in b.etiquette_type.text() and b.definitions.contacts[1]["recette"] == "Auto"
+    finally:
+        o.fermer()
+
+
 def test_contact_depuis_une_paire(fabrique, etude_cao):
     """La paire « contact » donne deux sélections persistantes ; pas de doublon."""
     from types import SimpleNamespace

@@ -85,6 +85,7 @@ radcoeur/__init__.py (RC1–RC4).
     rad_insertion.py    mise en colonnes d'une ligne, composition d'une carte
     rad_contacts.py <-- CE MODULE : recettes, recensement, identifiants,
                         échange avec d'autres fichiers
+    rad_contacts_types.toml   types de contact courants (K17)
     rad_gui_contacts.py éditeur de recettes (interface), import et export,
                         assistant d'insertion (0.3)
     rad_gui.py          fenêtre principale, menu Carte
@@ -157,6 +158,28 @@ INVARIANTS
       de la même famille. Sans `existants`, rien ne change (RadEdit Legacy).
   K14 (0.5, M6) `proposer_recette` lit les colonnes du catalogue, jamais une
       table de types /INTER écrite ici : un en-tête illisible est refusé.
+      (0.6) Une carte dont les colonnes se lisent mais dont l'usage documenté
+      est autre (fluide, coques, ellipsoïde) est refusée avec son motif, donné
+      par [hors_modele] de rad_contacts_types.toml.
+      (0.6) Une seule colonne de surface remplie suffit pour un auto-contact.
+  K15 (0.6, M6) UNE LIGNE FACULTATIVE N'EST ÉCRITE QUE SI SA CONDITION EST
+      REMPLIE (C12 de rad_cartes). Écrite vide, elle prendrait la place de la
+      suivante et décalerait toute la fin de la carte : /INTER/TYPE19 lirait
+      Stfac, Fric et Gapmin dans la ligne « node_ID1 node_ID2 ». Une recette
+      peut donc garder toutes les lignes du catalogue. À l'inverse, une ligne
+      attendue mais absente de la recette est écrite BLANCHE (défauts de
+      RADIOSS). Une ligne remplie dont l'option est inactive est refusée.
+  K16 (0.6, M6) UN GROUPE VA DANS UNE COLONNE DE SA FAMILLE. L'en-tête du .cfg
+      dit ce qu'elle attend (surf_ID, grnd_ID, grbrc_ID). Une surface dans
+      « node_ID1 » ou « grnd_IDs » est refusée. Un en-tête inconnu ne refuse
+      rien. Une interface qui ne cite aucun groupe est refusée.
+  K17 (0.6, M6) UN TYPE DE CONTACT est ce que l'utilisateur choisit : une
+      recette, modélisée par UNE OU PLUSIEURS interfaces. Les types courants
+      (rad_contacts_types.toml) deviennent des recettes ordinaires, bâties sur
+      les lignes du catalogue installé. Aucun ne porte de valeur de
+      frottement, d'érosion ou de pénétration : ce sont des paramètres vides.
+  K18 (0.6, M6) `remarques` signale une valeur d'indicateur absente des choix
+      du .cfg (C13) sans rien refuser : ces listes sont parfois incomplètes.
   K12 (0.4, chantier R) LA BIBLIOTHÈQUE RESTE CHEZ RADEDIT. Le module vit
       dans radcoeur/, mais `rad_contacts.json` (données de l'utilisateur, hors
       dépôt, protégé par la mise à jour) reste dans outils/RadEdit/
@@ -171,19 +194,25 @@ import json
 import os
 import re
 import tempfile
+import tomllib
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 from . import DOSSIER_DONNEES
-from .rad_cartes import Carte, Catalogue, Champ, ErreurRadEdit, Gabarit, ListeCellules
+from .rad_cartes import (
+    Carte, Catalogue, Champ, ErreurRadEdit, Gabarit, ListeCellules, condition_remplie, lire_choix,
+    noms_de_condition,
+)
 from .rad_deck import chercher_carte, segments_du_mot_cle
 from .rad_insertion import LigneProposee, composer as composer_carte, sequence_proposee
 from .rad_insertion import formater_ligne, valider_valeur
 from .rad_unites import SystemeUnites, convertir, formater_nombre
 
-__version__ = "0.5"  # 0.5 (2026-12-22, M6) : groupes existants (K13), recette proposée (K14) ; 0.4 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
+__version__ = "0.6"  # 0.6 (2026-12-22, M6) : lignes facultatives (K15), sens des colonnes (K16), types courants (K17), remarques (K18) ; 0.5 (2026-12-22, M6) : groupes existants (K13), recette proposée (K14) ; 0.4 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 NOM_BIBLIOTHEQUE = "rad_contacts.json"
+TYPES_COURANTS = Path(__file__).with_name("rad_contacts_types.toml")      # K17
 
 # Version du format du fichier. Un fichier de format supérieur est lu en
 # ignorant ce qu'on ne comprend pas, comme pour les favoris. Les fichiers
@@ -202,6 +231,8 @@ SOURCE_TITRE = "@titre"
 
 # Nom interne des colonnes réservées vides dans les .cfg (« %10s » sans nom).
 CHAMP_RESERVE = "_BLANK_"
+# Autre nom d'une colonne laissée vide (« %10s », empty_string).
+CHAMP_VIDE = "empty_string"
 
 TYPES_PARAMETRE = ("reel", "entier")
 
@@ -370,26 +401,27 @@ def carte_de(catalogue: Catalogue, mot_cle: str) -> Carte | None:
     return chercher_carte(catalogue, segments)
 
 
+_FORMULATION = re.compile(r"^(LAGMUL|LAGDT|HERTZ)_(TYPE\d+)$")
+
+
 def alias_d_interfaces(catalogue: Catalogue) -> list[str]:
     """Mots-clés des cartes /INTER du catalogue, triés : « TYPE19 », « TYPE25 »…
 
     On ne garde que la forme courte des alias : « INTER_TYPE19 » désigne la
     même carte que « TYPE19 » et doublerait la liste proposée.
     """
-    alias = {
-        alias
-        for carte in catalogue.cartes.values() if carte.famille == "INTER" and carte.gabarits
-        for alias in carte.alias if not alias.startswith("INTER_")
-    }
+    alias = set()
+    for carte in catalogue.cartes.values():
+        if carte.famille != "INTER" or not carte.gabarits:
+            continue
+        courts = [a for a in carte.alias if not a.startswith("INTER_")]
+        # (0.6) Certaines cartes n'ont que la forme longue : TYPE18, HERTZ/TYPE17.
+        alias.update(courts or [a[len("INTER_"):] for a in carte.alias])
+    # LAGMUL, LAGDT et HERTZ sont un segment du mot-clé : « LAGMUL/TYPE16 ».
+    alias = {_FORMULATION.sub(r"\1/\2", a) for a in alias}
     # TYPE16 has a mandatory LAGMUL qualifier; don't emit /INTER/TYPE16.
     if "TYPE16" in alias:
         alias.remove("TYPE16")
-        alias.add("LAGMUL/TYPE16")
-    if "LAGMUL_TYPE16" in alias:
-        alias.remove("LAGMUL_TYPE16")
-        alias.add("LAGMUL/TYPE16")
-    if any(catalogue.par_famille_et_alias("INTER", a) is not None
-           for a in ("INTER_LAGMUL_TYPE16", "INTER_TYPE16")):
         alias.add("LAGMUL/TYPE16")
     return sorted(alias)
 
@@ -426,16 +458,21 @@ def trouver_gabarit(carte: Carte, format_brut: str, champs: tuple[str, ...]) -> 
 def lignes_par_defaut(carte: Carte) -> tuple[list[LigneContact], str]:
     """Lignes proposées pour une nouvelle interface, et un avertissement.
 
-    Mêmes lignes que la boîte d'insertion de cartes (`sequence_proposee`) :
-    toutes les variantes du .cfg, à retirer par l'utilisateur si elles ne
-    s'appliquent pas. La première ligne faite d'un seul champ texte reçoit la
-    source « @titre » ; tout le reste est vide.
+    Toutes les lignes du .cfg, facultatives comprises : la composition écarte
+    celles dont l'option est inactive (K15). La première ligne faite d'un seul
+    champ texte reçoit la source « @titre » ; tout le reste est vide.
+    L'avertissement ne reste que si une condition est illisible.
     """
     proposees, avertissement = sequence_proposee(carte)
+    if proposees and all(condition_remplie(g.condition, {}) is not None for g in carte.gabarits) \
+            and any(g.condition for g in carte.gabarits):
+        avertissement = ""
     lignes: list[LigneContact] = []
     titre_pose = False
     for proposee in proposees:
         gabarit = proposee.gabarit
+        if any(_cle(gabarit) == (l.format, l.champs) for l in lignes):
+            continue                            # même ligne citée par deux branches
         sources = [""] * len(gabarit.champs)
         if (not titre_pose and len(gabarit.champs) == 1
                 and gabarit.champs[0].type == "texte"):
@@ -449,11 +486,113 @@ def lignes_par_defaut(carte: Carte) -> tuple[list[LigneContact], str]:
     return lignes, avertissement
 
 
+# =============================================================================
+# Lignes facultatives (K15)
+# =============================================================================
+
+# Drapeau du lecteur de .cfg : ici on écrit toujours.
+_DRAPEAUX_CFG = {"IO_FLAG": 0}
+
+
+def _cle(gabarit: Gabarit) -> tuple[str, tuple[str, ...]]:
+    """Ce qui identifie une ligne de recette (K2)."""
+    return gabarit.format, tuple(c.nom for c in gabarit.champs)
+
+
+def _reservee(gabarit: Gabarit) -> bool:
+    """Vrai pour une ligne entièrement laissée blanche par le .cfg."""
+    return all(c.nom in (CHAMP_RESERVE, CHAMP_VIDE) for c in gabarit.champs)
+
+
+def resume_interfaces(contact: Contact) -> str:
+    """« Projectile - cible (TYPE25), Auto-contact (TYPE25) » (K17)."""
+    return ", ".join(f"{i.nom} ({i.mot_cle.removeprefix('/INTER/')})" for i in contact.interfaces)
+
+
+def valeurs_des_champs(interface: InterfaceContact, valeurs: dict[str, float | None]) -> dict[str, float]:
+    """Valeur de chaque champ rempli par une constante ou un paramètre connu.
+
+    `valeurs` : valeur de chaque paramètre. Un paramètre sans valeur vaut un
+    champ blanc et n'apparaît pas."""
+    resultat: dict[str, float] = {}
+    for ligne in interface.lignes:
+        for champ, source in zip(ligne.champs, ligne.sources):
+            genre, argument = decomposer_source(source)
+            if genre == "fixe" and _ENTIER.fullmatch(argument.strip()):
+                resultat[champ] = float(argument)
+            elif genre == "parametre" and valeurs.get(argument) is not None:
+                resultat[champ] = float(valeurs[argument])
+            elif genre == "groupe":
+                resultat[champ] = 1.0           # un identifiant : non nul
+    return resultat
+
+
+def condition_en_clair(carte: Carte, condition: str) -> str:
+    """Condition avec les en-têtes de colonnes : « Spotflag==25 », pas « WFLAG »."""
+    etiquettes = {c.nom: c.etiquette for g in carte.gabarits for c in g.champs if c.etiquette}
+    return re.sub(r"[A-Za-z_]\w*", lambda m: etiquettes.get(m.group(), m.group()), condition).strip("()")
+
+
+def lignes_a_ecrire(carte: Carte, interface: InterfaceContact, valeurs: dict[str, float | None],
+                    ) -> tuple[list[tuple[Gabarit, LigneContact | None]], list[str]]:
+    """Suite exacte des lignes de la carte, et les motifs de refus (K15).
+
+    Une ligne sans recette (None) est attendue par RADIOSS mais absente de la
+    recette, ou réservée : elle est à écrire blanche. Une condition illisible
+    laisse la décision à la recette : la ligne est écrite si elle y figure.
+    """
+    connus = {**valeurs_des_champs(interface, valeurs), **_DRAPEAUX_CFG}
+    champs_de_carte = {c.nom for g in carte.gabarits for c in g.champs}
+    restantes = {(l.format, l.champs): l for l in interface.lignes}
+
+    def applicable(gabarit: Gabarit) -> bool | None:
+        ligne = restantes.get(_cle(gabarit))
+        # Un drapeau du lecteur (« Heat_Inp_opt ») n'est pas une colonne : il
+        # dit seulement que l'utilisateur a rempli la ligne.
+        remplie = float(ligne is not None and any(ligne.sources))
+        drapeaux = {n: remplie for n in noms_de_condition(gabarit.condition) - champs_de_carte}
+        return condition_remplie(gabarit.condition, {**drapeaux, **connus})
+
+    suite: list[tuple[Gabarit, LigneContact | None]] = []
+    motifs: list[str] = []
+    for gabarit in carte.gabarits:
+        ligne, remplit = restantes.get(_cle(gabarit)), applicable(gabarit)
+        if remplit is False:
+            jumelles = [g for g in carte.gabarits if _cle(g) == _cle(gabarit) and applicable(g)]
+            if ligne is not None and any(ligne.sources) and not jumelles:
+                nom = ", ".join(c.etiquette or c.nom for c in gabarit.champs
+                                if c.nom not in (CHAMP_RESERVE, CHAMP_VIDE))
+                motifs.append(f"ligne « {nom} » remplie, mais RADIOSS ne la lit que si "
+                              f"{condition_en_clair(carte, gabarit.condition)} (K15).")
+            continue
+        if ligne is None and remplit is None:
+            continue
+        suite.append((gabarit, ligne))
+        if not _reservee(gabarit):
+            restantes.pop(_cle(gabarit), None)
+    return suite, motifs
+
+
 # K14 : en-têtes de colonnes des .cfg (« grnd_IDs », « surf_IDm »...) -> groupe
 # que cette colonne attend. Une paire de surfaces vaut aussi en auto-contact.
-_COLONNE_GROUPE = re.compile(r"(grnd|grnod|surf|grbric)_?ids?_?[sm12]?", re.I)
-_MOT_DE_COLONNE = {"grnd": "/GRNOD/PART", "grnod": "/GRNOD/PART",
-                   "surf": "/SURF/PART/EXT", "grbric": "/GRBRIC/PART"}
+_COLONNE_GROUPE = re.compile(r"(grnd|grnod|surf|grbrc|grbric)_?ids?_?[a-z12]?", re.I)
+_MOT_DE_COLONNE = {"grnd": "/GRNOD/PART", "grnod": "/GRNOD/PART", "surf": "/SURF/PART/EXT",
+                   "grbrc": "/GRBRIC/PART", "grbric": "/GRBRIC/PART"}
+# Colonnes d'identifiants qui ne sont pas des groupes de contact (K16).
+_AUTRE_COLONNE = re.compile(r"(node|line|fct|skew|sens|fric|inter|part|main|second)_?ids?\w*", re.I)
+
+
+def famille_de_colonne(champ: Champ) -> str | None:
+    """Famille de groupe attendue par une colonne (K16).
+
+    « SURF », « GRNOD » ou « GRBRIC » ; « » pour une colonne qui attend un
+    autre objet ; None si l'en-tête ne permet pas de le dire.
+    """
+    etiquette = champ.etiquette.lstrip("#").strip()
+    trouve = _COLONNE_GROUPE.fullmatch(etiquette)
+    if trouve is not None:
+        return segments_du_mot_cle(_MOT_DE_COLONNE[trouve.group(1).lower()])[0]
+    return "" if _AUTRE_COLONNE.fullmatch(etiquette) else None
 
 
 def proposer_recette(catalogue: Catalogue, mot_cle: str, nom: str) -> tuple[Contact, str]:
@@ -461,8 +600,7 @@ def proposer_recette(catalogue: Catalogue, mot_cle: str, nom: str) -> tuple[Cont
 
     Les deux premières colonnes de la première ligne de données doivent être
     des groupes reconnus par leur en-tête : côté secondaire, puis principal.
-    Les autres champs restent vides (défauts du solveur). Comme pour
-    `lignes_par_defaut`, les lignes facultatives du .cfg sont à trier.
+    Les autres champs restent vides (défauts du solveur).
 
     Raises:
         ErreurContacts : carte inconnue, ou colonnes de groupes non reconnues.
@@ -471,6 +609,9 @@ def proposer_recette(catalogue: Catalogue, mot_cle: str, nom: str) -> tuple[Cont
     carte = carte_de(catalogue, mot_cle)
     if carte is None or carte.famille != "INTER":
         raise ErreurContacts(f"« {mot_cle} » est inconnu du catalogue {catalogue.version}.")
+    motif = cartes_hors_modele().get(mot_cle)
+    if motif:
+        raise ErreurContacts(f"{mot_cle} : {motif} Une recette peut être écrite à la main dans l'éditeur.")
     lignes, avertissement = lignes_par_defaut(carte)
     roles = [Role("secondaire", "Secondaire"), Role("principal", "Principal")]
     groupes: list[GroupeContact] = []
@@ -660,6 +801,13 @@ def controler_catalogue(contact: Contact, catalogue: Catalogue) -> list[str]:
             motifs.append(f"{quoi} : « {interface.mot_cle} » est inconnu du catalogue "
                           f"{catalogue.version}.")
             continue
+        if not any(decomposer_source(s)[0] == "groupe" for l in interface.lignes for s in l.sources):
+            motifs.append(f"{quoi} : aucune surface ni aucun groupe n'est cité, l'interface ne "
+                          "porterait sur rien (K16).")
+        # Une option laissée à un paramètre sans défaut se juge à la composition.
+        if not _options_ouvertes(contact, interface, carte):
+            motifs += [f"{quoi} : {m}" for m in lignes_a_ecrire(
+                carte, interface, {p.nom: p.defaut for p in contact.parametres})[1]]
         for numero, ligne in enumerate(interface.lignes, 1):
             gabarit = trouver_gabarit(carte, ligne.format, ligne.champs)
             if gabarit is None:
@@ -677,6 +825,13 @@ def controler_catalogue(contact: Contact, catalogue: Catalogue) -> list[str]:
     return motifs
 
 
+def _options_ouvertes(contact: Contact, interface: InterfaceContact, carte: Carte) -> bool:
+    """Vrai si une condition de ligne dépend d'un paramètre de la recette."""
+    cites = {n for g in carte.gabarits for n in noms_de_condition(g.condition)}
+    return any(champ in cites and decomposer_source(source)[0] == "parametre"
+               for l in interface.lignes for champ, source in zip(l.champs, l.sources))
+
+
 def _source_compatible(contact: Contact, champ: Champ, source: str) -> str:
     """Motif si une source ne convient pas au type du champ (K3), sinon vide."""
     genre, argument = decomposer_source(source)
@@ -692,7 +847,13 @@ def _source_compatible(contact: Contact, champ: Champ, source: str) -> str:
             "déclarer un paramètre avec son unité (K3)."
         )
     if genre == "groupe":
-        return "" if champ.type == "entier" else "un identifiant va dans un champ entier."
+        if champ.type != "entier":
+            return "un identifiant va dans un champ entier."
+        attendue, groupe = famille_de_colonne(champ), contact.groupe(argument)
+        if attendue is None or groupe is None or groupe.famille == attendue:
+            return ""
+        return (f"cette colonne attend un groupe /{attendue}, pas /{groupe.famille} (K16)." if attendue
+                else f"cette colonne n'attend ni surface ni groupe (/{groupe.famille} refusé, K16).")
     if genre == "parametre":
         parametre = contact.parametre(argument)
         if parametre is None:
@@ -708,6 +869,130 @@ def _source_compatible(contact: Contact, champ: Champ, source: str) -> str:
 def problemes(contact: Contact, catalogue: Catalogue, unites: dict) -> list[str]:
     """Tous les motifs de refus d'une recette. Vide = recette utilisable."""
     return controler_structure(contact, unites) + controler_catalogue(contact, catalogue)
+
+
+# =============================================================================
+# Choix documentés et remarques (K18)
+# =============================================================================
+
+@lru_cache(maxsize=64)
+def _choix_du_fichier(chemin: str) -> dict[str, dict[int, str]]:
+    """Choix d'un .cfg, lu en place une seule fois (C7, C13)."""
+    try:
+        return lire_choix(Path(chemin).read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return {}
+
+
+def choix_des_champs(catalogue: Catalogue, mot_cle: str) -> dict[str, dict[int, str]]:
+    """{champ: {valeur: libellé}} d'une carte ; vide si le .cfg n'est pas lisible."""
+    carte = carte_de(catalogue, mot_cle)
+    if carte is None or catalogue.racine is None or not carte.version_fichier:
+        return {}
+    return _choix_du_fichier(str(Path(catalogue.racine) / carte.version_fichier / carte.chemin_relatif))
+
+
+def choix_du_parametre(contact: Contact, catalogue: Catalogue, nom: str) -> dict[int, str]:
+    """Valeurs documentées pour un paramètre entier, communes à ses champs."""
+    communs: dict[int, str] | None = None
+    for interface in contact.interfaces:
+        for ligne in interface.lignes:
+            for champ, source in zip(ligne.champs, ligne.sources):
+                if source != PREFIXE_PARAMETRE + nom:
+                    continue
+                choix = choix_des_champs(catalogue, interface.mot_cle).get(champ, {})
+                communs = dict(choix) if communs is None else \
+                    {v: l for v, l in communs.items() if v in choix}
+    return communs or {}
+
+
+def remarques(contact: Contact, catalogue: Catalogue, valeurs: dict[str, float] | None = None) -> list[str]:
+    """Indicateurs dont la valeur n'est pas dans les choix du .cfg (K18)."""
+    retenues = {p.nom: p.defaut for p in contact.parametres} | (valeurs or {})
+    messages = []
+    for interface in contact.interfaces:
+        carte = carte_de(catalogue, interface.mot_cle)
+        documentes = choix_des_champs(catalogue, interface.mot_cle)
+        etiquettes = {c.nom: c.etiquette or c.nom for g in carte.gabarits for c in g.champs} if carte else {}
+        for champ, valeur in valeurs_des_champs(interface, retenues).items():
+            choix = documentes.get(champ)
+            if choix and valeur not in choix:
+                messages.append(
+                    f"Interface « {interface.nom} » ({interface.mot_cle}) : {etiquettes.get(champ, champ)} = "
+                    f"{valeur:g} n'est pas dans les valeurs documentées ({', '.join(map(str, sorted(choix)))}). "
+                    "Le Starter peut l'ignorer.")
+    return messages
+
+
+# =============================================================================
+# Types de contact courants (K17)
+# =============================================================================
+
+@dataclass(frozen=True)
+class TypeCourant:
+    """Un type livré, tel que décrit dans rad_contacts_types.toml."""
+
+    nom: str
+    categorie: str
+    description: str
+    cartes: tuple[str, ...]
+    brut: dict = field(repr=False, compare=False)
+
+
+def types_courants(chemin: Path | None = None) -> list[TypeCourant]:
+    """Types livrés, dans l'ordre du fichier. Lève ErreurContacts s'il est illisible."""
+    chemin = chemin or TYPES_COURANTS
+    try:
+        with open(chemin, "rb") as flux:
+            donnees = tomllib.load(flux)
+        return [TypeCourant(t["nom"], t["categorie"], t["description"],
+                            tuple(i["carte"] for i in t["interfaces"]), t) for t in donnees["types"]]
+    except (OSError, tomllib.TOMLDecodeError, KeyError, TypeError) as erreur:
+        raise ErreurContacts(f"Types de contact illisibles ({chemin.name}) : {erreur}") from erreur
+
+
+def cartes_hors_modele(chemin: Path | None = None) -> dict[str, str]:
+    """{carte: motif} des /INTER qui ne relient pas deux corps volumiques (K14)."""
+    try:
+        with open(chemin or TYPES_COURANTS, "rb") as flux:
+            return {normaliser_mot_cle(c): str(m) for c, m in tomllib.load(flux).get("hors_modele", {}).items()}
+    except (OSError, tomllib.TOMLDecodeError) as erreur:
+        raise ErreurContacts(f"Types de contact illisibles : {erreur}") from erreur
+
+
+def recette_du_type(catalogue: Catalogue, courant: TypeCourant, nom: str = "") -> Contact:
+    """Recette ordinaire d'un type courant, sur les lignes du catalogue installé.
+
+    Raises:
+        ErreurContacts : carte ou colonne absente de cette version. Rien n'est
+            remplacé par une approximation.
+    """
+    brut = courant.brut
+    contact = Contact(nom=nom or courant.nom, categorie=courant.categorie, description=courant.description,
+                      version_radioss=catalogue.version, roles=[Role(**r) for r in brut["roles"]],
+                      parametres=[ParametreContact(**p) for p in brut.get("parametres", [])])
+    for i in brut["interfaces"]:
+        carte = carte_de(catalogue, i["carte"])
+        if carte is None or carte.famille != "INTER" or not carte.gabarits:
+            raise ErreurContacts(f"{courant.nom} : « {i['carte']} » est absente du catalogue {catalogue.version}.")
+        lignes, _ = lignes_par_defaut(carte)
+        a_poser = dict(i["champs"])
+        for ligne in lignes:
+            for rang, champ in enumerate(ligne.champs):
+                source = a_poser.pop(champ, None)
+                if source is None:
+                    continue
+                genre, argument = decomposer_source(source)
+                if genre == "groupe":
+                    role, mot_cle = argument.split(":", 1)
+                    if contact.groupe(nom_groupe(role, mot_cle)) is None:
+                        contact.groupes.append(GroupeContact(role, normaliser_mot_cle(mot_cle)))
+                ligne.sources[rang] = source
+        if a_poser:
+            raise ErreurContacts(f"{courant.nom} : colonne(s) {', '.join(a_poser)} absente(s) de "
+                                 f"{i['carte']} dans le catalogue {catalogue.version}.")
+        contact.interfaces.append(InterfaceContact(i["nom"], i["carte"], lignes))
+    return contact
 
 
 # =============================================================================
@@ -1575,8 +1860,14 @@ def _composer_interface(contact: Contact, catalogue: Catalogue, unites_deck: Sys
     identifiant = _identifiant(affectation.attribution.interfaces, interface.nom, quoi)
     carte = carte_de(catalogue, interface.mot_cle)
     proposees: list[LigneProposee] = []
-    for ligne in interface.lignes:
-        gabarit = trouver_gabarit(carte, ligne.format, ligne.champs)   # K2, contrôlé
+    suite, motifs = lignes_a_ecrire(carte, interface,
+                                    {p.nom: valeur_de(p, affectation) for p in contact.parametres})
+    if motifs:
+        raise ErreurContacts(f"{quoi} : " + "\n- ".join(motifs))
+    for gabarit, ligne in suite:                                        # K15
+        if ligne is None:
+            proposees.append(LigneProposee(gabarit=gabarit))
+            continue
         valeurs = []
         for champ, source in zip(gabarit.champs, ligne.sources):
             valeurs.append(_texte_source(contact, interface, champ, source, unites_deck,

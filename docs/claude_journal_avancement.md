@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-22 — Préprocesseur, M6 : types de contact
+
+Louis donne accès aux CFG réels (dépôt OpenCourant, contacts seulement) et fixe le parcours : l'utilisateur choisit un type de contact dans la bibliothèque, modélisé par une ou plusieurs interfaces.
+
+La lecture des CFG réels a montré un défaut que les catalogues de test ne pouvaient pas montrer : les lignes facultatives des cartes étaient toujours écrites, ce qui décalait la raideur, le frottement et le jeu. Corrigé à la composition, sans changer le format des bibliothèques. Six types courants sont proposés, sans valeur physique imposée (sauf Idel = 1 pour la perforation avec érosion). Les choix d'options viennent du catalogue installé, en anglais.
+
+Rien n'a été lancé dans un Starter. Suite : articulations et ressorts, cumuls cinématiques, jeux et pénétrations, mise à jour d'un contact quand sa paire de faces change. Détail : `collaboration/CONTACTS.md` et `docs/etat_versions.md` v3.49.
+
 ## 2026-12-22 — Préprocesseur, M6 : contacts et liaisons
 
 Louis reprend le chantier du préprocesseur avec deux IA (Claude et Codex). M6
