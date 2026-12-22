@@ -1,6 +1,6 @@
 # M9 — Ergonomie du préprocesseur
 
-Version 1.0 (2026-12-22, Claude). Mission : [M9_M8.md](M9_M8.md). Les règles détaillées sont dans l'en-tête des modules (GG23–GG28, GD15–GD18, EC3–EC4, VG11–VG14, BL1–BL3, RG1–RG4, AB1–AB4).
+Version 1.0 (2026-12-22, Claude). Mission : [M9_M8.md](../docs/historique/M9_M8.md). Les règles détaillées sont dans l'en-tête des modules (GG23–GG28, GD15–GD18, EC3–EC4, VG11–VG14, BL1–BL3, RG1–RG4, AB1–AB4).
 
 ## Ce qui change
 

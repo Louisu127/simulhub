@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — Nettoyage du dépôt — en revue
+
+- Branche `claude/project-thread-s6a2v2` → `main`, base `10efdfb`. Demande de Louis. Aucun module de l'application modifié.
+- **Pour Codex : les branches `gpt6/chantier-preprocesseur` et `gpt6/integration-preprocesseur` n'existent plus (tout est dans `main`). Partir de `main` et y ouvrir les PR.** `deploiement` reste, elle sert au serveur.
+- Cinq restes supprimés dans `outils/`, trois consignes terminées (M6/M7, finalisation M6, M8/M9) rangées dans `docs/historique/`. Détail dans docs/etat_versions v3.61.
+- Tests : Linux, Qt et VTK hors écran, un processus par fichier, `tests/` et RadEdit : 2844 réussis, 19 ignorés, aucun échec. Windows non exécuté. Prochaine action : revue de Louis.
+
 ## 2026-12-22 — Claude — Intégration du chantier à main, à la demande de Louis
 
 - Branche `claude/project-thread-j9czi8` → `main`, base `014c115` (chantier, PR 84 comprise), plus `gpt6/integration-preprocesseur` (PR 56) et `main`. Louis veut faire ses essais pratiques dans SimulHub après la fusion.
@@ -66,7 +73,7 @@
 
 ## 2026-12-22 — Claude — M9, ergonomie et performances 3D — intégré par la [PR 75](https://github.com/Louisu127/simulhub/pull/75)
 
-- Branche `claude/project-thread-w3pqan` → `gpt6/chantier-preprocesseur`, base `d6ece9b`, PR 73 reprise. Consigne [M9_M8.md](M9_M8.md). [Changements, mesures, limites et essais manuels](ERGONOMIE.md).
+- Branche `claude/project-thread-w3pqan` → `gpt6/chantier-preprocesseur`, base `d6ece9b`, PR 73 reprise. Consigne [M9_M8.md](../docs/historique/M9_M8.md). [Changements, mesures, limites et essais manuels](ERGONOMIE.md).
 - Fichiers : bureau (hub_gui_geometrie, hub_gui_definitions, hub_gui_calcul, hub_gui_edition_cao, hub_gui_proprietes, hub_gui_articulations, hub_theme ; nouveaux hub_gui_bilan, hub_gui_regroupement, hub_gui_arbres), vue3d (hub_vue_geometrie, hub_edition_cao), catalogue anglais, test_hub_ergonomie.
 - Rien de modifié dans mailleur/ ni dans le format .shm. Même étude, mêmes deux .rad à l'octet avant et après.
 - Pour M8 : le piquage passe par `CapteurIndexe` (hub_edition_cao). Un nouveau type d'élément n'a rien à y ajouter, seul `TYPES` compte. L'ancien piquage désignait souvent un mauvais élément sur les pyramides. Une modification faite pendant un geste passe par `onglet.regroupement`.
@@ -88,7 +95,7 @@
 
 ## 2026-12-22 — Coordination — M9 confié à Claude, M8 phase 2 à Codex
 
-- PR 71 et 72 intégrées ; cible `80e5689`. [Mission M9 et contrats partagés](M9_M8.md) ; départ de la tête actuelle du chantier, branches indépendantes et PR par milestone.
+- PR 71 et 72 intégrées ; cible `80e5689`. [Mission M9 et contrats partagés](../docs/historique/M9_M8.md) ; départ de la tête actuelle du chantier, branches indépendantes et PR par milestone.
 - Coordination documentaire uniquement. M9 traite les parcours et les performances d'affichage ; M8 garde le maillage, les connectivités, les formulations et l'export. Validation Louis indispensable avant main.
 
 ## 2026-12-22 — Codex — Rapprochement PR 71 après M6 (PR 72)
@@ -125,7 +132,7 @@
 
 ## 2026-12-22 — Claude — Finalisation M6 — en cours
 
-- Branche `claude/project-thread-esnr66` (repartie de la cible à jour) → `gpt6/chantier-preprocesseur`, base `6632c76`. Consigne [M6_FINALISATION.md](M6_FINALISATION.md).
+- Branche `claude/project-thread-esnr66` (repartie de la cible à jour) → `gpt6/chantier-preprocesseur`, base `6632c76`. Consigne [M6_FINALISATION.md](../docs/historique/M6_FINALISATION.md).
 - Ordre prévu : inventaire des cartes sur un catalogue CFG réel si Louis peut le donner, contacts TYPE7 et TYPE25 et leurs options, liaisons articulées et élastiques, contrôles de cumul, de jeu et de pénétration.
 - Fichiers prévus : hub_liaisons, hub_definitions_cao, hub_export_rad (Starter), rad_contacts, rad_edition, fiches contact et liaison du bureau, tests, catalogue anglais, CONTACTS.md.
 - Contrat M7 : accord sur le paramètre facultatif `interfaces_sorties` de `hub_definitions_cao.composer` (nom logique du contact → numéros des /INTER composées) annoncé dans `gpt6/m7-finalisation`. M7 l’ajoute, M6 ne le crée pas de son côté et garde les noms de contacts comme identité logique. M6 ne touche ni hub_calcul, ni hub_gui_calcul, ni les sorties TH.
@@ -157,7 +164,7 @@
 
 ## 2026-12-22 — Claude — M6, contacts et liaisons — intégré (PR 68)
 
-- Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `f7c3390` (PR 66 intégrée). Consigne [M6_M7.md](M6_M7.md). Couverture, parcours et limites dans [CONTACTS.md](CONTACTS.md).
+- Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `f7c3390` (PR 66 intégrée). Consigne [M6_M7.md](../docs/historique/M6_M7.md). Couverture, parcours et limites dans [CONTACTS.md](CONTACTS.md).
 - Livré : un rôle de contact reçoit des pièces ou une sélection nommée (faces, nœuds, éléments) depuis la fiche ou le menu 3D ; contact créé depuis une paire de faces du maillage ; recettes composées à blanc dans le bilan ; refus des nœuds liés deux fois par RBODY ou RBE2 ; remarques sur les cumuls avec /INTER/TYPE2 ; recette proposée depuis une carte /INTER du catalogue.
 - Contrat .shm : clé facultative `cibles` {rôle: nom de sélection} dans une ligne de contact, écrite seulement si elle sert. Aucun nouveau numéro de format, aucune migration. Un lecteur antérieur voit un rôle vide et refuse de générer ; s’il réenregistre l’étude, la clé est perdue.
 - API : `rad_contacts.Affectation.existants`, `attribuer_ids(existants)`, `rad_edition.composer_contact(existants)`, facultatifs. `hub_export_rad.problemes_affectations(selections=)` facultatif. Nouveau module `mailleur/hub_liaisons.py`. `mc.faces_d_elements` filtre les éléments avant l’index, résultat inchangé.

@@ -17,10 +17,11 @@ Point d'entrée de la documentation. Pour démarrer : [README du projet](../READ
 - [Architecture et carte du dépôt](ARCHITECTURE.md)
 - [Conventions](../collaboration/CONVENTIONS.md)
 - [Coordination et suivi du chantier](../collaboration/README.md)
-- [Préprocesseur : contexte historique du chantier](chantier_gpt6_preprocesseur.md)
+- [Préprocesseur : guide et contexte du chantier](chantier_gpt6_preprocesseur.md)
 - [État actuel et décisions du projet](../collaboration/ROADMAP.md)
 - [Contexte et décisions historiques](contexte_projet.md)
 - [Historique des versions](etat_versions.md) ; [journal historique Claude](claude_journal_avancement.md)
+- [Consignes de lots terminés](historique/README.md)
 
 Les documents historiques sont conservés sans réécriture rétroactive.
 En cas de désaccord avec l'ancien pipeline, suivre la feuille de route et les

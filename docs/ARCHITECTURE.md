@@ -34,12 +34,16 @@ sont des points d'entrée et non une liste exhaustive des modules.
 - Les chemins des scripts de lancement, de l'installeur, des configurations,
   des fichiers de ressources et de la mise à jour sont des contrats existants.
 
-## Plan de rangement
-Cette première étape clarifie le README et regroupe les points d'entrée de
-documentation dans docs/. Les manifestes sont standardisés et situés au plus
-près du consommateur. Les scripts exécutables et packages gardent leurs noms
-et chemins pour éviter une régression avec M8/M9 et les installations portables.
-Après M9, toute réorganisation structurelle (déplacement de scripts ou de
-documents historiques) doit être réalisée avec recherche de références,
-migration de l'installateur/de la mise à jour et tests des deux applications,
-dans un lot séparé. Aucun déplacement de code métier n'est prévu ici.
+## Rangement du dépôt (2026-12-22)
+- Guides en vigueur dans `docs/` et `collaboration/`, consignes de lots
+  terminés dans [docs/historique/](historique/README.md).
+- Les fichiers de la racine y restent exprès. `Lancer_SimulHub.bat`,
+  `lancer_courbes.py`, `lancer_vue3d.py`, `maj_simulhub.py`, `VERSION` et
+  `hub_config.ini` sont appelés par ce chemin dans les raccourcis, le `.ini`,
+  l'installeur, la mise à jour et les images du serveur. Python place en outre
+  le dossier du script lancé en tête de son chemin : déplacés, ces scripts ne
+  trouveraient plus les paquets.
+- `requirements-bureau.txt` semble faire double emploi mais sert au retour
+  arrière vers une ancienne version (voir [DEPENDANCES.md](DEPENDANCES.md)).
+- Ne pas versionner ce qu'un outil produit (`build/`, `install.out`) :
+  voir `.gitignore`.

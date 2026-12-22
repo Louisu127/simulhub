@@ -1,4 +1,4 @@
-<!-- File version: 1.33 (2026-12-22: hex / tet transitions). Translated from README.md version 1.39. -->
+<!-- File version: 1.34 (2026-12-22: preprocessor merged into main). Translated from README.md version 1.40. -->
 # SimulHub
 
 **From geometry to mechanical simulation results.**
@@ -9,7 +9,7 @@ SimulHub is an open-source environment for preparing, running and post-processin
 
 SimulHub does not replace the solver: it builds the model, prepares solver input files, manages execution and helps you interpret the output.
 
-> **Branch status** — The native preprocessor is undergoing integration and testing. The features described here are present in the development branch, but not all have been validated on Windows and with the real solver. Published releases may provide the legacy workflow. Check the [roadmap](collaboration/ROADMAP.md) before choosing a version.
+> **Status of the `main` branch** — The native preprocessor is merged and being tested. The features described here are present, but not all have been validated on Windows and with the real solver. Published releases may provide the legacy workflow. Check the [roadmap](collaboration/ROADMAP.md) before choosing a version.
 
 ## From model to simulation
 
@@ -145,7 +145,7 @@ python outils/langues/maj_catalogues.py simulhub --verifier
 
 On Windows, `Lancer_tests.bat` can also run the tests. New SimulHub tests use the `test_hub_*.py` naming pattern; RadEdit has its own test suite. Automated checks cover data, file generation and regressions, among other things: they do not establish the physical validity of a simulation.
 
-Before contributing, read the [architecture map](docs/ARCHITECTURE.md), [conventions](collaboration/CONVENTIONS.md) and [collaboration log](collaboration/JOURNAL.md) (in French). The preprocessor is developed on a dedicated branch and merging into `main` requires functional review and user testing.
+Before contributing, read the [architecture map](docs/ARCHITECTURE.md), [conventions](collaboration/CONVENTIONS.md) and [collaboration log](collaboration/JOURNAL.md) (in French). Each batch of work starts from an up-to-date `main` and comes back through a PR.
 
 ## Documentation
 
