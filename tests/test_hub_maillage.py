@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_maillage.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-19 : /BRIC20 dégénéré en penta15, MA9) ; 1.1 (2026-12-19 : /BRIC20 lu, MA8) ; 1.0 (2026-12-17 : lot 5 de la vue 3D)
+VERSION : 1.3 (2026-12-22 : délai sur les sous-processus, suite sous Windows) ; 1.2 (2026-12-19 : /BRIC20 dégénéré en penta15, MA9) ; 1.1 (2026-12-19 : /BRIC20 lu, MA8) ; 1.0 (2026-12-17 : lot 5 de la vue 3D)
 ================================================================================
 Tests de vue3d/hub_maillage (MA1–MA7) : lecture de la géométrie d'un .rad et
 d'un .inp. Petits fichiers écrits dans tmp_path pour les cas limites, et
@@ -22,7 +22,7 @@ import pytest
 
 from vue3d import hub_maillage as m
 
-__version__ = "1.0"
+__version__ = "1.3"
 
 RACINE = Path(__file__).resolve().parents[1]
 MODELE = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele"
@@ -245,7 +245,7 @@ def test_module_sans_vtk_ni_qt():
     code = ("import sys; import vue3d.hub_maillage; "
             "print(any(n.startswith(('vtkmodules', 'PySide6')) for n in sys.modules))")
     sortie = subprocess.run([sys.executable, "-c", code], cwd=RACINE, capture_output=True,
-                            text=True, check=True)
+                            text=True, check=True, timeout=120)
     assert sortie.stdout.strip() == "False"
 
 
