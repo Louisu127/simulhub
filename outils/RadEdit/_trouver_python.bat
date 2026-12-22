@@ -1,7 +1,7 @@
 @echo off
 rem =============================================================================
 rem RadEdit - localisation de l'interpreteur Python
-rem version = 0.8 (2026-12-18, chantier R : le Python de SimulHub)
+rem version = 0.9 (2026-12-22 : nom standard du manifeste) ; 0.8 (2026-12-18, chantier R : le Python de SimulHub)
 rem =============================================================================
 rem
 rem CONTEXTE POUR REPRISE
@@ -21,7 +21,7 @@ rem SimulHub\_trouver_python.bat (python\ puis WPy64-*\python\). Les cles
 rem python et python_console de rad_config.ini ne sont plus lues.
 rem
 rem CONTROLE : pyside6-scintilla doit etre installe dans ce Python (il est dans
-rem requirements-bureau.txt depuis la 1.2). Sans lui, pythonw.exe echouerait
+rem requirements.txt depuis la 1.2). Sans lui, pythonw.exe echouerait
 rem SANS AUCUN MESSAGE : on le verifie donc ici, et on le dit.
 rem
 rem AUCUN CHEMIN ABSOLU N'EST ECRIT ICI.

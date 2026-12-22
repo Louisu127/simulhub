@@ -1,20 +1,3 @@
-# SimulHub bureau — paquets Python — version 1.3 (2026-12-19 : gmsh 5, mailleur intégré, licence AGPL, installé par pip et non redistribué) ; 1.2 (2026-12-18 : un seul Python pour SimulHub et RadEdit, PySide6 figé avec pyside6-scintilla) ; 1.1 (2026-12-17 : h5py) ; 1.0 (2026-12-17)
-# Liste UNIQUE, lue par Installer_dependances.bat, par l'installeur (setup.exe)
-# et par la mise à jour (maj_simulhub.py relance pip quand ce fichier change).
-# Détail des raisons de chaque paquet : en-tête d'Installer_dependances.bat.
-# PySide6 et pyside6-scintilla sont FIGÉS ENSEMBLE (1.2) : chaque version de
-# pyside6-scintilla est compilée pour une seule version mineure de PySide6
-# (5.6.9.0 pour 6.12). Changer les deux en même temps, et relancer les tests
-# de RadEdit (outils\RadEdit\Lancer_tests.bat).
-PySide6>=6.12,<6.13
-pyside6-scintilla==5.6.9.0
-numpy
-matplotlib>=3.7
-openpyxl
-vtk>=9.5
-h5py
-pytest
-pygments
-# gmsh (1.3) : lecture CAO et maillage, lancé dans un processus séparé
-# (mailleur/ouvrier_gmsh.py). AGPL : jamais copié dans setup.exe.
-gmsh>=5.0,<6
+# Compatibilité avec les anciens installateurs et mises à jour de SimulHub.
+# La liste unique des paquets bureau se trouve dans requirements.txt.
+-r requirements.txt

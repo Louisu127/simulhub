@@ -1,4 +1,4 @@
-<!-- File version: 1.30 (2026-12-20). Translated from README.md version 1.36. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.31 (2026-12-22). Translated from README.md version 1.37. When README.md changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub
 
 *[Version française](README.md)*
@@ -6,18 +6,27 @@
 > **Language note.** SimulHub is developed in French. The user interface, the
 > source code, the comments and the `.ini` keys are in French. This file and the
 > other `*.en.md` files are English translations of the user documentation. An
-> English user interface is planned (see [Translation](#translation)). A short
+> English user interface is available (see [Translation](#translation)). A short
 > [glossary](#glossary) at the end gives the French words you will meet in the
 > folders, the `.ini` file and the interface.
 
-SimulHub is the single entry point of a finite element mechanical simulation pipeline:
+SimulHub is a workspace for finite element mechanical simulation: model preparation, solver execution and result analysis.
+
+**Desktop pre-processing on this development branch:** SimulHub includes a Gmsh mesher and a 3D editor for `.shm` models. Native generation produces the Starter and Engine without requiring INP2RAD.
 
 ```
-CAD (STEP…) ─► PrePoMax ─┬─► CalculiX (inside PrePoMax)
-                         └─► .inp ─► INP2RAD ─► .rad (RadEdit) ─► starter ─► OpenRADIOSS engine
-                                                                                 │
-                              ParaView / 3D view ◄─ .vtkhdf ◄─ conversion ◄──────┤
-                              Curves / spreadsheet ◄─ .csv  ◄─ conversion ◄──────┘
+Desktop:
+CAD ──► SimulHub (Gmsh, .shm model) ──► Starter + Engine .rad
+                                               │
+                                               ▼
+                                         OpenCourant / OpenRADIOSS
+                                               │
+                           ┌───────────────────┴────────────────────┐
+                     .vtkhdf → 3D view / ParaView             .csv → Curves
+
+Separate path: CAD → PrePoMax → CalculiX
+Legacy path: PrePoMax → .inp → INP2RAD → .rad
+Manual .rad editing: RadEdit Legacy
 ```
 
 It sorts the files of each study by phase, tracks their state (to do, done, to redo), launches the tools and the runs, and plots the result curves. You never have to open the file explorer.
@@ -30,13 +39,13 @@ A dynamic simulation is more than a run. It is a crowd of files with almost iden
 
 **One click instead of a command line.** Starter, engine, conversion of animations to `.vtkhdf` and of time histories to `.csv`: SimulHub knows the executables, the options and the environment variables. It launches them, shows the output live, and can chain the conversions on its own at the end of a run, over several studies in a row.
 
-**The right tool for the right file.** A `.stp` or `.pmx` opens in PrePoMax, a `.rad` in RadEdit, a result in ParaView or the 3D view, a `.csv` in the curve assistant. No more file explorer.
+**The right tool for the right file.** The desktop application opens CAD in its own preprocessor, keeps PrePoMax for its legacy and CalculiX paths, and offers RadEdit Legacy for manual `.rad` editing. Explore results in the 3D view and curve assistant.
 
 **RadEdit, the editor that understands `.rad` files.** Syntax highlighting, analysis and navigation in the deck. Insertion of parameterised cards, materials and contact recipes from personal libraries, converted to the units of the deck.
 
 **Report-ready curves.** CFC filters, operations between curves, scale factors, spectrum, several plots and several axes. The plot is saved as a reusable template, next to the results. Exports to PNG, JPEG, CSV or as a standalone export.
 
-**Your results are protected.** SimulHub is read-only on simulation files. It never modifies, moves or deletes a result. The few writes it is allowed (import, curve templates and exports, RadEdit save) never overwrite anything and are checked by tests. Only exception: the Model page can edit the starter `.rad`, after a preview and a confirmation, with a backup in `_radedit/`; the original of the conversion stays in `_inp2rad/`.
+**Your results are protected.** Simulation results remain separate from sources. The preprocessor saves the model and generates the two `.rad` files with preflight checks and protection against overwriting manually edited files; RadEdit Legacy retains its backup mechanisms.
 
 **The pipeline is described in a text file, not in the code.** Phases, sorting rules, tools and paths live in a `.ini` file. To add a step or change the solver version, you change one line, with no programming.
 
@@ -61,102 +70,34 @@ All code, comments and interfaces are in French.
 
 ---
 
+## Quick links
+
+| I want to… | Entry point |
+|---|---|
+| Install or launch SimulHub | [Desktop application](#the-desktop-application) |
+| Deploy the server | [Server guide](docs/serveur/INSTALLATION_SERVEUR.en.md) |
+| Find dependencies | [Manifests and external tools (French)](docs/DEPENDANCES.md) |
+| Understand the code | [Repository map (French)](docs/ARCHITECTURE.md) |
+| Contribute | [Coordination](collaboration/README.md) and [roadmap](collaboration/ROADMAP.md) |
+| Browse documentation | [Guide index (French)](docs/README.md) |
+
 ## Repository layout
 
-```
-simulhub/
-├── hub_config.ini            desktop pipeline (phases, sorting rules, tools)
-├── hub_config_serveur.ini    same format, for the server (Linux paths, [serveur] section)
-├── Lancer_SimulHub.bat       starts the desktop app (pythonw -m bureau.hub_gui)
-├── Lancer_tests.bat          runs the tests (pytest)
-├── Installer_dependances.bat installs the desktop Python packages
-├── lancer_courbes.py         opens the curve assistant alone, outside SimulHub
-├── lancer_vue3d.py           opens the 3D view alone, outside SimulHub
-├── SimulHub.exe, .ico        desktop executable launcher and logo
-├── pytest.ini
-├── langues/                 translation catalogues of the interface (en/LC_MESSAGES/simulhub.po)
-│
-├── coeur/                    SHARED CORE: no Qt, imports neither bureau/ nor serveur/
-│   ├── hub_core.py           .ini reading, file sorting, project/study model
-│   ├── hub_actions.py        the only writes allowed inside studies
-│   ├── hub_etat.py           phase states, comments, next step
-│   ├── hub_outils.py         building tool commands and launching tools
-│   ├── hub_reglages.py       preferences and rewriting of the .ini
-│   ├── hub_courbes.py        curve model (reading, CFC filters, operations)
-│   ├── hub_courbes_rendu.py  matplotlib drawing of curves (shared desktop/server)
-│   ├── hub_travaux.py        background run queue (server)
-│   ├── hub_echange.py        mailbox from SimulHub to interactive tools (server)
-│   └── hub_langue.py         interface translation (gettext, .po catalogues)
-│
-├── vue3d/                    SHARED 3D CORE (VTK): no Qt, no trame; coeur/ does not import it
-│   ├── hub_vue3d.py          3D view of a .vtkhdf (time steps, field and component, eroded elements, clip, parts, deformation scale, probe, min / max)
-│   ├── hub_serie.py          value of one point over all steps (h5py), for a probe curve
-│   ├── hub_maillage.py       reads the geometry of a .rad or .inp file (no VTK)
-│   ├── hub_faces.py          skin of a part and whole face up to sharp edges (no VTK)
-│   ├── hub_modele.py         3D view of a model before the run (colour per part, groups, click, nodes by box, faces by click, whole face)
-│   └── hub_vue_geometrie.py  3D view of a CAD geometry, faces identified by their CAD number
-│
-├── mailleur/                 BUILT-IN MESHER (Gmsh, work in progress): Gmsh runs in a separate process
-│   ├── hub_geometrie.py      format of the geometry read (faces, edges, parts), no Gmsh nor VTK
-│   ├── ouvrier_gmsh.py       separate process that imports gmsh, reads and meshes the CAD file
-│   ├── hub_definitions_cao.py materials, conditions, contacts, reference points and rigid links set on the CAD, added to the starter after inp2rad
-│   ├── hub_fichier_modele.py SimulHub model file (.shm): source CAD, named selections, re-matching when the CAD changes
-│   ├── hub_maillage_cao.py   mesh settings and result (tetrahedra, swept hexes, full revolution, glued or contacting parts), .inp writing
-│   └── hub_lanceur.py        runs the worker in the background, cache of geometries already read
-│
-├── radcoeur/                 SHARED .rad CORE (formerly RadEdit's): standard library only, RadEdit and SimulHub
-│   └── rad_cartes, rad_deck, rad_fichier, rad_unites, rad_insertion, rad_materiaux, rad_contacts, rad_edition, rad_config, rad_ressources
-│
-├── bureau/                   DESKTOP APPLICATION (PySide6)
-│   ├── hub_gui.py            main window (rail grouped Pre / Solve / Post: Studies, Model, Runs, 3D view, Curves; Log at the bottom)
-│   ├── hub_gui_contexte.py   study bar above the pages, tabs kept per study
-│   ├── hub_gui_etude.py      page of one study
-│   ├── hub_carte.py          pipeline map
-│   ├── hub_gui_courbes.py    curve assistant (Curves page, in the shared workbench)
-│   ├── hub_gui_vue3d.py      3D view page (VTK inside Qt, one sub-tab per .vtkhdf)
-│   ├── hub_etabli.py         shared workbench of the analysis pages (tree, settings in collapsible sections)
-│   ├── hub_gui_modele.py     Model page: pre-processing, one sub-tab per .rad, .inp or CAD file; model tree by type, sheet of the chosen item; material and property of a part can be changed, mouse selection turned into a node group, surface or condition (.rad)
-│   ├── hub_gui_geometrie.py  CAD sub-tab of the Model page (read in the background, face picking, named selections, mesh construction tree, Model tab)
-│   ├── hub_gui_definitions.py Model tab of the CAD: tree and cards for materials, conditions, contacts, reference points, rigid links; "Write the starter"
-│   ├── hub_gui_materiau.py   "Library material" dialog of the Model page
-│   ├── hub_gui_contact.py    "Library contact" dialog of the Model page
-│   ├── hub_gui_condition.py  "Fixation" / "Initial velocity" dialog of the Model page
-│   ├── hub_bib_materiaux.py  material library editor (Model page and RadEdit Legacy)
-│   ├── hub_bib_contacts.py   contact library editor (Model page and RadEdit Legacy)
-│   ├── hub_gui_reglages.py   preferences window
-│   ├── hub_notes.py          dated comments on phases
-│   ├── hub_moniteur.py       compact mode during a run
-│   └── hub_theme.py, hub_icones.py   light/dark theme, Lucide icons
-│
-├── serveur/
-│   ├── appli/                WEB APPLICATION (trame): never imports bureau/
-│   │   ├── hub_web.py        Studies, Runs, Curves, 3D view, Text, Settings pages
-│   │   ├── hub_web_courbes.py  Curves page
-│   │   ├── hub_service.py    services without interface (upload, export, states, runs)
-│   │   ├── hub_service_courbes.py  curve "workshop" without interface
-│   │   └── hub_service_prepomax.py installation of PrePoMax from its zip
-│   └── docker/               images, compose file and scripts
-│       ├── docker-compose.yml      the complete stack
-│       ├── simulhub/  prepomax/  radedit/  proxy/   one image per folder
-│       └── construire_images.sh    build on the server (fallback)
-│
-├── outils/
-│   ├── RadEdit/              .rad editor (Legacy, its own tests)
-│   ├── inp2rad/              wrapper around inp2rad.py (.inp → .rad conversion)
-│   ├── VTKHDF/               animation to .vtkhdf converter (Kitware)
-│   ├── veilleur/             mailbox watcher, inside the PrePoMax container
-│   └── langues/              maj_catalogues.py: updates the .po files from the code (development)
-│
-├── tests/                    all test_hub_*.py and conftest.py
-├── jeux_essai/               real extracts used as test data (curves, 3D view)
-├── docs/
-│   ├── etat_versions.md      version of each file, delivery history
-│   ├── contexte_projet.md    needs, architecture decisions, roadmap
-│   ├── claude_journal_avancement.md
-│   └── serveur/              INSTALLATION_SERVEUR.md, MISE_A_JOUR.md (+ .en.md)
-├── installeur/SimulHub.iss   installation wizard (Inno Setup)
-└── .github/workflows/          images.yml (server images), installeur.yml (setup.exe)
-```
+| Directory | Role |
+|---|---|
+| [bureau/](bureau/) | Qt/PySide6 interface |
+| [mailleur/](mailleur/) | Native preprocessor, Gmsh, .shm model, .rad generation |
+| [vue3d/](vue3d/) | VTK rendering, mesh and result readers |
+| [coeur/](coeur/) | Studies, pipeline, curves, updates and common services |
+| [radcoeur/](radcoeur/) | Shared .rad cards, units and libraries |
+| [serveur/](serveur/) | Web application and Docker images |
+| [outils/](outils/) | RadEdit Legacy, INP2RAD, VTKHDF and development tools |
+| [tests/](tests/), [jeux_essai/](jeux_essai/) | Tests and fixtures |
+| [docs/](docs/), [collaboration/](collaboration/) | Documentation, history and development tracking |
+| [installeur/](installeur/), [.github/workflows/](.github/workflows/) | Distribution builds and automation |
+
+Windows launchers, pipeline configuration and the `requirements.txt` Python
+manifest remain at the root for installation compatibility.
 
 Modules are imported as packages: `from coeur import hub_core`, `from bureau.hub_gui_courbes import …`. The **repository root** must therefore be on Python's path. This is the case with `python -m bureau.hub_gui` run from the root, with a script at the root (`lancer_courbes.py`), and under pytest (`pythonpath = .`). Running `bureau\hub_gui.py` directly does not work.
 
@@ -167,13 +108,13 @@ Modules are imported as packages: `from coeur import hub_core`, `from bureau.hub
 ### Requirements
 
 - Windows. Python 3.13: the installer puts an official embeddable Python in `python\`. An older install with WinPython in `WPy64-*\` is still recognised by the `.bat` files (`_trouver_python.bat` looks for `python\`, then `WPy64-*\`).
-- The pipeline programs, installed separately: PrePoMax, OpenRADIOSS, ParaView, the VTKHDF converter. They are not in the repository.
+- External solvers and tools for your workflows (OpenCourant/OpenRADIOSS, PrePoMax/CalculiX, ParaView) are installed separately. The VTKHDF converter source is included. See [dependencies](docs/DEPENDANCES.md).
 
 ### Installation
 
-**With the wizard (recommended).** Download `SimulHub-<version>-setup.exe` from the repository's [Releases](https://github.com/Louisu127/simulhub/releases) page and run it. No administrator rights are needed; the folder can be on an external SSD. The wizard copies SimulHub, puts Python in `python\`, then **downloads** the packages (PySide6, numpy, matplotlib, openpyxl, vtk, pytest, pygments, listed in `requirements-bureau.txt`): Internet is needed during installation, allow several minutes. RadEdit uses the same Python (pyside6-scintilla is in the list). Shortcut in the Start menu, and on the Desktop if ticked.
+**With the wizard (recommended).** Download `SimulHub-<version>-setup.exe` from the repository's [Releases](https://github.com/Louisu127/simulhub/releases) page and run it. No administrator rights are needed; the folder can be on an external SSD. The wizard copies SimulHub, puts Python in `python\`, then **downloads** the packages (PySide6, numpy, matplotlib, openpyxl, vtk, pytest, pygments, listed in `requirements.txt`): Internet is needed during installation, allow several minutes. RadEdit uses the same Python (pyside6-scintilla is in the list). Shortcut in the Start menu, and on the Desktop if ticked.
 
-**By hand.** Copy the repository folder, put a Python 3.13 in `python\` (or WinPython in `WPy64-*\`), then run `Installer_dependances.bat`, which installs `requirements-bureau.txt` and checks each import.
+**By hand.** Copy the repository folder, put a Python 3.13 in `python\` (or WinPython in `WPy64-*\`), then run `Installer_dependances.bat`, which installs `requirements.txt` and checks each import.
 
 **Then**, in every case:
 
@@ -190,7 +131,7 @@ Adapt the settings in SimulHub, Settings menu:
 
 Settings > "Updates" tab. Two channels: **stable** (latest published release) or **development** (current state of the `main` branch, less tested). "Check for updates" asks GitHub; "Download and install" prepares the new version, closes SimulHub, puts it in place and starts SimulHub again. A quiet check runs at start-up (checkbox to untick), and a new version shows in the status bar.
 
-What an update never touches: your settings (`hub_config_local.ini`, preferences, RadEdit's personal files), `python\`, `WPy64-*\`, `exemples\`, the programs installed in `outils\` and, of course, the studies. The old version is kept in `_maj\` (the last two): a button takes you back to it. If `requirements-bureau.txt` changed, the packages are updated before the restart (Internet needed). The report of the last update is in `_maj\journal.txt`.
+What an update never touches: your settings (`hub_config_local.ini`, preferences, RadEdit's personal files), `python\`, `WPy64-*\`, `exemples\`, the programs installed in `outils\` and, of course, the studies. The old version is kept in `_maj\` (the last two): a button takes you back to it. If `requirements.txt` changed, the packages are updated before the restart (Internet needed). The report of the last update is in `_maj\journal.txt`.
 
 Paths in the `.ini` are written with three variables, so that SimulHub can move from one PC to another:
 
