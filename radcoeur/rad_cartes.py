@@ -128,6 +128,12 @@ INVARIANTS
       RADIO / ADD de la partie GUI). Cette liste INFORME, elle ne refuse rien :
       elle est parfois incomplète (Igap = 5 de /INTER/TYPE25 radioss2026 a sa
       ligne dans FORMAT, mais pas son choix).
+  C14 (0.8, M5) LE STARTER LIT UNE CARTE AU FORMAT DE LA VERSION DU /BEGIN, pas
+      au plus récent. `Catalogue.pour_version(2025)` rend le catalogue relu
+      à cette version (gardé en mémoire). Une carte écrite au format 2026 dans
+      un fichier 2025 peut avoir des champs ignorés ou des lignes en trop, sans
+      message. Version inconnue de la chaîne, ou plus récente que ce catalogue :
+      le catalogue lui-même, faute de mieux.
   C8  Les cartes du MOTEUR (`_0001.rad` : /RUN, /PRINT, /ANIM, /MON) ne sont pas
       décrites par les `.cfg`, qui ne couvrent que le starter. Elles viennent
       d'une table déclarée à la main dans `rad_config.ini` et produisent des
@@ -144,7 +150,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-__version__ = "0.7"  # 0.7 (2026-12-22, M6) : condition de chaque gabarit (C12), choix documentés (C13) ; 0.6 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
+__version__ = "0.8"  # 0.8 (2026-12-22, M5) : catalogue à la version d'un fichier (C14) ; 0.7 (2026-12-22, M6) : condition de chaque gabarit (C12), choix documentés (C13) ; 0.6 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 
 class ErreurRadEdit(Exception):
@@ -769,6 +775,29 @@ class Catalogue:
     # plusieurs familles : TYPE1 désigne à la fois /PROP/TYPE1 et /INTER/TYPE1.
     # Chercher sans la famille renverrait l'une pour l'autre, silencieusement.
     _par_famille: dict[tuple[str, str], Carte] = field(default_factory=dict, repr=False)
+    # C14 : de quoi relire les mêmes .cfg à une version antérieure.
+    chaine: tuple[str, ...] = field(default=(), repr=False)
+    _cartes_moteur: dict[str, list[str]] | None = field(default=None, repr=False)
+    _versions: dict[str, "Catalogue"] = field(default_factory=dict, repr=False)
+
+    @property
+    def annee(self) -> int | None:
+        """Numéro à écrire dans /BEGIN pour cette version (2026), ou None (C14)."""
+        numero = self.version.removeprefix("radioss")
+        return int(numero) if numero.isdigit() else None
+
+    def pour_version(self, numero: int | None) -> "Catalogue":
+        """Ce catalogue relu à la version `numero` d'un /BEGIN (C14).
+
+        Lève ErreurCartes si l'index de cette version manque dans les .cfg.
+        """
+        version = f"radioss{numero}"
+        if version not in self.chaine or version == self.version:
+            return self                 # inconnue ou plus récente : voir C14
+        if version not in self._versions:
+            self._versions[version] = charger_catalogue(
+                self.racine, version, list(self.chaine), self._cartes_moteur)
+        return self._versions[version]
 
     def par_alias(self, mot_cle: str) -> Carte | None:
         """Retrouve une carte par un de ses mots-clés (insensible à la casse).
@@ -887,7 +916,8 @@ def charger_catalogue(
     if not index.is_file():
         raise ErreurCartes(f"Index introuvable : {index}")
 
-    catalogue = Catalogue(version=version, racine=racine)
+    catalogue = Catalogue(version=version, racine=racine, chaine=tuple(chaine),
+                          _cartes_moteur=cartes_moteur)
 
     for entree in _lire_index(index):
         # La famille se lit dans le chemin du fichier de description :

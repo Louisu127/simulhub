@@ -1,12 +1,18 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.14 (M8, pyramide linéaire) ; 1.13 (2026-12-22, M6 : articulations, points entraînés, jeux) ; 1.12 (2026-12-22, M6 : remarques sur les options de contact) ; 1.11 (M7, historiques et sections) ; 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
+VERSION : 1.15 (2026-12-22, M5 : /BEGIN à la version du catalogue, ER3) ; 1.14 (M8, pyramide linéaire) ; 1.13 (2026-12-22, M6 : articulations, points entraînés, jeux) ; 1.12 (2026-12-22, M6 : remarques sur les options de contact) ; 1.11 (M7, historiques et sections) ; 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
 Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
 reste disponible pour la page Modèle, suivant la convention de radcoeur.
 M4 (1.8, 2026-12-21) Les rotations sont contrôlées indépendamment des
 translations et nécessitent un point de référence /RBODY actif.
+ER3 (1.15, M5) /BEGIN porte la version du catalogue des cartes : matériaux et
+contacts sont composés à ce format, et le Starter choisit le sien d'après
+/BEGIN. Sans catalogue (géométrie seule), VERSION_CARTES : les cartes écrites
+à la main ici ont la même forme en 2025 et en 2026.
+ER4 (1.15, M5) /VISC/LPRONY n'agit que si la formulation vaut 10 ou 12 : une
+propriété qui en donne une autre est signalée, sans bloquer la génération.
 """
 from __future__ import annotations
 
@@ -27,7 +33,10 @@ from mailleur.hub_force_distribuee import DISTRIBUEE, aires_nodales, contour
 from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
 
-__version__ = "1.14"
+__version__ = "1.15"
+
+# ER3 : version de /BEGIN quand aucun catalogue n'est chargé.
+VERSION_CARTES = 2025
 
 # Rangs Gmsh -> ordre du Starter (composés avec la permutation du convertisseur).
 SOLIDES = {
@@ -160,13 +169,14 @@ def problemes_affectations(definitions, types, ressources, provisoire=False, *, 
     return motifs
 
 
-def base_starter(nom, m, pieces, selections, definitions, liaisons=(), pieces_de_face=None, aires=None):
+def base_starter(nom, m, pieces, selections, definitions, liaisons=(), pieces_de_face=None, aires=None,
+                 version=VERSION_CARTES):
     """Modèle de base. FD2 : renseigne les aires des seules sélections demandées."""
     controler(m, pieces)
-    return _base_starter(nom, m, pieces, selections, definitions, liaisons, pieces_de_face, aires)
+    return _base_starter(nom, m, pieces, selections, definitions, liaisons, pieces_de_face, aires, version)
 
 
-def _base_starter(nom, m, pieces, selections, definitions, liaisons, pieces_de_face, aires):
+def _base_starter(nom, m, pieces, selections, definitions, liaisons, pieces_de_face, aires, version):
     empreinte = m.empreinte() if any(s.de_maillage() for s in selections) else ""
     for s in selections:
         s.verifier_maillage(empreinte)
@@ -177,7 +187,7 @@ def _base_starter(nom, m, pieces, selections, definitions, liaisons, pieces_de_f
     donnees = {s.nom.lower(): s.cibles() for s in selections}
     references, rigides = dc.pour_inp(definitions, donnees, m)
     unites = f"{'Mg':>20}{'mm':>20}{'s':>20}"
-    lignes = ["#RADIOSS STARTER", "/BEGIN", racine(nom), entiers([2025, 0]), unites, unites,
+    lignes = ["#RADIOSS STARTER", "/BEGIN", racine(nom), entiers([version, 0]), unites, unites,
               "/MAT/ELAST/1", mc.MATERIAU_PROVISOIRE, reel(7.85e-9) + reel(0), reel(210000) + reel(.3)]
     pids = {}
     types_par_piece = hp.types_par_piece(m)
@@ -360,6 +370,33 @@ def problemes_ams(calcul, definitions, types):
     return erreurs
 
 
+def remarques_viscosite(definitions, types, ressources):
+    """ER4. Pièces où /VISC/LPRONY serait lue par le Starter puis ignorée par l'Engine.
+
+    Ismstr automatique est résolu par le Starter (sgrtails.F) : 2 sur un BRIC20,
+    11 avec LAW70, 10 avec les autres lois qui acceptent LPRONY.
+    """
+    schema = getattr(ressources, "schema", None)
+    bibliotheque = {x.nom: x for x in (getattr(ressources, "materiaux", None) or ())}
+    reglages = {tag: p["reglages"] for p in definitions.proprietes if p["actif"] for tag in p["pieces"]}
+    messages = []
+    for ligne in definitions.materiaux:
+        visc = schema.modeles.get(ligne["viscosite"]) if schema and ligne["actif"] else None
+        if visc is None or visc.alias != "VISC_LPRONY":
+            continue
+        bib = bibliotheque.get(ligne["materiau"])
+        loi = ligne["loi"] or (dc.loi_par_defaut(schema, bib) if bib else "")
+        for tag in sorted(set(ligne["pieces"]) & set(types)):
+            ismstr = hp.propriete("", reglages=reglages.get(tag))["reglages"]["Ismstr"]
+            if ismstr == -1:
+                ismstr = 2 if hp.BRIC20.intersection(types[tag]) else 11 if loi == "law70" else 10
+            if ismstr not in (10, 12):
+                messages.append(tr("{ligne} : la viscosité LPRONY sera sans effet sur la pièce {piece}. Choisissez "
+                                   "« Déformation totale de Lagrange » (Ismstr 10) dans sa propriété.").format(
+                                       ligne=ligne["nom"], piece=tag))
+    return messages
+
+
 def generer(projet, m, pieces, selections, definitions, ressources, calcul, attendus,
             liaisons=(), pieces_de_face=None, verifier_source=None, autoriser=()):
     """Génère les deux .rad depuis le même instantané. Aucun .inp nécessaire."""
@@ -387,6 +424,7 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
                                          calcul.charges)
     remarques += hl.remarques_options(definitions, biblio.contacts if biblio else (),
                                       getattr(ressources, "catalogue", None))
+    remarques += remarques_viscosite(definitions, types, ressources)
     erreurs += refus
     erreurs += problemes_ams(calcul, definitions, types)
     sans = set(types) - {p for mat in definitions.materiaux if mat["actif"] for p in mat["pieces"]}
@@ -398,7 +436,8 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
     aires = {c["selection"]: None for c in calcul.charges
              if c.get("actif", True) and c["genre"] == DISTRIBUEE and c.get("repartition") == "aire"}
     base, noms, cibles, surfaces, noeuds = _base_starter(
-        projet.stem, m, pieces, selections, definitions, liaisons, pieces_de_face, aires)
+        projet.stem, m, pieces, selections, definitions, liaisons, pieces_de_face, aires,
+        getattr(getattr(ressources, "catalogue", None), "annee", None) or VERSION_CARTES)
     erreurs = calcul.problemes(projet.stem, cibles, surfaces, definitions.pivots(),
                                  elements=elements, contacts=contacts)
     if erreurs:

@@ -52,6 +52,9 @@ class Preflight(unittest.TestCase):
             projet = Path(dossier) / "cas.shm"
             calcul = ca.Calcul()
             resultat = ex.generer(projet, solide(), {2: "Bloc"}, [], d, r, calcul, ex.empreintes(projet))
+            # ER3 : /BEGIN annonce la version du catalogue qui a donné les cartes.
+            entete = resultat.copie.read_text(encoding="latin-1").split("/BEGIN\n")[1].splitlines()
+            self.assertEqual(entete[1].split(), ["2026", "0"])
             lignes = resultat.copie.read_text(encoding="latin-1").split("/MAT/ELAST/2\n")[1]
             donnees = [x for x in lignes.splitlines() if not x.startswith("#")]
             self.assertAlmostEqual(float(donnees[1][:20]), 7.85e-9)

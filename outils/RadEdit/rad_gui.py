@@ -248,10 +248,10 @@ from bureau.hub_bib_materiaux import (  # noqa: F401
 )
 from coeur import hub_langue
 from coeur.hub_reglages import lire_preferences
-from radcoeur.rad_unites import lire_begin
+from radcoeur.rad_unites import lire_begin, version_begin
 from radcoeur.rad_unites import systeme as systeme_unites
 
-__version__ = "0.22"  # 0.22 (2026-12-19) : éditeurs de bibliothèques déplacés dans bureau/ (hub_bib_materiaux, hub_bib_contacts), G21 langue de SimulHub ; 0.21 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.20 (2026-12-18) : imports vers radcoeur, chantier R ; getText de pyside6-scintilla 5.6.9
+__version__ = "0.23"  # 0.23 (2026-12-22, M5) : matériau composé au format du /BEGIN ; 0.22 (2026-12-19) : éditeurs de bibliothèques déplacés dans bureau/ (hub_bib_materiaux, hub_bib_contacts), G21 langue de SimulHub ; 0.21 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.20 (2026-12-18) : imports vers radcoeur, chantier R ; getText de pyside6-scintilla 5.6.9
 
 
 # =============================================================================
@@ -1373,8 +1373,8 @@ class BoiteMateriau(QDialog):
         options = frozenset(n for n, c in self.cases_options.items()
                             if c.isChecked() and c.isEnabled())
         return rad_materiaux.composer_insertion(
-            self.schema, self.fenetre.catalogue, materiau, loi,
-            self.systeme_unites(), self.id_materiau.value(),
+            self.schema, self.fenetre.catalogue.pour_version(version_begin(self.texte_deck)),
+            materiau, loi, self.systeme_unites(), self.id_materiau.value(),
             nom_rupture=self.choix_rupture.currentData() or "",
             options_actives=options,
             id_premiere_courbe=self.id_courbe.value(),

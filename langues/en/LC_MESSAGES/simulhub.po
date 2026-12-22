@@ -10178,6 +10178,10 @@ msgid "Surface sans élément associé « {nom} »."
 msgstr "No associated element for surface “{nom}”."
 
 #: mailleur/hub_export_rad.py
+msgid "{ligne} : la viscosité LPRONY sera sans effet sur la pièce {piece}. Choisissez « Déformation totale de Lagrange » (Ismstr 10) dans sa propriété."
+msgstr "{ligne}: LPRONY viscosity will have no effect on part {piece}. Choose “Total Lagrangian strain” (Ismstr 10) in its property."
+
+#: mailleur/hub_export_rad.py
 msgid "Mouvement incompatible avec un autre blocage « {nom} »."
 msgstr "Motion conflicts with another constraint in “{nom}”."
 

@@ -1,5 +1,14 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — M5, matériaux vérifiés sur les CFG réels — en revue
+
+- Branche `claude/project-thread-66q4eo` → `gpt6/chantier-preprocesseur`, base `afa910b`. Demande de Louis : il étend au M5 l'usage des CFG publics d'OpenCourant. Aucun .cfg copié.
+- Fichiers : radcoeur (rad_materiaux 0.10, rad_materiaux_lois.toml 0.7, rad_cartes 0.8, rad_unites 0.4, rad_edition 0.12), hub_export_rad 1.15, rad_gui de RadEdit 0.23, catalogue anglais, test_hub_materiaux_cfg (nouveau). Aucun changement du .shm ni du format de bibliothèque.
+- Corrigé : /VISC introuvables, /BEGIN 2025 avec des cartes 2026, viscosités de LAW33 facultatives à tort, refus du Starter non annoncés, LPRONY sans effet avec LAW70. [Couverture, défauts et limites](MATERIAUX.md).
+- **Pour Codex :** l'export natif écrit désormais /BEGIN à la version du catalogue (2026). Une carte écrite à la main doit être valable à cette version.
+- Tests : Linux, Python 3.13, Qt et VTK hors écran. `tests/` : 2117 réussis, 6 ignorés, 2 échecs déjà connus de test_hub_config_serveur. RadEdit : 724 réussis, 3 ignorés. Windows, Starter et Engine non exécutés.
+- Prochaine action : passer dans un Starter le fichier d'essai fourni à Louis (un cube par combinaison).
+
 ## 2026-12-22 — Claude — M8 phase 2, transitions hexas / tétras — en revue
 
 - Branche `claude/project-thread-bttq7c` → `gpt6/chantier-preprocesseur`, base `64dd8e9`. Louis a confié la fin de M8 à Claude. **Pour Codex : ne pas reprendre la phase 2.**
