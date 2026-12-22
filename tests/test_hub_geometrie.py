@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.14 (autonomie des réglages) ; 1.13 (maillage par pièce) ; 1.12 (M8, révolution collée quadratique) ; 1.11 (OG18, secteurs collés) ; 1.10 (OG17, deux secteurs sur axe) ; 1.9 (2026-12-21 : intégration du préprocesseur) ; 1.8 (2026-12-20 : choix de points et de pièces, points de référence, liaisons rigides) ; 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
+VERSION : 1.15 (OG20, secteur de section carrée) ; 1.14 (autonomie des réglages) ; 1.13 (maillage par pièce) ; 1.12 (M8, révolution collée quadratique) ; 1.11 (OG18, secteurs collés) ; 1.10 (OG17, deux secteurs sur axe) ; 1.9 (2026-12-21 : intégration du préprocesseur) ; 1.8 (2026-12-20 : choix de points et de pièces, points de référence, liaisons rigides) ; 1.7 (2026-12-19 : onglet Modèle, écriture du starter réelle) ; 1.6 (2026-12-19 : arbre de construction, lignes de balayage réelles) ; 1.5 (2026-12-19 : assemblages, révolution complète, arêtes, lots M5 et M6b) ; 1.4 (2026-12-19 : hexas par balayage réels et dans l'onglet, lot M6a) ; 1.3 (2026-12-19 : *Surface dans le .inp réel, lot M4) ; 1.2 (2026-12-19 : maillage réel par Gmsh et section MAILLAGE de l'onglet, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle dans l'onglet, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1)
 ================================================================================
 Tests du paquet mailleur/ (hub_geometrie GT1–GT7, hub_lanceur LM1–LM6,
 ouvrier_gmsh OG1–OG7), de la vue de la géométrie (vue3d/hub_vue_geometrie
@@ -1526,6 +1526,45 @@ def test_revolution_deux_profils_sur_axe(tmp_path, ensemble):
         assert len(np.unique(m.noeuds.round(6), axis=0)) == len(m.noeuds)
     finally:
         gmsh.finalize()
+
+
+@pytest.mark.parametrize("ordre", [1, 2])
+@pytest.mark.parametrize("par_piece", [True, False])
+def test_revolution_section_carree(tmp_path, ordre, par_piece):
+    """OG20 : quart d'anneau de section carrée. Le balayage automatique décale les
+    nœuds d'une coupe de 0,04 mm ; la pièce restait un quart. Cas limite :
+    le pavé de la même ligne n'est pas une révolution et reste une extrusion."""
+    gmsh = pytest.importorskip("gmsh")
+    chemin = tmp_path / "carre.step"
+    gmsh.initialize(readConfigFiles=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        occ = gmsh.model.occ
+        profil = occ.addRectangle(20, 0, 0, 10, 10)
+        occ.rotate([(2, profil)], 0, 0, 0, 1, 0, 0, np.pi / 2)
+        occ.revolve([(2, profil)], 0, 0, 0, 0, 0, 1, np.pi / 2)
+        occ.remove([(2, profil)], recursive=True)
+        occ.addBox(50, 0, 0, 10, 10, 10)
+        occ.synchronize()
+        gmsh.write(str(chemin))
+    finally:
+        gmsh.finalize()
+    g = hl.lire_geometrie(chemin, utiliser_cache=False)
+    faces = [_face(g, v, "Plane", lambda p: abs(p[1]) < 1e-6) for v in (1, 2)]
+    fiche = dict(taille=4., taille_min=.2, ordre=ordre, finesse=12)
+    reglages = {"par_piece": {"1": fiche, "2": fiche}} if par_piece else dict(fiche)
+    reglages["balayages"] = [dict(genre="revolution", faces=faces, complet=True, nom="R")]
+    m = hl.mailler(chemin, reglages)
+    assert m.rapport["R"]["completes"] == [1] and m.rapport["R"]["balayes"] == [1, 2]
+    # Le pavé, carré lui aussi, peut être dit « laissé tel quel » : c'est exact.
+    assert not any("volume 1 pas une révolution" in a for a in m.avertissements), m.avertissements
+    assert set(m.faces_tags) <= set(g.faces) and m.qualites.min() > 0
+    assert len(np.unique(m.noeuds.round(6), axis=0)) == len(m.noeuds)      # copies soudées
+    anneau = m.noeuds[np.unique(m.elements[m.elements_pieces == 1])[int(m.elements.min() < 0):]]
+    np.testing.assert_allclose(anneau.min(axis=0), [-30, -30, 0], atol=1e-6)
+    np.testing.assert_allclose(anneau.max(axis=0), [30, 30, 10], atol=1e-6)
+    boite = m.noeuds[m.elements[m.elements_pieces == 2][:, :8]]
+    np.testing.assert_allclose(boite.reshape(-1, 3).min(axis=0), [50, 0, 0], atol=1e-6)
 
 
 @pytest.mark.parametrize("ordre", [1, 2])
