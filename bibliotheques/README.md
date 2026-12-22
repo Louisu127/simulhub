@@ -1,0 +1,22 @@
+# Bibliothèques prêtes à importer
+
+Version 1.0, 2026-12-22.
+
+`contacts_courants.json` contient les six types de contact courants, prêts à
+l’emploi : contact entre deux corps, auto-contact, impact avec auto-contact,
+perforation avec érosion, nœuds contre une surface, collage.
+
+**Bibliothèques → Contacts… → Importer…**, choisir ce fichier, garder les
+recettes voulues, puis **Enregistrer**. Un nom déjà pris est renommé, rien n’est
+écrasé sans choix. La bibliothèque personnelle reste
+`outils/RadEdit/rad_contacts.json`, hors du dépôt.
+
+Les recettes sont composées avec les CFG `radioss2026`. Frottement, pénétrations
+initiales et raideur sont vides : RADIOSS applique ses défauts. Exception :
+Idel = 1 pour la perforation avec érosion. Aucun de ces types n’a encore été lu
+par un Starter réel.
+
+Source : `radcoeur/rad_contacts_types.toml`. Après une modification de ce
+fichier, refaire le JSON : ajouter les six types par **Types courants…** dans une
+bibliothèque vide, puis **Exporter…**. `tests/test_hub_types_contact.py` compare
+les deux.
