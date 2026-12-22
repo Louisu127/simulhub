@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — M6, contacts et liaisons — en cours
+
+- Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `f7c3390` (PR 66 intégrée). Consigne [M6_M7.md](M6_M7.md).
+- Constat de départ. Un rôle de contact ne reçoit que des pièces entières. Les surfaces d’une paire de faces (Maillage) ne sont reliées à aucune /INTER. Les recettes de contact ne sont pas composées dans le bilan préalable. Le recouvrement de nœuds entre deux liaisons rigides n’est pas détecté.
+- Fichiers prévus : hub_definitions_cao (lignes « contact » et « rigide »), hub_export_rad (Starter seulement), rad_contacts, rad_edition (composer_contact), hub_gui_definitions (fiche contact), hub_gui_edition_cao (menu 3D), hub_gui_geometrie (fiche d’une paire de contact), hub_bib_contacts, tests et catalogue anglais. Ni hub_calcul, ni hub_gui_calcul, ni la composition Engine.
+- Contrat proposé, sans nouveau numéro de format .shm : une ligne de contact peut porter la clé facultative `cibles` {rôle: nom de sélection}. Le rôle garde alors une liste de pièces vide dans `roles`, ce qu’un lecteur antérieur refuse à la génération au lieu de l’ignorer.
+
 ## 2026-12-22 — Codex — Mailleur, autonomie des réglages — en revue
 
 - Branche `gpt6/mailleur-independance-correctif` → `gpt6/chantier-preprocesseur`, base `bf291dc` ; PR 65 intégrée.
