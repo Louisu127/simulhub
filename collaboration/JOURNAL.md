@@ -1,5 +1,18 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Codex — M5, contrôles des affectations — en revue
+
+- Branche `gpt6/m5-controles-materiaux`, cible `gpt6/chantier-preprocesseur`, base `2aa6b4a`. PR 61 à 64 intégrées.
+- Le bilan Vérifier et générer compose à blanc chaque matériau actif dans les unités Mg/mm/s, avec les mêmes choix et surcharges que le Starter. Les identifiants fictifs ne sont pas publiés. Le générateur conserve ses contrôles réels et refuse de remplacer une paire si la composition échoue. Les paramètres et courbes non finis sont refusés explicitement dans le cœur RadEdit partagé.
+- Linux Python 3.12 : 40 tests unittest réussis (preflight, export natif, propriétés, bibliothèques et identités), deux indications d'ignorés Qt, compilation Python et catalogue anglais vérifiés. Cas réels CFG, suite pytest des profils et essais bureau Windows non exécutés : dépendances absentes. Aucune validation physique.
+- Retour de Louis sur le maillage : un réglage général subsiste et peut supplanter les réglages locaux. Reprise distincte à planifier ; vérifier migration des anciens .shm et bornes/callback Gmsh des groupes collés. Critère : chaque pièce a sa fiche autonome, seuls les nœuds de l'interface conforme doivent imposer une contrainte commune. Le défaut n'est pas corrigé par ce lot.
+
+## 2026-12-22 — Codex — M5, contrôles des affectations — en cours
+
+- Branche `gpt6/m5-controles-materiaux` → `gpt6/chantier-preprocesseur`, base `2aa6b4a` (PR 63 et 64 intégrées). Fichiers communs : hub_export_rad, hub_definitions_cao, rad_materiaux, tests et suivi.
+- Objectif : contrôler les cartes matériaux réellement composables avant génération, les unités et les propriétés, sans introduire de validation physique.
+- Retour de Louis : réglages généraux de maillage encore présents et susceptibles de primer sur les réglages locaux. Ticket de reprise distinct du lot M5 ; aucune modification du mailleur dans cette branche.
+
 ## 2026-12-21 — Codex — Maillage par pièce — conflits PR 63 résolus
 
 - [PR 63](https://github.com/Louisu127/simulhub/pull/63), branche `gpt6/maillage-par-piece` rapprochée de `gpt6/chantier-preprocesseur` (4033cb3). Rotations et profils de matériaux conservés.

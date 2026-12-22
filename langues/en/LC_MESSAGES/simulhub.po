@@ -6288,7 +6288,7 @@ msgstr "Fix (/BCS)…"
 msgid "Montrer seulement les pièces qui l'utilisent"
 msgstr "Show only the parts that use it"
 
-#: bureau/hub_gui_modele.py
+#: bureau/hub_gui_modele.py mailleur/hub_export_rad.py
 msgid "Schéma de matériaux indisponible."
 msgstr "Material schema unavailable."
 

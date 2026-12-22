@@ -75,7 +75,8 @@ from dataclasses import dataclass
 
 from .rad_cartes import Catalogue, ErreurRadEdit
 
-__version__ = "0.2"  # 0.2 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
+__version__ = "0.3"  # 2026-12-22 : nombres non finis en champs entiers
+# 0.2 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 
 class ErreurUnites(ErreurRadEdit):
@@ -327,6 +328,8 @@ def formater_nombre(valeur: float | int, type_champ: str, largeur: int, nom: str
 
     Lève ErreurUnites si le texte ne tient pas dans la largeur du champ.
     """
+    if not math.isfinite(float(valeur)):
+        raise ErreurUnites(f"Champ « {nom} » : valeur non finie ({valeur}).")
     if type_champ == "entier":
         if float(valeur) != int(float(valeur)):
             raise ErreurUnites(
@@ -334,8 +337,6 @@ def formater_nombre(valeur: float | int, type_champ: str, largeur: int, nom: str
             )
         texte = str(int(float(valeur)))
     else:
-        if not math.isfinite(float(valeur)):
-            raise ErreurUnites(f"Champ « {nom} » : valeur non finie ({valeur}).")
         texte = format(float(valeur), ".12g")
         if not any(c in texte for c in ".eE"):
             texte += "."

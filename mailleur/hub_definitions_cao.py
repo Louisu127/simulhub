@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_definitions_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.3 (2026-12-20, contrôle du catalogue avant composition) ; 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
+VERSION : 1.6 (2026-12-22, contrôle préalable des matériaux) ; 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.3 (2026-12-20, contrôle du catalogue avant composition) ; 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, DC1–DC9)
 ================================================================================
 
@@ -119,7 +119,7 @@ import math
 from mailleur import hub_reperes as rp
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.5"
+__version__ = "1.6"
 
 BCS, INIVEL = "BCS", "INIVEL"
 INIROT = "INIROT"
@@ -524,6 +524,28 @@ def materiau_local(schema, bib, ligne, loi):
     return replace(bib, valeurs=copie), frozenset(options.keys() - exclusions)
 
 
+def preparer_materiau(schema, bib, ligne):
+    """Résolution commune de la loi et des paramètres locaux, sans modifier la bibliothèque."""
+    loi = ligne["loi"] or loi_par_defaut(schema, bib)
+    local, options = materiau_local(schema, bib, ligne, loi)
+    return local, loi, options
+
+
+def controler_materiau(schema, catalogue, bib, ligne, unites):
+    """Compose à blanc une affectation dans les unités du Starter natif.
+
+    Les identifiants fictifs ne sont pas publiés. Le compositeur réel contrôle
+    les champs CFG, les courbes et les combinaisons de modèles ; l'export
+    vérifiera encore les identifiants et les groupes du document complet.
+    """
+    from radcoeur import rad_materiaux
+    local, loi, options = preparer_materiau(schema, bib, ligne)
+    rad_materiaux.composer_insertion(
+        schema, catalogue, local, loi, unites, 1,
+        nom_rupture=ligne["rupture"], nom_viscosite=ligne["viscosite"],
+        options_actives=options, id_premiere_courbe=schema.fonction.premier_id)
+
+
 def composer(modele, definitions: Definitions, noms_inp: dict, ressources, reperes=None) -> tuple[list, list[str]]:
     """Liste d'attente (rad_edition) qui applique les lignes ACTIVES au
     starter ouvert `modele` (ModeleEditable), et le récit ligne par ligne.
@@ -558,9 +580,8 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources, reper
         if bib is None:
             raise ErreurDefinitions(tr("{ligne} : « {materiau} » n'est pas dans la bibliothèque.").format(
                 ligne=m["nom"], materiau=m["materiau"]))
-        loi = m["loi"] or loi_par_defaut(ressources.schema, bib)
         try:
-            bib, options = materiau_local(ressources.schema, bib, m, loi)
+            bib, loi, options = preparer_materiau(ressources.schema, bib, m)
             ajout = rad_edition.composer_materiau(
                 modele, attente, ressources.schema, ressources.catalogue, bib, loi,
                 nom_rupture=m["rupture"], nom_viscosite=m["viscosite"],
