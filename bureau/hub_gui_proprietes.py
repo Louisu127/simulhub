@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_gui_proprietes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-20)
+VERSION : 1.1 (2026-12-22, M6 : choix documentés des indicateurs de contact, GP4) ; 1.0 (2026-12-20)
 
 GP1 La fiche utilise les pièces du choix 3D et les mécanismes de la branche
     Modèle pour le surlignage, les pièces orphelines et le stockage .shm.
@@ -8,9 +8,13 @@ GP2 Le dialogue ne modifie ni la bibliothèque ni la recette. Une case vide
     reprend la valeur de la source. Seule la validation modifie l'étude.
 GP3 Les paramètres et unités proviennent du schéma RadEdit. L'édition brute
     des cartes reste dans RadEdit Legacy.
+GP4 (1.1) Un indicateur de contact (Inacti, Idel, Istf…) propose les valeurs
+    documentées dans le .cfg, avec leur libellé d'origine en anglais. La
+    saisie reste libre : ces listes sont parfois incomplètes (K18).
 """
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHeaderView, QLabel,
     QLineEdit, QMessageBox, QPushButton, QTableWidget, QVBoxLayout,
@@ -19,7 +23,7 @@ from PySide6.QtWidgets import (
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_proprietes as hp
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 class FichePropriete:
@@ -129,10 +133,51 @@ class FichePropriete:
         b._montrer()
 
 
+class ChampChoix(QComboBox):
+    """GP4. Liste modifiable qui se lit et s'écrit comme un QLineEdit."""
+
+    SEPARATEUR = "  ·  "
+
+    def __init__(self, choix: dict):
+        super().__init__()
+        self.setEditable(True)
+        self.setInsertPolicy(QComboBox.NoInsert)
+        self.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.setMinimumContentsLength(16)
+        self.addItem("", "")
+        for valeur, libelle in sorted(choix.items()):
+            # « 5: the main segment… » : la valeur est déjà devant.
+            propre = libelle.removeprefix(f"{valeur}").lstrip(" :")
+            self.addItem(f"{valeur}{self.SEPARATEUR}{propre}", str(valeur))
+            self.setItemData(self.count() - 1, propre, Qt.ToolTipRole)
+        largeur = max(self.fontMetrics().horizontalAdvance(self.itemText(i)) for i in range(self.count()))
+        self.view().setMinimumWidth(min(largeur + 40, 900))
+        # La valeur est au début du texte : c'est elle qui doit rester visible.
+        self.currentIndexChanged.connect(self._debut)
+
+    def _debut(self, *_args) -> None:
+        self.lineEdit().setCursorPosition(0)
+
+    def text(self) -> str:
+        return self.currentText().split(self.SEPARATEUR.strip())[0].strip()
+
+    def setText(self, texte: str) -> None:  # noqa: N802 — même nom que QLineEdit
+        rang = self.findData(texte.strip())
+        if rang >= 0:
+            self.setCurrentIndex(rang)
+        else:
+            self.setCurrentIndex(-1)
+            self.setEditText(texte)
+
+    def clear(self) -> None:
+        """Vide la saisie, pas la liste."""
+        self.setCurrentIndex(0)
+
+
 class Parametres(QDialog):
     """GP2, GP3. Comparaison des valeurs du catalogue et de l'étude."""
 
-    def __init__(self, parent, ligne, specs, defauts, schema=None, options=None):
+    def __init__(self, parent, ligne, specs, defauts, schema=None, options=None, choix=None):
         super().__init__(parent)
         self.setWindowTitle(tr("Paramètres de l’étude · {nom}").format(nom=ligne["nom"]))
         self.resize(760, 500)
@@ -146,11 +191,13 @@ class Parametres(QDialog):
         table.setHorizontalHeaderLabels([tr("Paramètre"), tr("Bibliothèque"), tr("Étude"), tr("Unité")])
         table.verticalHeader().hide()
         table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        table.setColumnWidth(2, 220 if choix else 100)
         disposition.addWidget(table)
         locaux = ligne.get("parametres", {})
         perimes = set(locaux) - specs.keys()
         for i, (cle, spec) in enumerate(specs.items()):
-            champ = self.champs[cle] = QLineEdit()
+            documentes = (choix or {}).get(cle)
+            champ = self.champs[cle] = ChampChoix(documentes) if documentes else QLineEdit()
             if cle in locaux:
                 if spec.unite == locaux[cle]["unite"]:
                     champ.setText(locaux[cle]["valeur"])
@@ -208,6 +255,16 @@ class Parametres(QDialog):
         super().accept()
 
 
+def _choix_documentes(branche, recette) -> dict:
+    """GP4. {paramètre entier: {valeur: libellé}} lus dans le catalogue installé."""
+    from radcoeur import rad_contacts as rk
+    catalogue = getattr(branche.ressources(), "catalogue", None)
+    if catalogue is None or not isinstance(recette, rk.Contact):
+        return {}
+    return {p.nom: trouves for p in recette.parametres
+            if p.type == "entier" and (trouves := rk.choix_du_parametre(recette, catalogue, p.nom))}
+
+
 def dialogue_parametres(branche, ligne):
     """GP3. Construire la fiche dans les unités de la bibliothèque courante."""
     if "recette" in ligne:
@@ -216,7 +273,7 @@ def dialogue_parametres(branche, ligne):
             raise dc.ErreurDefinitions(tr("Choisissez une recette disponible."))
         parametres = getattr(recette, "parametres", ())
         return Parametres(branche.onglet, ligne, {p.nom: p for p in parametres},
-                          {p.nom: p.defaut for p in parametres})
+                          {p.nom: p.defaut for p in parametres}, choix=_choix_documentes(branche, recette))
     from radcoeur import rad_materiaux as rm
     schema = getattr(branche.ressources(), "schema", None)
     bib = next((m for m in branche._materiaux_bib() if m.nom == ligne["materiau"]), None)

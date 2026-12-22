@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — bureau/hub_bib_contacts.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-22, M6 : recette proposée depuis le catalogue, BK12) ; 1.1 (2026-12-20, échanges sans catalogue) ; 1.0 (2026-12-19 : éditeur de la bibliothèque de contacts sorti de
+VERSION : 1.3 (2026-12-22, M6 : types courants, recherche, protection des types employés, BK13–BK15) ; 1.2 (2026-12-22, M6 : recette proposée depuis le catalogue, BK12) ; 1.1 (2026-12-20, échanges sans catalogue) ; 1.0 (2026-12-19 : éditeur de la bibliothèque de contacts sorti de
           RadEdit (rad_gui_contacts 0.5), partagé par SimulHub et RadEdit Legacy)
 ================================================================================
 
@@ -83,7 +83,17 @@ BK10 Textes en français, marqués pour la traduction (hub_langue). Les
     traduits.
 BK12 (1.2) « Depuis le catalogue… » crée une recette à deux rôles pour une carte
     /INTER choisie (K14 de rad_contacts). C'est un point de départ : les
-    lignes facultatives et les options restent à vérifier dans la fiche.
+    options restent à régler dans la fiche.
+BK13 (1.3) « Types courants… » ajoute un type livré (K17), à une ou plusieurs
+    interfaces, bâti sur le catalogue installé. C'est ensuite une recette
+    comme une autre : elle peut être modifiée, dupliquée, exportée.
+BK14 (1.3) UN TYPE EMPLOYÉ PAR L'ÉTUDE OUVERTE n'est ni supprimé, ni renommé
+    en silence. L'atelier peut fournir `contacts_cites()` ->
+    {type: [contacts]}. La suppression est refusée ; un renommage est
+    confirmé à l'enregistrement, puisque l'étude cite le type par son nom.
+    Les études fermées ne sont pas connues d'ici.
+BK15 (1.3) Une ligne facultative dit sa condition ; un champ entier donne en
+    bulle les valeurs documentées dans le .cfg (K15, K18).
 BK11 Sans CFG, importer, exporter et enregistrer conservent les recettes
     telles quelles. Aucune relecture de la fiche ni validation de carte.
 Décisions de conception (2026-10-27), à ne pas « corriger » sans en
@@ -106,6 +116,7 @@ from PySide6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
+from bureau.hub_gui_type_contact import BoiteTypeContact, Choix
 from coeur.hub_langue import marquer, tr
 from radcoeur import rad_contacts as rk
 from radcoeur import rad_ressources
@@ -122,7 +133,7 @@ from radcoeur.rad_contacts import (
 from radcoeur.rad_unites import lire_begin
 from radcoeur.rad_unites import systeme as systeme_unites
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 
 def _relire(atelier):
@@ -242,6 +253,8 @@ class BoiteContacts(QDialog):
         self.reglages_contacts = self.fenetre.reglages.contacts
         # BK9 : relue sur le disque, empreinte notée.
         self.bibliotheque, self.empreinte, avertissement_lecture = _relire(self.fenetre)
+        # BK14 : nom de chaque recette telle que le fichier la connaît.
+        self.noms_ouverts = {id(c): c.nom for c in self.bibliotheque.contacts}
         self.courant: Contact | None = None
         self.interface_courante: InterfaceContact | None = None
         self.lignes_editees: list[LigneEditee] = []
@@ -256,10 +269,16 @@ class BoiteContacts(QDialog):
 
         # --- liste des recettes ---------------------------------------------
         gauche = QVBoxLayout()
+        self.recherche = QLineEdit()
+        self.recherche.setPlaceholderText(tr("Rechercher"))
+        self.recherche.setClearButtonEnabled(True)
+        self.recherche.textChanged.connect(self.filtrer)
+        gauche.addWidget(self.recherche)
         self.liste = QListWidget()
         self.liste.currentItemChanged.connect(self._changer_de_recette)
         gauche.addWidget(self.liste, 1)
-        for libelle, action in ((tr("Nouvelle"), self.nouvelle),
+        for libelle, action in ((tr("Types courants…"), lambda: self.nouvelle_type_courant()),
+                                (tr("Nouvelle"), self.nouvelle),
                                 (tr("Depuis le catalogue…"), lambda: self.nouvelle_du_catalogue()),
                                 (tr("Dupliquer"), self.dupliquer),
                                 (tr("Supprimer"), self.supprimer)):
@@ -480,6 +499,7 @@ class BoiteContacts(QDialog):
             item = QListWidgetItem(texte)
             item.setData(Qt.ItemDataRole.UserRole, id(contact))
             self.liste.addItem(item)
+        self.filtrer()
         self._chargement = False
         cible = next((i for i, c in enumerate(self.bibliotheque.contacts)
                       if c.nom == selection), 0)
@@ -491,6 +511,15 @@ class BoiteContacts(QDialog):
         else:
             self.courant = None
             self._afficher(None)
+
+    def filtrer(self, *_args) -> None:
+        """Masque les recettes sans rapport ; la recette affichée reste choisie."""
+        cherche = self.recherche.text().strip().casefold()
+        for i in range(self.liste.count()):
+            contact = self._contact_de(self.liste.item(i))
+            contenu = " ".join((contact.nom, contact.categorie, contact.description,
+                                rk.resume_interfaces(contact))) if contact else ""
+            self.liste.item(i).setHidden(cherche not in contenu.casefold())
 
     def _contact_de(self, item: QListWidgetItem | None) -> Contact | None:
         if item is None:
@@ -540,6 +569,46 @@ class BoiteContacts(QDialog):
         self.modifie = True
         self._remplir_liste(contact.nom)
 
+    def nouvelle_type_courant(self, nom: str | None = None) -> bool:
+        """BK13. Ajoute à la bibliothèque un type livré avec SimulHub."""
+        if self.catalogue is None or (self.courant is not None and self.relire()):
+            return False
+        try:
+            types = {t.nom: t for t in rk.types_courants()}
+            if nom is None:
+                choix = []
+                for t in types.values():
+                    try:
+                        recette, motif = rk.recette_du_type(self.catalogue, t), ""
+                        interfaces = tuple(f"{i.nom} ({i.mot_cle.removeprefix('/INTER/')})" for i in recette.interfaces)
+                    except ErreurRadEdit as erreur:
+                        interfaces, motif = t.cartes, str(erreur)
+                    choix.append(Choix(t.nom, t.categorie, t.description,
+                                       tuple(r["libelle"] for r in t.brut["roles"]), interfaces, motif))
+                boite = BoiteTypeContact(choix, self, tr("Types de contact courants"))
+                try:
+                    if not boite.exec():
+                        return False
+                    nom = boite.choix.nom
+                finally:
+                    boite.deleteLater()
+            contact = rk.recette_du_type(self.catalogue, types[nom], self._nom_libre(nom))
+        except (ErreurRadEdit, KeyError) as erreur:
+            QMessageBox.warning(self, tr("Type non ajouté"), str(erreur))
+            return False
+        self.bibliotheque.contacts.append(contact)
+        self.modifie = True
+        self.recherche.clear()
+        self._remplir_liste(contact.nom)
+        self.etat.setStyleSheet("")
+        self.etat.setText(tr("Type ajouté. Réglez ses paramètres, puis enregistrez la bibliothèque."))
+        return True
+
+    def _cites(self) -> dict[str, list[str]]:
+        """BK14. {type: contacts de l'étude ouverte}, vide si l'atelier n'en sait rien."""
+        fournir = getattr(self.fenetre, "contacts_cites", None)
+        return fournir() if callable(fournir) else {}
+
     def nouvelle_du_catalogue(self, choix: str | None = None) -> None:
         """BK12. Recette à deux rôles pour une carte /INTER du catalogue."""
         if self.catalogue is None or (self.courant is not None and self.relire()):
@@ -575,6 +644,13 @@ class BoiteContacts(QDialog):
 
     def supprimer(self) -> None:
         if self.courant is None:
+            return
+        # Nom enregistré : celui que l'étude cite, même si la fiche a changé.
+        emplois = self._cites().get(self.noms_ouverts.get(id(self.courant), self.courant.nom))
+        if emplois:                                                     # BK14
+            QMessageBox.warning(self, tr("Suppression refusée"), tr(
+                "« {nom} » est employé par l'étude ouverte : {contacts}. Changez d'abord le type de ces "
+                "contacts.").format(nom=self.courant.nom, contacts=", ".join(emplois)))
             return
         reponse = QMessageBox.question(
             self, tr("Supprimer la recette"),
@@ -741,7 +817,7 @@ class BoiteContacts(QDialog):
         """(libellé, source) proposés pour un champ, selon son type (K3)."""
         contact = self.courant
         choix = [(tr("Vide (défaut RADIOSS)"), "")]
-        if champ.nom == CHAMP_RESERVE:
+        if champ.nom in (CHAMP_RESERVE, rk.CHAMP_VIDE):
             return choix
         if champ.type == "texte":
             choix.append((tr("Titre généré"), rk.SOURCE_TITRE))
@@ -763,8 +839,15 @@ class BoiteContacts(QDialog):
 
     def _ajouter_ligne(self, numero: int, ligne: LigneContact, gabarit, retenue: bool) -> None:
         """Une ligne de carte : case « retenue » et un tableau de ses champs."""
-        noms = ", ".join(c.etiquette or c.nom for c in gabarit.champs)
-        boite = QGroupBox(tr("Ligne {numero} : {noms}").format(numero=numero, noms=noms))
+        noms = ", ".join(c.etiquette or c.nom for c in gabarit.champs
+                         if c.nom not in (CHAMP_RESERVE, rk.CHAMP_VIDE)) or tr("réservée")
+        titre = tr("Ligne {numero} : {noms}").format(numero=numero, noms=noms)
+        carte = rk.carte_de(self.catalogue, self.interface_courante.mot_cle) if self.interface_courante else None
+        if gabarit.condition and carte is not None:                     # BK15
+            titre += "\n" + tr("écrite seulement si {condition}").format(
+                condition=rk.condition_en_clair(carte, gabarit.condition))
+        documentes = rk.choix_des_champs(self.catalogue, self.interface_courante.mot_cle) if carte else {}
+        boite = QGroupBox(titre)
         boite.setCheckable(True)
         boite.setChecked(retenue)
         boite.toggled.connect(self._marquer)
@@ -803,11 +886,15 @@ class BoiteContacts(QDialog):
             combo.setCurrentIndex(indice)
             fixe = QLineEdit(argument if genre == "fixe" else "")
             fixe.setEnabled(genre == "fixe")
+            if champ.type == "entier" and documentes.get(champ.nom):
+                bulle = "\n".join(documentes[champ.nom].values())
+                for widget in (combo, fixe):
+                    widget.setToolTip(bulle)
             combo.currentIndexChanged.connect(
                 lambda _i, c=combo, f=fixe: f.setEnabled(c.currentData() == rk.PREFIXE_FIXE))
             combo.currentIndexChanged.connect(self._marquer)
             fixe.textChanged.connect(self._marquer)
-            if champ.nom == CHAMP_RESERVE:
+            if champ.nom in (CHAMP_RESERVE, rk.CHAMP_VIDE):
                 combo.setEnabled(False)
                 combo.setToolTip(tr("Colonnes réservées vides par le .cfg."))
             tableau.setCellWidget(rang, 2, combo)
@@ -1168,10 +1255,12 @@ class BoiteContacts(QDialog):
             self.problemes.setText(str(erreur))
             return
         manquants = rk.manquants(self.courant, affectation)
+        notes = rk.remarques(self.courant, self.catalogue)              # K18
         if manquants:
-            self.problemes.setText(
-                tr("Paramètre(s) sans valeur par défaut, laissé(s) blanc(s) : {liste}. Il faudra "
-                   "les saisir à l'insertion.").format(liste=", ".join(manquants)))
+            notes.insert(0, tr("Paramètre(s) sans valeur par défaut : {liste}. Ils se règlent dans l'étude ; "
+                               "laissés vides, RADIOSS applique ses propres défauts.").format(
+                                   liste=", ".join(manquants)))
+        self.problemes.setText("\n".join(notes))
         self.apercu.setPlainText(texte)
 
     # =========================================================================
@@ -1357,11 +1446,19 @@ class BoiteContacts(QDialog):
         if rad_ressources.empreinte_bibliotheque(self.fenetre.chemin_contacts) != self.empreinte:
             QMessageBox.warning(self, tr("Enregistrement impossible"), tr(MESSAGE_CONFLIT))  # LG8-ok
             return False
+        cites = self._cites()                                           # BK14
+        perdus = [n for n in cites if n in self.noms_ouverts.values() and n not in noms]
+        if perdus and QMessageBox.question(
+                self, tr("Type employé par l'étude"),
+                tr("L'étude ouverte emploie encore : {liste}. Ses contacts seront à réaffecter au nouveau nom. "
+                   "Enregistrer quand même ?").format(liste=", ".join(perdus))) != QMessageBox.StandardButton.Yes:
+            return False
         self.bibliotheque.contacts.sort(key=lambda c: c.nom.lower())
         if not self.fenetre.enregistrer_contacts(self.bibliotheque):
             return False
         self.empreinte = rad_ressources.empreinte_bibliotheque(self.fenetre.chemin_contacts)
         self.modifie = False
+        self.noms_ouverts = {id(c): c.nom for c in self.bibliotheque.contacts}
         en_defaut = [c.nom for c in self.bibliotheque.contacts
                      if self.catalogue is not None and rk.problemes(c, self.catalogue, self.unites)]
         if en_defaut:

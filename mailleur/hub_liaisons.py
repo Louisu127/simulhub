@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_liaisons.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-22, lot M6 : contacts et liaisons)
+VERSION : 1.1 (2026-12-22, M6 : options hors catalogue et érosion, LI5–LI6) ; 1.0 (2026-12-22, lot M6 : contacts et liaisons)
 ================================================================================
 
 ROLE DU MODULE
@@ -37,6 +37,11 @@ LI3 REFUS OU REMARQUE. Refusé : un nœud esclave de deux /RBODY ou /RBE2 sur un
 LI4 COLLAGE DU MAILLAGE ≠ LIAISON DU STARTER. Une paire « collée » a des nœuds
     communs et n'écrit aucune carte. Un /INTER/TYPE2 relie deux maillages
     distincts : des nœuds communs aux deux côtés sont signalés.
+LI5 (1.1) Une valeur d'indicateur absente des choix du .cfg est une REMARQUE :
+    la liste du .cfg est parfois incomplète, le Starter reste juge.
+LI6 (1.1) /SURF/PART/ALL contient les faces internes, pour suivre la matière
+    mise à nu par l'érosion. Une sélection de faces ne donne que la peau :
+    le remplacement est signalé.
 ================================================================================
 """
 from __future__ import annotations
@@ -47,7 +52,7 @@ from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc
 from mailleur import hub_maillage_cao as mc
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 TYPE2 = "/INTER/TYPE2"
 # Spotflag de /INTER/TYPE2 en pénalité, ou qui y passe en cas de conflit.
@@ -105,11 +110,36 @@ def controler_contact(contact: dict, recette, catalogue, table_unites, unites) -
         attribution=attribution, valeurs=valeurs, existants=existants))
 
 
-def _cotes_type2(recette, interface):
+def remarques_options(definitions, recettes, catalogue) -> list[str]:
+    """LI5. Indicateurs hors des choix du .cfg, contact par contact (K18)."""
+    from radcoeur import rad_contacts as rk
+    if catalogue is None:
+        return []
+    par_nom, messages = {r.nom: r for r in recettes if isinstance(r, rk.Contact)}, []
+    for c in definitions.contacts:
+        recette = par_nom.get(c["recette"])
+        if not c["actif"] or recette is None:
+            continue
+        messages += [f"{c['nom']} : {m}" for m in rk.remarques(recette, catalogue, _valeurs(c, recette))]
+    return messages
+
+
+def _valeurs(contact, recette) -> dict:
+    """Valeur retenue de chaque paramètre : étude, sinon bibliothèque, sinon None."""
+    disponibles = {p.nom: p for p in getattr(recette, "parametres", ())}
+    try:
+        locales = dc.valeurs_locales(contact.get("parametres", {}), disponibles)
+    except dc.ErreurDefinitions:
+        locales = {}                                # refus déjà dit par les affectations
+    return {nom: locales.get(nom, p.defaut) for nom, p in disponibles.items()}
+
+
+def _cotes_type2(recette, interface, valeurs):
     """(groupe secondaire, groupe principal, tolérant) d'un /INTER/TYPE2.
 
     Les deux premiers groupes cités sont, dans l'ordre de la carte, les nœuds
-    secondaires puis la surface principale."""
+    secondaires puis la surface principale. `valeurs` : paramètres retenus,
+    Spotflag pouvant en être un."""
     groupes, tolerant = [], False
     for ligne in interface.lignes:
         for champ, source in zip(ligne.champs, ligne.sources):
@@ -117,6 +147,9 @@ def _cotes_type2(recette, interface):
                 groupes.append(recette.groupe(source[len("@groupe:"):]))
             elif champ.lower() in CHAMPS_SPOTFLAG and source.startswith("="):
                 tolerant = source[1:].strip() in SPOTFLAG_TOLERANTS
+            elif champ.lower() in CHAMPS_SPOTFLAG and source.startswith("@parametre:"):
+                valeur = valeurs.get(source[len("@parametre:"):])
+                tolerant = valeur is not None and f"{valeur:g}" in SPOTFLAG_TOLERANTS
     return (*(groupes + [None, None])[:2], tolerant)
 
 
@@ -181,6 +214,10 @@ def interactions(definitions, m, selections, recettes=(), pieces_de_face=None) -
             continue
         for role, nom in c.get("cibles", {}).items():
             rangs = de_selection(nom)
+            if any(g.role == role and g.mot_cle == "/SURF/PART/ALL" for g in getattr(recette, "groupes", ())):  # LI6
+                remarques.append(tr("{a} : ce type suit aussi les faces internes mises à nu par l'érosion. Avec la "
+                                    "sélection « {s} », seule la peau choisie est en contact. Affectez la pièce "
+                                    "entière pour les garder.").format(a=c["nom"], s=nom))
             if "SURF" in familles(recette, role) and len(rangs):
                 faces = par_nom[nom.lower()].numeros()
                 cotes, _ = mc.faces_d_elements(m, faces, mc._pieces_de(faces, pieces_de_face))
@@ -194,7 +231,7 @@ def interactions(definitions, m, selections, recettes=(), pieces_de_face=None) -
         for interface in getattr(recette, "interfaces", ()):
             if interface.mot_cle != TYPE2:
                 continue
-            secondaire, principal, tolerant = _cotes_type2(recette, interface)
+            secondaire, principal, tolerant = _cotes_type2(recette, interface, _valeurs(c, recette))
             if secondaire is None:
                 continue
             noeuds = de_role(c, secondaire.role)

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_contact.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-18 : lot 6c, contact de la bibliothèque depuis la
+VERSION : 1.1 (2026-12-22, M6 : « type de contact » et ses interfaces) ; 1.0 (2026-12-18 : lot 6c, contact de la bibliothèque depuis la
           page Modèle)
 ================================================================================
 
@@ -51,7 +51,7 @@ from PySide6.QtWidgets import (
 
 from coeur.hub_langue import tr
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 class BoiteContactBibliotheque(QDialog):
@@ -107,7 +107,7 @@ class BoiteContactBibliotheque(QDialog):
                 self.choix_recette.setItemData(rang, "\n".join(problemes[:10]), Qt.ToolTipRole)
             elif premiere < 0:
                 premiere = rang
-        formulaire.addRow(tr("Recette :"), self.choix_recette)
+        formulaire.addRow(tr("Type de contact :"), self.choix_recette)
         self.description = QLabel()
         self.description.setWordWrap(True)
         self.description.setProperty("role", "secondaire")

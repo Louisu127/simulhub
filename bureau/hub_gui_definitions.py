@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.11 (2026-12-22, M6 : rôles de contact sur des sélections, GD12) ; 1.10 (2026-12-21, rotations RBODY) ; 1.9 (2026-12-21, repères cartésiens fixes) ; 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
+VERSION : 1.12 (2026-12-22, M6 : choix d'un type de contact, GD13) ; 1.11 (2026-12-22, M6 : rôles de contact sur des sélections, GD12) ; 1.10 (2026-12-21, rotations RBODY) ; 1.9 (2026-12-21, repères cartésiens fixes) ; 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
 ================================================================================
 
@@ -72,6 +72,12 @@ GD12 (1.11, M6) Un rôle de contact reçoit des pièces cochées OU une sélecti
     sélection exacte du choix 3D, ou en crée une. Les contrôles lus dans le
     maillage (hub_liaisons) sont gardés tant que ni lui, ni les définitions,
     ni les sélections, ni les recettes ne changent.
+GD13 (1.12, M6, demande de Louis du 2026-12-22) L'utilisateur choisit un TYPE
+    DE CONTACT de sa bibliothèque, modélisé par une ou plusieurs interfaces
+    (K17 de rad_contacts). La fiche dit lesquelles. Aucun type n'est choisi à
+    sa place : « Nouveau contact » ouvre la liste (hub_gui_type_contact) dès
+    qu'il y en a plusieurs. Les valeurs d'indicateur absentes des choix du
+    .cfg sont signalées sans bloquer (K18).
 GD11 Les propriétés solides utilisent la même sélection que les matériaux.
     La topologie est recalculée seulement quand le maillage change.
 ================================================================================
@@ -90,11 +96,12 @@ from PySide6.QtWidgets import (
 )
 
 from bureau.hub_gui_proprietes import FichePropriete, dialogue_parametres
+from bureau.hub_gui_type_contact import BoiteTypeContact, choix_de_recette, modelise_par
 from mailleur import hub_proprietes as hp
 from coeur.hub_langue import marquer, tr
 from mailleur import hub_definitions_cao as dc, hub_export_rad as export, hub_liaisons as hl
 
-__version__ = "1.11"
+__version__ = "1.12"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
@@ -176,12 +183,21 @@ class BrancheModele(QObject):
         from bureau.hub_gui_modele import AtelierModele
         from coeur.hub_core import ErreurSimulHub
         try:
-            AtelierModele(self.ressources(), None, self.onglet).gerer(cle)
+            atelier = AtelierModele(self.ressources(), None, self.onglet)
+            atelier.contacts_cites = self._contacts_cites
+            atelier.gerer(cle)
         except ErreurSimulHub as erreur:
             QMessageBox.warning(self.onglet, tr("Bibliothèques"), str(erreur))
             return False
         self.actualiser_bibliotheques()
         return True
+
+    def _contacts_cites(self) -> dict[str, list[str]]:
+        """{type de contact: contacts de l'étude ouverte qui l'emploient} (BK14)."""
+        cites: dict[str, list[str]] = {}
+        for c in self.definitions.contacts:
+            cites.setdefault(c["recette"], []).append(c["nom"])
+        return cites
 
     def actualiser_bibliotheques(self):
         """Actualiser la liste visible sans changer de fiche ni choisir à la place de l'utilisateur."""
@@ -313,8 +329,12 @@ class BrancheModele(QObject):
         self.case_actif_contact.toggled.connect(self._fiche_contact_changee)
         formulaire.addRow("", self.case_actif_contact)
         self.choix_recette = QComboBox()
+        # Un nom de type long ne doit pas élargir la fiche.
+        self.choix_recette.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.choix_recette.setMinimumContentsLength(16)
         self.choix_recette.currentIndexChanged.connect(self._recette_changee)
-        formulaire.addRow(tr("Recette"), self._avec_bibliotheque(self.choix_recette, "contacts"))
+        formulaire.addRow(tr("Type de contact"), self._avec_bibliotheque(self.choix_recette, "contacts"))
+        self.etiquette_type = self.onglet._texte(disposition, note=True)       # GD13
         self.bouton_contact = QPushButton()
         self.bouton_contact.clicked.connect(self.modifier_parametres)
         disposition.addWidget(self.bouton_contact)
@@ -897,14 +917,42 @@ class BrancheModele(QObject):
         self.champ_nom_contact.setText(c["nom"])
         self.case_actif_contact.setChecked(c["actif"])
         motif = getattr(self.ressources(), "motif_contacts", "")
-        self._poser_combo(self.choix_recette, [(r.nom, r.nom, True) for r in self._recettes()],
-                          c["recette"], vide=tr("(choisir)"))
+        self._poser_combo(self.choix_recette, [
+            (r.nom + (f"   [{r.categorie}]" if getattr(r, "categorie", "") else ""), r.nom, True)
+            for r in self._recettes()], c["recette"], vide=tr("(choisir)"))
+        self._decrire_type(c)
         self._poser_roles(c)
         self.etiquette_contact.setText(
             (motif + "\n" if motif else "")
             + tr("Choisissez des pièces, des faces ou des nœuds en 3D puis affectez-les à un rôle. Une liaison du "
                  "Starter (/INTER/TYPE2) relie deux maillages distincts ; une paire « Collée » a déjà des nœuds "
                  "communs. Les retouches manuelles du fichier se font dans RadEdit Legacy."))
+
+    def _decrire_type(self, c: dict) -> None:
+        """GD13. Ce que le type choisi écrira, et ce qui l'empêche."""
+        recette = next((r for r in self._recettes() if r.nom == c["recette"]), None)
+        if recette is None:
+            self.etiquette_type.setText(
+                tr("« {nom} » n'est pas dans la bibliothèque.").format(nom=c["recette"]) if c["recette"]
+                else tr("Choisissez un type de contact.") if self._recettes()
+                else tr("La bibliothèque est vide. « Gérer… » puis « Types courants… » propose des contacts "
+                        "prêts à régler."))
+            return
+        type_ = choix_de_recette(recette)
+        motif = self._motif_recette(recette)
+        self.etiquette_type.setText("\n".join(filter(None, (
+            type_.description, modelise_par(type_.interfaces), "⚠ " + motif if motif else ""))))
+
+    def _motif_recette(self, recette) -> str:
+        """Premier problème d'un type avec le catalogue installé, ou vide."""
+        from radcoeur import rad_contacts as rk
+        r = self.ressources()
+        catalogue, schema = getattr(r, "catalogue", None), getattr(r, "schema", None)
+        if catalogue is None or schema is None or not isinstance(recette, rk.Contact):
+            return ""                               # dit ailleurs (GD4)
+        motifs = rk.problemes(recette, catalogue, schema.unites)
+        suite = tr(" (et {n} autre(s))").format(n=len(motifs) - 1) if len(motifs) > 1 else ""
+        return motifs[0] + suite if motifs else ""
 
     def _poser_roles(self, c: dict) -> None:
         while self.zone_roles.count():
@@ -980,6 +1028,7 @@ class BrancheModele(QObject):
         c["roles"] = {r.nom: [] for r in (recette.roles if recette else [])}
         c.pop("cibles", None)
         self._remplissage = True
+        self._decrire_type(c)
         self._poser_roles(c)
         self._remplissage = False
         self._fiche_contact_changee()
@@ -1131,7 +1180,7 @@ class BrancheModele(QObject):
                                (tr("Blocage (condition aux limites)"), lambda: self.ajouter_condition(dc.BCS)),
                                (tr("Vitesse initiale"), lambda: self.ajouter_condition(dc.INIVEL)),
                                (tr("Vitesse angulaire initiale"), lambda: self.ajouter_condition(dc.INIROT)),
-                               (tr("Contact entre pièces"), self.ajouter_contact),
+                               (tr("Contact…"), self.nouveau_contact),
                                (tr("Point de référence"), self.ajouter_reference),
                                (tr("Liaison rigide"), self.ajouter_rigide)):
             menu.addAction(libelle, appel).setEnabled(pret)
@@ -1181,11 +1230,36 @@ class BrancheModele(QObject):
         self._apres_ajout(CONDITION, rang)
         return rang
 
-    def ajouter_contact(self, recette: str = "", selections=()) -> int:
-        """Nouveau contact (première recette de la bibliothèque), rôles vides ou
-        remplis dans l'ordre par les noms de `selections` (GD12)."""
+    def nouveau_contact(self) -> bool:
+        """GD13. Demande le type, puis crée le contact. Faux si annulé."""
+        type_ = self.choisir_type()
+        if type_ is None:
+            return False
+        self.ajouter_contact(type_)
+        return True
+
+    def choisir_type(self, roles: int = 0) -> str | None:
+        """GD13. Nom du type choisi, « » si la bibliothèque est vide, None si annulé.
+
+        `roles` : nombre de côtés à remplir d'office (une paire de faces). Un
+        type qui n'en a pas autant est montré avec son motif."""
         recettes = self._recettes()
-        choisie = next((r for r in recettes if r.nom == recette), recettes[0] if recettes else None)
+        if len(recettes) < 2:
+            return recettes[0].nom if recettes else ""
+        boite = BoiteTypeContact([choix_de_recette(
+            r, tr("ce type n'a que {n} rôle(s).").format(n=len(r.roles)) if len(r.roles) < roles
+            else self._motif_recette(r)) for r in recettes], self.onglet)
+        try:
+            return boite.choix.nom if boite.exec() and boite.choix else None
+        finally:
+            boite.deleteLater()
+
+    def ajouter_contact(self, recette: str = "", selections=()) -> int:
+        """Nouveau contact du type nommé, rôles vides ou remplis dans l'ordre par
+        les noms de `selections` (GD12). Sans nom, le type n'est repris que
+        s'il est le seul de la bibliothèque (GD13)."""
+        recettes = self._recettes()
+        choisie = next((r for r in recettes if r.nom == recette), recettes[0] if len(recettes) == 1 else None)
         self.definitions.contacts.append(dc.contact(
             self.definitions.nom_libre("contacts"), choisie.nom if choisie else "",
             {r.nom: [] for r in (choisie.roles if choisie else [])},
@@ -1324,9 +1398,11 @@ class BrancheModele(QObject):
         cle = (o.empreinte_maillage, repr(self.definitions.en_dict()), repr(o.modele.selections), repr(recettes))
         if getattr(self, "_cle_interactions", None) != cle:
             try:
-                self._rendu_interactions = hl.interactions(
+                refus, remarques = hl.interactions(
                     self.definitions, o.maillage, o.modele.selections, recettes,
                     {t: f.pieces for t, f in o.geometrie.faces.items()})
+                self._rendu_interactions = refus, remarques + hl.remarques_options(
+                    self.definitions, recettes, getattr(self.ressources(), "catalogue", None))
             except ValueError as exc:
                 self._rendu_interactions = [str(exc)], []
             self._cle_interactions = cle

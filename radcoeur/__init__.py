@@ -31,6 +31,7 @@ tout ce qu'il faut pour lire, comprendre, composer et ÉCRIRE un .rad :
     rad_ressources.py  (1.2, lot 6b) réglages, catalogue, schéma et bibliothèque
                        de matériaux et de contacts chargés pour SimulHub, sans exception, empreinte d'une bibliothèque (RS1–RS5)
     rad_materiaux_lois.toml  schéma livré des lois de matériaux
+    rad_contacts_types.toml  types de contact courants proposés (M6)
 
 Les noms des modules et leurs invariants (C, D, F, U, S, M, K...) sont ceux
 de RadEdit : ils ont été déplacés tels quels (git mv), pour garder l'historique.

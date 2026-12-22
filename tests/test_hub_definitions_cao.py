@@ -412,8 +412,9 @@ def test_parametres_recette(starter, ressources_contacts):
     for numero in (201, 202, 203):
         lignes = texte.split(f"/INTER/TYPE19/{numero}\n")[1].splitlines()
         assert int(lignes[2][20:30]) == 3
-        assert float(lignes[4][20:40]) == .42
-        assert float(lignes[4][40:60]) == .35
+        assert not lignes[4].strip()                     # K15 : ligne des gaps, absente de la recette
+        assert float(lignes[6][20:40]) == .42
+        assert float(lignes[6][40:60]) == .35
     c["parametres"].clear()
     dc.appliquer(starter, d, NOMS, ressources_contacts)
     assert "0.42" not in starter.read_text(encoding="latin-1")

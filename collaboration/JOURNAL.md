@@ -1,5 +1,15 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — Finalisation M6, 1re partie : contacts — en revue
+
+- Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `6632c76`. Deux PR au lieu d’une : les contacts d’abord, pour corriger vite l’écriture des recettes ; les liaisons articulées et élastiques, les cumuls et les jeux ensuite.
+- Consigne de Louis (22/12) : l’utilisateur choisit un type de contact dans la bibliothèque, modélisé par une ou plusieurs interfaces. CFG réels d’OpenCourant à consulter pour les contacts seulement ; ils ne sont pas recopiés dans le dépôt.
+- Défaut corrigé : une recette créée avec un catalogue réel écrivait aussi les lignes facultatives des cartes, ce qui décalait les suivantes. Même origine pour le contact TYPE19 du cas de référence, dont les anciens .rad sont à contrôler.
+- Livré : six types courants, choix du type dans la fiche, la vue et l’arbre, choix documentés des options, remarques non bloquantes, protection des types employés. Matrice des 29 cartes dans [CONTACTS.md](CONTACTS.md).
+- Aucun changement du format .shm ni de rad_contacts.json. `dc.composer` n’est pas modifié : le contrat `interfaces_sorties` de M7 n’est pas touché.
+- Recouvrements avec `gpt6/m7-finalisation` : hub_export_rad (numéro de version : 1.11 pour M7, 1.12 ici, garder les deux mentions), hub_gui_definitions, catalogue anglais, JOURNAL. À la fusion, un contact à trois interfaces doit fournir ses trois numéros à TH/INTER.
+- Tests : suite complète Linux, Qt hors écran, catalogue réel compris. Deux échecs connus de test_hub_config_serveur, antérieurs. Windows, Starter et Engine non exécutés.
+
 ## 2026-12-22 — Claude — Finalisation M6 — en cours
 
 - Branche `claude/project-thread-esnr66` (repartie de la cible à jour) → `gpt6/chantier-preprocesseur`, base `6632c76`. Consigne [M6_FINALISATION.md](M6_FINALISATION.md).

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_gui_edition_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-22, M6 : contacts et liaisons depuis la vue) ; 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, mouvements imposés) ; 1.3 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée).
+VERSION : 1.7 (2026-12-22, M6 : choix du type de contact, rôles nommés) ; 1.6 (2026-12-22, M6 : contacts et liaisons depuis la vue) ; 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, mouvements imposés) ; 1.3 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée).
 EC1 Les filtres de vue ne modifient pas le modèle.
 EC2 Le menu de la vue délègue les affectations à la branche Modèle.
 """
@@ -19,7 +19,7 @@ from mailleur.hub_force_distribuee import DISTRIBUEE
 from vue3d.hub_edition_cao import AXES, ROLES
 
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 
 class EditionCAO:
@@ -235,13 +235,15 @@ class EditionCAO:
             if b.courante[0] == gd.CONTACT and b.ligne(b.courante):
                 # Rôles du contact affiché : le choix devient sa cible (GD12).
                 roles = menu.addMenu(tr("Affecter à « {nom} »").format(nom=b.ligne(b.courante)["nom"]))
+                libelles = {r.nom: r.libelle for x in b._recettes()
+                            if x.nom == b.ligne(b.courante)["recette"] for r in x.roles}
                 for role in b.cibles_roles:
-                    roles.addAction(role, lambda coche=False, r=role: b.affecter_role_choix(r))
+                    roles.addAction(libelles.get(role, role), lambda coche=False, r=role: b.affecter_role_choix(r))
                 roles.setEnabled(bool(roles.actions()))
             if tags:
                 menu.addAction(tr("Matériau sur des pièces"), lambda: b.ajouter_materiau())
                 menu.addAction(tr("Propriété solide"), lambda: b.ajouter_propriete())
-                menu.addAction(tr("Contact entre pièces"), lambda: b.ajouter_contact())
+                menu.addAction(tr("Contact…"), lambda: b.nouveau_contact())
                 menu.addSeparator()
                 menu.addAction(tr("Masquer"), lambda: self.visibilite("masquer", tags))
                 menu.addAction(tr("Isoler"), lambda: self.visibilite("isoler", tags))
