@@ -1,7 +1,7 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.10 (2026-12-22, contact sur des groupes existants, ED21) ; 0.9 (2026-12-21, rotations RBODY) ; 0.8 (2026-12-21, repères cartésiens fixes) ; 0.7 (2026-12-20 : liaisons rigides /RBODY, /RBE2, /RBE3, ED20) ;
+VERSION : 0.11 (2026-12-22, articulations et ressorts, ED22) ; 0.10 (2026-12-22, contact sur des groupes existants, ED21) ; 0.9 (2026-12-21, rotations RBODY) ; 0.8 (2026-12-21, repères cartésiens fixes) ; 0.7 (2026-12-20 : liaisons rigides /RBODY, /RBE2, /RBE3, ED20) ;
           0.6.1 (2026-12-19 : /BRIC20 rangé avec le maillage, hors arbre) ;
           0.6 (2026-12-19 : lot 7, groupes de nœuds et surfaces tirés
           d'une sélection à la souris, conditions sur ces nœuds, ED17–ED19) ;
@@ -168,6 +168,10 @@ INVARIANTS
       existants=...)` cite une /SURF, un /GRNOD ou un /GRBRIC déjà écrit au
       lieu d'en créer un (K13). Son numéro doit exister dans la famille
       attendue, sinon refus.
+  ED22 (0.11, M6) ARTICULATION OU RESSORT : `composer_ressort` écrit une /PART
+      (matériau 0), sa /PROP et un élément /SPRING entre deux nœuds. Le
+      contenu de la /PROP vient de l'appelant. L'élément porte le numéro de
+      sa /PART : les deux familles n'ont pas d'autre auteur ici.
 
 ================================================================================
 """
@@ -184,7 +188,7 @@ from pathlib import Path
 from . import rad_contacts, rad_fichier, rad_materiaux, rad_unites
 from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.10"
+__version__ = "0.11"
 
 LARGEUR = 10                         # ED1 : champs entiers de /PART
 COLONNE = {"propriete": 0, "materiau": 1}
@@ -1041,9 +1045,10 @@ DDL = ("Tx", "Ty", "Tz", "Wx", "Wy", "Wz")
 GRNOD, SURF = "GRNOD", "SURF"
 RBODY, RBE2, RBE3 = "RBODY", "RBE2", "RBE3"                            # ED20
 GENRES_LIAISON = (RBODY, RBE2, RBE3)
+SPRING = "SPRING"                      # ED22
 TITRES_PAR_DEFAUT = {BCS: "Blocage", INIVEL: "Vitesse initiale",
                      GRNOD: "Groupe de noeuds", SURF: "Surface",
-                     RBODY: "Corps rigide", RBE2: "RBE2", RBE3: "RBE3"}
+                     RBODY: "Corps rigide", RBE2: "RBE2", RBE3: "RBE3", SPRING: "Ressort"}
 
 
 def ids_utilises(texte: str, famille: str) -> set[int]:
@@ -1334,3 +1339,25 @@ def composer_liaison(modele: ModeleEditable, attente: list, genre: str, titre: s
     return AjoutLiaison(genre=genre, titre=titre, texte="\n".join(lignes), ids=((genre, (identifiant,)),),
                         cible=f"nœud {noeud} ↔ groupe {groupe}")
 
+
+def composer_ressort(modele: ModeleEditable, attente: list, titre: str, noeuds: tuple[int, int],
+                     propriete: str, lignes_propriete: list[str]) -> AjoutLiaison:
+    """Compose une /PART, sa /PROP/`propriete` et un /SPRING entre deux nœuds (ED22).
+
+    Raises:
+        ErreurEdition : titre trop long, nœuds illisibles ou identiques.
+    """
+    titre = _titre_valide(titre, SPRING)
+    a, b = (int(n) for n in noeuds)
+    if a == b or min(a, b) <= 0 or len(str(max(a, b))) > LARGEUR:
+        raise ErreurEdition(f"Nœuds de l'élément invalides : {a}, {b}.")
+    texte = modele.texte_modifie(attente)
+    prop = _suivant(texte, "PROP")
+    part = max(_suivant(texte, "PART"), _suivant(texte, SPRING))
+    lignes = [f"/PROP/{propriete}/{prop}", titre, *lignes_propriete,
+              f"/PART/{part}", titre, f"{prop:>{LARGEUR}}{0:>{LARGEUR}}{0:>{LARGEUR}}",
+              f"/SPRING/{part}", "#  sprg_ID  node_ID1  node_ID2",
+              f"{part:>{LARGEUR}}{a:>{LARGEUR}}{b:>{LARGEUR}}"]
+    return AjoutLiaison(genre=SPRING, titre=titre, texte="\n".join(lignes),
+                        ids=(("PROP", (prop,)), ("PART", (part,)), (SPRING, (part,))),
+                        cible=f"nœuds {a} et {b}")

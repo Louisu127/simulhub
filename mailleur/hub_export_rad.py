@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.12 (2026-12-22, M6 : remarques sur les options de contact) ; 1.11 (M7, historiques et sections) ; 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
+VERSION : 1.13 (2026-12-22, M6 : articulations, points entraînés, jeux) ; 1.12 (2026-12-22, M6 : remarques sur les options de contact) ; 1.11 (M7, historiques et sections) ; 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
 Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
@@ -21,13 +21,13 @@ import numpy as np
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_maillage_cao as mc
 from mailleur.hub_calcul import MOUVEMENTS, ROTATIONS, nombre, reel, racine
-from mailleur import hub_liaisons as hl
+from mailleur import hub_jeux as hj, hub_liaisons as hl
 from mailleur import hub_reperes as rp
 from mailleur.hub_force_distribuee import DISTRIBUEE, aires_nodales, contour
 from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
 
-__version__ = "1.12"
+__version__ = "1.13"
 
 # Rangs Gmsh -> ordre du Starter (composés avec la permutation du convertisseur).
 SOLIDES = {
@@ -253,7 +253,12 @@ def _base_starter(nom, m, pieces, selections, definitions, liaisons, pieces_de_f
         if not cites or any(s.lower() not in rangs for s in cites):
             raise ValueError(tr("Sélection incomplète dans le maillage « {nom} ».").format(nom=n))
         indices = np.unique(np.concatenate([rangs[s.lower()] for s in cites]))
-        noms["rigides"][n] = groupe(n, m.noeuds_ids[indices])
+        numeros = m.noeuds_ids[indices]
+        points = next((r.get("points", ()) for r in definitions.rigides if r["actif"] and r["nom"] == n), ())
+        if points:                                                               # DC17
+            par_nom = {nom.lower(): i for i, (nom, _) in enumerate(references, premier)}
+            numeros = np.concatenate([numeros, [par_nom[p.lower()] for p in points]])
+        noms["rigides"][n] = groupe(n, numeros)
     for i, (genre, a, b) in enumerate(liaisons, 1):
         if genre == "collee":
             if not len(np.intersect1d(m.noeuds_de_faces([a])[0], m.noeuds_de_faces([b])[0])):
@@ -375,7 +380,8 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
     erreurs += problemes_affectations(definitions, types, ressources, calcul.provisoire, verifier_materiaux=False,
                                       selections=selections)
     biblio = getattr(ressources, "contacts", None)
-    refus, remarques = hl.interactions(definitions, m, selections, biblio.contacts if biblio else (), pieces_de_face)
+    refus, remarques = hl.interactions(definitions, m, selections, biblio.contacts if biblio else (), pieces_de_face,
+                                         calcul.charges)
     remarques += hl.remarques_options(definitions, biblio.contacts if biblio else (),
                                       getattr(ressources, "catalogue", None))
     erreurs += refus
@@ -427,6 +433,8 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
             if any(abs(np.dot(axe, autre)) > 1e-9 and not ids.isdisjoint(cible) for autre, ids in contraintes):
                 raise ValueError(tr("Mouvement incompatible avec un autre blocage « {nom} ».").format(nom=charge["nom"]))
             contraintes.append((axe, cible))
+    remarques += [x.phrase() for x in hj.mesurer(definitions, m, selections, biblio.contacts if biblio else ())
+                  if x.anormale]                                                 # JX4 : rien n'est bloqué
     projet.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=projet.parent, prefix=".simulhub-") as tmp:
         dossier = Path(tmp)

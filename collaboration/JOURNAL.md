@@ -1,6 +1,15 @@
 # Journal de reprise partagé
 
-## 2026-12-22 — Claude — Finalisation M6, 1re partie : contacts — en revue
+## 2026-12-22 — Claude — Finalisation M6, 2e partie : liaisons et contrôles — en revue
+
+- Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `825a383` (PR 69 et 70 intégrées).
+- Livré : neuf articulations (/PROP/TYPE45) et un ressort-amortisseur (/PROP/TYPE4) entre points de référence, points entraînés par un corps rigide, contrôles de cumul des /INTER/TYPE2 et des mouvements imposés, estimation des jeux et pénétrations, mise à jour d’un contact quand sa paire de faces change. Couverture et limites dans [CONTACTS.md](CONTACTS.md).
+- **Pour Codex** : nouveau format .shm 8, écrit seulement si l’étude contient la clé `articulations` ou une clé `points` dans une liaison rigide. `hub_liaisons.interactions` reçoit un paramètre facultatif `charges`. `interfaces_sorties` et l’export Engine ne changent pas. Aucune sortie TH n’est proposée pour les ressorts.
+- Décision de Louis (22/12) : les 13 cartes /INTER écartées sont exclues pour l’instant ; contacts fluides à prévoir plus tard pour les matières explosives.
+- Formats des articulations et ressorts écrits d’après la documentation Altair, non lus dans les CFG : l’accès donné par Louis au dépôt OpenCourant ne concerne que les contacts.
+- Tests : suite complète Linux, Qt hors écran, 2719 réussis, 9 ignorés, 2 échecs connus de test_hub_config_serveur. Catalogue anglais et compilation vérifiés. Windows, Starter et Engine non exécutés.
+
+## 2026-12-22 — Claude — Finalisation M6, 1re partie : contacts — intégrée par la [PR 70](https://github.com/Louisu127/simulhub/pull/70)
 
 - Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `6632c76`. Deux PR au lieu d’une : les contacts d’abord, pour corriger vite l’écriture des recettes ; les liaisons articulées et élastiques, les cumuls et les jeux ensuite.
 - Consigne de Louis (22/12) : l’utilisateur choisit un type de contact dans la bibliothèque, modélisé par une ou plusieurs interfaces. CFG réels d’OpenCourant à consulter pour les contacts seulement ; ils ne sont pas recopiés dans le dépôt.

@@ -179,7 +179,11 @@ le nombre de cartes peut atteindre le nombre de nœuds ciblés.
   sur **Affecter les pièces sélectionnées** sous le rôle voulu. La liste de
   ce rôle est remplacée. Les couleurs représentent les rôles de la recette
   sur les pièces concernées. Les paires de faces A et B de l'arbre Maillage
-  se visualisent séparément. Ces couleurs ne mesurent pas la pénétration.
+  se visualisent séparément. Ces couleurs ne mesurent pas la pénétration :
+  utiliser **Contrôler les jeux** dans la fiche, après le maillage.
+- **Ajouter → Articulation ou ressort** relie deux points de référence portés
+  par deux corps rigides /RBODY. Si l'articulation n'est pas au centre du corps,
+  cocher son point dans les **Points entraînés** de la liaison rigide.
 - Sélectionner une condition ou un chargement dans l'arbre pour afficher
   ses symboles. Les butées indiquent les translations bloquées, les rotations
   sont énumérées dans la légende. Les flèches représentent le sens au pic

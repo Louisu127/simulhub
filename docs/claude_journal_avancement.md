@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-22 — Préprocesseur, M6 : articulations, ressorts et contrôles
+
+Suite et fin du lot M6 après la fusion de la PR 70. Louis accepte d'exclure pour l'instant les 13 cartes de contact non prises en charge, et annonce un besoin futur : les matières explosives, donc les contacts fluides.
+
+Les articulations relient deux points de référence portés par des corps rigides. Le centre de gravité d'un /RBODY étant posé au point maître (ICOG = 3), un pivot placé ailleurs aurait faussé l'inertie : d'où les « points entraînés ». Le contrôle des jeux est une estimation sur le maillage, jamais bloquante. Rien n'a été lancé dans un Starter ni sous Windows. Détail : `collaboration/CONTACTS.md` et `docs/etat_versions.md` v3.50.
+
 ## 2026-12-22 — Préprocesseur, M6 : types de contact
 
 Louis donne accès aux CFG réels (dépôt OpenCourant, contacts seulement) et fixe le parcours : l'utilisateur choisit un type de contact dans la bibliothèque, modélisé par une ou plusieurs interfaces.

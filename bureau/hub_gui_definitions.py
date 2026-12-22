@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.12 (2026-12-22, M6 : choix d'un type de contact, GD13) ; 1.11 (2026-12-22, M6 : rôles de contact sur des sélections, GD12) ; 1.10 (2026-12-21, rotations RBODY) ; 1.9 (2026-12-21, repères cartésiens fixes) ; 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
+VERSION : 1.13 (2026-12-22, M6 : articulations, points entraînés, contrôle des jeux, GD14) ; 1.12 (2026-12-22, M6 : choix d'un type de contact, GD13) ; 1.11 (2026-12-22, M6 : rôles de contact sur des sélections, GD12) ; 1.10 (2026-12-21, rotations RBODY) ; 1.9 (2026-12-21, repères cartésiens fixes) ; 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
 ================================================================================
 
@@ -78,6 +78,10 @@ GD13 (1.12, M6, demande de Louis du 2026-12-22) L'utilisateur choisit un TYPE
     sa place : « Nouveau contact » ouvre la liste (hub_gui_type_contact) dès
     qu'il y en a plusieurs. Les valeurs d'indicateur absentes des choix du
     .cfg sont signalées sans bloquer (K18).
+GD14 (1.13, M6) ARTICULATIONS ET RESSORTS (DC18) : fiche dans
+    hub_gui_articulations. La fiche d'un /RBODY coche ses points entraînés
+    (DC17). « Contrôler les jeux » mesure à la demande (hub_jeux) et choisit
+    dans la vue les nœuds déjà dans la matière ; rien n'est corrigé.
 GD11 Les propriétés solides utilisent la même sélection que les matériaux.
     La topologie est recalculée seulement quand le maillage change.
 ================================================================================
@@ -95,16 +99,19 @@ from PySide6.QtWidgets import (
     QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
+from bureau.hub_gui_articulations import FicheArticulation
 from bureau.hub_gui_proprietes import FichePropriete, dialogue_parametres
 from bureau.hub_gui_type_contact import BoiteTypeContact, choix_de_recette, modelise_par
 from mailleur import hub_proprietes as hp
 from coeur.hub_langue import marquer, tr
+from mailleur import hub_articulations as ha, hub_jeux as hj
 from mailleur import hub_definitions_cao as dc, hub_export_rad as export, hub_liaisons as hl
 
-__version__ = "1.12"
+__version__ = "1.13"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
+ARTICULATION = "m_articulation"
 BRANCHE, PIECE, MATERIAU, CONDITION, CONTACT, STARTER, REFERENCE, RIGIDE = (
     "m_branche", "m_piece", "m_materiau", "m_condition", "m_contact", "m_starter", "m_reference", "m_rigide")
 PROPRIETE = "m_propriete"
@@ -113,7 +120,7 @@ LIBELLES_BRANCHES = {
     "proprietes": marquer("Propriétés solides"),
     dc.BCS: marquer("Conditions aux limites"), dc.INIVEL: marquer("Conditions initiales"),
     "contacts": marquer("Contacts"), "references": marquer("Points de référence"),
-    "rigides": marquer("Liaisons rigides")}
+    "rigides": marquer("Liaisons rigides"), "articulations": marquer("Articulations et ressorts")}
 LIBELLES_RIGIDES = {dc.RBODY: marquer("Corps rigide (/RBODY)"), dc.RBE2: marquer("Liaison cinématique (/RBE2)"),
                     dc.RBE3: marquer("Répartition (/RBE3)")}
 DDL = ("Tx", "Ty", "Tz", "Wx", "Wy", "Wz")
@@ -167,6 +174,7 @@ class BrancheModele(QObject):
         self.fiche_contact = self._construire_fiche_contact()
         self.fiche_reference = self._construire_fiche_reference()          # GD9
         self.fiche_rigide = self._construire_fiche_rigide()                # GD10
+        self.articulation = FicheArticulation(self)                        # GD14
         self.fiche_starter = self._construire_fiche_starter()
 
     # --- ressources (GD4) ----------------------------------------------------------------
@@ -340,6 +348,11 @@ class BrancheModele(QObject):
         disposition.addWidget(self.bouton_contact)
         self.zone_roles = QVBoxLayout()
         disposition.addLayout(self.zone_roles)
+        self.bouton_jeux = QPushButton(tr("Contrôler les jeux"))                  # GD14
+        self.bouton_jeux.setToolTip(tr("Estime sur le maillage les pénétrations et le jeu mini avant calcul."))
+        self.bouton_jeux.clicked.connect(lambda: self.controler_jeux())
+        disposition.addWidget(self.bouton_jeux)
+        self.etiquette_jeux = self.onglet._texte(disposition, note=True)
         self.listes_roles: dict[str, QListWidget] = {}
         self.cibles_roles: dict[str, QComboBox] = {}
         self.etiquette_contact = self.onglet._texte(disposition, note=True)
@@ -400,6 +413,15 @@ class BrancheModele(QObject):
         self.liste_selections_rigide.setMinimumHeight(110)
         self.liste_selections_rigide.itemChanged.connect(self._fiche_rigide_changee)
         disposition.addWidget(self.liste_selections_rigide)
+        self.titre_points_rigide = QLabel(tr("POINTS ENTRAÎNÉS"))                 # DC17
+        self.titre_points_rigide.setProperty("role", "surtitre")
+        disposition.addWidget(self.titre_points_rigide)
+        self.liste_points_rigide = QListWidget()
+        self.liste_points_rigide.setMinimumHeight(70)
+        self.liste_points_rigide.setToolTip(tr("Autres points de référence portés par ce corps, pour y attacher une "
+                                               "articulation ou un ressort."))
+        self.liste_points_rigide.itemChanged.connect(self._fiche_rigide_changee)
+        disposition.addWidget(self.liste_points_rigide)
         self.bloc_ddl_rigide = QWidget()
         grille = QGridLayout(self.bloc_ddl_rigide)
         grille.setContentsMargins(0, 0, 0, 0)
@@ -500,12 +522,12 @@ class BrancheModele(QObject):
     def _liste(self, genre: str) -> list[dict]:
         return {PROPRIETE: self.definitions.proprietes, MATERIAU: self.definitions.materiaux, CONDITION: self.definitions.conditions,
                 CONTACT: self.definitions.contacts, REFERENCE: self.definitions.references,
-                RIGIDE: self.definitions.rigides}[genre]
+                RIGIDE: self.definitions.rigides, ARTICULATION: self.definitions.articulations}[genre]
 
     def ligne(self, cle) -> dict | None:
         """La définition d'une clé (genre, rang), ou None."""
         genre, rang = cle
-        if genre not in (PROPRIETE, MATERIAU, CONDITION, CONTACT, REFERENCE, RIGIDE):
+        if genre not in (PROPRIETE, MATERIAU, CONDITION, CONTACT, REFERENCE, RIGIDE, ARTICULATION):
             return None
         liste = self._liste(genre)
         return liste[rang] if 0 <= rang < len(liste) else None
@@ -561,6 +583,9 @@ class BrancheModele(QObject):
                   (REFERENCE, i), r["actif"])
         for i, r in enumerate(self.definitions.rigides):                             # GD10
             ligne(branches["rigides"], [r["nom"], f"/{r['genre']} · {r['reference'] or '?'}"], (RIGIDE, i), r["actif"])
+        for i, l in enumerate(self.definitions.articulations):                       # GD14
+            ligne(branches["articulations"], [l["nom"], tr(ha.LIBELLES.get(l["genre"], l["genre"]))],  # LG8-ok
+                  (ARTICULATION, i), l["actif"])
         ligne(self.arbre, [tr("Starter"), "⚠" if problemes else ""], (STARTER, 0))
         item = self._lignes.get(self.courante)
         if item is not None:
@@ -612,6 +637,9 @@ class BrancheModele(QObject):
             elif genre == RIGIDE and self.ligne(self.courante):
                 self._poser_rigide(self.ligne(self.courante))
                 self.onglet.fiches.setCurrentWidget(self.fiche_rigide)
+            elif genre == ARTICULATION and self.ligne(self.courante):
+                self.articulation.poser(self.ligne(self.courante))
+                self.onglet.fiches.setCurrentWidget(self.articulation.fiche)
             else:
                 self.onglet.fiches.setCurrentWidget(self.fiche_starter)
         finally:
@@ -675,6 +703,8 @@ class BrancheModele(QObject):
             o.edition.physique(ligne, s)
         if genre == CONTACT and ligne and ligne["actif"]:
             o.edition.roles(self._faces_roles(ligne))
+        if genre == ARTICULATION and ligne:
+            o.edition.articulation(ligne)
         self.montrer_references()
 
     def montrer_references(self) -> None:
@@ -926,12 +956,31 @@ class BrancheModele(QObject):
             (r.nom + (f"   [{r.categorie}]" if getattr(r, "categorie", "") else ""), r.nom, True)
             for r in self._recettes()], c["recette"], vide=tr("(choisir)"))
         self._decrire_type(c)
+        self.etiquette_jeux.setText("")
         self._poser_roles(c)
         self.etiquette_contact.setText(
             (motif + "\n" if motif else "")
             + tr("Choisissez des pièces, des faces ou des nœuds en 3D puis affectez-les à un rôle. Une liaison du "
                  "Starter (/INTER/TYPE2) relie deux maillages distincts ; une paire « Collée » a déjà des nœuds "
                  "communs. Les retouches manuelles du fichier se font dans RadEdit Legacy."))
+
+    def controler_jeux(self) -> list:
+        """GD14. Mesure le contact affiché ; choisit les nœuds qui pénètrent. Rend les mesures."""
+        o, c = self.onglet, self.ligne(self.courante)
+        if self.courante[0] != CONTACT or c is None:
+            return []
+        if o.maillage is None or o.maillage_perime():
+            self.etiquette_jeux.setText(tr("Maillage à générer ou à actualiser."))
+            return []
+        if not c["actif"]:
+            self.etiquette_jeux.setText(tr("Contact désactivé."))
+            return []
+        mesures = hj.mesurer(self.definitions, o.maillage, o.modele.selections, self._recettes(), c["nom"])
+        self.etiquette_jeux.setText("\n".join(x.phrase() for x in mesures) or tr("Aucune interface."))
+        noeuds = sorted({n for x in mesures for n in x.noeuds})
+        if noeuds:
+            o.montrer_noeuds(noeuds)
+        return mesures
 
     def _decrire_type(self, c: dict) -> None:
         """GD13. Ce que le type choisi écrira, et ce qui l'empêche."""
@@ -1100,12 +1149,7 @@ class BrancheModele(QObject):
                  selection=(self.choix_selection_reference.currentData() or "") if centre else "")
         if nouveau != ancien:                                   # les liaisons et conditions suivent
             self.onglet.modele.renommer_cible(ancien, nouveau)
-            for ligne in self.definitions.rigides:
-                if ligne["reference"].lower() == ancien.lower():
-                    ligne["reference"] = nouveau
-            for c in self.definitions.conditions:
-                if c["selection"].lower() == ancien.lower():
-                    c["selection"] = nouveau
+            self.definitions.renommer_reference(ancien, nouveau)
         self._maj_fiche_reference(r)
         self._ranger()
         self._montrer()
@@ -1144,15 +1188,29 @@ class BrancheModele(QObject):
             item.setCheckState(Qt.Checked if nom.lower() in {n.lower() for n in r["selections"]} else Qt.Unchecked)
             self.liste_selections_rigide.addItem(item)
         self.liste_selections_rigide.blockSignals(False)
+        self.liste_points_rigide.blockSignals(True)
+        self.liste_points_rigide.clear()
+        portes = {n.lower() for n in r.get("points", ())}
+        for x in self.definitions.references:
+            if x["nom"].lower() != r["reference"].lower() or x["nom"].lower() in portes:
+                item = QListWidgetItem(x["nom"])
+                item.setData(ROLE, x["nom"])
+                item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+                item.setCheckState(Qt.Checked if x["nom"].lower() in portes else Qt.Unchecked)
+                self.liste_points_rigide.addItem(item)
+        self.liste_points_rigide.blockSignals(False)
         for case, valeur in zip(self.cases_ddl_rigide, r["ddl"]):
             case.setChecked(valeur)
         self._maj_fiche_rigide(r)
 
     def _maj_fiche_rigide(self, r: dict) -> None:
         self.bloc_ddl_rigide.setVisible(r["genre"] != dc.RBODY)
+        for objet in (self.titre_points_rigide, self.liste_points_rigide):         # visible aussi pour décocher
+            objet.setVisible(r["genre"] == dc.RBODY or bool(r.get("points")))
         self.etiquette_rigide.setText({
             dc.RBODY: tr("Le point de référence est le nœud maître ; masse et inerties calculées depuis les "
-                         "nœuds liés (ICOG = 3)."),
+                         "nœuds liés (ICOG = 3). Le centre de gravité est posé à ce point : placez-le au "
+                         "centre du corps, et utilisez un point entraîné pour une articulation ailleurs."),
             dc.RBE2: tr("Le point de référence est le nœud indépendant ; les degrés cochés des nœuds liés le "
                         "suivent (Iflag = 0)."),
             dc.RBE3: tr("Le point de référence est le nœud dépendant : il suit la moyenne pondérée des nœuds "
@@ -1170,6 +1228,11 @@ class BrancheModele(QObject):
                              for i in range(self.liste_selections_rigide.count())
                              if self.liste_selections_rigide.item(i).checkState() == Qt.Checked],
                  ddl=[case.isChecked() for case in self.cases_ddl_rigide])
+        points = [i.data(ROLE) for i in map(self.liste_points_rigide.item, range(self.liste_points_rigide.count()))
+                  if i.checkState() == Qt.Checked]
+        r.pop("points", None)
+        if points:
+            r["points"] = points
         self._maj_fiche_rigide(r)
         self._ranger()
         self._montrer()
@@ -1190,7 +1253,8 @@ class BrancheModele(QObject):
                                (tr("Vitesse angulaire initiale"), lambda: self.ajouter_condition(dc.INIROT)),
                                (tr("Contact…"), self.nouveau_contact),
                                (tr("Point de référence"), self.ajouter_reference),
-                               (tr("Liaison rigide"), self.ajouter_rigide)):
+                               (tr("Liaison rigide"), self.ajouter_rigide),
+                               (tr("Articulation ou ressort"), self.ajouter_articulation)):
             menu.addAction(libelle, appel).setEnabled(pret)
 
     def _pieces_choisies(self) -> list[int]:
@@ -1305,6 +1369,19 @@ class BrancheModele(QObject):
         self._apres_ajout(RIGIDE, rang)
         return rang
 
+    def ajouter_articulation(self, genre: str = ha.PIVOT) -> int:
+        """Nouvelle articulation (GD14), entre les derniers points de deux corps différents."""
+        corps = self.definitions.corps_des_points()
+        libres: dict[str, str] = {}
+        for r in reversed(self.definitions.references):
+            if r["nom"].lower() in corps:
+                libres.setdefault(corps[r["nom"].lower()], r["nom"])
+        b, a = (list(libres.values()) + ["", ""])[:2]
+        self.definitions.articulations.append(ha.articulation(self.definitions.nom_libre("articulations"), genre, a, b))
+        rang = len(self.definitions.articulations) - 1
+        self._apres_ajout(ARTICULATION, rang)
+        return rang
+
     def _menu(self, position) -> None:
         item = self.arbre.itemAt(position)
         cle = tuple(item.data(0, ROLE)) if item is not None else (BRANCHE, "")
@@ -1334,9 +1411,9 @@ class BrancheModele(QObject):
         liste = self._liste(genre)
         double = copy.deepcopy(liste[rang])
         cle_nom = {PROPRIETE: "proprietes", MATERIAU: "materiaux", CONTACT: "contacts", REFERENCE: "references",
-                   RIGIDE: "rigides"}.get(genre, double.get("genre"))
+                   RIGIDE: "rigides", ARTICULATION: "articulations"}.get(genre, double.get("genre"))
         double["nom"] = self.definitions.nom_libre(cle_nom)
-        if genre in (MATERIAU, RIGIDE, PROPRIETE):                 # DC3, DC12 : une copie active serait refusée
+        if genre in (MATERIAU, RIGIDE, PROPRIETE, ARTICULATION):                 # DC3, DC12 : une copie active serait refusée
             double["actif"] = False
         liste.insert(rang + 1, double)
         self._apres_ajout(genre, rang + 1)
@@ -1405,12 +1482,13 @@ class BrancheModele(QObject):
         """GD12. Refus lus dans le maillage ; les remarques vont dans les définitions."""
         o = self.onglet
         recettes = self._recettes() if self.definitions.contacts else []
-        cle = (o.empreinte_maillage, repr(self.definitions.en_dict()), repr(o.modele.selections), repr(recettes))
+        cle = (o.empreinte_maillage, repr(self.definitions.en_dict()), repr(o.modele.selections), repr(recettes),
+               repr(o.modele.calcul.charges))
         if getattr(self, "_cle_interactions", None) != cle:
             try:
                 refus, remarques = hl.interactions(
                     self.definitions, o.maillage, o.modele.selections, recettes,
-                    {t: f.pieces for t, f in o.geometrie.faces.items()})
+                    {t: f.pieces for t, f in o.geometrie.faces.items()}, o.modele.calcul.charges)
                 self._rendu_interactions = refus, remarques + hl.remarques_options(
                     self.definitions, recettes, getattr(self.ressources(), "catalogue", None))
             except ValueError as exc:
