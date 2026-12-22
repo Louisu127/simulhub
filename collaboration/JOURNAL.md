@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Codex — Infrastructure, dépendances et lisibilité — en revue
+
+- Branche `gpt6/dependances-lisibilite` → `gpt6/chantier-preprocesseur`, base `d6ece9b`. Lot indépendant de M8/M9 ; pas de déplacement de code métier ni de changement du format .shm.
+- Manifestes pip standardisés : `requirements.txt` à la racine (alias historique conservé), serveur existant et RadEdit web. Contraintes inchangées ; installateur, réparation et mise à jour adaptés, y compris restauration vers un manifeste ancien. Documentation dans [docs/](../docs/README.md), README FR/EN alignés sur le pipeline natif et la branche CalculiX distincte.
+- Tests Linux : 12 tests ciblés, 11 réussis, 1 ignoré Windows ; catalogue anglais et compilation vérifiés. Lecture pip des deux manifestes bureau identique. Windows, Docker, installation réelle et suite pytest non exécutés.
+- Le graphe GitHub dépend de la branche par défaut et de son activation ; aucune fusion main ni activation automatique de Dependabot.
+
 ## 2026-12-22 — Coordination — M9 confié à Claude, M8 phase 2 à Codex
 
 - PR 71 et 72 intégrées ; cible `80e5689`. [Mission M9 et contrats partagés](M9_M8.md) ; départ de la tête actuelle du chantier, branches indépendantes et PR par milestone.

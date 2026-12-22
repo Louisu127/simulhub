@@ -1,7 +1,7 @@
 @echo off
 rem =============================================================================
 rem SimulHub - installation des dependances
-rem version = 1.7 (2026-12-20) ; 1.7 : diagnostic et reparation ciblee de Qt ; 1.6 : gmsh (mailleur integre, page Modele) ; 1.5 : PySide6 fige avec pyside6-scintilla, un seul Python pour SimulHub et RadEdit ; 1.4 : h5py (courbe d'une sonde de la vue 3D) ; 1.3 : liste lue dans requirements-bureau.txt,
+rem version = 1.8 (2026-12-22 : manifeste standard) ; 1.7 (2026-12-20) ; 1.7 : diagnostic et reparation ciblee de Qt ; 1.6 : gmsh (mailleur integre, page Modele) ; 1.5 : PySide6 fige avec pyside6-scintilla, un seul Python pour SimulHub et RadEdit ; 1.4 : h5py (courbe d'une sonde de la vue 3D) ; 1.3 : liste lue dans requirements.txt,
 rem Python trouve par _trouver_python.bat ; 1.2 : vtk pour la page Vue 3D
 rem =============================================================================
 rem
@@ -43,7 +43,7 @@ rem
 rem Le convertisseur VTKHDF (outils\VTKHDF) a son propre install.bat ; il n'est
 rem pas touche ici.
 rem
-rem (1.3) La liste des paquets est dans requirements-bureau.txt : c'est la
+rem (1.3) La liste des paquets est dans requirements.txt : c'est la
 rem SEULE liste, lue aussi par setup.exe et par la mise a jour (qui relance
 rem pip quand elle change). Les explications ci-dessus restent ici.
 rem
@@ -63,7 +63,7 @@ set "PYTHON=%PYTHON_DOSSIER%\python.exe"
 echo Interpreteur : "%PYTHON%"
 echo.
 echo === Installation des dependances ===
-"%PYTHON%" -m pip install --no-warn-script-location -r "%DOSSIER%requirements-bureau.txt"
+"%PYTHON%" -m pip install --no-warn-script-location -r "%DOSSIER%requirements.txt"
 if not "%errorlevel%"=="0" (
     set "ECHEC=1"
     echo ECHEC de pip : voir les messages ci-dessus.
@@ -128,7 +128,7 @@ choice /C ON /M "Reinstaller uniquement ces paquets dans le Python de SimulHub ?
 if errorlevel 2 exit /b 1
 if not errorlevel 1 exit /b 1
 rem -c applique les versions du projet sans reinstaller les autres paquets.
-"%PYTHON%" -I -m pip install --no-user --only-binary=:all: --no-cache-dir --force-reinstall --no-warn-script-location -c "%DOSSIER%requirements-bureau.txt" PySide6 pyside6-scintilla
+"%PYTHON%" -I -m pip install --no-user --only-binary=:all: --no-cache-dir --force-reinstall --no-warn-script-location -c "%DOSSIER%requirements.txt" PySide6 pyside6-scintilla
 if not "%errorlevel%"=="0" (
     echo ECHEC de la reparation Qt. Voir le premier message de pip ci-dessus.
     exit /b 1
