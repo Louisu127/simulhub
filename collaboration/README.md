@@ -13,6 +13,7 @@ Git ne synchronise pas les conversations. Une modification locale reste invisibl
 ## Répartition actuelle
 
 - [M9 — ergonomie, mesures et essais manuels](ERGONOMIE.md) : à lire avant de modifier les arbres, les fiches ou la vue 3D.
+- [Matériaux, viscosités et rupture (M5)](MATERIAUX.md) : ce qui est vérifié sur les CFG réels, ce qui ne l’est pas.
 - [Familles d’éléments et transitions (M8)](ELEMENTS.md) : couverture, limites, cas refusés.
 - [Travail parallèle M8 / M9 — mission Claude](M9_M8.md) : ergonomie et performances 3D, périmètre et contrats avec Codex (familles d’éléments).
 - [Finalisation M6 — instructions Claude](M6_FINALISATION.md) : périmètre complet, priorités, contrats M7, tests et critères de clôture.

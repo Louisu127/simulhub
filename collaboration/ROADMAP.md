@@ -8,7 +8,7 @@
 | M2 | Identité et réparation des sélections CAO | Intégré au chantier, [PR 55](https://github.com/Louisu127/simulhub/pull/55) |
 | M3 | Rapprochement avec main et correctifs d’intégration | [PR 56](https://github.com/Louisu127/simulhub/pull/56) en brouillon. Ne pas fusionner. Cette branche ne suit pas automatiquement le chantier. |
 | M4 | Conditions, chargements et repères | Repères cartésiens intégrés par la [PR 57](https://github.com/Louisu127/simulhub/pull/57). [Translations intégrées par la PR 58](https://github.com/Louisu127/simulhub/pull/58). [PR 62 rotations et moments sur RBODY](https://github.com/Louisu127/simulhub/pull/62) intégrée ; essais Windows à faire. |
-| M5 | Matériaux, propriétés, rupture | [PR 64 profils intégrée](https://github.com/Louisu127/simulhub/pull/64). [PR 65 contrôle préalable intégrée](https://github.com/Louisu127/simulhub/pull/65) ; vérifier les CFG réels et les unités. |
+| M5 | Matériaux, propriétés, rupture | [PR 64 profils intégrée](https://github.com/Louisu127/simulhub/pull/64). [PR 65 contrôle préalable intégrée](https://github.com/Louisu127/simulhub/pull/65) ; CFG réels, unités et combinaisons vérifiés par Claude à la demande de Louis (22/12), en revue. [Couverture et limites](MATERIAUX.md). Reste l’essai dans un vrai Starter. |
 | M6 | Contacts et liaisons | [PR 68 intégrée](https://github.com/Louisu127/simulhub/pull/68). Rôles sur sélections nommées, contrôles à blanc, recette proposée depuis le catalogue, nœuds partagés. [Couverture et limites](CONTACTS.md). [Finalisation M6 confiée à Claude](M6_FINALISATION.md) : contacts par type intégrés, [PR 70](https://github.com/Louisu127/simulhub/pull/70) ; articulations, ressorts, contrôles de cumul et de jeu intégrés ([PR 72](https://github.com/Louisu127/simulhub/pull/72)). Exclusions de cartes acceptées par Louis pour l’instant (22/12). Fonctionnellement terminé ; « validé » seulement après ses essais Windows et Starter réel. |
 | M7 | Paramétrage Engine | PR 67 et [PR 69](https://github.com/Louisu127/simulhub/pull/69) intégrées : AMS, historiques solides/contacts, sections de mesure. Tests de génération effectués ; essais Windows/solveur et validation Louis en attente. Autres fonctions Engine reportées après main et fiabilisation physique. |
 | Mailleur | Révolution de deux secteurs STEP | [OG17 intégré](https://github.com/Louisu127/simulhub/pull/59), [OG18 intégré](https://github.com/Louisu127/simulhub/pull/60). Essai bureau Windows à faire. |
@@ -24,8 +24,9 @@
 Le lot de contrôle préalable compose les cartes matériaux à blanc avec le catalogue
 et les unités du Starter ; les erreurs sont nommées par affectation.
 Contrôles automatisés sur les champs du Starter pour LAW2 en traction, LAW36,
-LAW42 Mooney-Rivlin, BIQUAD et LAW70 avec Prony. Reste à vérifier les CFG réels
-et les autres combinaisons de lois, de propriétés et de rupture.
+LAW42 Mooney-Rivlin, BIQUAD et LAW70 avec Prony. Les 32 combinaisons de loi, viscosité
+et rupture sont relues sur les CFG réels, unités comprises : [détails](MATERIAUX.md).
+Reste l’essai dans un vrai Starter, puis la validation de Louis.
 
 ## Décisions de Louis en vigueur
 

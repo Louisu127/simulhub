@@ -258,7 +258,7 @@ then add it to the relevant groups and laws.
 | Arruda-Boyce | LAW92 | mu, D, lambda_m |
 | Fitted to a test | LAW69 | a uniaxial test curve |
 | Elasto-plastic foam | LAW33 (FOAM_PLAS) | E, A/B/C or a flow curve, P0, Phi |
-| Foam, viscous skeleton | LAW33, Ka = 1 | same, plus E1, E2, Et and the viscosities |
+| Foam, viscous skeleton | LAW33, Ka = 1 | same, plus E1, E2 and both viscosities (required), Et |
 | Visco-elastic foam | LAW35 (FOAM_VISC) | E, nu, E1, E2, n, C1 to C3 or a pressure curve |
 | Tabulated hyperelastic foam | LAW88 | a bundle of loading curves, optional unloading |
 | **Tabulated foam (0.21)** | **LAW70 (FOAM_TAB)** | **E0, Emax, a bundle of loading curves, an optional bundle of unloading curves** |
@@ -289,7 +289,8 @@ entered **once per material**, in the "Viscosité (Prony)" tab; the choice none
 - `/VISC/PRONY` is only supported by terms (Itab = 0). Relaxation or DMA
   curves (Itab = 1 or 2) are not.
 - `/VISC/LPRONY` can only be used with a total strain formulation
-  (`Ismstr = 10` or `12` in `/PROP/SOLID`). RadEdit cannot check this from the
+  (`Ismstr = 10` or `12` in `/PROP/SOLID`). Automatic Ismstr does not
+  suit LAW70. RadEdit cannot check this from the
   library. The `.cfg` does not say which laws accept Form = 1: check the law's
   documentation before the first run.
 
@@ -462,8 +463,8 @@ composes every law of the library (with BIQUAD and with each compatible
 viscosity) with the REAL catalogue pointed to by `rad_config.ini` (and a second
 one, 0.17, which composes the ballistic contact recipe on the same catalogue),
 and which is skipped if the installation is missing. **Run it at least once on
-the real machine**: it is the one that checks the family (`VISC`) under which
-the index files the two viscosities.
+the real machine**: it is the one that checks the names (`VISC_PRONY`,
+`VISC_LPRONY`) under which the index files the two viscosities.
 
 Interface tests also fail if an exception is raised in a Qt signal: PySide6
 only prints it, and the test would pass otherwise.

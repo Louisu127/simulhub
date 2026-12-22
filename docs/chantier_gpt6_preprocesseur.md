@@ -84,7 +84,7 @@ l'analyse des diagnostics du solveur restent à intégrer.
 
 ### Conventions et limites
 
-- Format Starter 2025, unités Mg, mm et s. Les forces sont en N, les pressions
+- Format Starter du catalogue des cartes installé (2026 ; 2025 sans catalogue), unités Mg, mm et s. Les forces sont en N, les pressions
   en MPa. Les cinq solides traités sont les tétraèdres à 4 et 10 nœuds, le
   prisme à 6 nœuds écrit comme BRICK dégénéré et les hexaèdres à 8 et 20
   nœuds. Sans affectation, les propriétés SOLID conservent les réglages
