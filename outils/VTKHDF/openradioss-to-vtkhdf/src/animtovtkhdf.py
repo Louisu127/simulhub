@@ -1,4 +1,5 @@
 import argparse
+import sys
 import time
 
 from animreader import AnimReader
@@ -29,7 +30,12 @@ class AnimToVTKHDF:
             print(f"Conversion took {round(end-start,2)}s.")
 
     def read(self, file: str):
-        return AnimReader(file, self.verbose).read()
+        # Modifie par SimulHub (2026-12-22) : nommer l'animation fautive (souvent
+        # la derniere, tronquee par l'arret du calcul).
+        try:
+            return AnimReader(file, self.verbose).read()
+        except ValueError as err:
+            raise ValueError(f"{file}: {err}") from err
 
 
 if __name__ == "__main__":
@@ -59,6 +65,12 @@ if __name__ == "__main__":
     parser.add_argument("outfile", type=str, help="output file")
 
     args = parser.parse_args()
+
+    # Modifie par SimulHub (2026-12-22) : la console Windows (cp1252) ne sait pas
+    # ecrire tous les caracteres d'un titre ; l'affichage ne doit pas arreter
+    # la conversion.
+    sys.stdout.reconfigure(errors="replace")
+
     converter = AnimToVTKHDF(verbose=not args.quiet, static=not args.nostatic)
 
     try:
@@ -67,3 +79,6 @@ if __name__ == "__main__":
         print(
             f"Could not write {args.infiles} as VTKHDF file {args.outfile}: {err.args}"
         )
+        # Modifie par SimulHub (2026-12-22) : sans ce code, l'echec passait pour
+        # une reussite et laissait un .vtkhdf vide.
+        sys.exit(1)

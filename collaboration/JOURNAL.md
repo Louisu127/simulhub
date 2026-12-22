@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — Correctif, conversion VTKHDF illisible — en revue
+
+- Branche `claude/project-thread-dta2go` → `gpt6/chantier-preprocesseur`, base `46beb85`. Défaut signalé par Louis. Fichiers : outils/VTKHDF (enveloppe 1.3, copie du convertisseur Kitware), test_hub_vtkhdf, docs/etat_versions. Rien dans mailleur/, bureau/ ni le format .shm.
+- Un titre accentué arrêtait le convertisseur, qui sortait quand même avec le code 0. Titres lus en latin-1, échec signalé (code 30), fichier contrôlé avant de prendre son nom final. Une pièce sans élément est écartée.
+- Linux, Python 3.13, h5py et VTK : 9 tests réussis dans test_hub_vtkhdf, suite complète non relancée. Accents introduits à la main dans de vraies animations. Windows et animation accentuée issue du solveur non essayés.
+- `main` a le même défaut. Prochaine action : essai de Louis sur son calcul.
+
 ## 2026-12-22 — Claude — Bibliothèque de contacts livrée — en revue
 
 - Branche `claude/project-thread-esnr66` → `gpt6/chantier-preprocesseur`, base `ff903a7`. Demande de Louis : la bibliothèque de contacts manquait dans la PR.
