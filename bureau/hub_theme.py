@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_theme.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-22, M9 : rôle « segment », mode de choix de la vue 3D) ; 1.7 (2026-12-18 : bouton « primaire » grisé quand il est désactivé, lot 6a) ; 1.6 (2026-12-17 : refonte RF3 — rôle « barre_outils » déclaré) ; 1.5 (2026-12-17 : refonte RF2 — rôles « section_titre » et « arbre_etabli ») ; 1.4 (2026-12-17 : refonte RF1 — rôles « rail_groupe », « barre_etude », « barre_etude_titre », « barre_etude_fichier ») ; 1.3 (2026-12-16 : libellés des thèmes marqués pour la traduction) ; 1.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.1
+VERSION : 1.9 (2026-12-22 : actions Qt lues par QWidget.actions, correctif de la PR 56) ; 1.8 (2026-12-22, M9 : rôle « segment », mode de choix de la vue 3D) ; 1.7 (2026-12-18 : bouton « primaire » grisé quand il est désactivé, lot 6a) ; 1.6 (2026-12-17 : refonte RF3 — rôle « barre_outils » déclaré) ; 1.5 (2026-12-17 : refonte RF2 — rôles « section_titre » et « arbre_etabli ») ; 1.4 (2026-12-17 : refonte RF1 — rôles « rail_groupe », « barre_etude », « barre_etude_titre », « barre_etude_fichier ») ; 1.3 (2026-12-16 : libellés des thèmes marqués pour la traduction) ; 1.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.1
 ================================================================================
 
 ROLE DU MODULE
@@ -101,11 +101,13 @@ from dataclasses import dataclass, fields
 from PySide6.QtCore import QByteArray, QObject, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QPainter, QPalette, QPixmap
 
+from PySide6.QtWidgets import QWidget
+
 from bureau import hub_icones
 
 from coeur.hub_langue import marquer
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 # Les trois choix offerts à l'utilisateur (préférence « theme » de
 # hub_reglages, qui garde sa propre copie de cette liste pour rester sans Qt ;
@@ -651,7 +653,8 @@ def _repeindre_icones(application) -> int:
     nombre = 0
     vus = set()
     for widget in application.allWidgets():
-        for objet in [widget, *widget.actions()]:
+        # Les boîtes d’import peuvent redéfinir actions() pour les choix métier.
+        for objet in [widget, *QWidget.actions(widget)]:
             if id(objet) in vus:
                 continue
             vus.add(id(objet))

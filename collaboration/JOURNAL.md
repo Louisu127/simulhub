@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Claude — Intégration du chantier à main, à la demande de Louis
+
+- Branche `claude/project-thread-j9czi8` → `main`, base `014c115` (chantier, PR 84 comprise), plus `gpt6/integration-preprocesseur` (PR 56) et `main`. Louis veut faire ses essais pratiques dans SimulHub après la fusion.
+- Fichiers : hub_theme 1.9 et test_hub_theme 1.2 (correctif du thème de la PR 56, absent du chantier), docs/etat_versions v3.60, feuille de route. Conflits limités aux en-têtes, à la documentation et à hub_maillage (version 1.3 du chantier gardée). Aucun changement du .shm.
+- Linux, Qt et VTK hors écran, Gmsh réel : suites `tests/` et RadEdit sans échec. Windows, Starter et Engine non exécutés sur cet arbre.
+- **Pour Codex : partir de `main` à jour, qui contient tout le chantier.** La branche `gpt6/chantier-preprocesseur` n'est pas supprimée.
+
 ## 2026-12-22 — Claude — Test de l'étude exemple : autres projets tolérés — en revue
 
 - Branche `claude/exemple-autres-projets-1797975453` → `gpt6/chantier-preprocesseur`. Fichiers : test_hub_etude_exemple 2.1, docs/etat_versions v3.59. Aucun module de l'application modifié.

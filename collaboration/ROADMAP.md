@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | M1 | Contrôles préalables, repère 3D, génération des deux .rad | Intégré au chantier, [PR 54](https://github.com/Louisu127/simulhub/pull/54) |
 | M2 | Identité et réparation des sélections CAO | Intégré au chantier, [PR 55](https://github.com/Louisu127/simulhub/pull/55) |
-| M3 | Rapprochement avec main et correctifs d’intégration | [PR 56](https://github.com/Louisu127/simulhub/pull/56) en brouillon. Ne pas fusionner. Cette branche ne suit pas automatiquement le chantier. |
+| M3 | Rapprochement avec main et correctifs d’intégration | Chantier intégré à `main` le 22/12 à la demande de Louis, avec les correctifs de la [PR 56](https://github.com/Louisu127/simulhub/pull/56). |
 | M4 | Conditions, chargements et repères | Repères cartésiens intégrés par la [PR 57](https://github.com/Louisu127/simulhub/pull/57). [Translations intégrées par la PR 58](https://github.com/Louisu127/simulhub/pull/58). [PR 62 rotations et moments sur RBODY](https://github.com/Louisu127/simulhub/pull/62) intégrée ; essais Windows à faire. |
 | M5 | Matériaux, propriétés, rupture | [PR 64 profils intégrée](https://github.com/Louisu127/simulhub/pull/64). [PR 65 contrôle préalable intégrée](https://github.com/Louisu127/simulhub/pull/65) ; CFG réels, unités et combinaisons vérifiés par Claude à la demande de Louis (22/12), en revue. [Couverture et limites](MATERIAUX.md). Reste l’essai dans un vrai Starter. |
 | M6 | Contacts et liaisons | [PR 68 intégrée](https://github.com/Louisu127/simulhub/pull/68). Rôles sur sélections nommées, contrôles à blanc, recette proposée depuis le catalogue, nœuds partagés. [Couverture et limites](CONTACTS.md). [Finalisation M6 confiée à Claude](M6_FINALISATION.md) : contacts par type intégrés, [PR 70](https://github.com/Louisu127/simulhub/pull/70) ; articulations, ressorts, contrôles de cumul et de jeu intégrés ([PR 72](https://github.com/Louisu127/simulhub/pull/72)). Exclusions de cartes acceptées par Louis pour l’instant (22/12). Fonctionnellement terminé ; « validé » seulement après ses essais Windows et Starter réel. |
@@ -16,7 +16,7 @@
 | Mailleur | Paramètres par pièce | [PR 63 intégrée](https://github.com/Louisu127/simulhub/pull/63), non validée par Louis. [PR 66 correctif autonomie intégrée](https://github.com/Louisu127/simulhub/pull/66) : migration automatique des tailles par pièce, raffinements prioritaires, tailles de balayage locales. Essais Gmsh/Windows requis ; formats 6 et 7 compatibles. |
 | M9 | Ergonomie et performances 3D | [PR 75 intégrée](https://github.com/Louisu127/simulhub/pull/75). [Changements, mesures, limites et essais manuels](ERGONOMIE.md), [mission et contrats M8/M9](M9_M8.md). Essais Windows de Louis à faire. Annuler / rétablir non couvert. |
 | M10 | Études de démonstration modifiables | Reporté. Poutre en flexion, compression d’un élastomère, bille sur plaque, assemblage mécanique. |
-| M11 | Essais de Louis et intégration | En attente de couverture fonctionnelle et de validation explicite de Louis après utilisation. |
+| M11 | Essais de Louis et intégration | Intégration à `main` faite avant les essais, à la demande de Louis (22/12). Restent ses essais pratiques dans SimulHub (Windows, Starter et Engine réels). |
 
 ## Avancement M5
 
@@ -32,6 +32,7 @@ Reste l’essai dans un vrai Starter, puis la validation de Louis.
 
 - 22/12 : les 13 cartes /INTER sans proposition automatique (voir [CONTACTS.md](CONTACTS.md)) sont exclues pour l’instant. À terme, simuler des matières explosives : prévoir les contacts fluides et les maillages ALE.
 - Une PR par étape significative et information immédiate à son ouverture. Les ajouts du préprocesseur ciblent `gpt6/chantier-preprocesseur`.
+- 22/12, 23 h 23 UTC : Louis demande de fusionner le chantier dans `main` pour faire ses essais pratiques dans SimulHub. Cette décision remplace, pour cette fusion, la règle suivante. Elle ne vaut pas validation des fonctionnalités.
 - Aucune fusion vers `main` avant revue complète des fonctionnalités et feu vert explicite de Louis après utilisation. Le nombre de tests réussis ne vaut pas accord.
 - Le bureau privilégie SimulHub → Starter et Engine natifs. CalculiX garde le parcours PrePoMax. L’édition manuelle des cartes passe par RadEdit Legacy.
 - Les tests automatiques portent sur la traduction des saisies, la syntaxe, les unités, les références et la connectivité. Les six anciens cas de qualification ne constituent plus une condition de fusion. Les démonstrations et l’interprétation physique restent distinctes des contrôles du générateur.

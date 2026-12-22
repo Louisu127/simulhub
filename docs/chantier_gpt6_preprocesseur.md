@@ -326,7 +326,7 @@ python -m pytest tests/test_hub_definitions_cao.py tests/test_hub_gui_proprietes
 
 ### Lot E — couverture du maillage
 
-- Étudier et intégrer les changements C3D15 de `main`.
+- INP2RAD et la vue de maillage reprennent les C3D15 de `main`. La génération native reste à étendre et à valider.
 - Étendre l'ouvrier Gmsh aux types effectivement convertibles.
 - Ajouter ensuite pyramides, prismes quadratiques et coques selon les
   capacités réelles de Gmsh et les cartes RADIOSS cibles.
