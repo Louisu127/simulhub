@@ -1,10 +1,12 @@
 # Journal de reprise partagé
 
-## 2026-12-22 — Codex — M8 familles solides, phase 1 — en cours
+## 2026-12-22 — Codex — M8 familles solides, phase 1 — en revue
 
 - Branche `gpt6/m8-familles-solides` → `gpt6/chantier-preprocesseur`, base `825a383`.
 - Audit des familles solides et support pyramide linéaire en maillage natif, propriétés, affichage et export. Pas de changement des recettes M6 ni du contrat des historiques M7. Fichiers communs : hub_maillage_cao, ouvrier_gmsh, hub_export_rad, hub_proprietes, vue3d, catalogue anglais.
-- Les interactions de contact/liaison sur nouvelles familles et leurs essais sont réservées à la phase suivante après M6.
+- Livré : pyramide linéaire Gmsh type 7, cinq nœuds persistants, faces et VTK, /BRICK dégénéré symétrique, propriétés SOLID et lecture RAD/INP. Historique .inp refusé pour C3D5. Le blocage des transitions hexas/tétras entre volumes collés reste en place. [Audit et limites](ELEMENTS.md).
+- Linux Python 3.12 : 74 tests ciblés, 72 réussis, 2 ignorés ; 7 nouveaux tests dont rendu VTK réel et mixte synthétique. Compilation et catalogue anglais vérifiés. La suite pytest n’a pas pu être lancée (pytest absent), Gmsh et Qt absents ; solveur et Windows non testés.
+- Suite après M6 : transitions conformes Gmsh, interactions et Starter réel, puis cadrage des coques et autres familles non volumiques. Aucun changement de format ni de recettes M6. Ne pas fusionner main sans validation Louis.
 
 ## 2026-12-22 — Claude — Finalisation M6, 1re partie : contacts — en revue
 

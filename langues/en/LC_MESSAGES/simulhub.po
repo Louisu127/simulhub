@@ -5437,8 +5437,8 @@ msgid "Plus petite taille permise (petits détails, courbures)."
 msgstr "Smallest size allowed (small details, curvatures)."
 
 #: bureau/hub_gui_geometrie.py
-msgid "Linéaire (C3D4, C3D6, C3D8)"
-msgstr "Linear (C3D4, C3D6, C3D8)"
+msgid "Linéaire (C3D4, C3D5, C3D6, C3D8)"
+msgstr "Linear (C3D4, C3D5, C3D6, C3D8)"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Quadratique (C3D10, C3D15, C3D20)"
@@ -10266,6 +10266,10 @@ msgid "Révolution {numero}"
 msgstr "Revolution {numero}"
 
 #: mailleur/hub_maillage_cao.py
+msgid "Les pyramides à 5 nœuds nécessitent la génération native des deux .rad ; l’export .inp historique ne les prend pas en charge."
+msgstr "Five-node pyramids require native generation of both .rad files; legacy .inp export does not support them."
+
+#: mailleur/hub_maillage_cao.py
 msgid "Maillage abîmé : {fichier}"
 msgstr "Damaged mesh: {fichier}"
 
@@ -10536,6 +10540,9 @@ msgstr "Three points O, Y and Z are required."
 #: mailleur/hub_reperes.py
 msgid "Repère local invalide. Choisissez trois points distincts et non alignés."
 msgstr "Invalid local coordinate system. Choose three distinct non-collinear points."
+
+#~ msgid "Linéaire (C3D4, C3D6, C3D8)"
+#~ msgstr "Linear (C3D4, C3D6, C3D8)"
 
 #~ msgid "Paramètre(s) sans valeur par défaut, laissé(s) blanc(s) : {liste}. Il faudra les saisir à l'insertion."
 #~ msgstr "Parameter(s) without a default value, left blank: {liste}. They will have to be entered at insertion."
