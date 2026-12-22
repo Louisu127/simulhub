@@ -1,323 +1,166 @@
-<!-- Version de ce fichier : 1.37 (2026-12-22 : dépendances et plan du dépôt, parcours natif) ; 1.36 (2026-12-20), pour SimulHub 7.5 en cours ; 1.36 : points de référence et liaisons rigides (/RBODY, /RBE2, /RBE3), sélection de points et de pièces entières ; 1.35 : onglet Modèle de la CAO, matériaux et conditions posés sur la CAO, « Écrire le starter » (hub_definitions_cao) ; 1.34 : arbre de construction du maillage façon PrePoMax (onglets Géométrie / Maillage / Modèle) ; 1.33 : révolution complète depuis un quart, assemblages (pièces collées, contacts) ; 1.32 : hexas par balayage depuis une face (C3D8) ; 1.31 : sélections nommées écrites aussi en *SURFACE (/SURF/SEG après inp2rad) ; 1.30 : maillage tétraédrique d'une CAO et écriture du .inp (hub_maillage_cao) ; 1.29 : sélections nommées et fichier modèle SimulHub .shm (hub_fichier_modele) ; 1.28 : géométrie CAO (STEP, IGES, BREP) lue par Gmsh dans la page Modèle (mailleur/) ; 1.27 : face entière par angle dans la page Modèle (hub_faces) ; 1.26 : sélection à la souris dans la page Modèle (nœuds au cadre, faces au clic, /GRNOD/NODE, /SURF/SEG) ; 1.25 : blocage et vitesse initiale depuis la page Modèle (hub_gui_condition) ; 1.24 : page Modèle réagencée (arbre par type, fiche, modifications en bas) ; 1.23 : bibliothèques modifiables depuis la page Modèle (hub_bib_materiaux, hub_bib_contacts) ; 1.22 : page Modèle, contacts ; 1.21 : page Modèle, matériau de la bibliothèque ; 1.20 : page Modèle, changer matériau et propriété d'une pièce, original dans _inp2rad ; 1.19 : cœur de RadEdit partagé (radcoeur/), RadEdit sur le Python de SimulHub ; 1.18 : assistant de courbes dans l'établi commun ; 1.17 : établi commun de l'analyse (hub_etabli) ; 1.16 : rail rangé Pré / Calcul / Post et barre d'étude (hub_gui_contexte) ; 1.15 : voir un modèle .rad / .inp dans la vue 3D (hub_maillage, hub_modele, hub_gui_modele) ; 1.14 : courbe d'une sonde (hub_serie, h5py) ; 1.13 : vue 3D, déformée, sonde, min / max ; 1.12 : setup.exe et page Mises à jour ; 1.11 : onglet Outils externes ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
+<!-- Version de ce fichier : 1.38 (2026-12-22 : refonte complète FR/EN) ; 1.37 (2026-12-22 : dépendances et plan du dépôt, parcours natif) ; 1.36 (2026-12-20), pour SimulHub 7.5 en cours ; 1.36 : points de référence et liaisons rigides (/RBODY, /RBE2, /RBE3), sélection de points et de pièces entières ; 1.35 : onglet Modèle de la CAO, matériaux et conditions posés sur la CAO, « Écrire le starter » (hub_definitions_cao) ; 1.34 : arbre de construction du maillage façon PrePoMax (onglets Géométrie / Maillage / Modèle) ; 1.33 : révolution complète depuis un quart, assemblages (pièces collées, contacts) ; 1.32 : hexas par balayage depuis une face (C3D8) ; 1.31 : sélections nommées écrites aussi en *SURFACE (/SURF/SEG après inp2rad) ; 1.30 : maillage tétraédrique d'une CAO et écriture du .inp (hub_maillage_cao) ; 1.29 : sélections nommées et fichier modèle SimulHub .shm (hub_fichier_modele) ; 1.28 : géométrie CAO (STEP, IGES, BREP) lue par Gmsh dans la page Modèle (mailleur/) ; 1.27 : face entière par angle dans la page Modèle (hub_faces) ; 1.26 : sélection à la souris dans la page Modèle (nœuds au cadre, faces au clic, /GRNOD/NODE, /SURF/SEG) ; 1.25 : blocage et vitesse initiale depuis la page Modèle (hub_gui_condition) ; 1.24 : page Modèle réagencée (arbre par type, fiche, modifications en bas) ; 1.23 : bibliothèques modifiables depuis la page Modèle (hub_bib_materiaux, hub_bib_contacts) ; 1.22 : page Modèle, contacts ; 1.21 : page Modèle, matériau de la bibliothèque ; 1.20 : page Modèle, changer matériau et propriété d'une pièce, original dans _inp2rad ; 1.19 : cœur de RadEdit partagé (radcoeur/), RadEdit sur le Python de SimulHub ; 1.18 : assistant de courbes dans l'établi commun ; 1.17 : établi commun de l'analyse (hub_etabli) ; 1.16 : rail rangé Pré / Calcul / Post et barre d'étude (hub_gui_contexte) ; 1.15 : voir un modèle .rad / .inp dans la vue 3D (hub_maillage, hub_modele, hub_gui_modele) ; 1.14 : courbe d'une sonde (hub_serie, h5py) ; 1.13 : vue 3D, déformée, sonde, min / max ; 1.12 : setup.exe et page Mises à jour ; 1.11 : onglet Outils externes ; 1.10 : réglages personnels dans hub_config_local.ini, version affichée ; 1.9 : libellés du .ini (libelle_en) et messages du cœur traduits ; 1.8 : interface du bureau et du serveur en français ou en anglais ; 1.7 : interface de RadEdit en anglais, sans catalogue ; 1.6 : socle de traduction de l'interface (hub_langue, langues/) ; 1.5 : lien vers la traduction anglaise README.en.md ; 1.4 : page Vue 3D du bureau ; 1.3 : paquet commun vue3d/ ; 1.1 : licence MIT, dépôt public ; 1.2 : section « Ce que SimulHub vous apporte », serveur démarré pour de vrai -->
 # SimulHub
 
-*[English version](README.en.md)*
+**De la géométrie aux résultats de simulation mécanique.**
 
-SimulHub est un atelier de simulation mécanique par éléments finis : préparation du modèle, lancement des calculs et exploitation des résultats.
+[English version](README.en.md) · [Téléchargements](https://github.com/Louisu127/simulhub/releases) · [Documentation](docs/README.md) · [Signaler un problème](https://github.com/Louisu127/simulhub/issues)
 
-**Parcours du préprocesseur de cette branche de chantier :** la version bureau intègre un mailleur Gmsh et un éditeur 3D de modèles `.shm`. La génération native produit le Starter et l'Engine sans passage obligatoire par INP2RAD.
+SimulHub est un environnement libre de préparation, de pilotage et de post-traitement de simulations par éléments finis. Il réunit le préprocesseur 3D, la gestion des études et l'exploitation des résultats dans une même application, avec un parcours dédié à la dynamique explicite sous OpenCourant/OpenRADIOSS.
 
+SimulHub ne remplace pas le solveur : il construit son modèle, prépare ses fichiers d'entrée, pilote son exécution et facilite la lecture de ses résultats.
+
+> **État de cette branche** — Le préprocesseur natif est en cours d'intégration et d'essais. Les fonctionnalités décrites ici sont présentes dans le chantier, mais ne sont pas toutes validées sur Windows et avec le solveur réel. Les versions publiées peuvent proposer le parcours historique. Consulter la [feuille de route](collaboration/ROADMAP.md) avant de choisir une version.
+
+## Du modèle au calcul
+
+```mermaid
+flowchart TD
+    G["Géométrie CAO / maillage"] --> P["Préprocesseur SimulHub"]
+    G --> C["PrePoMax"]
+    P --> M["Étude .shm + données de maillage"]
+    M --> R["Starter _0000.rad + Engine _0001.rad"]
+    R --> S["OpenCourant / OpenRADIOSS"]
+    S --> A["Animations"]
+    S --> H["Historiques temporels"]
+    A --> V["VTKHDF · Vue 3D / ParaView"]
+    H --> T["CSV · Courbes"]
+    C --> X["CalculiX"]
+    X --> Y["Résultats dans PrePoMax"]
 ```
-Bureau :
-CAO ──► SimulHub (Gmsh, modèle .shm) ──► Starter + Engine .rad
-                                               │
-                                               ▼
-                                         OpenCourant / OpenRADIOSS
-                                               │
-                           ┌───────────────────┴────────────────────┐
-                     .vtkhdf → Vue 3D / ParaView             .csv → Courbes
 
-Parcours distinct : CAO → PrePoMax → CalculiX
-Parcours historique : PrePoMax → .inp → INP2RAD → .rad
-Édition manuelle des .rad : RadEdit Legacy
-```
+Le parcours principal du bureau génère directement les deux fichiers RAD, sans conversion INP obligatoire. Le parcours PrePoMax/CalculiX reste indépendant. Les études historiques et la conversion INP2RAD restent accessibles ; **toute édition manuelle de cartes RAD passe par RadEdit Legacy**.
 
-Il range les fichiers de chaque étude par phase, suit leur état (à faire, fait, à refaire), lance les outils et les calculs, et trace les courbes de résultats. Il n'oblige jamais à ouvrir l'explorateur de fichiers.
+## Fonctionnalités
 
-## Ce que SimulHub vous apporte
+### Préprocesseur 3D
 
-Une simulation dynamique, ce n'est pas qu'un calcul. C'est une foule de fichiers aux noms presque identiques, cinq ou six logiciels qui ne se parlent pas, des lignes de commande à retaper, et des dizaines d'animations à convertir après chaque calcul. SimulHub prend en charge tout ce qui entoure le calcul, pour que vous gardiez votre temps pour la mécanique.
+- **Géométrie et maillage** — Import STEP, IGES et BREP ; maillage volumique Gmsh, réglages indépendants par pièce, raffinements locaux, balayage et révolution selon la géométrie. Tétraèdres, hexaèdres et prismes linéaires ou quadratiques ; pyramides linéaires acceptées dans les cas pris en charge.
+- **Construction du modèle** — Arbre de pièces et d'entités, sélection dans la vue 3D, sélections nommées persistantes, repères et points de référence.
+- **Matériaux et propriétés** — Bibliothèques personnalisables, import/export, profils de matériau et de rupture, affectation des propriétés aux pièces.
+- **Conditions et chargements** — Blocages, vitesses initiales, accélération volumique, pression, forces nodales ou distribuées, mouvements imposés ; moments et rotations sur les cibles prises en charge.
+- **Contacts et liaisons** — Bibliothèque de types de contact (une ou plusieurs interfaces), affectation des rôles, liaisons rigides, collages, articulations et ressorts-amortisseurs.
+- **Préparation du calcul** — Durée, pas de temps, mass scaling et AMS, critères d'arrêt, fréquences et variables de sortie, historiques et sections de mesure.
+- **Génération native** — Sauvegarde de l'étude au format `.shm`, vérification préalable des données et génération de la paire `.rad`. Une génération ne remplace pas silencieusement des decks retouchés.
 
-**Vos études, rangées et lisibles d'un coup d'œil.** Chaque étude s'affiche comme une carte du pipeline : géométrie, modèle, `.rad`, starter, moteur, conversions, exploitation. Les fichiers sont classés automatiquement dans la bonne phase. Chaque phase porte son état (à faire, fait, à refaire) et ses commentaires datés. Quand vous revenez sur une étude trois semaines plus tard, vous savez où vous en étiez et pourquoi.
+La couverture exacte dépend de la famille d'éléments, du catalogue de cartes et des options du solveur. Voir [éléments](collaboration/ELEMENTS.md), [contacts et liaisons](collaboration/CONTACTS.md) et [avancement par fonctionnalité](collaboration/ROADMAP.md).
 
-**Un clic au lieu d'une ligne de commande.** Starter, moteur, conversion des animations en `.vtkhdf` et des courbes en `.csv` : SimulHub connaît les exécutables, les options et les variables d'environnement. Il lance, suit la sortie en direct, et peut enchaîner les conversions tout seul en fin de calcul, sur plusieurs études à la suite.
+### Gestion des études et exécution
 
-**Le bon outil sur le bon fichier.** Le bureau ouvre une CAO dans son préprocesseur, conserve les études PrePoMax pour le parcours historique et CalculiX, et propose RadEdit Legacy pour l'édition manuelle des `.rad`. Les résultats s'explorent dans la vue 3D et l'assistant de courbes.
+- Organisation en projets et études, classement des fichiers par phase, état d'avancement et commentaires.
+- Carte du processus, lancement des outils externes depuis le fichier approprié et suivi des sorties du solveur.
+- Enchaînement des conversions après calcul, file de travaux et accès aux listings.
+- Pipeline configurable dans `hub_config.ini`, paramètres personnels séparés des réglages livrés.
 
-**RadEdit, l'éditeur qui comprend le `.rad`.** Coloration, analyse et navigation dans le deck. Insertion de cartes paramétrées, de matériaux et de recettes de contact depuis des bibliothèques personnelles, convertis dans les unités du deck.
+### Post-traitement
 
-**Des courbes prêtes pour un rapport.** Filtres CFC, opérations entre courbes, facteurs d'échelle, spectre, plusieurs graphes et plusieurs axes. Le tracé est enregistré comme un modèle réutilisable, à côté des résultats. Les exports se font en PNG, JPEG, CSV ou en export autonome.
+- Vue 3D VTK : maillage, champs scalaires, animations, déformée, extrema et sondes sur les résultats disponibles.
+- Conversion des animations OpenRADIOSS vers VTKHDF ; ouverture dans SimulHub ou ParaView.
+- Import des historiques CSV, courbes multi-axes, opérations entre signaux, filtres CFC, spectres et exports graphiques ou tabulaires.
+- Modèles de courbes réutilisables pour comparer des études et préparer des rapports.
 
-**Vos résultats sont protégés.** Les résultats de simulation restent distincts des sources. Le préprocesseur enregistre le modèle et génère la paire `.rad` avec contrôles préalables et protection contre l'écrasement de fichiers retouchés ; RadEdit Legacy garde ses mécanismes de sauvegarde.
+### RadEdit Legacy
 
-**Le pipeline est décrit dans un fichier texte, pas dans le code.** Phases, règles de classement, outils et chemins sont dans un `.ini`. Pour ajouter une étape ou changer de version de solveur, vous modifiez une ligne, sans programmer.
+Éditeur spécialisé RAD avec coloration, navigation, insertion de cartes depuis le catalogue et bibliothèques de matériaux et de contacts. Il travaille sur les fichiers du solveur, distincts du modèle natif. Un catalogue compatible est nécessaire pour les fonctions fondées sur les définitions de cartes.
 
-**Sur votre PC ou sur un serveur de calcul.** Sur le bureau, SimulHub tient sur un SSD portable et s'utilise sans droits administrateur. En version serveur, les calculs tournent sur une machine dédiée, et vous travaillez dans le navigateur, PrePoMax compris. L'installation se fait en une stack Portainer, et les mises à jour arrivent toutes seules.
+[Découvrir RadEdit](outils/RadEdit/README.md)
 
-**Libre.** Licence MIT. Le code est en français ; l'interface du bureau et du serveur existe en français et en anglais (Réglages, « Langue de l'interface », appliquée au redémarrage), et la documentation utilisateur aussi (fichiers `*.en.md`).
-
-Le dépôt contient **deux applications qui partagent le même cœur** :
+## Choisir son environnement
 
 | | Bureau | Serveur |
 |---|---|---|
-| Pour | travailler sur son PC Windows, depuis un SSD portable | lancer les calculs sur une machine dédiée, depuis un navigateur |
-| Interface | PySide6 (Qt) | trame (page web), derrière un proxy Caddy avec mot de passe |
-| Outils | PrePoMax, OpenRADIOSS, ParaView… installés sur le PC | PrePoMax sous Wine (diffusé dans le navigateur), OpenCourant, vue 3D et RadEdit web |
-| Installation | dossier portable, sans droits administrateur | une stack Docker Compose sous Portainer |
+| Usage | Préparation et exploitation sur un PC Windows | Calcul et exploitation à distance dans le navigateur |
+| Interface | Qt / PySide6 et VTK | trame et VTK |
+| Préparation | Préprocesseur natif ; PrePoMax en parallèle | PrePoMax et RadEdit web ; pas de parité avec le préprocesseur natif |
+| Déploiement | Installation portable ou assistant Windows | Docker Compose, administrable avec Portainer |
+| Données | Études sur le disque local ou un emplacement choisi | Études sur le serveur |
 
-Les études du bureau et celles du serveur sont indépendantes : rien n'est synchronisé.
-
-**RadEdit**, l'éditeur spécialisé des fichiers `.rad`, vit dans `outils/RadEdit/`. Il est « Legacy » depuis le chantier R : son cœur est le paquet commun `radcoeur/`, il tourne sur le Python de SimulHub, et il a son propre [README](outils/RadEdit/README.md).
-
-Tout le code, les commentaires et les interfaces sont en français.
-
----
-
-## Accès rapide
-
-| Je veux… | Point d'entrée |
-|---|---|
-| Installer ou lancer SimulHub | [Le bureau](#le-bureau) |
-| Déployer le serveur | [Guide serveur](docs/serveur/INSTALLATION_SERVEUR.md) |
-| Voir les dépendances | [Manifestes et outils externes](docs/DEPENDANCES.md) |
-| Comprendre le code | [Carte du dépôt](docs/ARCHITECTURE.md) |
-| Contribuer au chantier | [Coordination](collaboration/README.md) et [feuille de route](collaboration/ROADMAP.md) |
-| Consulter la documentation | [Sommaire des guides](docs/README.md) |
-
-## Organisation du dépôt
-
-| Dossier | Rôle |
-|---|---|
-| [bureau/](bureau/) | Interface Qt/PySide6 |
-| [mailleur/](mailleur/) | Préprocesseur natif, Gmsh, modèle .shm et génération .rad |
-| [vue3d/](vue3d/) | Rendu VTK, lecture de maillages et résultats |
-| [coeur/](coeur/) | Études, pipeline, courbes, mises à jour et services communs |
-| [radcoeur/](radcoeur/) | Cartes .rad, unités et bibliothèques partagées |
-| [serveur/](serveur/) | Application web et images Docker |
-| [outils/](outils/) | RadEdit Legacy, INP2RAD, VTKHDF, outils de développement |
-| [tests/](tests/), [jeux_essai/](jeux_essai/) | Tests et leurs données |
-| [docs/](docs/), [collaboration/](collaboration/) | Documentation, historique, suivi du chantier |
-| [installeur/](installeur/), [.github/workflows/](.github/workflows/) | Création des distributions et automatisation |
-
-Les lanceurs Windows, les configurations de pipeline et le manifeste Python
-`requirements.txt` restent à la racine pour la compatibilité des installations.
-
-Les modules s'importent comme des paquets : `from coeur import hub_core`, `from bureau.hub_gui_courbes import …`. Il faut donc que la **racine du dépôt** soit dans le chemin de Python. C'est le cas avec `python -m bureau.hub_gui` lancé depuis la racine, avec un script de la racine (`lancer_courbes.py`), et sous pytest (`pythonpath = .`). Lancer `bureau\hub_gui.py` directement ne marche pas.
-
----
+Les deux applications partagent une partie de leur code, mais ne synchronisent pas automatiquement leurs études. L'interface de SimulHub est disponible en français et en anglais.
 
 ## Le bureau
 
-### Prérequis
-
-- Windows. Python 3.13 : l'installeur pose un Python embeddable officiel dans `python\`. Une installation plus ancienne avec WinPython dans `WPy64-*\` reste reconnue par les `.bat` (`_trouver_python.bat` cherche `python\`, puis `WPy64-*\`).
-- Les solveurs et outils externes nécessaires à vos parcours (OpenCourant/OpenRADIOSS, PrePoMax/CalculiX, ParaView) s’installent à part. Le code du convertisseur VTKHDF est déjà livré. Voir [dépendances](docs/DEPENDANCES.md).
-
 ### Installation
 
-**Avec l'assistant (conseillé).** Télécharger `SimulHub-<version>-setup.exe` dans la page [Releases](https://github.com/Louisu127/simulhub/releases) du dépôt et le lancer. Aucun droit administrateur n'est demandé ; le dossier peut être sur un SSD externe. L'assistant copie SimulHub, pose Python dans `python\`, puis **télécharge** les paquets (PySide6, numpy, matplotlib, openpyxl, vtk, pytest, pygments, liste dans `requirements.txt`) : il faut Internet pendant l'installation, compter plusieurs minutes. RadEdit utilise le même Python (pyside6-scintilla est dans la liste). Raccourci dans le menu Démarrer, et sur le Bureau si coché.
+**Avec l'installateur Windows**
 
-**À la main.** Copier le dossier du dépôt, placer un Python 3.13 dans `python\` (ou WinPython dans `WPy64-*\`), puis lancer `Installer_dependances.bat`, qui installe `requirements.txt` et vérifie chaque import.
+1. Télécharger l'assistant `SimulHub-<version>-setup.exe` depuis les [Releases](https://github.com/Louisu127/simulhub/releases), lorsqu'il est disponible.
+2. Choisir le dossier d'installation, y compris sur un disque externe. L'installateur ne demande pas de droits administrateur.
+3. Laisser l'assistant installer Python 3.13 et les dépendances (connexion Internet nécessaire).
+4. Lancer SimulHub depuis le raccourci, `Lancer_SimulHub.bat` ou `SimulHub.exe`.
 
-**Ensuite**, dans tous les cas :
+**Depuis le dépôt (installation portable)**
 
-Adapter les réglages dans SimulHub, menu Réglages :
-   - onglet Racines : où sont les études ;
-   - onglet Outils : chemins des logiciels ;
-   - onglet Environnements : variables d'OpenRADIOSS, dont `OMP_NUM_THREADS`.
+1. Télécharger ou cloner la version voulue.
+2. Placer un Python 3.13 compatible dans `python/`, ou une installation WinPython 64 bits dans `WPy64-*/`.
+3. Exécuter `Installer_dependances.bat`, qui installe les paquets et vérifie leurs imports.
+4. Exécuter `Lancer_SimulHub.bat`.
 
-   Les programmes externes (PrePoMax, ParaView, OpenRADIOSS, Notepad++) s'installent depuis leur zip téléchargé : Réglages > onglet « Outils externes » > « Installer depuis un zip… ». SimulHub les extrait au bon endroit dans `outils\`. Un dossier déjà présent est remplacé, après confirmation.
+Le manifeste Python du bureau est [requirements.txt](requirements.txt). Les solveurs, le catalogue CFG et les autres outils externes s'installent séparément selon le parcours. Le convertisseur VTKHDF est livré sous forme de source. Voir le [guide des dépendances](docs/DEPENDANCES.md).
 
-   Ces réglages sont enregistrés dans `hub_config_local.ini`, qui ne contient que vos écarts. `hub_config.ini` est livré avec SimulHub et remplacé à chaque mise à jour : ne le modifiez plus à la main. Venant d'une version plus ancienne, gardez une copie de votre ancien `hub_config.ini`, puis Réglages > « Importer les réglages d'un ancien fichier… ». La version installée s'affiche dans le titre de la fenêtre (fichier `VERSION`).
+### Première étude
 
-### Mises à jour
+1. Ouvrir **Réglages** et déclarer les racines d'études ainsi que les chemins des outils et les variables d'environnement nécessaires.
+2. Sélectionner un projet et une étude. Dans chaque racine, SimulHub reconnaît les dossiers du premier niveau comme projets et ceux du deuxième comme études ; les noms commençant par `_` sont ignorés.
+3. Importer une géométrie, ouvrir le préprocesseur, mailler et définir les entités du modèle.
+4. Enregistrer l'étude et générer les deux fichiers RAD après les contrôles préalables.
+5. Lancer le Starter, puis l'Engine après examen du listing. Convertir et exploiter les résultats.
 
-Réglages > onglet « Mises à jour ». Deux canaux : **stable** (dernière release publiée) ou **développement** (état actuel de la branche `main`, moins éprouvé). « Rechercher une mise à jour » interroge GitHub ; « Télécharger et installer » prépare la nouvelle version, ferme SimulHub, la met en place puis relance SimulHub. Une recherche discrète a lieu au démarrage (case à décocher), et une nouvelle version s'annonce dans la barre d'état.
+Une [étude exemple](docs/etude_exemple.md) est fournie pour parcourir le pipeline et les courbes. Elle utilise des decks historiques ; l'animation complète n'est pas distribuée et doit être régénérée.
 
-Ce qu'une mise à jour ne touche jamais : vos réglages (`hub_config_local.ini`, préférences, fichiers personnels de RadEdit), `python\`, `WPy64-*\`, `exemples\`, les programmes installés dans `outils\` et, bien sûr, les études. L'ancienne version est gardée dans `_maj\` (les deux dernières) : un bouton permet d'y revenir. Si `requirements.txt` a changé, les paquets sont mis à jour avant la relance (Internet nécessaire). Le compte rendu de la dernière mise à jour est dans `_maj\journal.txt`.
+### Configuration et mises à jour
 
-Les chemins du `.ini` s'écrivent avec trois variables, pour que SimulHub reste déplaçable d'un PC à l'autre :
+Les réglages personnels sont dans `hub_config_local.ini`. Le fichier `hub_config.ini` livré décrit le pipeline et peut être remplacé lors d'une mise à jour. Pour l'installation des outils externes depuis une archive, utiliser l'onglet correspondant des Réglages.
 
-| Variable | Valeur |
-|---|---|
-| `{simulhub}` | dossier qui contient `hub_config.ini` |
-| `{disque}` | lettre du disque de SimulHub (`E:`…) |
-| `{outils}` | `{simulhub}\outils` |
-
-### Lancement
-
-Double-clic sur `Lancer_SimulHub.bat` ou `SimulHub.exe`.
-
-`SimulHub.exe` est une version exécutable du `.bat`. Depuis le rangement en paquets (7.3.1), le bureau se lance par `-m bureau.hub_gui`. Un `SimulHub.exe` fabriqué avant cette date peut contenir l'ancienne commande et doit alors être refait à partir du `.bat`.
-
-### Le modèle des études
-
-Sous une racine déclarée dans le `.ini`, **tout dossier de niveau 1 est un projet, et tout dossier de niveau 2 une étude**. Il n'y a pas de fichier repère. Un dossier dont le nom commence par `_` est ignoré.
-
-Le pipeline est entièrement décrit dans `hub_config.ini` :
-
-- `[branche:…]` : tronc commun, CalculiX, OpenRADIOSS ;
-- `[phase:…]` : export INP, `.rad`, starter, moteur, conversions, exploitation ;
-- `[etape:…]` : règles de classement des fichiers par motif, dans un ordre significatif ;
-- `[outil:…]` : commandes.
-
-Ajouter une étape ou changer un chemin ne demande aucune modification de code.
-
----
+Dans **Réglages → Mises à jour**, choisir le canal stable (releases) ou développement (branche `main`). Le programme conserve les versions précédentes dans `_maj/` et propose une restauration. Les dépendances sont réinstallées lorsque leur manifeste change. Le journal de mise à jour se trouve dans `_maj/journal.txt`.
 
 ## Le serveur
 
-### Ce qui tourne
+Le serveur permet d'exécuter des calculs sur une machine dédiée à travers une stack Docker Compose : application SimulHub, PrePoMax sous Wine, RadEdit web et proxy Caddy. Les résultats restent sur le serveur. Cette édition ne dispose pas encore de toutes les fonctions du bureau ; elle est prévue pour un seul utilisateur à la fois.
 
-Une seule stack Docker Compose (`serveur/docker/docker-compose.yml`), administrée avec Portainer :
+- [Installation du serveur](docs/serveur/INSTALLATION_SERVEUR.md)
+- [Mise à jour du serveur](docs/serveur/MISE_A_JOUR.md)
 
-| Service | Image | Rôle |
-|---|---|---|
-| `preparation` | `simulhub-serveur` | crée les dossiers manquants sous `/srv/simulhub`, puis s'arrête |
-| `simulhub` | `simulhub-serveur` | appli web + solveur OpenCourant (image officielle) |
-| `prepomax` | `simulhub-prepomax` | PrePoMax sous Wine, diffusé dans le navigateur (Selkies) |
-| `radedit` | `simulhub-radedit` | RadEdit web |
-| `proxy` | `simulhub-proxy` | Caddy : HTTPS, mot de passe, seul à publier des ports |
-
-| Port | Appli |
-|---|---|
-| 7070 | SimulHub |
-| 7071 | PrePoMax |
-| 7072 | RadEdit web |
-
-Les données vivent sous `/srv/simulhub` (variable `DOSSIER`) :
-
-| Dossier | Contenu |
-|---|---|
-| `etudes/` | les études |
-| `echange/` | boîte aux lettres vers PrePoMax |
-| `donnees/` | `.ini` en service, préférences, journal des calculs, exports |
-| `prepomax_appli/` | PrePoMax, rempli par l'assistant de la page Réglages |
-| `prepomax_config/` | session et préfixe Wine |
-| `proxy/` | certificats de Caddy |
-
-### Installation et mise à jour
-
-- **Installer** : [docs/serveur/INSTALLATION_SERVEUR.md](docs/serveur/INSTALLATION_SERVEUR.md). Tout se fait dans Portainer et dans le navigateur. PrePoMax s'installe depuis **Réglages > Installer une version de PrePoMax**, en envoyant son zip Windows.
-- **Mettre à jour** : [docs/serveur/MISE_A_JOUR.md](docs/serveur/MISE_A_JOUR.md).
-
-La mise à jour suit ce chemin :
-
-```
-étiquette v7.4 (ou 7.4) ─► GitHub Actions construit les 4 images (ghcr.io, publiques)
-                        ─► branche « deploiement » : compose qui désigne ces images
-                        ─► Portainer (GitOps, toutes les 5 min) relance la stack
-```
-
-Un envoi ordinaire sur `main` ne change rien au serveur. **Une publication relance les conteneurs et interrompt un calcul en cours** : on ne pose donc une étiquette que lorsqu'aucun calcul ne tourne.
-
----
-
-## Architecture et règles
-
-### Couches
-
-```
-bureau/  (Qt)          serveur/appli/  (trame)
-      \                    /
-       ├──── vue3d/ ──────┤        VTK seul (vue 3D commune), chargé à la demande
-       └──── coeur/ ──────┘        aucun Qt, aucune dépendance vers le haut
-```
-
-- `coeur/hub_core.py` n'importe ni Qt ni rien qui lance un processus.
-- Les droits d'écriture sont séparés :
-  - `hub_actions` est seul à écrire des fichiers dans les études ;
-  - `hub_etat` n'écrit que ses métadonnées (`_simulhub/etat.json`) ;
-  - `hub_reglages` n'écrit que les préférences et le `.ini`.
-- `tests/test_hub_paquets.py` vérifie ces dépendances entre paquets.
-
-### Lecture seule sur les études
-
-SimulHub ne modifie, ne déplace ni ne supprime jamais un fichier de simulation. Les seules écritures permises sont listées et testées :
-
-- import d'un fichier, sans jamais écraser ;
-- modèles de courbes, réécrits seulement s'ils portent la signature d'un modèle ;
-- exports des courbes, sans jamais remplacer ;
-- sauvegarde de RadEdit, avec copie de l'ancienne version dans `_radedit/`.
-
-Toute nouvelle écriture se discute avant d'être codée.
-
-### Invariants
-
-Chaque module commence par un en-tête **« CONTEXTE POUR REPRISE DU CODE »** : rôle, place dans l'architecture et **invariants numérotés**. Cet en-tête est la seule référence. Toute modification qui en contredit un doit le dire.
-
-| Préfixe | Module | Préfixe | Module |
-|---|---|---|---|
-| I | hub_core | Q | hub_travaux |
-| A | hub_actions | X | hub_echange |
-| E | hub_etat | Y | veilleur_outil |
-| O | hub_outils | S | hub_service |
-| R | hub_reglages | F | hub_service_courbes |
-| T | hub_courbes | PX | hub_service_prepomax |
-| D | hub_courbes_rendu | P | hub_vue3d |
-| G | hub_gui | Z | hub_web, hub_web_courbes |
-| V | hub_gui_etude | K | image simulhub |
-| L | hub_carte | C | proxy et compose |
-| W | hub_gui_courbes | B | image prepomax |
-| N | hub_notes | G1–G3 | workflow images.yml |
-| M | hub_moniteur | MJ | hub_maj |
-| VS | hub_version | MS | maj_simulhub |
-| IN | hub_installation | IS1–IS3 | installeur SimulHub.iss |
-| | | WI1–WI3 | workflow installeur.yml |
-| H | hub_theme | | |
-| J | hub_icones | | |
-
-RadEdit a ses propres préfixes, voir son README.
-
-### Versions
-
-Chaque fichier porte son numéro de version : en-tête et `__version__` pour le Python, commentaire pour les autres. [docs/etat_versions.md](docs/etat_versions.md) donne la version de chaque fichier et l'historique des livraisons.
-
----
+Une mise à jour de la stack redémarre les conteneurs : ne pas la lancer pendant un calcul.
 
 ## Développement
 
-### Tests
+| Dossier | Responsabilité |
+|---|---|
+| [bureau/](bureau/) | Interface et édition du modèle |
+| [mailleur/](mailleur/) | Préprocesseur, persistance, Gmsh et génération RAD |
+| [coeur/](coeur/) | Gestion des études, pipeline et services |
+| [radcoeur/](radcoeur/) | Cartes RAD, unités et bibliothèques |
+| [vue3d/](vue3d/) | Rendu des maillages et résultats |
+| [serveur/](serveur/) | Application web, services et conteneurs |
+| [outils/](outils/) | RadEdit Legacy et convertisseurs |
+| [tests/](tests/) · [jeux_essai/](jeux_essai/) | Tests et données de référence |
 
+Depuis la racine, avec l'interpréteur dédié à SimulHub :
+
+```text
+python -m bureau.hub_gui
+python -m pytest
+python -m pytest -k courbes
+python outils/langues/maj_catalogues.py simulhub --verifier
 ```
-Lancer_tests.bat                 (Windows, avec le WinPython de SimulHub)
-python -m pytest                 (depuis la racine, ailleurs)
-python -m pytest -k courbes      (une partie seulement)
-```
 
-- pytest collecte `tests/test_hub_*.py`. **Un nouveau fichier de tests doit s'appeler `test_hub_<sujet>.py`**, sinon il est ignoré sans message.
-- Les tests d'interface tournent sans écran : `conftest.py` pose `QT_QPA_PLATFORM=offscreen`.
-- Une fonction ajoutée au cœur vient avec au moins un test dans `test_hub_core.py`, dont un cas limite.
-- Les analyseurs de fichiers d'OpenRADIOSS sont testés sur des extraits réels, dans `jeux_essai/`.
-- RadEdit a sa propre suite : `outils/RadEdit/Lancer_tests.bat`.
+Sous Windows, `Lancer_tests.bat` permet aussi de lancer les tests. Les nouveaux tests SimulHub suivent le motif `test_hub_*.py` ; RadEdit dispose de sa propre suite. Les contrôles automatisés vérifient notamment les données, la génération des fichiers et les régressions : ils ne constituent pas une validation physique d'une simulation.
 
-### Conventions
+Avant de contribuer : lire la [carte de l'architecture](docs/ARCHITECTURE.md), les [conventions](collaboration/CONVENTIONS.md) et le [journal de collaboration](collaboration/JOURNAL.md). Le préprocesseur est développé sur une branche dédiée et son intégration à `main` est soumise à une revue fonctionnelle et à des essais utilisateur.
 
-- Fichiers `.bat` en fins de ligne **CRLF** (en LF, un double-clic ne fait rien). Fichiers `.ps1` en UTF-8 avec BOM.
-- Toute règle de nommage ou de pipeline va dans le `.ini`, jamais en dur dans le code.
-- Les erreurs sont toujours montrées à l'utilisateur, jamais avalées.
-- **Textes affichés** : toujours `tr("…")` (ou `trn`, `trc`) de `coeur/hub_langue.py`, avec le texte français **en littéral**, et `.format()` plutôt qu'une f-string (`tr("{n} fichiers").format(n=n)`). Jamais `tr()` exécuté à l'import (constante de module, valeur par défaut d'un argument) : la langue n'est pas encore installée ; marquer la constante par `marquer("…")` et écrire `tr(CONSTANTE)  # LG8-ok` à l'affichage. Jamais `tr()` sur une valeur enregistrée (statut, clé, nom de dossier, mot-clé RADIOSS). Après avoir ajouté des textes : `python outils/langues/maj_catalogues.py simulhub`, puis traduire le `.po` avec Poedit ou un éditeur. `tests/test_hub_langue.py` échoue si un catalogue n'est pas à jour.
-- **Libellés du `.ini`** : chaque `libelle` d'une branche, phase, étape ou outil a son `libelle_en` (et chaque `codes_retour` son `codes_retour_en`). Une autre langue ajoute `libelle_<code>` ; une clé absente ou vide affiche le français. Les identifiants des sections ne se traduisent jamais (I21 de `hub_core`). `tests/test_hub_config_livre.py` échoue si un libellé livré n'a pas sa traduction anglaise.
-- **RadEdit** (outil « Legacy ») n'a pas de catalogue : son interface est écrite directement en anglais. Les textes de ses modules de cœur, désormais dans `radcoeur/`, restent en français.
-- Chaque fichier `*.en.md` indique la version du fichier français qu'il traduit. `tests/test_hub_traductions.py` échoue quand le fichier français a avancé sans sa traduction : mettre à jour l'anglais (ou au moins sa ligne de version) dans le même envoi.
+## Documentation
 
-### Ce qui n'est jamais dans le dépôt
+- [Sommaire des guides](docs/README.md)
+- [Dépendances et outils externes](docs/DEPENDANCES.md)
+- [Étude exemple](docs/etude_exemple.md)
+- [Architecture du dépôt](docs/ARCHITECTURE.md)
+- [Suivi du chantier](collaboration/ROADMAP.md)
 
-Le `.gitignore` exclut :
+## Licences
 
-- les données personnelles : `hub_preferences.json`, sauvegardes du `.ini`, `SimulHub_diagnostic.log`, `rad_favoris.json`, `rad_materiaux.json`, `rad_contacts.json` ;
-- les interpréteurs Python embarqués ;
-- les sauvegardes `_radedit/`.
+SimulHub et RadEdit sont distribués sous [licence MIT](LICENSE). Les composants tiers restent soumis à leur propre licence :
 
-Aucun logiciel tiers sous licence n'est inclus : PrePoMax, OpenRADIOSS/OpenCourant, ParaView et les `.cfg` de RADIOSS sont installés à part.
+- Icônes Lucide / Feather : ISC / MIT, notices dans [hub_icones.py](bureau/hub_icones.py).
+- INP2RAD (Altair Engineering) : MIT, notice dans [inp2rad.py](outils/inp2rad/inp2rad.py).
+- Convertisseur ANIM/VTKHDF (Kitware) : [Apache 2.0](outils/VTKHDF/openradioss-to-vtkhdf/LICENSE).
 
----
-
-## État et limites connues
-
-- Le bureau a passé une étude réelle par tout le pipeline (version 6.2). Les versions suivantes, dont la refonte graphique 7.x, n'ont pas encore été essayées sur le poste réel.
-- Serveur :
-  - **un seul utilisateur à la fois**, car l'état de la page est partagé entre les onglets ;
-  - RadEdit web n'a que l'éditeur, sans insertion de cartes ni bibliothèques ;
-  - les images 7.4 sont construites par GitHub Actions, et la stack a démarré sous Portainer le 2026-12-14. L'assistant PrePoMax et un vrai calcul n'ont pas encore été essayés sur le serveur.
-- Les tests passent sous Linux (822 passés, 4 ignorés en 7.4). Ils n'ont pas été relancés sous Windows depuis la 7.2.
-
-## Licence
-
-SimulHub et RadEdit sont distribués sous **licence MIT** (fichier [LICENSE](LICENSE)). Les fichiers d'autres auteurs gardent leur licence :
-
-- Icônes **Lucide** (ISC, en partie MIT via Feather) : texte de licence dans `bureau/hub_icones.py`.
-- **openradioss-to-vtkhdf** (Kitware) : `outils/VTKHDF/openradioss-to-vtkhdf/LICENSE`.
-- **inp2rad.py** est sous licence MIT (Altair Engineering), mention en tête du fichier.
-
-Les bibliothèques importées (PySide6 en LGPL 3, pyside6-scintilla, trame, VTK, matplotlib, numpy, openpyxl) ne sont pas dans le dépôt. OpenRADIOSS/OpenCourant (AGPL 3) est appelé comme programme séparé ; l'image `simulhub-serveur` le reprend de l'image officielle, dont le code source est public.
+OpenRADIOSS/OpenCourant et Gmsh (AGPL) sont utilisés comme programmes ou processus séparés. Les bibliothèques installées et les logiciels externes conservent leurs licences respectives.

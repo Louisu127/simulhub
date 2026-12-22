@@ -1,8 +1,10 @@
 # Journal de reprise partagé
 
-## 2026-12-22 — Codex — Refonte des README racine — en cours
+## 2026-12-22 — Codex — Refonte des README racine — en revue
 
 - Branche `gpt6/refonte-readme` → `gpt6/chantier-preprocesseur`, base `bd70553`. Refonte complète FR/EN des README racine ; aucun changement métier, installation, M8 ou M9. Fichier commun : journal. La PR 73 est intégrée.
+- Présentation centrée sur le produit, pipeline Mermaid bilingue, fonctions pré/calcul/post, installation et démarrage, distinction bureau/serveur, documentation et licences. Limites de validation indiquées ; versions FR 1.38 / EN 1.32 synchronisées.
+- Vérification des liens relatifs (LICENSE confirmé sur GitHub), des en-têtes par les lecteurs du test de traduction, des sections et de la parité des 11 liens du schéma. Pas de rendu Mermaid ni de suite pytest (pytest absent) ; aucun code modifié. Les guides détaillés restent en place.
 
 ## 2026-12-22 — Codex — Infrastructure, dépendances et lisibilité — en revue
 
