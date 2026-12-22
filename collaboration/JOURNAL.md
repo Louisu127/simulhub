@@ -1,5 +1,11 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Codex — M7 Engine — en cours
+
+- Branche `gpt6/m7-engine` → `gpt6/chantier-preprocesseur`, base `f7c3390` (PR 66 fusionnée).
+- Périmètre : réglages Engine (temps, pas de temps, mass scaling, sorties ANIM/TH), `mailleur/hub_calcul.py`, `bureau/hub_gui_calcul.py`, tests et catalogue anglais. Aucun changement de format .shm ni de contrat de sélection M6 prévu ; préserver les cartes historiques et le Starter.
+- Audit TH Windows et limites des tests à consigner. M6 reste réservé à Claude.
+
 ## 2026-12-22 — Codex — Mailleur, autonomie des réglages — en revue
 
 - Branche `gpt6/mailleur-independance-correctif` → `gpt6/chantier-preprocesseur`, base `bf291dc` ; PR 65 intégrée.
