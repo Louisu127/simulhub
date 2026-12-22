@@ -10,6 +10,10 @@ Point de reprise commun aux personnes et aux IA qui travaillent sur SimulHub.
 
 Git ne synchronise pas les conversations. Une modification locale reste invisible aux autres jusqu’à sa publication. Le journal décrit un état daté. GitHub fait foi pour les branches et les fusions, Louis pour les décisions produit.
 
+## Répartition actuelle
+
+- [Travail parallèle M6 / M7](M6_M7.md) : mission de Claude (contacts et liaisons), mission de Codex (Engine), contrats communs et critères de livraison. À lire avant de commencer l’un des deux lots.
+
 ## Modèle d’entrée à copier en tête du journal
 
 - Date, auteur, lot et état
