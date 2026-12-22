@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.12 (2026-12-22, M6 : remarques sur les options de contact) ; 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
+VERSION : 1.12 (2026-12-22, M6 : remarques sur les options de contact) ; 1.11 (M7, historiques et sections) ; 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
 Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
@@ -333,6 +333,25 @@ def publier(dossier, fichiers, attendus):
     return sauvegardes
 
 
+def elements_historiques(m, selections):
+    """Sélections admissibles pour TH/BRIC et sections, résolues sur le maillage courant."""
+    from mailleur.hub_historiques import selection_elements
+    return {s.nom: selection_elements(m, s) for s in selections if not s.a_reparer()}
+
+
+def problemes_ams(calcul, definitions, types):
+    """Les formulations tétraédriques à pression nodale/DT1 sont incompatibles avec AMS."""
+    if calcul.reglages_engine.get("mode_dt") != "ams":
+        return []
+    affectations = {tag: p["reglages"] for p in definitions.proprietes if p["actif"] for tag in p["pieces"]}
+    erreurs = []
+    for tag, familles in types.items():
+        r = hp.propriete("", reglages=affectations.get(tag))["reglages"]
+        if (4 in familles and r["Itetra4"] == 3) or (10 in familles and r["Itetra10"] == 2):
+            erreurs.append(tr("Pièce {tag} : formulation tétraédrique incompatible avec AMS. Choisissez la formulation standard dans les propriétés.").format(tag=tag))
+    return erreurs
+
+
 def generer(projet, m, pieces, selections, definitions, ressources, calcul, attendus,
             liaisons=(), pieces_de_face=None, verifier_source=None, autoriser=()):
     """Génère les deux .rad depuis le même instantané. Aucun .inp nécessaire."""
@@ -348,7 +367,11 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
     noms_selections = [s.nom for s in selections]
     actifs = [r["nom"] for r in definitions.references if r["actif"]]
     erreurs = definitions.problemes(set(pieces), noms_selections)
-    erreurs += calcul.problemes(projet.stem, noms_selections + actifs, pivots=definitions.pivots())
+    elements = elements_historiques(m, selections)
+    contacts_actifs = [c["nom"] for c in definitions.contacts if c["actif"]]
+    contacts = {n for n in contacts_actifs if contacts_actifs.count(n) == 1}
+    erreurs += calcul.problemes(projet.stem, noms_selections + actifs, pivots=definitions.pivots(),
+                                 elements=elements, contacts=contacts)
     erreurs += problemes_affectations(definitions, types, ressources, calcul.provisoire, verifier_materiaux=False,
                                       selections=selections)
     biblio = getattr(ressources, "contacts", None)
@@ -356,6 +379,7 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
     remarques += hl.remarques_options(definitions, biblio.contacts if biblio else (),
                                       getattr(ressources, "catalogue", None))
     erreurs += refus
+    erreurs += problemes_ams(calcul, definitions, types)
     sans = set(types) - {p for mat in definitions.materiaux if mat["actif"] for p in mat["pieces"]}
     if erreurs:
         raise ValueError("\n".join(erreurs))
@@ -366,7 +390,8 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
              if c.get("actif", True) and c["genre"] == DISTRIBUEE and c.get("repartition") == "aire"}
     base, noms, cibles, surfaces, noeuds = _base_starter(
         projet.stem, m, pieces, selections, definitions, liaisons, pieces_de_face, aires)
-    erreurs = calcul.problemes(projet.stem, cibles, surfaces, definitions.pivots())
+    erreurs = calcul.problemes(projet.stem, cibles, surfaces, definitions.pivots(),
+                                 elements=elements, contacts=contacts)
     if erreurs:
         raise ValueError("\n".join(erreurs))
     # Les mouvements de deux groupes différents peuvent partager des nœuds.
@@ -409,8 +434,11 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
         original.write_bytes(base.encode("latin-1"))
         modele = ed.ModeleEditable.ouvrir(original)
         reperes = rp.Reperes(calcul.cartes)
-        attente, rapport = dc.composer(modele, definitions, noms, ressources, reperes)
-        texte = calcul.completer(modele.texte_modifie(attente), cibles, surfaces, noeuds, aires, reperes)
+        interfaces = {}
+        attente, rapport = dc.composer(modele, definitions, noms, ressources, reperes,
+                                       interfaces_sorties=interfaces)
+        texte = calcul.completer(modele.texte_modifie(attente), cibles, surfaces, noeuds, aires, reperes,
+                                 elements=elements, contacts=interfaces, maillage=m)
         rapport.extend("⚠ " + r for r in remarques)
         if sans:
             rapport.append(tr("⚠ Matériau provisoire sur les volumes {tags}.").format(tags=sorted(sans)))

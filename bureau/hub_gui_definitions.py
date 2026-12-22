@@ -489,7 +489,12 @@ class BrancheModele(QObject):
             cibles = self._noms_selections() + [r["nom"] for r in self.definitions.references if r["actif"]]
             surfaces = {s.nom for s in modele.selections if s.faces and not s.points and not s.pieces and not s.de_maillage() and not s.a_reparer()}
             problemes += modele.calcul.problemes(self.onglet.chemin_maillage.stem, cibles, surfaces,
-                                                self.definitions.pivots())
+                                                self.definitions.pivots(),
+                                                elements=export.elements_historiques(self.onglet.maillage, modele.selections)
+                                                if self.onglet.maillage is not None else None,
+                                                contacts={c["nom"] for c in self.definitions.contacts if c["actif"]})
+            if types is not None:
+                problemes += export.problemes_ams(modele.calcul, self.definitions, types)
         return problemes
 
     def _liste(self, genre: str) -> list[dict]:
@@ -1037,11 +1042,14 @@ class BrancheModele(QObject):
         if self._remplissage or self.courante[0] != CONTACT:
             return
         c = self.ligne(self.courante)
+        ancien = c["nom"]
         c.update(nom=self.champ_nom_contact.text().strip() or c["nom"],
                  actif=self.case_actif_contact.isChecked(),
                  recette=self.choix_recette.currentData() or "",
                  roles={r: [] if self.cibles_roles[r].currentData() else self._cochees(l)
                         for r, l in self.listes_roles.items()})
+        if c["nom"] != ancien:
+            self.onglet.modele.renommer_contact(ancien, c["nom"])
         cibles = {r: combo.currentData() for r, combo in self.cibles_roles.items() if combo.currentData()}
         c.pop("cibles", None)
         if cibles:
@@ -1339,6 +1347,8 @@ class BrancheModele(QObject):
         genre, rang = cle
         if genre == REFERENCE:
             self.onglet.modele.renommer_cible(self._liste(genre)[rang]["nom"], "")
+        if genre == CONTACT:
+            self.onglet.modele.renommer_contact(self._liste(genre)[rang]["nom"], "")
         del self._liste(genre)[rang]
         self.courante = (BRANCHE, "pieces")
         self._ranger()

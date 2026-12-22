@@ -7,7 +7,7 @@
 - Défaut corrigé : une recette créée avec un catalogue réel écrivait aussi les lignes facultatives des cartes, ce qui décalait les suivantes. Même origine pour le contact TYPE19 du cas de référence, dont les anciens .rad sont à contrôler.
 - Livré : six types courants, choix du type dans la fiche, la vue et l’arbre, choix documentés des options, remarques non bloquantes, protection des types employés. Matrice des 29 cartes dans [CONTACTS.md](CONTACTS.md).
 - Aucun changement du format .shm ni de rad_contacts.json. `dc.composer` n’est pas modifié : le contrat `interfaces_sorties` de M7 n’est pas touché.
-- Recouvrements avec `gpt6/m7-finalisation` : hub_export_rad (numéro de version : 1.11 pour M7, 1.12 ici, garder les deux mentions), hub_gui_definitions, catalogue anglais, JOURNAL. À la fusion, un contact à trois interfaces doit fournir ses trois numéros à TH/INTER.
+- M7 (PR 69) rapprochée dans cette branche : hub_export_rad 1.12 garde la mention 1.11 de M7, les deux entrées du journal et le catalogue anglais sont réunis.
 - Tests : suite complète Linux, Qt hors écran, catalogue réel compris. Deux échecs connus de test_hub_config_serveur, antérieurs. Windows, Starter et Engine non exécutés.
 
 ## 2026-12-22 — Claude — Finalisation M6 — en cours
@@ -16,6 +16,14 @@
 - Ordre prévu : inventaire des cartes sur un catalogue CFG réel si Louis peut le donner, contacts TYPE7 et TYPE25 et leurs options, liaisons articulées et élastiques, contrôles de cumul, de jeu et de pénétration.
 - Fichiers prévus : hub_liaisons, hub_definitions_cao, hub_export_rad (Starter), rad_contacts, rad_edition, fiches contact et liaison du bureau, tests, catalogue anglais, CONTACTS.md.
 - Contrat M7 : accord sur le paramètre facultatif `interfaces_sorties` de `hub_definitions_cao.composer` (nom logique du contact → numéros des /INTER composées) annoncé dans `gpt6/m7-finalisation`. M7 l’ajoute, M6 ne le crée pas de son côté et garde les noms de contacts comme identité logique. M6 ne touche ni hub_calcul, ni hub_gui_calcul, ni les sorties TH.
+
+## 2026-12-22 — Codex — M7 finalisation — en revue
+
+- Branche `gpt6/m7-finalisation`, départ `6632c76`, cible `gpt6/chantier-preprocesseur`.
+- AMS global, TH/BRIC, TH/INTER et SECT + TH/SECTIO. Sections manuelles sur sélections de maillage ; coupe par plan reportée. Voir [ENGINE.md](ENGINE.md).
+- Contrat avec M6 : `dc.composer(..., interfaces_sorties=...)` renseigne les ID réels des interfaces par nom de contact, sans modifier la signature des recettes ni le format .shm. Préserver ce paramètre optionnel lors de l'intégration de M6.
+- 58 tests ciblés, 56 réussis et 2 ignorés (dépendances absentes), dont 9 nouveaux tests. Compilation Python et catalogue anglais vérifiés. Pas d'essai Qt, Windows ni solveur réel dans cet environnement. Ne pas déclarer la validation utilisateur ou physique acquise.
+- Le reste des demandes Engine est reporté après main et fiabilisation physique, selon la décision de Louis. Ne pas ouvrir de nouveau lot d'optimisation M7 avant ce jalon.
 
 ## 2026-12-22 — Codex — M7, rapprochement après M6
 
@@ -154,3 +162,4 @@
 - Les PR 54 et 55 sont fusionnées sur la branche de chantier. La PR 56 vers main reste gelée. Toute nouvelle intégration doit reprendre les lots suivants et contrôler les éventuels conflits avec main.
 - Campagne utilisateur précédente : six fins normales Starter et Engine, échec de conversion TH sous Windows. Des écarts sur le cas quadratique et le cas hyperélastique restent à investiguer. La cause n’est pas établie.
 - Le périmètre a changé après la PR 56. Les modèles de démonstration sont reportés et aucune validation physique automatique n’est exigée. Les critères de conformité des fichiers restent applicables.
+

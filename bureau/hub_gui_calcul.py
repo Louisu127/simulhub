@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — atelier Calcul — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-22, réglages Engine M7) ; 1.6 (2026-12-21, rotations RBODY) ; 1.5 (2026-12-21, mouvements imposés) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée). Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
+VERSION : 1.8 (M7, AMS et historiques) ; 1.7 (2026-12-22, réglages Engine M7) ; 1.6 (2026-12-21, rotations RBODY) ; 1.5 (2026-12-21, mouvements imposés) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.2 (2026-12-20, force distribuée). Édition manuelle déléguée à RadEdit Legacy. Arbre et fiches de l'onglet CAO. Le .shm garde les paramètres,
 les chargements et les cartes. L'écriture n'utilise aucun widget.
 """
 from __future__ import annotations
@@ -20,9 +20,10 @@ from coeur.hub_langue import tr
 from mailleur.hub_force_distribuee import DISTRIBUEE, verifier_repartition
 from mailleur.hub_calcul import MOUVEMENTS, ROTATIONS, periode, GRANDEURS, SORTIES, HISTORIQUES, MODES_DT, REGLAGES_ENGINE, nombre, points_courbe
 from mailleur.hub_export_rad import sorties
+from mailleur import hub_historiques as hist
 from bureau.hub_gui_reperes import BoutonRepere
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 ROLE = Qt.UserRole
 
@@ -93,15 +94,19 @@ class ReglagesEngine(QDialog):
         d.addWidget(console)
         def adapter():
             champs["facteur_dt"].setEnabled(mode.currentData() != "solveur")
-            champs["minimum_dt"].setEnabled(mode.currentData() == "masse")
-            note.setVisible(mode.currentData() == "masse")
+            champs["minimum_dt"].setEnabled(mode.currentData() in ("masse", "ams"))
+            note.setVisible(mode.currentData() in ("masse", "ams"))
+            if mode.currentData() == "ams":
+                note.setText(tr("AMS sur tout le modèle. Vérifiez la convergence et les incompatibilités du solveur."))
+            else:
+                note.setText(tr("Le mass scaling ajoute de la masse au modèle. Contrôlez la masse ajoutée et le bilan énergétique."))
         mode.currentIndexChanged.connect(adapter)
         adapter()
         def resultat():
             valeurs = dict(mode_dt=mode.currentData(), console=console.isChecked())
             valeurs.update({k: w.value() if isinstance(w, QSpinBox) else w.text().strip()
                             for k, w in champs.items()})
-            if valeurs["mode_dt"] != "masse":
+            if valeurs["mode_dt"] not in ("masse", "ams"):
                 valeurs["minimum_dt"] = ""
             if valeurs["mode_dt"] == "solveur":
                 valeurs["facteur_dt"] = REGLAGES_ENGINE["facteur_dt"]
@@ -237,28 +242,71 @@ class Charge(QDialog):
 
 
 class Suivi(QDialog):
-    """Sortie demandée sur chaque nœud d'une sélection ou sur un RP."""
-    def __init__(self, parent, cibles, ligne):
+    """Sélection native des historiques et définition d'une section manuelle."""
+    def __init__(self, parent, cibles, ligne, elements=(), contacts=()):
         super().__init__(parent)
-        self.setWindowTitle(tr("Historique nodal"))
+        self.setWindowTitle(tr("Historique"))
         disposition = QVBoxLayout(self)
         form = QFormLayout()
         disposition.addLayout(form)
-        cible, variable = QComboBox(), QComboBox()
-        cible.addItem(tr("(choisir)"), "")
-        for n in cibles:
-            cible.addItem(n, n)
-        cible.setCurrentIndex(max(0, cible.findData(ligne["selection"])))
-        for code, texte in HISTORIQUES.items():
-            variable.addItem(tr(texte), code)  # LG8-ok
-        variable.setCurrentIndex(variable.findData(ligne["genre"]))
+        famille = self.famille = QComboBox()
+        for code, titre in hist.FAMILLES.items():
+            famille.addItem(tr(titre), code)  # LG8-ok
+        famille.setCurrentIndex(famille.findData(ligne.get("famille", "NODE")))
+        form.addRow(tr("Famille"), famille)
+        cible, variable = self.cible, self.variable = QComboBox(), QComboBox()
         form.addRow(tr("Cible"), cible)
         form.addRow(tr("Grandeur"), variable)
-        disposition.addWidget(QLabel(tr("Une série par nœud, dans le repère global.")))
+        auxiliaires = []
+        for titre in (tr("Nœuds du côté mesuré"), tr("Point origine du repère"),
+                      tr("Point de l’axe X"), tr("Point du plan XY")):
+            combo = QComboBox()
+            combo.addItem(tr("(choisir)"), "")
+            for n in cibles:
+                combo.addItem(n, n)
+            form.addRow(titre, combo)
+            auxiliaires.append(combo)
+        for combo, n in zip(auxiliaires, [ligne.get("cote", ""), *ligne.get("repere_section", [""]*3)]):
+            combo.setCurrentIndex(max(0, combo.findData(n)))
+        note = QLabel()
+        note.setWordWrap(True)
+        disposition.addWidget(note)
+        def adapter():
+            fam = famille.currentData()
+            cible.clear()
+            cible.addItem(tr("(choisir)"), "")
+            for n in (contacts if fam == "INTER" else elements if fam in ("BRIC", "SECTIO") else cibles):
+                cible.addItem(n, n)
+            cible.setCurrentIndex(max(0, cible.findData(ligne["selection"])))
+            variable.clear()
+            for code, titre in (HISTORIQUES if fam == "NODE" else hist.VARIABLES[fam]).items():
+                variable.addItem(tr(titre), code)  # LG8-ok
+            variable.setCurrentIndex(max(0, variable.findData(ligne["genre"])))
+            for combo in auxiliaires:
+                form.setRowVisible(combo, fam == "SECTIO")
+            texte = {
+                "NODE": tr("Une série par nœud, dans le repère global."),
+                "BRIC": tr("Une série par élément solide de la sélection."),
+                "INTER": tr("Une série par interface générée par le contact."),
+                "SECTIO": tr("Choisissez les éléments coupés, les nœuds d’un seul côté et trois sélections unitaires ordonnées dans ce côté. Le repère suit les nœuds.")
+            }
+            note.setText(texte[fam])
+        famille.currentIndexChanged.connect(adapter)
+        adapter()
         def resultat():
             if not cible.currentData() or not variable.currentData():
                 raise ValueError(tr("Historique sans cible ou grandeur valide."))
-            return dict(ligne, selection=cible.currentData(), genre=variable.currentData())
+            suivi = dict(ligne, selection=cible.currentData(), genre=variable.currentData())
+            suivi.pop("famille", None)
+            suivi.pop("cote", None)
+            suivi.pop("repere_section", None)
+            if famille.currentData() != "NODE":
+                suivi["famille"] = famille.currentData()
+                if suivi["famille"] == "SECTIO":
+                    suivi["cote"] = auxiliaires[0].currentData()
+                    suivi["repere_section"] = [c.currentData() for c in auxiliaires[1:]]
+                hist.verifier_suivi(suivi, cibles, elements, contacts)
+            return suivi
         valider_dialogue(self, disposition, resultat)
 
 
@@ -439,7 +487,7 @@ class AtelierCalcul:
             items[cle] = item
             return item
         ajouter(self.arbre, ("engine", -1), tr("Durée et sorties"), "Engine")
-        for famille, nom in (("charges", tr("Chargements")), ("suivis", tr("Historiques nodaux")),
+        for famille, nom in (("charges", tr("Chargements")), ("suivis", tr("Historiques")),
                              ("cartes", tr("Anciennes cartes du projet"))):
             lignes = getattr(calc, famille)
             if famille == "cartes" and not lignes:
@@ -449,7 +497,7 @@ class AtelierCalcul:
                 if famille == "charges":
                     titre, detail = ligne["nom"], ("P" if ligne["genre"] == "PLOAD" else ligne["axe"])
                 elif famille == "suivis":
-                    titre, detail = ligne["selection"] or "?", ligne["genre"]
+                    titre, detail = ligne["selection"] or "?", ligne.get("famille", "NODE") + " · " + ligne["genre"]
                 else:
                     titre, detail = ligne["texte"].partition("\n")[0], ligne["destination"]
                 enfant = ajouter(parent, (famille, i), titre, detail)
@@ -491,6 +539,8 @@ class AtelierCalcul:
                 textes.append(tr("Facteur de pas : {v}").format(v=f"{facteur:.6g}"))
             if o["mode_dt"] == "masse":
                 textes.append(tr("Pas cible : {v} s (masse ajoutée)").format(v=f"{mini:.6g}"))
+            elif o["mode_dt"] == "ams":
+                textes.append(tr("Pas cible AMS : {v} s").format(v=f"{mini:.6g}"))
             if c.sorties:
                 textes.append(tr("Intervalle ANIM · {pas} s").format(pas=f"{pas:.6g}"))
                 textes.append(tr("De {debut} à {fin} s").format(debut=f"{debut:.6g}", fin=f"{arret:.6g}"))
@@ -516,6 +566,8 @@ class AtelierCalcul:
         notes = self.branche.definitions.avertissements()
         if any(carte.get("actif", True) for carte in c.cartes):
             notes.append(tr("Cartes avancées · vérifier manuellement les références numériques."))
+        if c.reglages_engine.get("mode_dt") == "ams":
+            notes.append(tr("AMS sur tout le modèle. Vérifiez la convergence et les incompatibilités du solveur."))
         if c.reglages_engine.get("mode_dt") == "masse":
             notes.append(tr("Le mass scaling ajoute de la masse au modèle. Contrôlez la masse ajoutée et le bilan énergétique."))
         if c.provisoire:
@@ -547,19 +599,19 @@ class AtelierCalcul:
         self.ajout.setVisible(famille != "cartes")
         self.ajout.setText(tr("Ajouter un chargement"))
         if famille == "suivis":
-            self.titre.setText(tr("Historiques nodaux").upper())
+            self.titre.setText(tr("Historiques").upper())
             self.ajout.setText(tr("Ajouter un historique"))
         for rang, bouton in enumerate(self.actions):
             bouton.setVisible(i >= 0 and (famille != "cartes" or rang >= 2))
         self.bloc.setVisible(i >= 0 and famille != "suivis")
         if i < 0:
-            self.description.setText(tr("Une série par nœud, dans le repère global.") if famille == "suivis" else
+            self.description.setText(tr("Historiques sur les nœuds, solides, contacts ou sections.") if famille == "suivis" else
                                      tr("Appliquer une courbe à une sélection nommée ou à un point de référence.")
                                      if charge else tr("Blocs conservés en lecture seule. Pour modifier le fichier généré, ouvrir RadEdit Legacy."))
         else:
             ligne = getattr(self.o.modele.calcul, famille)[i]
             if charge or famille == "suivis":
-                champs = [ligne.get("nom", "/TH/NODE"), ligne["genre"], ligne["selection"]]
+                champs = [ligne.get("nom", "/TH/" + ligne.get("famille", "NODE")), ligne["genre"], ligne["selection"]]
                 if charge and ligne["genre"] == DISTRIBUEE:
                     champs[1] = tr("Force distribuée (N)")
                     champs.append(tr("Par aire") if ligne.get("repartition") == "aire" else tr("À parts égales"))
@@ -571,10 +623,18 @@ class AtelierCalcul:
                     champs[1] = tr(GRANDEURS[ligne["genre"]])  # LG8-ok
                     champs.append(tr("De {debut} à {fin} s").format(
                         debut=ligne.get("debut", "0"), fin=ligne.get("arret", self.o.modele.calcul.fin)))
+                if famille == "suivis" and ligne.get("famille") == "SECTIO":
+                    champs.extend([ligne["cote"], *ligne["repere_section"]])
                 self.description.setText(" · ".join(champs))
                 self.bloc.setPlainText(ligne.get("courbe", ""))
                 s = self.o.modele.selection(ligne["selection"])
-                if s:
+                if famille == "suivis" and ligne.get("famille") == "INTER":
+                    contact = next((c for c in self.branche.definitions.contacts
+                                    if c["nom"] == ligne["selection"] and c["actif"]), None)
+                    self.o.choisir_faces([])
+                    if contact:
+                        self.o.edition.roles(self.branche._faces_roles(contact))
+                elif s:
                     self.o.montrer_selection(s)
                 else:
                     self.o.choisir_faces([])
@@ -600,7 +660,10 @@ class AtelierCalcul:
         elif famille == "suivis":
             defaut = dict(genre="REAC", actif=True,
                           selection=self.o.selection_courante.nom if self.o.selection_courante else "")
-            dialogue = Suivi(self.o, self.cibles(), defaut if nouveau else lignes[i])
+            elements = [s.nom for s in self.o.modele.selections
+                        if (s.elements or s.pieces) and not (s.faces or s.points or s.noeuds or s.a_reparer())]
+            contacts = [c["nom"] for c in self.branche.definitions.contacts if c["actif"]]
+            dialogue = Suivi(self.o, self.cibles(), defaut if nouveau else lignes[i], elements, contacts)
         else:
             return
         if dialogue.exec():
