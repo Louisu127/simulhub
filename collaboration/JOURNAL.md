@@ -1,5 +1,9 @@
 # Journal de reprise partagé
 
+## 2026-12-22 — Codex — Refonte des README racine — en cours
+
+- Branche `gpt6/refonte-readme` → `gpt6/chantier-preprocesseur`, base `bd70553`. Refonte complète FR/EN des README racine ; aucun changement métier, installation, M8 ou M9. Fichier commun : journal. La PR 73 est intégrée.
+
 ## 2026-12-22 — Codex — Infrastructure, dépendances et lisibilité — en revue
 
 - Branche `gpt6/dependances-lisibilite` → `gpt6/chantier-preprocesseur`, base `d6ece9b`. Lot indépendant de M8/M9 ; pas de déplacement de code métier ni de changement du format .shm.
