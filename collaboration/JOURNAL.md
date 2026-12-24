@@ -1,5 +1,13 @@
 # Journal de reprise partagé
 
+## 2026-12-24 — Claude — M10, compression d’un élastomère — en revue
+
+- Branche `claude/project-thread-7lm7is` → `main`, base `a3a81da`. Nouveau : `exemples/Demonstrations/Compression elastomere/`. Modifiés : creer_etudes 1.4, test_hub_demonstrations 1.4, materiaux_demonstration.json, docs/demonstrations.md 1.4, ROADMAP, docs/etat_versions v3.75. Aucun module de SimulHub modifié.
+- **Décision de Louis : on part de zéro, sans la première campagne.** Son écart hyperélastique reste inexpliqué ; ce cas, qui a une solution exacte, permettra de le voir s’il existe encore.
+- Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre avec des gabarits d’essai ; .rad relu par un calcul explicite indépendant.
+- Non vérifié : Windows, vrai catalogue CFG, Starter, Engine.
+- Prochaine action : calcul par Louis, puis assemblage mécanique (contacts seulement).
+
 ## 2026-12-24 — Claude — M10, bille sur plaque — en revue
 
 - Branche `claude/project-thread-7lm7is` → `main`, base `0a47c15`. Nouveau : `exemples/Demonstrations/Bille sur plaque/`. Modifiés : creer_etudes 1.1 (DM6), test_hub_demonstrations 1.1, materiaux_demonstration.json (matériau plastique), docs/demonstrations.md 1.1, ROADMAP, docs/etat_versions v3.72. Aucun module de SimulHub modifié.

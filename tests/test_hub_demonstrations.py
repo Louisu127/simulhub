@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_demonstrations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -43,7 +43,7 @@ from radcoeur import rad_cartes as rc, rad_contacts as rk, rad_materiaux as rm
 from tests.test_hub_cas_reference import ressources_d_essai
 from vue3d.hub_maillage import lire_rad
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 DEPOT = Path(__file__).resolve().parents[1]
 MATERIAUX = DEPOT / "bibliotheques" / "materiaux_demonstration.json"
@@ -60,10 +60,12 @@ def _script():
 ce = _script()
 POUTRE = DEPOT / "exemples" / ce.PROJET / ce.POUTRE
 BILLE = DEPOT / "exemples" / ce.PROJET / ce.BILLE
-MODELES = {"poutre": POUTRE / "modele" / "poutre.shm", "bille_plaque": BILLE / "modele" / "bille_plaque.shm"}
+MODELES = {"poutre": POUTRE / "modele" / "poutre.shm", "bille_plaque": BILLE / "modele" / "bille_plaque.shm",
+           "cylindre": DEPOT / "exemples" / ce.PROJET / ce.ELASTOMERE / "modele" / "cylindre.shm"}
 CONTACTS = DEPOT / "bibliotheques" / "contacts_courants.json"
 T = ce.theorie_poutre()
 H = ce.theorie_bille()
+H_E = ce.theorie_elastomere()
 
 
 def test_theorie_de_la_poutre():
@@ -86,6 +88,21 @@ def test_theorie_de_la_bille():
     assert ce.JEU / ce.VITESSE + 1.2 * H["duree"] < ce.FIN_BILLE         # le rebond est visible
 
 
+def test_theorie_de_l_elastomere():
+    """DT3 : valeurs du guide, cas limites de la formule, course quasi statique."""
+    t = ce.theorie_elastomere()
+    assert t["course"] == pytest.approx(3.125) and t["force_quart"] == pytest.approx(260.2, abs=.1)
+    assert ce.force_elastomere(1.) == 0
+    # Petite déformation : module d'Young 6 (C10 + C01).
+    pente = ce.force_elastomere(1 - 1e-6) / 1e-6 / (np.pi * ce.RAYON_CYLINDRE**2)
+    assert pente == pytest.approx(6 * (ce.C10 + ce.C01), rel=1e-4)
+    # LAW42 est presque incompressible : Poisson 0,5 redonne la formule, 0,495 s'en écarte peu.
+    assert ce.force_elastomere(.75, .4999999) == pytest.approx(t["force"], rel=1e-5)
+    assert t["force_quart_compressible"] == pytest.approx(t["force_quart"], rel=.005)
+    assert t["rayon"] < ce.RAYON_PLATEAU - 2                             # le plateau déborde toujours
+    assert ce.MONTEE_PLATEAU > 40 * t["periode"]
+
+
 @pytest.mark.parametrize("base", MODELES)
 def test_etude_reconnue_par_le_ini_livre(monkeypatch, base):
     """DT1 : projet, étude et étapes, comme dans la liste de SimulHub."""
@@ -106,7 +123,9 @@ def test_etude_reconnue_par_le_ini_livre(monkeypatch, base):
 @pytest.mark.parametrize("base, selections", [
     ("poutre", ["Encastrement", "Extremite", "Point de mesure"]),
     ("bille_plaque", ["Zone contact bille", "Zone contact plaque", "Symetrie X", "Symetrie Y",
-                      "Dessous plaque", "Haut de bille"])])
+                      "Dessous plaque", "Haut de bille"]),
+    ("cylindre", ["Dessous cylindre", "Dessus plateau", "Symetrie X", "Symetrie Y",
+                  "Course du plateau", "Bord du cylindre"])])
 def test_modele_livre_intact(base, selections):
     """DT1, DM2 : CAO identique à celle du .shm, aucune référence au maillage."""
     modele = fm.lire(MODELES[base])
@@ -294,6 +313,30 @@ def test_bille_paire_rad(bille):
     moteur = r.moteur.read_text(encoding="latin-1")
     assert float(moteur.split("/RUN/bille_plaque/1\n")[1].split()[0]) == pytest.approx(ce.FIN_BILLE)
     assert "/ANIM/VECT/PCONT" in moteur
+
+
+def test_elastomere_paire_rad(tmp_path):
+    """DT1, DT2, DT3 : maillage, loi, appuis, course du plateau et mesure de force."""
+    recalage, m, r = _ouvrir_et_generer("cylindre", tmp_path)
+    texte = r.copie.read_text(encoding="latin-1")
+    assert not recalage.perdues and not recalage.renumerotees and not m.avertissements
+    assert set(m.elements_types.tolist()) == {8} and m.qualites.min() > mc.SEUIL_QUALITE
+    assert not [l for l in r.lignes if l.startswith("⚠")]
+    cylindre = np.unique(m.elements[m.elements_pieces == 1])
+    np.testing.assert_allclose(np.unique(m.noeuds[cylindre, 2].round(6)),
+                               np.linspace(0, ce.HAUTEUR_CYLINDRE, 11), atol=1e-5)
+    # Mooney-Rivlin écrit en Ogden : mu = 2 C10, -2 C01 ; alpha = 2, -2.
+    carte = [[float(v) for v in l.split()] for l in _bloc(texte, "/MAT/OGDEN/") if not l.startswith("#") and l.strip()]
+    assert carte == [[ce.MASSE_VOLUMIQUE_ELASTOMERE], [ce.POISSON_ELASTOMERE], [2 * ce.C10, -2 * ce.C01], [2., -2.]]
+    ddl = [next(l for l in b.splitlines()[2:] if not l.startswith("#")).split()[0]
+           for b in texte.split("/BCS/")[1:]]
+    assert ddl == ["100", "010", "001"]
+    # Course : jeu puis écrasement, vitesse presque nulle au départ et à l'arrivée.
+    courbe = np.array([[float(l[:20]), float(l[20:40])] for l in _bloc(texte, "/FUNCT/")])
+    assert courbe[-1].tolist() == pytest.approx([ce.FIN_ELASTOMERE, -ce.JEU_PLATEAU - H_E["course"]])
+    vitesses = np.abs(np.diff(courbe[:, 1]) / np.diff(courbe[:, 0]))
+    assert max(vitesses[0], vitesses[-2]) < .1 * vitesses.max() and vitesses[-1] == 0
+    assert texte.count("/IMPDISP/") == 1 and texte.count("/INTER/TYPE25/") == 1 and texte.count("/TH/INTER/") == 1
 
 
 def test_ne_remplace_pas_une_etude_modifiee(tmp_path, capsys):

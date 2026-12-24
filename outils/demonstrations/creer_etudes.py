@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — creer_etudes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -63,11 +63,12 @@ from mailleur import hub_identite_cao as ic, hub_lanceur as hl, hub_maillage_cao
 from mailleur.hub_force_distribuee import DISTRIBUEE
 from radcoeur import rad_materiaux as rm
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 PROJET = "Demonstrations"        # sans accent : le chemin est donné au solveur
 POUTRE = "Poutre en flexion"
 BILLE = "Bille sur plaque"
+ELASTOMERE = "Compression elastomere"
 
 # Poutre console : axe X, largeur Y, hauteur Z. Unités Mg, mm, s, N, MPa.
 LONGUEUR, LARGEUR, HAUTEUR = 200.0, 20.0, 10.0
@@ -84,6 +85,17 @@ RAYON_ZONE = 3.0                 # face découpée autour du contact, pour y raf
 TAILLE_BILLE, TAILLE_ZONE = 1.5, 0.15
 FIN_BILLE = 8e-5                 # approche 10 µs, choc 50 µs, puis vol libre
 RECETTE = "Contact entre deux corps"      # bibliotheques/contacts_courants.json
+
+# Compression d'un cylindre d'élastomère entre faces glissantes, quart de modèle.
+RAYON_CYLINDRE, HAUTEUR_CYLINDRE = 14.5, 12.5      # éprouvette de compression courante
+RAYON_PLATEAU, EPAISSEUR_PLATEAU = 20.0, 3.0       # déborde du cylindre gonflé (16,8 mm)
+C10, C01, POISSON_ELASTOMERE = 0.5, 0.2, 0.495     # MPa ; valeurs illustratives
+MASSE_VOLUMIQUE_ELASTOMERE = 1.1e-9
+ECRASEMENT = 0.25                                  # fraction de la hauteur
+JEU_PLATEAU = 0.01                                 # rattrapé au début de la course
+TAILLE_CYLINDRE, TAILLE_PLATEAU = 1.25, 3.0
+MONTEE_PLATEAU, FIN_ELASTOMERE = 0.020, 0.022      # s, voir theorie_elastomere
+MATERIAU_ELASTOMERE = "Elastomere (demonstration)"
 
 
 def theorie_poutre() -> dict[str, float]:
@@ -136,6 +148,56 @@ def theorie_bille() -> dict[str, float]:
     }
 
 
+def force_elastomere(allongement: float, poisson: float | None = None) -> float:
+    """Force de compression (N, positive) du cylindre ENTIER, faces sans frottement.
+
+    La déformation est uniforme : section et contrainte ne dépendent pas du
+    rayon, la solution est exacte. `allongement` = hauteur / hauteur initiale.
+    Sans `poisson`, matériau incompressible (formule classique de Mooney-Rivlin).
+    Avec, énergie de LAW42 : partie isochore de Mooney-Rivlin plus K (J-1)²/2 ;
+    l'allongement transversal est cherché pour que la paroi latérale soit libre.
+    """
+    section = math.pi * RAYON_CYLINDRE**2
+    if poisson is None:
+        return -2 * section * (allongement - allongement**-2) * (C10 + C01 / allongement)
+    mu = 2 * (C10 + C01)
+    module = 2 * mu * (1 + poisson) / (3 * (1 - 2 * poisson))
+
+    def contraintes(b):                                  # Cauchy axiale et transversale
+        j = allongement * b * b
+        a2, b2 = (allongement * j**(-1 / 3))**2, (b * j**(-1 / 3))**2
+        deviateur = [2 * C10 * x - 2 * C01 / x for x in (a2, b2)]
+        moyenne = (deviateur[0] + 2 * deviateur[1]) / 3
+        return [(d - moyenne) / j + module * (j - 1) for d in deviateur]
+
+    bas, haut = 0.5 * allongement**-0.5, 1.5 * allongement**-0.5
+    for _ in range(80):                                  # la contrainte latérale croît avec b
+        milieu = (bas + haut) / 2
+        bas, haut = (milieu, haut) if contraintes(milieu)[1] < 0 else (bas, milieu)
+    return -contraintes(bas)[0] * bas**2 * section
+
+
+def theorie_elastomere() -> dict[str, float]:
+    """Compression homogène du cylindre (DM5). `_quart` : valeur lue dans le calcul.
+
+    La course dure de nombreux allers-retours d'onde dans la hauteur (`periode`) :
+    l'inertie reste faible et la solution statique s'applique.
+    """
+    allongement = 1 - ECRASEMENT
+    young = 6 * (C10 + C01)
+    celerite = math.sqrt(young / MASSE_VOLUMIQUE_ELASTOMERE)
+    return {
+        "course": ECRASEMENT * HAUTEUR_CYLINDRE,                   # mm
+        "force": force_elastomere(allongement),                    # N, incompressible
+        "force_quart": force_elastomere(allongement) / 4,          # N
+        "force_quart_compressible": force_elastomere(allongement, POISSON_ELASTOMERE) / 4,
+        "rayon": RAYON_CYLINDRE / math.sqrt(allongement),          # mm, cylindre comprimé
+        "contrainte": force_elastomere(allongement) * allongement  # MPa, vraie, = von Mises
+        / (math.pi * RAYON_CYLINDRE**2),
+        "periode": 2 * HAUTEUR_CYLINDRE / celerite,                # s
+    }
+
+
 def materiaux_demonstration() -> list[rm.Materiau]:
     """Matériaux cités par les études, à importer s'ils manquent sur le poste.
 
@@ -153,7 +215,15 @@ def materiaux_demonstration() -> list[rm.Materiau]:
         source="Limite nominale 235 MPa ; b et n sont des ordres de grandeur choisis pour la "
                "démonstration, pas un essai. À ne pas utiliser pour une étude.",
         valeurs={**acier, "jc_a": rm.Valeur(235.0, "MPa"), "jc_b": rm.Valeur(400.0, "MPa"),
-                 "jc_n": rm.Valeur(0.36, "-")}, profil={"loi": "johnson_cook"})]
+                 "jc_n": rm.Valeur(0.36, "-")}, profil={"loi": "johnson_cook"}), rm.Materiau(
+        MATERIAU_ELASTOMERE, "elastomere",
+        description="Caoutchouc plein de Mooney-Rivlin, module initial 4,2 MPa, pour la démonstration",
+        source="C10 et C01 sont des ordres de grandeur choisis pour la démonstration, pas un "
+               "essai. À ne pas utiliser pour une étude.",
+        valeurs={"masse_volumique": rm.Valeur(1100.0, "kg/m3"),
+                 "coefficient_poisson": rm.Valeur(POISSON_ELASTOMERE, "-"),
+                 "mr_c10": rm.Valeur(C10, "MPa"), "mr_c01": rm.Valeur(C01, "MPa")},
+        profil={"loi": "mooney_rivlin"})]
 
 
 def dessiner(chemin: Path, tracer, noms: list[str]) -> Path:
@@ -330,7 +400,87 @@ def creer_bille(dossier: Path) -> Path:
     return modele.chemin
 
 
-ETUDES = {POUTRE: creer_poutre, BILLE: creer_bille}
+def tracer_elastomere(occ) -> None:
+    """Quart de cylindre, base en z = 0, et quart de plateau posé au-dessus."""
+    occ.addCylinder(0, 0, 0, 0, 0, HAUTEUR_CYLINDRE, RAYON_CYLINDRE, angle=math.pi / 2)
+    occ.addCylinder(0, 0, HAUTEUR_CYLINDRE + JEU_PLATEAU, 0, 0, EPAISSEUR_PLATEAU,
+                    RAYON_PLATEAU, angle=math.pi / 2)
+
+
+def course_plateau(points: int = 20) -> str:
+    """Courbe temps / déplacement Z du plateau : départ et arrivée à vitesse nulle.
+
+    Une rampe droite lancerait une onde à chaque extrémité et ferait osciller la force."""
+    course = JEU_PLATEAU + ECRASEMENT * HAUTEUR_CYLINDRE
+    lignes = [f"{MONTEE_PLATEAU * i / points:.6g} {-course * (1 - math.cos(math.pi * i / points)) / 2:.6g}"
+              for i in range(points + 1)]
+    return "\n".join([*lignes, f"{FIN_ELASTOMERE:g} {-course:.6g}"])
+
+
+def creer_elastomere(dossier: Path) -> Path:
+    """Cylindre comprimé sans frottement ; quart de modèle ; rend le chemin du .shm.
+
+    Le cylindre glisse sur un plan (Z bloqué sous la base). Un plateau d'acier
+    l'écrase par contact : l'effort total se lit alors sur UNE courbe, celle du
+    contact, au lieu d'une réaction par nœud d'appui.
+    """
+    (dossier / "geometrie").mkdir(parents=True, exist_ok=True)
+    cao = dessiner(dossier / "geometrie" / "cylindre.step", tracer_elastomere, ["Cylindre", "Plateau"])
+    g = hl.lire_geometrie(cao, utiliser_cache=False)
+    par_nom = {p.nom: tag for tag, p in g.pieces.items()}
+    cylindre, plateau = par_nom["Cylindre"], par_nom["Plateau"]
+    modele = fm.nouveau(dossier / "modele" / "cylindre.shm", cao)
+    fm.recaler(modele, g)                                # identités des deux pièces
+    sommet = HAUTEUR_CYLINDRE + JEU_PLATEAU + EPAISSEUR_PLATEAU
+
+    def plan(piece, axe, cote):
+        return faces_dans(g, piece, lambda q: np.abs(q[:, axe] - cote) < 1e-6)
+
+    choix = {"Dessous cylindre": plan(cylindre, 2, 0.0), "Dessus plateau": plan(plateau, 2, sommet),
+             "Symetrie X": plan(cylindre, 0, 0.0) + plan(plateau, 0, 0.0),
+             "Symetrie Y": plan(cylindre, 1, 0.0) + plan(plateau, 1, 0.0)}
+    for nom, faces in choix.items():
+        if len(faces) != (2 if nom.startswith("Symetrie") else 1):
+            raise ValueError(f"faces inattendues : {nom} {faces}")
+        modele.ajouter_selection(nom, [retenir_face(g, f) for f in faces])
+    modele.ajouter_selection("Course du plateau", [], points=[retenir_sommet(g, (0, 0, sommet))])
+    modele.ajouter_selection("Bord du cylindre", [], points=[retenir_sommet(g, (RAYON_CYLINDRE, 0, 0))])
+
+    def depart(face):
+        return [{"face": face, "genre": g.faces[face].genre,
+                 "point": [float(v) for v in g.point_de_face(face)]}]
+
+    modele.maillage = mc.ReglagesMaillage(
+        par_piece={cylindre: dict(taille=TAILLE_CYLINDRE, taille_min=TAILLE_CYLINDRE / 2, ordre=1, finesse=12),
+                   plateau: dict(taille=TAILLE_PLATEAU, taille_min=TAILLE_PLATEAU / 2, ordre=1, finesse=12)},
+        balayages=[mc.balayage("extrusion", depart(choix["Dessous cylindre"][0]), "Hauteur cylindre",
+                               couches=round(HAUTEUR_CYLINDRE / TAILLE_CYLINDRE)),
+                   mc.balayage("extrusion", depart(choix["Dessus plateau"][0]), "Epaisseur plateau",
+                               couches=1)]).en_dict()
+
+    def blocage(nom, axe):
+        return dc.condition(dc.BCS, nom, selection=nom, ddl=[a == axe for a in "XYZ"] + [False] * 3)
+
+    modele.definitions = dc.Definitions(
+        materiaux=[dc.materiau("Elastomere", MATERIAU_ELASTOMERE, "mooney_rivlin", [cylindre]),
+                   dc.materiau("Plateau acier", "S235", "elastique", [plateau])],
+        conditions=[blocage("Symetrie X", "X"), blocage("Symetrie Y", "Y"), blocage("Dessous cylindre", "Z")],
+        contacts=[dc.contact("Plateau contre cylindre", RECETTE,
+                             {"corps_a": [cylindre], "corps_b": [plateau]})]).en_dict()
+
+    modele.calcul = ca.Calcul(
+        fin=f"{FIN_ELASTOMERE:g}", intervalles=40, historique="4e-5", bilan_pieces=True,
+        sorties=["VECT/DISP", "VECT/VEL", "VECT/CONT", "VECT/PCONT", "BRICK/TENS/STRESS", "ELEM/VONM"],
+        charges=[dict(nom="Descente du plateau", genre="IMPDISP", axe="Z", selection="Dessus plateau",
+                      courbe=course_plateau())],
+        suivis=[dict(famille="INTER", genre="DEF", selection="Plateau contre cylindre"),
+                dict(genre="D", selection="Course du plateau"), dict(genre="D", selection="Bord du cylindre")])
+    fm.recaler(modele, g)                                # signatures des faces et des sommets
+    fm.ecrire(modele)
+    return modele.chemin
+
+
+ETUDES = {POUTRE: creer_poutre, BILLE: creer_bille, ELASTOMERE: creer_elastomere}
 
 
 def main(arguments=None) -> int:
