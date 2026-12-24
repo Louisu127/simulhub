@@ -1,5 +1,14 @@
 # Journal de reprise partagé
 
+## 2026-12-24 — Claude — M10, poutre en flexion — en revue
+
+- Branche `claude/project-thread-7lm7is` → `main`, base `17cde64`. Nouveaux : `exemples/Demonstrations/Poutre en flexion/`, `bibliotheques/materiaux_demonstration.json`, `outils/demonstrations/creer_etudes.py`, `tests/test_hub_demonstrations.py`, [docs/demonstrations.md](../docs/demonstrations.md). Documents : ROADMAP, README, docs/etat_versions v3.70. Aucun module de SimulHub ni format modifié.
+- **Règles des études livrées (DM1–DM5 du script) : sélections sur des faces et des sommets CAO seulement, jamais sur des nœuds ou éléments ; aucun .rad livré ; valeurs théoriques calculées dans le script.**
+- Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits de cartes d’essai ; .rad relu par un calcul par éléments finis indépendant, flèche à 0,7 % de la théorie.
+- Non vérifié : Windows, vrai catalogue CFG, Starter, Engine.
+- Constat : une section rectangulaire balayée est maillée en quadrangles irréguliers. Grille réglée non prévue, à proposer à part.
+- Prochaine action : calcul de la poutre par Louis, puis bille sur plaque.
+
 ## 2026-12-24 — Claude — Essais Windows de Louis : M2, M4 et relecture M7 — en revue
 
 - Branche `claude/project-thread-90mfl8` → `main`, base `8a94dc3`. Documents seulement : ROADMAP, docs/etat_versions v3.69. Aucun test relancé. PR 91 et 92 fusionnées.

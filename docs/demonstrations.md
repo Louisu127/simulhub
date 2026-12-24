@@ -1,0 +1,102 @@
+# Études de démonstration (lot M10)
+
+**Version de ce fichier : 1.0 (2026-12-24 : poutre en flexion)**
+
+Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
+courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
+liste des études. Elles montrent le parcours ; elles ne qualifient pas le solveur.
+
+| Étude | État |
+| --- | --- |
+| Poutre en flexion | Livrée. Génération vérifiée, **calcul OpenRADIOSS pas encore fait** |
+| Bille sur plaque | À faire |
+| Compression d'un élastomère | À faire |
+| Assemblage mécanique | À faire, avec des contacts seulement tant que les liaisons sont reportées |
+
+Aucun `.rad` n'est livré : les générer fait partie de la démonstration.
+
+## Poutre en flexion
+
+Poutre console en acier S235 élastique, 200 × 20 × 10 mm (X, Y, Z). La face
+x = 0 est encastrée. Une force de 200 N vers −Z est répartie sur la face x = 200 mm.
+Unités Mg, mm, s, N, MPa.
+
+La force monte en 9,6 ms, puis reste constante jusqu'à 20 ms. Cette montée dure deux
+périodes propres de la poutre : l'oscillation qui resterait sur le premier mode
+s'annule presque. On lit donc la flèche statique sans ajouter d'amortissement.
+
+### Marche à suivre
+
+1. **Études** : projet `Demonstrations`, étude `Poutre en flexion`. Ouvrir
+   `geometrie/poutre.step` dans la page Modèle. Le modèle `poutre.shm` est repris.
+2. Si la bibliothèque n'a pas de matériau « S235 » : **Bibliothèques → Matériaux… →
+   Importer…**, choisir `bibliotheques/materiaux_demonstration.json`, puis
+   **Enregistrer**. Si un S235 existe déjà, vérifier qu'il a E = 210 GPa, ν = 0,3 et
+   7850 kg/m³ : les valeurs ci-dessous en dépendent.
+3. **Mailler** : environ 3 500 hexaèdres linéaires, en 80 couches le long de X.
+4. Onglet **Calcul → Vérifier et générer → Générer les deux .rad**.
+5. Lancer le Starter, lire le listing, puis l'Engine et les deux conversions.
+
+Le calcul demande de l'ordre de 110 000 cycles (estimation sur la plus petite maille).
+
+### Résultats attendus
+
+| Grandeur | Théorie des poutres | Où la lire |
+| --- | --- | --- |
+| Flèche en bout, sur le palier | 1,524 mm vers −Z | Courbes, DZ de « Point de mesure » |
+| Période propre | 4,79 ms (208,9 Hz) | Petite ondulation de DZ sur le palier |
+| Énergie interne sur le palier | 152 mJ | Courbes, bilan de la pièce |
+| Contrainte de flexion en peau, à l'encastrement | 120 MPa | Vue 3D, voir ci-dessous |
+| Masse de la pièce | 3,14 × 10⁻⁴ Mg (314 g) | Listing du Starter |
+
+**La vue 3D doit montrer environ 90 à 95 MPa, pas 120.** L'élément donne la contrainte en son
+centre, à plus d'un millimètre sous la peau. Ce n'est pas une erreur de calcul. L'angle
+encastré est aussi un point singulier : affiner le maillage y fait monter la valeur sans fin.
+
+Le `.rad` généré a été relu par un programme indépendant, avec un calcul par éléments
+finis séparé (hexaèdres à modes incompatibles, pas la formulation HEPH de RADIOSS) :
+flèche 1,514 mm, énergie 151 mJ, première fréquence 209,6 Hz, DZ entre 1,504 et
+1,523 mm sur le palier. Les charges, le blocage, le matériau et les unités écrits sont
+donc cohérents. Cela ne dit rien du comportement du solveur lui-même.
+
+Un écart de quelques pour cent sur la flèche peut venir de la formulation de l'élément.
+Au-delà de 5 %, conserver les deux `.rad` et les listings.
+
+### Essayer les réglages Engine (M7)
+
+Aucun calcul n'a encore tourné avec ces réglages. Faire d'abord le calcul de base, puis changer
+**un** réglage à la fois et comparer la flèche et la période.
+
+1. **Calcul → Durée et sorties**, donner un autre nom de calcul, par exemple `poutre_ams`,
+   pour garder les premiers résultats.
+2. **Réglages Engine → Advanced Mass Scaling (AMS)**, pas cible `2e-6` s. Ce pas est environ dix fois
+   le pas naturel et reste très petit devant la période de 4,79 ms : flèche et période
+   doivent être presque inchangées. Noter la durée du calcul et l'erreur d'énergie.
+3. **Historiques** : après le maillage, sélectionner quelques éléments près de l'encastrement,
+   nommer la sélection et ajouter un historique « Éléments solides », « Contraintes ».
+
+### À modifier pour voir
+
+- Force doublée : la flèche double. Attention, à 400 N la peau atteint 240 MPa, au-dessus de la limite
+  d'élasticité du S235 (235 MPa), que ce modèle élastique ignore.
+- Hauteur de 10 à 20 mm dans la CAO : flèche divisée par 8. La période est divisée par 2, le palier reste valable.
+  Les sélections sont à vérifier, car les faces ont changé.
+- Montée ramenée à 0,1 ms : la poutre oscille autour de 1,52 mm et monte à environ 3 mm.
+
+### Limite connue
+
+La section est maillée en quadrangles irréguliers, bien qu'elle soit rectangulaire : le mailleur
+ne propose pas encore de grille réglée. La plus petite maille impose alors un pas de temps
+plus petit qu'une grille régulière.
+
+## Refaire les études
+
+```
+python outils/demonstrations/creer_etudes.py --remplacer
+```
+
+Sans `--remplacer`, une étude présente n'est jamais touchée. `tests/test_hub_demonstrations.py`
+ouvre, maille et génère les études livrées.
+
+**Postes déjà installés** : la mise à jour intégrée ne touche jamais `exemples/`. Copier le dossier
+`exemples/Demonstrations` à la main, ou relancer le setup.exe, qui n'ajoute que les fichiers absents.

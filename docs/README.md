@@ -6,6 +6,7 @@ Point d'entrée de la documentation. Pour démarrer : [README du projet](../READ
 - [Installation et lancement du bureau](../README.md#le-bureau)
 - [Dépendances et outils externes](DEPENDANCES.md)
 - [Étude exemple](etude_exemple.md)
+- [Études de démonstration](demonstrations.md)
 - [RadEdit Legacy](../outils/RadEdit/README.md)
 - [Conversion ANIM vers VTKHDF](../outils/VTKHDF/readme.md)
 

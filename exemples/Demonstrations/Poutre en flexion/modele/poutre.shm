@@ -1,0 +1,192 @@
+{
+  "format": "simulhub-modele",
+  "version_format": 7,
+  "ecrit_par": "SimulHub 8.0-pre1",
+  "date": "2026-12-24T15:03:42",
+  "cao": {
+    "chemin": "../geometrie/poutre.step",
+    "taille": 15330,
+    "empreinte": "sha1:77681e0c0f7f3ce2f8f8b4a7e5eb77ec85bc5b6a"
+  },
+  "selections": [
+    {
+      "nom": "Encastrement",
+      "faces": [
+        {
+          "face": 1,
+          "genre": "Plane",
+          "point": [
+            0.0,
+            3.888888889,
+            8.240740741
+          ],
+          "signature": "occ:e942b354118e2c2c1f505c09026f8e61e6ac3c9aa13b48070d159671ddc60322",
+          "parents": [
+            "a5eb38a1-357c-436e-bcd4-13e9ae81abd2"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Extremite",
+      "faces": [
+        {
+          "face": 2,
+          "genre": "Plane",
+          "point": [
+            200.0,
+            3.888888889,
+            8.240740741
+          ],
+          "signature": "occ:1f5788b0faa60262e34cd56c4f7e381e14ad8ec041dcaf3ae548436c53a37a98",
+          "parents": [
+            "a5eb38a1-357c-436e-bcd4-13e9ae81abd2"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Point de mesure",
+      "faces": [],
+      "points": [
+        {
+          "sommet": 6,
+          "point": [
+            200.0,
+            0.0,
+            10.0
+          ],
+          "signature": "pt:d340d71961de9eba8404cbcceae35f59b82280f943b00e585dba8dbd1633ab4e",
+          "parents": [
+            "a5eb38a1-357c-436e-bcd4-13e9ae81abd2"
+          ]
+        }
+      ]
+    }
+  ],
+  "maillage": {
+    "par_piece": {
+      "a5eb38a1-357c-436e-bcd4-13e9ae81abd2": {
+        "taille": 2.5,
+        "taille_min": 0.125,
+        "ordre": 1,
+        "finesse": 12
+      }
+    },
+    "raffinements": [],
+    "balayages": [
+      {
+        "nom": "Longueur",
+        "genre": "extrusion",
+        "actif": true,
+        "faces": [
+          {
+            "face": 1,
+            "genre": "Plane",
+            "point": [
+              0.0,
+              3.888888889,
+              8.240740741
+            ],
+            "signature": "occ:e942b354118e2c2c1f505c09026f8e61e6ac3c9aa13b48070d159671ddc60322",
+            "parents": [
+              "a5eb38a1-357c-436e-bcd4-13e9ae81abd2"
+            ]
+          }
+        ],
+        "couches": 80,
+        "taille": 0.0,
+        "complet": false,
+        "axe": null
+      }
+    ],
+    "liaisons": []
+  },
+  "definitions": {
+    "materiaux": [
+      {
+        "parametres": {},
+        "exclusions": [],
+        "nom": "Acier",
+        "actif": true,
+        "materiau": "S235",
+        "loi": "elastique",
+        "viscosite": "",
+        "rupture": "",
+        "pieces": [
+          "a5eb38a1-357c-436e-bcd4-13e9ae81abd2"
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "nom": "Encastrement",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Encastrement",
+        "ddl": [
+          true,
+          true,
+          true,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      }
+    ],
+    "contacts": [],
+    "references": [],
+    "rigides": [],
+    "proprietes": []
+  },
+  "calcul": {
+    "fin": "0.02",
+    "intervalles": 40,
+    "historique": "2e-5",
+    "sorties": [
+      "VECT/DISP",
+      "VECT/VEL",
+      "VECT/FREAC",
+      "BRICK/TENS/STRESS",
+      "ELEM/VONM"
+    ],
+    "charges": [
+      {
+        "nom": "Force en bout",
+        "genre": "FORCE_DISTRIBUEE",
+        "axe": "Z",
+        "selection": "Extremite",
+        "courbe": "0 0\n0.0096 -200\n0.02 -200",
+        "repartition": "aire"
+      }
+    ],
+    "cartes": [],
+    "provisoire": false,
+    "bilan_pieces": true,
+    "suivis": [
+      {
+        "genre": "D",
+        "selection": "Point de mesure"
+      }
+    ],
+    "nom": ""
+  },
+  "identites_cao": {
+    "pieces": [
+      {
+        "id": "a5eb38a1-357c-436e-bcd4-13e9ae81abd2",
+        "tag": 1,
+        "nom": "Poutre",
+        "signature": "4d9261d437041d74f9909a6834af5707d0550e93f8849348e1cc80b81abf449f"
+      }
+    ],
+    "empreinte": "sha1:77681e0c0f7f3ce2f8f8b4a7e5eb77ec85bc5b6a",
+    "version_gmsh": "5.0.0"
+  }
+}
