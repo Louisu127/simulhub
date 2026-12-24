@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_etude.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-16 : interface traduisible (G29 de hub_gui) ; tailles et statuts dans la langue en service) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
+VERSION : 1.4 (2026-12-24 : listes dépliées gardées après un scan automatique, G38 de hub_gui) ; 1.2 (2026-12-16 : interface traduisible (G29 de hub_gui) ; tailles et statuts dans la langue en service) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
 ================================================================================
 
 ROLE DU MODULE
@@ -108,7 +108,7 @@ from coeur.hub_etat import LIBELLES_STATUTS, Commentaire, EtatEtude, Resume, lib
 
 from coeur.hub_langue import tr, trc, trn
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 # Rôles de données posés sur les éléments de la liste des études (arbre).
 # « type » vaut "projet" ou "etude" ; « chemin » sert à retrouver la sélection
@@ -874,6 +874,37 @@ class VueEtude(QWidget):
             self.colonne.addWidget(cadre)
         else:
             self.colonne.insertWidget(position, cadre)
+
+    def etat_des_listes(self) -> dict | None:
+        """Listes dépliées et fichiers sélectionnés du détail affiché.
+
+        À passer à restaurer_listes après une reconstruction que l'utilisateur
+        n'a pas demandée (scan automatique, G38 de hub_gui).
+        """
+        if self.detail is None or self.etude is None:
+            return None
+        return {"cle": (self.etude.chemin, self.detail.identifiant_phase),
+                "zones": [(bool(zone.fichiers), zone.bouton.isChecked(),
+                           {zone.fichiers[i.row()].chemin for i in zone.liste.selectedIndexes()},
+                           zone.liste.verticalScrollBar().value())
+                          for zone in (self.detail.zone_entrees, self.detail.zone_sorties)]}
+
+    def restaurer_listes(self, etat: dict | None) -> None:
+        """Remet les listes comme avant, si c'est la même phase de la même étude."""
+        if (etat is None or self.detail is None or self.etude is None
+                or etat["cle"] != (self.etude.chemin, self.detail.identifiant_phase)):
+            return
+        for zone, (remplie, ouverte, choisis, position) in zip(
+                (self.detail.zone_entrees, self.detail.zone_sorties), etat["zones"]):
+            # Une zone vide n'a rien à déplier ; une zone qui vient de recevoir
+            # ses premiers fichiers garde son ouverture par défaut (G6).
+            if not zone.fichiers or not remplie:
+                continue
+            zone.bouton.setChecked(ouverte)
+            for rang, fichier in enumerate(zone.fichiers):
+                if fichier.chemin in choisis and rang < zone.liste.count():
+                    zone.liste.item(rang).setSelected(True)
+            zone.liste.verticalScrollBar().setValue(position)
 
     def definir_disponibilite(self, disponible: bool) -> None:
         """Répercute la disponibilité des lancements (G8) sans tout reconstruire."""

@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_gui_reglages.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-17 : la confirmation de remplacement nomme les fichiers gardés) ;
+VERSION : 1.7 (2026-12-24 : période du scan automatique, G38 de hub_gui) ;
+          1.6 (2026-12-17 : la confirmation de remplacement nomme les fichiers gardés) ;
           1.5 (2026-12-17 : onglet « Mises à jour », G32) ; 1.4 (2026-12-17 : onglet « Outils externes », installation depuis un zip, G31) ; 1.3 (2026-12-17 : réglages dans hub_config_local.ini, G30 ; import d'un ancien .ini ; version affichée) ; 1.2 (2026-12-16 : interface traduisible ; choix de la langue, appliqué au redémarrage) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
 ================================================================================
 
@@ -98,6 +99,7 @@ from coeur import hub_langue
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_reglages import (
     MAXIMUM_LIGNES_SORTIE,
+    MAXIMUM_SCAN_AUTO,
     MAXIMUM_PARALLELE,
     ErreurReglages,
     chemin_local_de,
@@ -118,7 +120,7 @@ from coeur.hub_version import lire_version
 
 from coeur.hub_langue import tr
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 # Catalogues de traduction (convention gettext, voir coeur/hub_langue) :
 # <racine de SimulHub>/langues/<code>/LC_MESSAGES/simulhub.po. Partie du
@@ -824,6 +826,21 @@ class FenetreReglages(QDialog):
         )
         formulaire.addRow(tr("Lignes gardées dans la sortie"), self.lignes_max)
 
+        # G38 de hub_gui.
+        self.scan_auto = QSpinBox()
+        self.scan_auto.setRange(0, MAXIMUM_SCAN_AUTO)
+        self.scan_auto.setSingleStep(5)
+        self.scan_auto.setSuffix(" s")
+        self.scan_auto.setSpecialValueText(tr("désactivé"))
+        self.scan_auto.setValue(int(self.fenetre.preferences.get("scan_auto_secondes")))
+        self.scan_auto.setToolTip(
+            tr("Temps entre deux lectures du disque en arrière-plan (5 s au minimum).\n"
+               "Il s'allonge de lui-même si le disque est lent.\n"
+               "0 = désactivé : le disque est encore relu en revenant sur la page\n"
+               "Études, et avec F5.")
+        )
+        formulaire.addRow(tr("Relire les études toutes les"), self.scan_auto)
+
         # --- choix d'outil, pour les phases qui en proposent plusieurs -------
         # Construit à partir du .ini seul (G1) : aucun nom de phase ni d'outil
         # n'est écrit ici. Une phase qui n'offre qu'un outil n'apparaît pas —
@@ -880,6 +897,8 @@ class FenetreReglages(QDialog):
             self.fenetre.preferences.definir(
                 "lignes_max_sortie", int(self.lignes_max.value())
             )
+            self.fenetre.preferences.definir(
+                "scan_auto_secondes", int(self.scan_auto.value()))
             self.fenetre.preferences.definir(
                 "maj_verifier_au_demarrage", self.case_maj_demarrage.isChecked())
             self.fenetre.preferences.definir("theme", self.choix_theme.currentData())

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_reglages.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7
+VERSION : 1.8 (2026-12-24 : période du scan automatique) ; 1.7
 ================================================================================
 
 CE QUE CES TESTS PROTEGENT EN PRIORITE
@@ -595,3 +595,17 @@ def test_branche_principale_enregistree(ini):
     preferences.definir("branche_principale", "calculix")
     preferences.enregistrer()
     assert lire_preferences(ini).get("branche_principale") == "calculix"
+
+
+# =============================================================================
+# Version 1.8 — période du scan automatique (G38 de hub_gui)
+# =============================================================================
+
+@pytest.mark.parametrize("ecrit, lu", [(None, 15), (60, 60), (0, 0), (-3, 0),
+                                       (1, 5), (999999, 3600)])
+def test_periode_du_scan_automatique(ini, ecrit, lu):
+    """0 désactive ; une valeur aberrante est ramenée dans la plage."""
+    if ecrit is not None:
+        (ini.parent / "hub_preferences.json").write_text(
+            json.dumps({"format": 1, "scan_auto_secondes": ecrit}), encoding="utf-8")
+    assert lire_preferences(ini).get("scan_auto_secondes") == lu

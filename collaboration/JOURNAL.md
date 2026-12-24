@@ -1,5 +1,13 @@
 # Journal de reprise partagé
 
+## 2026-12-24 — Claude — Scan automatique des études — en revue
+
+- Branche `claude/project-thread-7p1o52` → `main`, base `17cde64`. Demande de Louis. Fichiers partagés : hub_gui 7.3 (G38), hub_gui_etude 1.4, hub_gui_reglages 1.7, hub_core 4.15, hub_reglages 1.15, catalogue anglais, docs/etat_versions v3.71 (v3.70 : PR 95).
+- La page Études est relue en y revenant et toutes les 15 s (réglable, 0 = désactivé), dans un fil séparé.
+- **Pour Codex : la vue de l'étude peut être reconstruite sans geste de l'utilisateur.** Ne pas garder de référence à un widget de `fenetre.vue` ; une boîte ou un menu ouvert suspend le scan (G38 c). Tout nouveau chemin qui change `projets` ou `config` passe par `rafraichir()`.
+- Tests Linux hors écran, `tests/` un processus par fichier : seul échec, le guide anglais MISE_A_JOUR, déjà présent sur `main`. Windows non essayé.
+- Prochaine action : essai par Louis sous Windows.
+
 ## 2026-12-24 — Claude — Essais Windows de Louis : M2, M4 et relecture M7 — en revue
 
 - Branche `claude/project-thread-90mfl8` → `main`, base `8a94dc3`. Documents seulement : ROADMAP, docs/etat_versions v3.69. Aucun test relancé. PR 91 et 92 fusionnées.

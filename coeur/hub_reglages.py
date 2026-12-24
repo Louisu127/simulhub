@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_reglages.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.14 (2026-12-17 : préférence « maj_verifier_au_demarrage ») ; 1.13 (2026-12-17 : réglages personnels dans hub_config_local.ini, R10–R12, migration) ; 1.12 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 1.11 (2026-12-16 : préférence « langue ») ; 1.10 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.9
+VERSION : 1.15 (2026-12-24 : préférence « scan_auto_secondes ») ; 1.14 (2026-12-17 : préférence « maj_verifier_au_demarrage ») ; 1.13 (2026-12-17 : réglages personnels dans hub_config_local.ini, R10–R12, migration) ; 1.12 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 1.11 (2026-12-16 : préférence « langue ») ; 1.10 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.9
 ================================================================================
 
 ROLE DU MODULE
@@ -156,7 +156,7 @@ from coeur.hub_core import ErreurSimulHub
 
 from coeur.hub_langue import tr
 
-__version__ = "1.14"
+__version__ = "1.15"
 
 NOM_PREFERENCES = "hub_preferences.json"
 
@@ -170,6 +170,10 @@ MAXIMUM_PARALLELE = 32
 # que refusée (même principe que MAXIMUM_PARALLELE).
 MINIMUM_LIGNES_SORTIE = 200
 MAXIMUM_LIGNES_SORTIE = 500000
+
+# Bornes de la période du scan automatique, en secondes (0 = désactivé).
+MINIMUM_SCAN_AUTO = 5
+MAXIMUM_SCAN_AUTO = 3600
 
 # Méthodes de dérivée connues de l'assistant de courbes (hub_courbes). La liste
 # est recopiée ici, et non importée, pour que ce module n'importe pas
@@ -242,6 +246,10 @@ DEFAUTS = {
     # réserver aux outils dont la sortie n'est écrite nulle part ailleurs, car
     # au-delà du plafond les lignes les plus ANCIENNES disparaissent.
     "lignes_max_sortie": 5000,
+    # (1.15) Période, en secondes, du scan des études en arrière-plan (G38 de
+    # hub_gui). 0 = pas de scan périodique ; revenir sur la page Études relit
+    # le disque dans tous les cas.
+    "scan_auto_secondes": 15,
     # Garder la fenêtre de suivi du mode réduit au-dessus des autres
     # applications. C'est son seul intérêt quand on travaille dans PrePoMax ou
     # ParaView pendant un calcul ; à désactiver si elle gêne.
@@ -348,6 +356,11 @@ class Preferences:
             if nombre <= 0:
                 return 0
             return max(MINIMUM_LIGNES_SORTIE, min(nombre, MAXIMUM_LIGNES_SORTIE))
+        if cle == "scan_auto_secondes":
+            nombre = int(valeur)
+            if nombre <= 0:
+                return 0
+            return max(MINIMUM_SCAN_AUTO, min(nombre, MAXIMUM_SCAN_AUTO))
         if cle == "courbes_methode_derivee" and valeur not in METHODES_DERIVEE:
             # Fichier édité à la main : une méthode inconnue retombe sur le
             # défaut plutôt que de faire échouer l'assistant.

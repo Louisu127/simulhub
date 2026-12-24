@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.12 (2026-12-24 : programmes à télécharger, I26) ; 4.11 (2026-12-19 : nom du maillage du mailleur, I25) ; 4.10 (2026-12-19 : fichier modèle SimulHub, I25) ; 4.9 (2026-12-17 : page d'une étape, I24) ; 4.8 (2026-12-17 : fichiers conservés d'un outil, I23) ; 4.7 (2026-12-17 : fichier local de surcharge, I22) ; 4.6 (2026-12-16 : libellés traduits, I21) ; 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
+VERSION : 4.13 (2026-12-24 : empreinte d'un scan) ; 4.12 (2026-12-24 : programmes à télécharger, I26) ; 4.11 (2026-12-19 : nom du maillage du mailleur, I25) ; 4.10 (2026-12-19 : fichier modèle SimulHub, I25) ; 4.9 (2026-12-17 : page d'une étape, I24) ; 4.8 (2026-12-17 : fichiers conservés d'un outil, I23) ; 4.7 (2026-12-17 : fichier local de surcharge, I22) ; 4.6 (2026-12-16 : libellés traduits, I21) ; 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
 ================================================================================
 
 ROLE DU MODULE
@@ -60,6 +60,7 @@ from coeur.hub_core import (
     charger_configuration,
     chemin_fichier_local,
     classer,
+    empreinte_scan,
     scanner,
     toutes_les_etudes,
     variables_de_chemin,
@@ -1637,3 +1638,35 @@ def test_programme_a_telecharger(tmp_path):
                     "depot = A/b\nfichier = ../x.zip"):
         with pytest.raises(ErreurConfiguration):
             config_pour(tmp_path, tmp_path, INI_MINIMAL + section + mauvais + "\n")
+
+
+# =============================================================================
+# Empreinte d'un scan (version 4.15, G38 de hub_gui)
+# =============================================================================
+
+def test_empreinte_ignore_tailles_et_dates(tmp_path):
+    """Un listing qui grossit pendant un calcul ne change pas l'empreinte."""
+    racine = tmp_path / "simu"
+    creer_fichiers(racine / "boitier" / "chute_1m", "essai_0000.rad")
+    config = config_pour(tmp_path, racine)
+    avant = scanner(config)[0]
+    (racine / "boitier" / "chute_1m" / "essai_0000.rad").write_bytes(b"x" * 9000)
+    apres = scanner(config)[0]
+    assert avant != apres
+    assert empreinte_scan(avant) == empreinte_scan(apres)
+
+
+def test_empreinte_change_avec_le_contenu(tmp_path):
+    """Fichier, étude vide (cas limite, I3) et projet comptent chacun."""
+    racine = tmp_path / "simu"
+    creer_fichiers(racine / "boitier" / "chute_1m", "essai.pmx")
+    config = config_pour(tmp_path, racine)
+    vues = [empreinte_scan(scanner(config)[0])]
+    creer_fichiers(racine / "boitier" / "chute_1m", "essai_0000.rad")
+    vues.append(empreinte_scan(scanner(config)[0]))
+    (racine / "boitier" / "chute_2m").mkdir()
+    vues.append(empreinte_scan(scanner(config)[0]))
+    (racine / "autre").mkdir()
+    vues.append(empreinte_scan(scanner(config)[0]))
+    assert len(set(vues)) == 4
+    assert empreinte_scan([]) == frozenset()

@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 7.2 (2026-12-19 : règle du .inp du mailleur posée sur la page Modèle, G37) ;
+VERSION : 7.3 (2026-12-24 : scan automatique des études, G38) ;
+          7.2 (2026-12-19 : règle du .inp du mailleur posée sur la page Modèle, G37) ;
           7.1 (2026-12-19 : fichier modèle SimulHub de la page Modèle, règle du .ini
           posée sur la page, onglets CAO modifiés consultés avant de quitter, G37) ;
           7.0 (2026-12-17 : refonte RF3 — courbes de la Vue 3D ouvertes dans la
@@ -281,9 +282,9 @@ d'une couleur.
 
 LIMITES CONNUES DE CETTE VERSION
 --------------------------------
-1. Le scan est SYNCHRONE : la fenêtre se fige pendant le parcours. Peu
-   sensible sur SSD local. Le passage en tâche de fond (QThread) est prévu en
-   même temps que la conversion en lot, étape 2 de la feuille de route.
+1. Le scan DEMANDÉ (démarrage, F5, après une action) est SYNCHRONE : la
+   fenêtre se fige pendant le parcours. Peu sensible sur SSD local. Le scan
+   automatique, lui, se fait dans un fil séparé (G38).
 2. Les phases qui déclarent un outil dans le .ini ne le lancent que sur UN
    fichier d'entrée. Une phase qui en a plusieurs — la conversion des
    animations, avec ses centaines de fichiers — n'affiche pas encore de bouton.
@@ -349,6 +350,24 @@ ou, depuis le dossier du projet :
       page Modèle la règle de son emplacement (chemin_modele_simulhub, I25),
       (7.2) et celle du .inp du mailleur (chemin_maillage_simulhub).
       Quitter consulte d'abord les onglets CAO modifiés (U25).
+  G38 (7.3) SCAN AUTOMATIQUE (demande de Louis, 2026-12-24). Le disque est
+      relu en arrière-plan quand on revient sur la page Études, et
+      régulièrement (préférence « scan_auto_secondes », 0 = désactivé).
+      a. Le parcours se fait dans un fil (TacheFichiers, G17) ; l'affichage
+         n'est modifié que dans le fil de l'interface.
+      b. Le scan périodique ne touche à l'affichage que si un fichier, une
+         étude ou un projet est apparu, a disparu ou a changé d'étape
+         (empreinte_scan du cœur). Un listing qui grossit ne reconstruit
+         rien ; les tailles se mettent à jour en revenant sur la page.
+      c. Rien n'est appliqué pendant qu'une boîte ou un menu est ouvert, ou
+         qu'un bouton de la souris est enfoncé : la vue reconstruite (G27)
+         détruirait le widget en cours d'usage. Le scan est refait peu après.
+      d. Un scan commencé avant un rafraichir() est périmé : jeté.
+      e. Aucune boîte de dialogue, aucun message de compte rendu : personne
+         n'a rien demandé. Sélection, défilement et listes dépliées gardés.
+      f. Le délai s'allonge si le parcours est lent (dix fois sa durée), pour
+         ne pas occuper en permanence un disque réseau. Pas de scan périodique
+         fenêtre minimisée ou en mode réduit.
   G36 (7.0) PASSERELLE VUE 3D → COURBES (refonte RF3) : le signal
       `vers_courbes(chemin)` de la page Vue 3D (U24 de hub_gui_vue3d) ouvre
       le CSV que l'utilisateur vient d'enregistrer dans un nouveau tracé de
@@ -434,6 +453,7 @@ from coeur.hub_core import (
     Unite,
     charger_configuration,
     constituer_unites,
+    empreinte_scan,
     scanner,
 )
 from coeur.hub_etat import (
@@ -471,7 +491,7 @@ from coeur import hub_langue
 from coeur.hub_langue import tr
 from coeur.hub_version import lire_version
 
-__version__ = "7.2"
+__version__ = "7.3"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
@@ -720,6 +740,15 @@ class TacheOutil(QThread):
 # Fenêtre principale
 # =============================================================================
 
+# G38 : fils de scan automatique non terminés. Gardés hors de la fenêtre : un
+# QThread détruit pendant qu'il tourne arrête brutalement l'application, même
+# si c'est la fenêtre qui disparaît.
+_SCANS_EN_COURS: set[TacheFichiers] = set()
+
+# G38 c : délai avant de refaire un scan qui n'a pas pu être affiché (ms).
+DELAI_REPRISE_SCAN = 1000
+
+
 class FenetreSimulHub(QMainWindow):
     """Fenêtre unique de SimulHub : rail de navigation et cinq pages (G16)."""
 
@@ -772,6 +801,16 @@ class FenetreSimulHub(QMainWindow):
         # la boucle Qt terminée ; None tant qu'aucune mise à jour n'est demandée.
         self.maj_a_lancer: tuple[list[str], Path] | None = None
         self.tache_recherche_maj = None
+        # G38 : scan automatique. `generation_scan` augmente à chaque
+        # rafraichir() et périme les scans de fond commencés avant.
+        self.tache_scan: TacheFichiers | None = None
+        self.generation_scan = 0
+        self._scan_acces = False        # le scan en cours suit un retour sur la page
+        self._scan_a_refaire = False    # retour sur la page pendant un scan
+        self._debut_scan = 0.0
+        self.minuteur_scan = QTimer(self)
+        self.minuteur_scan.setSingleShot(True)
+        self.minuteur_scan.timeout.connect(self._scan_periodique)
         self.resize(1360, 860)
         self._construire_actions()
         self._construire_corps()
@@ -1088,12 +1127,18 @@ class FenetreSimulHub(QMainWindow):
     # --- navigation (G16) ------------------------------------------------------
 
     def montrer_page(self, page: int) -> None:
-        """Affiche une page du rail et coche son bouton."""
+        """Affiche une page du rail et coche son bouton.
+
+        Revenir sur la page Études relit le disque en arrière-plan (G38).
+        """
+        arrivee = page == self.PAGE_ETUDES and self.pages.currentIndex() != page
         self.pages.setCurrentIndex(page)
         bouton = self.boutons_pages.get(page)
         if bouton is not None:
             bouton.setChecked(True)
         self._actualiser_barre()
+        if arrivee:
+            self.demander_scan(acces=True)
 
     def montrer_travail(self, identifiant: str) -> None:
         """Ouvre la page Calculs sur l'onglet d'un travail (bandeau, « Voir »)."""
@@ -1226,27 +1271,127 @@ class FenetreSimulHub(QMainWindow):
         simple de garantir que l'affichage correspond au disque, y compris
         après une modification faite hors de SimulHub.
         """
+        self.generation_scan += 1                                       # G38 d
+        self._programmer_scan()
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            self.projets, self.journal = scanner(self.config)
-            # I22 c : sections du fichier local ignorées (renommées par une
-            # mise à jour). Non bloquant, mais à montrer : l'utilisateur
-            # croirait sinon son réglage appliqué.
-            self.journal = list(self.config.avertissements) + self.journal
+            projets, journal = scanner(self.config)
         except ErreurSimulHub as erreur:  # G3
             QApplication.restoreOverrideCursor()
             self._erreur(tr("Scan impossible"), str(erreur))
             return
         QApplication.restoreOverrideCursor()
 
+        self.projets = projets
         self._peupler_arbre()
-        self.zone_journal.setPlainText("\n".join(self.journal) or tr("Aucune anomalie."))
+        self._poser_journal(journal)
         self._actualiser_rail()
         nb_etudes = sum(len(p.etudes) for p in self.projets)
         self.statusBar().showMessage(
             tr("{n} projet(s), {nb_etudes} étude(s), "
                "{n2} ligne(s) de journal.").format(n=len(self.projets), nb_etudes=nb_etudes, n2=len(self.journal))
         )
+
+    def _poser_journal(self, journal: list[str]) -> None:
+        """Retient et affiche le journal d'un scan."""
+        # I22 c : sections du fichier local ignorées (renommées par une
+        # mise à jour). Non bloquant, mais à montrer : l'utilisateur
+        # croirait sinon son réglage appliqué.
+        self.journal = list(self.config.avertissements) + journal
+        self.zone_journal.setPlainText("\n".join(self.journal) or tr("Aucune anomalie."))
+
+    # --- scan automatique (G38) ------------------------------------------------
+
+    def _programmer_scan(self, minimum_ms: int = 0) -> None:
+        """Arme le prochain scan périodique, ou l'annule si désactivé."""
+        periode = int(self.preferences.get("scan_auto_secondes")) * 1000
+        if periode:
+            self.minuteur_scan.start(max(periode, minimum_ms))
+        else:
+            self.minuteur_scan.stop()
+
+    def _scan_periodique(self) -> None:
+        if self.isMinimized() or self.moniteur is not None:             # G38 f
+            self._programmer_scan()
+            return
+        self.demander_scan()
+
+    def demander_scan(self, acces: bool = False) -> None:
+        """Relit le disque en arrière-plan (G38).
+
+        `acces` : l'utilisateur vient d'arriver sur la page Études. Les
+        tailles sont alors mises à jour aussi, pas seulement la liste des
+        fichiers. Si un scan tourne déjà, il a pu passer avant l'écriture du
+        fichier attendu : on en refait un derrière.
+        """
+        if self.tache_scan is not None:
+            self._scan_a_refaire = self._scan_a_refaire or acces
+            return
+        self.minuteur_scan.stop()
+        config = self.config
+        tache = TacheFichiers(lambda _avancement: scanner(config), "scan")
+        tache.generation = self.generation_scan
+        self.tache_scan = tache
+        self._scan_acces = acces
+        self._debut_scan = time.monotonic()
+        _SCANS_EN_COURS.difference_update([t for t in _SCANS_EN_COURS if t.isFinished()])
+        _SCANS_EN_COURS.add(tache)
+        tache.terminee.connect(self._scan_termine)
+        tache.start()
+
+    def _scan_termine(self, resultat: object, erreur: str) -> None:
+        """Reçoit un scan de fond, dans le fil de l'interface."""
+        tache, self.tache_scan = self.tache_scan, None
+        acces, self._scan_acces = self._scan_acces, False
+        a_refaire, self._scan_a_refaire = self._scan_a_refaire, False
+        duree_ms = int((time.monotonic() - self._debut_scan) * 1000)
+        self._programmer_scan(10 * duree_ms)                            # G38 f
+        if a_refaire:
+            self.demander_scan(acces=True)
+            return
+        if tache is None or tache.generation != self.generation_scan:   # G38 d
+            return
+        if erreur:
+            # G38 e : pas de boîte. Le prochain F5 dira l'erreur en clair.
+            self.statusBar().showMessage(tr("Scan automatique impossible : {erreur}").format(erreur=erreur))
+            return
+        projets, journal = resultat
+        if (QApplication.activeModalWidget() is not None
+                or QApplication.activePopupWidget() is not None
+                or QApplication.mouseButtons() != Qt.NoButton):         # G38 c
+            QTimer.singleShot(DELAI_REPRISE_SCAN, self,
+                              lambda: self.demander_scan(acces=acces))
+            return
+        self._appliquer_scan(projets, journal, exact=acces)
+
+    def _appliquer_scan(self, projets: list[Projet], journal: list[str],
+                        exact: bool) -> None:
+        """Affiche un scan de fond s'il apporte quelque chose (G38 b, e).
+
+        `exact` : comparer aussi les tailles et les dates.
+        """
+        journal_change = list(self.config.avertissements) + journal != self.journal
+        if exact:
+            change = projets != self.projets
+        else:
+            change = empreinte_scan(projets) != empreinte_scan(self.projets)
+        if change:
+            listes = self.vue.etat_des_listes()
+            barres = [(b, b.value()) for b in (self.arbre.verticalScrollBar(),
+                                               self.zone_droite.verticalScrollBar())]
+            self.projets = projets
+            self._peupler_arbre()
+            self.vue.restaurer_listes(listes)
+
+            def replacer() -> None:
+                for barre, valeur in barres:
+                    barre.setValue(valeur)
+            # Au tour suivant : la vue neuve n'a pas encore sa hauteur ici.
+            QTimer.singleShot(0, self, replacer)
+        if journal_change:
+            self._poser_journal(journal)
+        if change or journal_change:
+            self._actualiser_rail()
 
     def _donnees_liste(self, etude: Etude) -> tuple[Resume, str, bool]:
         """Décompte, ligne d'état et « occupée » d'une étude, pour la liste.
@@ -1874,6 +2019,8 @@ class FenetreSimulHub(QMainWindow):
         self.show()
         self.raise_()
         self.activateWindow()
+        if moniteur is not None and self.pages.currentIndex() == self.PAGE_ETUDES:
+            self.demander_scan(acces=True)                              # G38
 
     def _reveler(self) -> None:
         """Restaure la fenêtre avant toute question posée à l'utilisateur (G20).
@@ -2992,6 +3139,11 @@ class FenetreSimulHub(QMainWindow):
         if self.tache_recherche_maj is not None:
             # G33 : un QThread détruit en cours de route fait planter Qt.
             self.tache_recherche_maj.wait(3000)
+        # G38 : même précaution. Un scan ne s'interrompt pas ; il dure
+        # d'ordinaire une fraction de seconde.
+        self.minuteur_scan.stop()
+        if self.tache_scan is not None:
+            self.tache_scan.wait(5000)
         # G28 : les vues 3D en dernier, une fois la fermeture décidée.
         self.page_vue3d.fermer_tout()
         self.page_modele.fermer_tout()                                  # G34
