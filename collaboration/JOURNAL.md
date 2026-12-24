@@ -1,5 +1,11 @@
 # Journal de reprise partagé
 
+## 2026-12-24 — Codex — Audit post-intégration — publié
+
+- Demande de Louis : ajouter directement à main, sans PR, le [rapport d'audit post-intégration](AUDIT_POST_INTEGRATION.md). Audit du commit `1398d7e`, publication depuis `c070f4c` ; les changements intermédiaires portent sur la préversion 8.0-pre1 et son installation, pas sur les modules audités.
+- M8 considéré implémenté pour les solides ; vérifications Starter/Engine et essais utilisateur encore requis. Liste de travaux résiduels M8-R1 à R8 et proposition F1–F4 pour la maturation. Pas de changement de périmètre décidé ni d'affectation nouvelle.
+- Documents uniquement : rapport et index de collaboration. Aucun test applicatif relancé, aucune modification de code.
+
 ## 2026-12-22 — Claude — Installeur de la préversion 8.0 — en revue
 
 - Branche `claude/project-thread-1buoxk` → `main`, base `1398d7e`. Demande de Louis : la release `pre_v8` n'a pas produit d'installeur.
