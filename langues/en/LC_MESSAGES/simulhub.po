@@ -5077,7 +5077,7 @@ msgstr "Engine written: {fichier}"
 msgid "Ancienne copie sauvegardée : {chemin}"
 msgstr "Previous copy backed up: {chemin}"
 
-#: bureau/hub_gui_definitions.py
+#: bureau/hub_gui_definitions.py bureau/hub_gui_reperes.py
 msgid "Ouvrir « {nom} »"
 msgstr "Open “{nom}”"
 
@@ -6109,10 +6109,6 @@ msgid "Pièce(s) entière(s) : {liste}"
 msgstr "Whole part(s): {liste}"
 
 #: bureau/hub_gui_geometrie.py
-msgid "Réglages de maillage"
-msgstr "Mesh settings"
-
-#: bureau/hub_gui_geometrie.py
 msgid "Utilisé par : {liste}. Ces lignes seront à corriger."
 msgstr "Used by: {liste}. These items will need fixing."
 
@@ -6211,6 +6207,10 @@ msgstr "Face {numero} · {genre}"
 #: bureau/hub_gui_geometrie.py
 msgid "{nombre} faces : {liste}"
 msgstr "{nombre} faces: {liste}"
+
+#: bureau/hub_gui_geometrie.py
+msgid "Réglages de maillage"
+msgstr "Mesh settings"
 
 #: bureau/hub_gui_geometrie.py
 msgid "Raffinement {rang} · {selection}"
@@ -7285,6 +7285,10 @@ msgid "Trois sommets dans l’ordre O, Y, Z ou coordonnées globales en mm. La d
 msgstr "Three vertices in O, Y, Z order or global coordinates in mm. OZ takes priority. Coordinates stay fixed when the CAD model changes."
 
 #: bureau/hub_gui_reperes.py
+msgid "Repères des conditions, chargements et articulations. Un repère se crée dans la fiche de la ligne qui l’utilise."
+msgstr "Coordinate systems of conditions, loads and joints. Create one in the panel of the item that uses it."
+
+#: bureau/hub_gui_reperes.py
 msgid "Origine O"
 msgstr "Origin O"
 
@@ -7307,6 +7311,18 @@ msgstr "Global coordinate system…"
 #: bureau/hub_gui_reperes.py
 msgid "Repère local fixe…"
 msgstr "Fixed local coordinate system…"
+
+#: bureau/hub_gui_reperes.py
+msgid "Repères locaux"
+msgstr "Local coordinate systems"
+
+#: bureau/hub_gui_reperes.py
+msgid "À corriger"
+msgstr "To fix"
+
+#: bureau/hub_gui_reperes.py
+msgid "Cadrer le repère"
+msgstr "Zoom to coordinate system"
 
 #: bureau/hub_gui_reperes.py
 msgid "Copier depuis « {nom} »"

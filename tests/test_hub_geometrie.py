@@ -367,7 +367,7 @@ def test_onglet_arbre_et_choix_des_faces(fabrique):
     onglet = OngletGeometrie(Path("deux_cubes.step"), fabrique_zone=fabrique, lancer=False)
     onglet.afficher(geometrie_deux_cubes())
     assert onglet.pile.currentIndex() == 1
-    assert onglet.arbre.topLevelItemCount() == 3 and onglet.arbre.topLevelItem(0).childCount() == 6  # + Sélections nommées
+    assert onglet.arbre.topLevelItemCount() == 4 and onglet.arbre.topLevelItem(0).childCount() == 6  # + Sélections nommées, Repères locaux
     assert "2 pièce(s), 12 faces" in onglet.etiquette_geometrie.text()
     onglet._lignes_faces[8].setSelected(True)
     assert onglet.faces_choisies == [8] and "Face 8" in onglet.etiquette_faces.text()

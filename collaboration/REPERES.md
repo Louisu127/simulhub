@@ -4,8 +4,8 @@
 
 1. Dans la vue 3D, choisir le filtre des points CAO et sélectionner trois sommets distincts dans l’ordre O, Y, Z. Nommer la sélection, par exemple « Orientation bride ». Elle est indépendante de la cible du chargement. On peut aussi saisir les neuf coordonnées à la main.
 2. Choisir la cible de l’effort, créer un chargement ou ouvrir une condition. Cliquer sur **Repère global…**, cocher **Utiliser un repère local**, choisir la sélection ou remplir le tableau en mm. Les lignes sont des points, pas des composantes de vecteurs.
-3. Vérifier les axes affichés. Z′ suit OZ, X′ est normal au plan OYZ et Y′ complète le trièdre direct. Pour O = (1, 2, 3), Y = (−1, 2, 4), Z = (1, 2, 5), une force positive suivant X′ pointe vers +Y global. Inverser le signe de la courbe inverse la flèche.
-4. Confirmer, enregistrer une copie de l’étude, rouvrir puis générer les deux fichiers. Contrôler dans RadEdit Legacy la carte /SKEW/FIX et les identifiants des conditions et charges du Starter. Pour revenir au repère global, décocher la case.
+3. Confirmer, puis vérifier le trièdre dans la vue 3D : X′ rouge, Y′ vert, Z′ bleu. L’onglet **Géométrie** le liste sous **Repères locaux** : la case le montre ou le cache, un clic l’agrandit et affiche son nom, un double-clic ouvre la ligne qui l’utilise. Z′ suit OZ, X′ est normal au plan OYZ et Y′ complète le trièdre direct. Pour O = (1, 2, 3), Y = (−1, 2, 4), Z = (1, 2, 5), une force positive suivant X′ pointe vers +Y global. Inverser le signe de la courbe inverse la flèche.
+4. Enregistrer une copie de l’étude, rouvrir puis générer les deux fichiers. Contrôler dans RadEdit Legacy la carte /SKEW/FIX et les identifiants des conditions et charges du Starter. Pour revenir au repère global, décocher la case.
 
 ## Limites à transmettre
 
