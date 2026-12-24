@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.14 (2026-12-21 : pipeline natif .shm -> .rad) ; 1.13 (2026-12-19 : la CAO de l'étude proposée sur la page Modèle, .ini 4.18) ; 1.12 (2026-12-17 : passerelle Vue 3D → Courbes, G36) ;
+VERSION : 1.15 (2026-12-24 : scan automatique des études, G38) ; 1.14 (2026-12-21 : pipeline natif .shm -> .rad) ; 1.13 (2026-12-19 : la CAO de l'étude proposée sur la page Modèle, .ini 4.18) ; 1.12 (2026-12-17 : passerelle Vue 3D → Courbes, G36) ;
           1.11 (2026-12-17 : refonte RF1 — rail rangé, barre d'étude, onglets rangés par étude, G35) ;
           1.10 (2026-12-17 : page Modèle séparée de la Vue 3D, G34) ;
           1.9 (2026-12-17 : onglet Mises à jour, G32, G33) ; 1.8 (2026-12-17 : onglet Outils externes, G31) ; 1.7 (2026-12-17 : Réglages écrit dans le fichier local, G30 ; version au titre) ; 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
@@ -74,7 +74,7 @@ from coeur.hub_core import charger_configuration  # noqa: E402
 from coeur.hub_etat import STATUT_A_REFAIRE, STATUT_FAIT, lire_etat  # noqa: E402
 from coeur.hub_reglages import lire_preferences  # noqa: E402
 
-__version__ = "1.14"
+__version__ = "1.15"
 
 ICI = Path(__file__).resolve().parents[1]
 
@@ -918,3 +918,150 @@ def test_principal_demarre(application, monkeypatch, sans_dialogue):
     for fenetre in ouvertes:
         fenetre.deleteLater()
 
+
+
+# =============================================================================
+# Scan automatique des études (G38)
+# =============================================================================
+
+def _attendre_scan(fenetre, delai=10.0):
+    """Fait tourner la boucle d'événements jusqu'à la fin des scans de fond."""
+    import time
+    limite = time.monotonic() + delai
+    while fenetre.tache_scan is not None:
+        assert time.monotonic() < limite, "le scan de fond ne se termine pas"
+        QCoreApplication.processEvents()
+        time.sleep(0.005)
+    QCoreApplication.processEvents()      # défilement remis au tour suivant
+
+
+def _noms(fenetre):
+    return {f.nom for f in fenetre.etude_courante.fichiers}
+
+
+def test_revenir_sur_etudes_montre_les_nouveaux_rad(fenetre, installation):
+    """La demande de Louis : plus besoin de F5 après la création des .rad."""
+    _, etude = installation
+    _ouvrir_etude(fenetre)
+    fenetre.montrer_page(fenetre.PAGE_MODELE)
+    (etude / "calcul" / "neuf_0000.rad").write_bytes(b"x")
+    fenetre.montrer_page(fenetre.PAGE_ETUDES)
+    _attendre_scan(fenetre)
+    assert "neuf_0000.rad" in _noms(fenetre)
+    assert fenetre.etude_courante.nom == "SIR-XT01"                     # G4
+
+
+def test_scan_periodique_montre_les_nouveaux_rad(fenetre, installation):
+    _, etude = installation
+    _ouvrir_etude(fenetre)
+    assert fenetre.minuteur_scan.isActive()
+    (etude / "calcul" / "neuf_0000.rad").write_bytes(b"x")
+    fenetre.minuteur_scan.timeout.emit()
+    _attendre_scan(fenetre)
+    assert "neuf_0000.rad" in _noms(fenetre)
+    assert fenetre.minuteur_scan.isActive()                 # le suivant est armé
+
+
+def test_scan_periodique_ne_reconstruit_rien_si_un_fichier_grossit(fenetre, installation):
+    """Pendant un calcul, la vue ne doit pas se refaire sous la souris. La
+    taille se met à jour en revenant sur la page."""
+    _, etude = installation
+    _ouvrir_etude(fenetre)
+    detail = fenetre.vue.detail
+    (etude / "calcul" / "SIR-XT01_0001.rad").write_bytes(b"x" * 5000)
+    fenetre.demander_scan()
+    _attendre_scan(fenetre)
+    assert fenetre.vue.detail is detail
+    fenetre.demander_scan(acces=True)
+    _attendre_scan(fenetre)
+    assert fenetre.vue.detail is not detail
+    assert fenetre.etude_courante.taille > 5000
+
+
+def test_scan_automatique_desactive(fenetre):
+    """0 : plus de minuterie, mais l'accès à la page scanne toujours."""
+    fenetre.preferences.definir("scan_auto_secondes", 0)
+    fenetre.rafraichir()
+    assert not fenetre.minuteur_scan.isActive()
+    fenetre.montrer_page(fenetre.PAGE_MODELE)
+    fenetre.montrer_page(fenetre.PAGE_ETUDES)
+    assert fenetre.tache_scan is not None
+    _attendre_scan(fenetre)
+    assert not fenetre.minuteur_scan.isActive()
+
+
+def test_scan_perime_jete(fenetre, installation):
+    """G38 d : un rafraichir() pendant le scan de fond l'emporte sur lui."""
+    _, etude = installation
+    _ouvrir_etude(fenetre)
+    fenetre.demander_scan()
+    fenetre.tache_scan.wait()             # a lu le disque AVANT le fichier
+    (etude / "calcul" / "neuf_0000.rad").write_bytes(b"x")
+    fenetre.rafraichir()
+    _attendre_scan(fenetre)
+    assert "neuf_0000.rad" in _noms(fenetre)
+
+
+def test_retour_sur_la_page_pendant_un_scan(fenetre, installation):
+    """Le scan en cours est passé avant l'écriture : un second est fait."""
+    _, etude = installation
+    _ouvrir_etude(fenetre)
+    fenetre.montrer_page(fenetre.PAGE_MODELE)
+    fenetre.demander_scan()
+    fenetre.tache_scan.wait()
+    (etude / "calcul" / "neuf_0000.rad").write_bytes(b"x")
+    fenetre.montrer_page(fenetre.PAGE_ETUDES)
+    _attendre_scan(fenetre)
+    assert "neuf_0000.rad" in _noms(fenetre)
+
+
+def test_scan_attend_la_fermeture_d_une_boite(fenetre, installation, monkeypatch):
+    """G38 c : rien ne bouge derrière une boîte ouverte, puis le scan revient."""
+    _, etude = installation
+    _ouvrir_etude(fenetre)
+    monkeypatch.setattr(hub_gui, "DELAI_REPRISE_SCAN", 0)
+    boite = QDialog(fenetre)
+    boite.setModal(True)
+    boite.show()
+    (etude / "calcul" / "neuf_0000.rad").write_bytes(b"x")
+    fenetre.demander_scan()
+    fenetre.tache_scan.wait()
+    while fenetre.tache_scan is not None:
+        QCoreApplication.sendPostedEvents(fenetre, 0)
+    assert "neuf_0000.rad" not in _noms(fenetre)
+    boite.close()
+    QCoreApplication.processEvents()                        # relance différée
+    _attendre_scan(fenetre)
+    assert "neuf_0000.rad" in _noms(fenetre)
+
+
+def test_scan_garde_les_listes_depliees(fenetre, installation):
+    """G38 e : une liste repliée ou dépliée à la main le reste, sélection
+    comprise."""
+    _, etude = installation
+    _ouvrir_etude(fenetre)
+    for n in range(3, 40):                # au-delà du seuil de repli (G6)
+        (etude / "calcul" / f"SIR-XT01A{n:03d}").write_bytes(b"x")
+    fenetre.rafraichir()
+    zone = _choisir(fenetre, "conversion_animations").zone_entrees
+    assert not zone.bouton.isChecked()
+    zone.bouton.setChecked(True)
+    zone.liste.item(4).setSelected(True)
+    (etude / "calcul" / "SIR-XT01A040").write_bytes(b"x")
+    fenetre.demander_scan()
+    _attendre_scan(fenetre)
+    neuve = fenetre.vue.detail.zone_entrees
+    assert neuve is not zone and len(neuve.fichiers) == 40
+    assert neuve.bouton.isChecked()
+    assert [neuve.fichiers[i.row()].nom for i in neuve.liste.selectedIndexes()] == ["SIR-XT01A005"]
+
+
+def test_erreur_du_scan_de_fond_sans_boite(fenetre, monkeypatch, sans_dialogue):
+    def echec(_config):
+        raise OSError("disque absent")
+    monkeypatch.setattr(hub_gui, "scanner", echec)
+    fenetre.demander_scan()
+    _attendre_scan(fenetre)
+    assert sans_dialogue == []
+    assert "disque absent" in fenetre.statusBar().currentMessage()
+    assert {p.nom for p in fenetre.projets} == {"SIR-X", "P205"}   # rien d'effacé

@@ -2,8 +2,13 @@
 """
 ================================================================================
 SimulHub — hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.14
+VERSION : 4.15
 ================================================================================
+
+CE QUI CHANGE EN VERSION 4.15 — SCAN AUTOMATIQUE (2026-12-24)
+-------------------------------------------------------------
+empreinte_scan : dit si deux scans montrent les mêmes fichiers, sans tenir
+compte des tailles ni des dates. Sert au scan de fond de hub_gui (G38).
 
 CE QUI CHANGE EN VERSION 4.14 — PROGRAMMES À TÉLÉCHARGER (2026-12-24)
 ---------------------------------------------------------------------
@@ -394,7 +399,7 @@ from typing import Iterable
 from coeur import hub_langue
 from coeur.hub_langue import marquer, tr
 
-__version__ = "4.14"
+__version__ = "4.15"
 
 # Canaux de mise à jour acceptés dans [mise_a_jour] canal (VERSION 4.9).
 CANAUX_MAJ = ("stable", "developpement")
@@ -2421,6 +2426,24 @@ def scanner(config: Configuration,
 
     projets.sort(key=lambda p: p.horodatage, reverse=True)
     return projets, journal
+
+
+def empreinte_scan(projets: Iterable[Projet]) -> frozenset:
+    """Ce que contient un scan, sans les tailles, les dates ni l'ordre.
+
+    Deux scans de même empreinte montrent les mêmes projets, études et
+    fichiers, rangés dans les mêmes étapes. L'interface s'en sert pour ne pas
+    reconstruire l'affichage à chaque scan automatique : pendant un calcul, un
+    listing grossit sans arrêt alors qu'aucun fichier n'apparaît.
+    """
+    elements: set[tuple] = set()
+    for projet in projets:
+        elements.add(("projet", projet.chemin))
+        elements.update(("fichier", f.chemin, f.etape) for f in projet.fichiers)
+        for etude in projet.etudes:
+            elements.add(("etude", etude.chemin))
+            elements.update(("fichier", f.chemin, f.etape) for f in etude.fichiers)
+    return frozenset(elements)
 
 
 def toutes_les_etudes(projets: Iterable[Projet]) -> list[Etude]:

@@ -3066,6 +3066,10 @@ msgid "Journal · {anomalies}"
 msgstr "Log · {anomalies}"
 
 #: bureau/hub_gui.py
+msgid "Scan automatique impossible : {erreur}"
+msgstr "Automatic scan failed: {erreur}"
+
+#: bureau/hub_gui.py
 msgid "{libelle} en cours"
 msgstr "{libelle} running"
 
@@ -6160,7 +6164,7 @@ msgstr "Whole part(s): {liste}"
 msgid "Utilisé par : {liste}. Ces lignes seront à corriger."
 msgstr "Used by: {liste}. These items will need fixing."
 
-#: bureau/hub_gui_geometrie.py
+#: bureau/hub_gui_geometrie.py bureau/hub_gui_reglages.py
 msgid "désactivé"
 msgstr "disabled"
 
@@ -7115,6 +7119,14 @@ msgstr "Number of lines kept in the output of a job.\nBeyond that, the OLDEST li
 #: bureau/hub_gui_reglages.py
 msgid "Lignes gardées dans la sortie"
 msgstr "Lines kept in the output"
+
+#: bureau/hub_gui_reglages.py
+msgid "Temps entre deux lectures du disque en arrière-plan (5 s au minimum).\nIl s'allonge de lui-même si le disque est lent.\n0 = désactivé : le disque est encore relu en revenant sur la page\nÉtudes, et avec F5."
+msgstr "Time between two background disk scans (5 s minimum).\nIt gets longer by itself if the disk is slow.\n0 = disabled: the disk is still scanned when you return to the\nStudies page, and with F5."
+
+#: bureau/hub_gui_reglages.py
+msgid "Relire les études toutes les"
+msgstr "Rescan studies every"
 
 #: bureau/hub_gui_reglages.py
 msgid "Ancien fichier de configuration"
