@@ -1,0 +1,28 @@
+{
+  "format": 4,
+  "materiaux": [
+    {
+      "nom": "S235",
+      "type": "elasto_plastique",
+      "description": "Acier de construction non allié (EN 10025-2)",
+      "source": "Valeurs usuelles de manuel (élasticité à température ambiante).",
+      "valeurs": {
+        "masse_volumique": {
+          "valeur": 7850.0,
+          "unite": "kg/m3"
+        },
+        "module_young": {
+          "valeur": 210.0,
+          "unite": "GPa"
+        },
+        "coefficient_poisson": {
+          "valeur": 0.3,
+          "unite": "-"
+        }
+      },
+      "courbes": {},
+      "faisceaux": {},
+      "series": {}
+    }
+  ]
+}

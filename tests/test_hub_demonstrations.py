@@ -1,0 +1,193 @@
+# -*- coding: utf-8 -*-
+"""
+================================================================================
+SimulHub — test_hub_demonstrations.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.0 (2026-12-24 : lot M10, poutre en flexion)
+================================================================================
+
+ROLE DU MODULE
+--------------
+Vérifie les études de démonstration LIVRÉES dans exemples/Demonstrations/, pas
+une copie refabriquée : elles doivent s'ouvrir, se mailler et produire leurs
+deux .rad comme dans le bureau. Aucun solveur n'est lancé ici.
+
+INVARIANTS PROTÉGÉS
+-------------------
+DT1 L'étude livrée est reconnue par le .ini livré et se rouvre sans réparation.
+DT2 La charge écrite dans le .rad a la résultante annoncée, dans le bon sens.
+DT3 Le modèle livré correspond aux valeurs théoriques documentées
+    (docs/demonstrations.md, theorie_poutre).
+DT4 Le matériau cité par l'étude est dans la bibliothèque livrée à importer.
+DT5 Le script ne remplace pas une étude existante sans demande (DM4).
+Les tests qui maillent sont ignorés sans gmsh. Les cartes matériaux viennent
+des gabarits d'essai de RadEdit : les CFG réels ne sont pas dans le dépôt.
+"""
+from __future__ import annotations
+
+import importlib.util
+import shutil
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from coeur import hub_core
+from mailleur import hub_definitions_cao as dc, hub_export_rad as ex, hub_fichier_modele as fm
+from mailleur import hub_lanceur as hl, hub_maillage_cao as mc
+from radcoeur import rad_materiaux as rm
+from tests.test_hub_cas_reference import ressources_d_essai
+from vue3d.hub_maillage import lire_rad
+
+__version__ = "1.0"
+
+DEPOT = Path(__file__).resolve().parents[1]
+MATERIAUX = DEPOT / "bibliotheques" / "materiaux_demonstration.json"
+
+
+def _script():
+    chemin = DEPOT / "outils" / "demonstrations" / "creer_etudes.py"
+    spec = importlib.util.spec_from_file_location("creer_etudes", chemin)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+ce = _script()
+POUTRE = DEPOT / "exemples" / ce.PROJET / ce.POUTRE
+T = ce.theorie_poutre()
+
+
+def test_theorie_de_la_poutre():
+    """DT3 : valeurs écrites dans la documentation, recalculées."""
+    assert T["fleche"] == pytest.approx(1.524, abs=1e-3)
+    assert T["contrainte"] == pytest.approx(120.0)
+    assert T["energie"] == pytest.approx(152.4, abs=.1)
+    assert T["frequence"] == pytest.approx(208.9, abs=.2)
+    assert T["residu"] < .01                         # montée = 2 périodes
+    assert ce.FIN - ce.MONTEE > 2 * T["periode"]     # deux périodes de palier à lire
+
+
+def test_etude_reconnue_par_le_ini_livre(monkeypatch):
+    """DT1 : projet, étude et étapes, comme dans la liste de SimulHub."""
+    monkeypatch.setattr(hub_core, "_ANTISLASH_REFUSE", False)
+    config = hub_core.charger_configuration(DEPOT / "hub_config.ini", avec_local=False)
+    config.racines = [DEPOT / "exemples"]
+    projets, journal = hub_core.scanner(config)
+    assert journal == []
+    projet, = [p for p in projets if p.nom == ce.PROJET]
+    etude, = [e for e in projet.etudes if e.nom == ce.POUTRE]
+    etapes = {f.nom: f.etape for f in etude.fichiers}
+    assert etapes["poutre.step"] == "geometrie_cao"
+    assert etapes["poutre.shm"] != hub_core.ETAPE_NON_CLASSE
+    assert hub_core.chemin_modele_simulhub(config, POUTRE / "geometrie" / "poutre.step").resolve() == (
+        POUTRE / "modele" / "poutre.shm").resolve()
+
+
+def test_modele_livre_intact():
+    """DT1, DM2 : CAO identique à celle du .shm, aucune référence au maillage."""
+    modele = fm.lire(POUTRE / "modele" / "poutre.shm")
+    assert modele.etat_cao() == "identique"
+    assert [s.nom for s in modele.selections] == ["Encastrement", "Extremite", "Point de mesure"]
+    assert not any(s.de_maillage() or s.a_reparer() for s in modele.selections)
+
+
+def test_materiau_dans_la_bibliotheque_livree():
+    """DT4 : même matériau que celui du script, et cité par l'étude."""
+    materiaux, avertissement = rm.charger_bibliotheque(rm.charger_schema(), MATERIAUX)
+    assert not avertissement
+    livres = {m.nom: m for m in materiaux}
+    definitions = dc.Definitions.de_dict(fm.lire(POUTRE / "modele" / "poutre.shm").definitions)
+    assert {m["materiau"] for m in definitions.materiaux} <= set(livres)
+    assert livres["S235"].valeurs == ce.materiaux_demonstration()[0].valeurs
+
+
+@pytest.fixture(scope="module")
+def poutre(tmp_path_factory):
+    """Copie de l'étude livrée, ouverte, maillée et générée comme dans le bureau."""
+    try:
+        import gmsh  # noqa: F401
+    except (ImportError, OSError) as erreur:
+        pytest.skip(f"gmsh indisponible : {erreur}")
+    dossier = tmp_path_factory.mktemp("demo") / "etude"
+    shutil.copytree(POUTRE, dossier)
+    modele = fm.lire(dossier / "modele" / "poutre.shm")
+    g = hl.lire_geometrie(modele.cao, utiliser_cache=False)
+    recalage = fm.recaler(modele, g)
+    reglages = mc.ReglagesMaillage.pour_geometrie(g, modele.maillage)
+    maillage = hl.mailler(modele.cao, reglages.pour_ouvrier({s.nom: s.numeros() for s in modele.selections}))
+    ressources = replace(ressources_d_essai(), materiaux=ce.materiaux_demonstration())
+    resultat = ex.generer(
+        modele.chemin, maillage, {t: p.nom for t, p in g.pieces.items()}, modele.selections,
+        dc.Definitions.de_dict(modele.definitions), ressources, modele.calcul, ex.empreintes(modele.chemin),
+        pieces_de_face={t: f.pieces for t, f in g.faces.items()})
+    return recalage, maillage, resultat
+
+
+def test_ouverture_et_maillage(poutre):
+    """DT1 : rien à réparer ; hexaèdres seuls, en 80 couches égales.
+
+    Le nombre de quadrangles de la section n'est pas figé : Gmsh la maille
+    librement, il peut changer avec sa version."""
+    recalage, m, _ = poutre
+    assert not recalage.perdues and not recalage.renumerotees
+    assert set(m.elements_types.tolist()) == {8}
+    assert not m.avertissements
+    np.testing.assert_allclose(np.unique(m.noeuds[:, 0].round(6)), np.linspace(0, ce.LONGUEUR, 81), atol=1e-5)
+    assert len(m.elements_ids) % 80 == 0 and len(m.elements_ids) >= 80 * 8 * 4
+    assert m.qualites.min() > .5
+
+
+def _bloc(texte, entete):
+    """Lignes de la première carte qui commence par `entete`, titre exclu."""
+    lignes = texte.splitlines()
+    debut = next(i for i, l in enumerate(lignes) if l.startswith(entete))
+    fin = next(i for i in range(debut + 1, len(lignes)) if lignes[i].startswith("/"))
+    return lignes[debut + 2:fin]
+
+
+def test_paire_rad(poutre):
+    """DT2, DT3 : résultante, encastrement, matériau et sorties relus dans les fichiers."""
+    _, m, r = poutre
+    texte = r.copie.read_text(encoding="latin-1")
+    maillage = lire_rad(r.copie)
+    assert sum(len(b.numeros) for b in maillage.blocs) == len(m.elements_ids)
+    groupes = {}
+    for morceau in texte.split("/GRNOD/NODE/")[1:]:
+        lignes = morceau.splitlines()
+        ids = []
+        for ligne in lignes[2:]:
+            if ligne.startswith("/"):
+                break
+            ids += ligne.split()
+        groupes[int(lignes[0])] = [int(i) for i in ids]
+    # /FUNCT : -200 N tenus ; les poids des /CLOAD doivent sommer à 1 sur les nœuds.
+    courbe = np.array([[float(v) for v in l.split()] for l in _bloc(texte, "/FUNCT/")])
+    assert courbe[-1].tolist() == [ce.FIN, -ce.FORCE] and courbe[1].tolist() == [ce.MONTEE, -ce.FORCE]
+    total, charges = 0., set()
+    for morceau in texte.split("/CLOAD/")[1:]:
+        carte = morceau.splitlines()[2]
+        assert carte[10:20].strip() == "Z"
+        noeuds = groupes[int(carte[40:50])]
+        total += float(carte[80:100]) * len(noeuds)
+        charges.update(noeuds)
+    assert total == pytest.approx(1.)
+    x = dict(zip(m.noeuds_ids.tolist(), m.noeuds[:, 0]))
+    assert all(x[n] == pytest.approx(ce.LONGUEUR) for n in charges)
+    blocage, = [l for l in _bloc(texte, "/BCS/") if not l.startswith("#")]
+    assert blocage.split()[0] == "111"
+    assert {round(x[n], 6) for n in groupes[int(blocage.split()[-1])]} == {0.}
+    assert "/TH/NODE/" in texte and "/TH/PART/" in texte
+    assert not [l for l in r.lignes if l.startswith("⚠")]
+    moteur = r.moteur.read_text(encoding="latin-1")
+    assert "/RUN/poutre/1\n0.02\n" in moteur and "/ANIM/ELEM/VONM" in moteur and "/TFILE/4" in moteur
+
+
+def test_ne_remplace_pas_une_etude_modifiee(tmp_path, capsys):
+    """DT5, cas limite : le .shm présent est gardé, même illisible."""
+    present = tmp_path / ce.PROJET / ce.POUTRE / "modele" / "poutre.shm"
+    present.parent.mkdir(parents=True)
+    present.write_text("travail en cours", encoding="utf-8")
+    assert ce.main(["--sortie", str(tmp_path)]) == 0
+    assert present.read_text(encoding="utf-8") == "travail en cours"
+    assert "inchangée" in capsys.readouterr().out
