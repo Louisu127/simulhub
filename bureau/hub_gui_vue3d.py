@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_vue3d.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.7 (2026-12-22 : page sans titre, U26) ; 2.6 (2026-12-21 : libération du trièdre) ; 2.5 (2026-12-20, accès à la barre des fichiers pour PageModele) ; 2.4 (2026-12-19 : chantier mailleur, lot M2 — un onglet modifié peut refuser de se fermer, titre suivi, U25) ; 2.3 (2026-12-19 : chantier mailleur, lot M1 — les fichiers CAO
+VERSION : 2.8 (2026-12-24 : « Temps affiché » rempli d'office, U27) ; 2.7 (2026-12-22 : page sans titre, U26) ; 2.6 (2026-12-21 : libération du trièdre) ; 2.5 (2026-12-20, accès à la barre des fichiers pour PageModele) ; 2.4 (2026-12-19 : chantier mailleur, lot M2 — un onglet modifié peut refuser de se fermer, titre suivi, U25) ; 2.3 (2026-12-19 : chantier mailleur, lot M1 — les fichiers CAO
           (STEP, IGES, BREP) vont aussi à la page Modèle (U21)) ;
           2.2 (2026-12-17 : refonte RF3 — « Ouvrir dans la page Courbes »
           depuis le panneau des courbes (U24)) ;
@@ -181,6 +181,11 @@ U24 (2.2) Passerelle vers la page Courbes (refonte RF3) : « Page Courbes… »
     ce fichier dans l'assistant (G36). Rien n'est passé en mémoire : un
     modèle de courbes ne référence que des fichiers (T2 de hub_courbes),
     et un fichier temporaire disparaîtrait de ses références.
+U27 (2.8) TEMPS AFFICHÉ REMPLI D'OFFICE (demande de Louis, 2026-12-24) : le
+    .vtkhdf porte le numéro du pas. À l'ouverture, origine, échelle et unité
+    sont proposées par vue3d/hub_temps d'après les fichiers du calcul, et une
+    ligne dit d'où elles viennent. Les champs restent modifiables. Sans
+    source sûre, rien n'est rempli et la ligne le dit.
 U26 (2.7) TITRE facultatif : une page dont TITRE est vide (page Modèle, demande
     de Louis) range ses boutons au bout des sous-onglets, sans ligne à part.
     Sans fichier ouvert, ils restent au-dessus de l'aide.
@@ -240,7 +245,7 @@ from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 
 from coeur.hub_langue import marquer, tr
 
-__version__ = "2.7"
+__version__ = "2.8"
 
 # Textes en français marqués pour l'extracteur (LG8 de hub_langue) et
 # traduits à l'affichage par tr() : un tr() ici tournerait à l'import, avant
@@ -882,6 +887,7 @@ class OngletVue3D(QWidget):
         self._appui: tuple[int, int] | None = None                      # U14
         self._construire()
         self._remplir()
+        self._proposer_temps()
         self._brancher_clic()
         self.actualiser(recadrer=True)
 
@@ -1184,6 +1190,11 @@ class OngletVue3D(QWidget):
         self.message_temps.setWordWrap(True)
         self.message_temps.hide()
         formulaire.addRow("", self.message_temps)
+        self.source_temps = QLabel()                                    # U27
+        self.source_temps.setProperty("role", "secondaire")
+        self.source_temps.setWordWrap(True)
+        self.source_temps.hide()
+        formulaire.addRow(self.source_temps)
 
         # Sonde
         self.onglet_sonde = reglages.onglet(tr("Sonde"))
@@ -1644,6 +1655,19 @@ class OngletVue3D(QWidget):
     def _titre_choisi(self) -> None:
         self.vue.titre = self.saisie_titre.text().strip()
         self.actualiser()
+
+    def _proposer_temps(self) -> None:
+        """Remplit « Temps affiché » d'après les fichiers du calcul (U27)."""
+        from vue3d import hub_temps
+        reglage = hub_temps.proposer(self.chemin, self.vue.temps)
+        self.source_temps.setText(reglage.message)
+        self.source_temps.setVisible(bool(reglage.message))
+        if reglage.echelle is None:
+            return
+        self.saisie_origine.setText(f"{reglage.origine:.10g}")
+        self.saisie_echelle.setText(f"{reglage.echelle:.10g}")
+        self.saisie_unite.setText(reglage.unite)
+        self.vue.regler_temps(reglage.origine, reglage.echelle, reglage.unite)
 
     def _temps_regle(self) -> None:
         """Origine, échelle, unité du temps affiché (P9)."""

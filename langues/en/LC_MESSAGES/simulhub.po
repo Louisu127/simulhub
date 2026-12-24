@@ -9245,6 +9245,18 @@ msgstr "Part {piece} has no numbers ({ids})."
 msgid "Numéro {numero} introuvable dans la pièce {piece}."
 msgstr "Number {numero} not found in part {piece}."
 
+#: vue3d/hub_temps.py
+msgid "Intervalle entre les pas incertain : le temps affiché est le numéro du pas."
+msgstr "Interval between steps uncertain: the displayed time is the step number."
+
+#: vue3d/hub_temps.py
+msgid "Rempli d'après {fichier}."
+msgstr "Filled in from {fichier}."
+
+#: vue3d/hub_temps.py
+msgid "Fichiers du calcul introuvables : le temps affiché est le numéro du pas."
+msgstr "Run files not found: the displayed time is the step number."
+
 #: vue3d/hub_vue3d.py
 msgid "Arc-en-ciel"
 msgstr "Rainbow"
