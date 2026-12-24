@@ -1,0 +1,370 @@
+{
+  "format": "simulhub-modele",
+  "version_format": 7,
+  "ecrit_par": "SimulHub 8.0-pre1",
+  "date": "2026-12-24T15:37:21",
+  "cao": {
+    "chemin": "../geometrie/bille_plaque.step",
+    "taille": 30700,
+    "empreinte": "sha1:06b3335fa7e26db93de4799d2fd1f6f40a62d6bf"
+  },
+  "selections": [
+    {
+      "nom": "Zone contact bille",
+      "faces": [
+        {
+          "face": 1,
+          "genre": "Sphere",
+          "point": [
+            0.879845234,
+            0.333434771,
+            0.128611805
+          ],
+          "signature": "occ:aee9e702ca8a6b0d52424bc62fc3ff637bae3ad3dbb766303220f3e880c54cbb",
+          "parents": [
+            "d6ee72a2-5264-430f-a99d-9e201473f966"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Zone contact plaque",
+      "faces": [
+        {
+          "face": 6,
+          "genre": "Plane",
+          "point": [
+            2.464940128,
+            0.382683432,
+            0.0
+          ],
+          "signature": "occ:f8ac5beec3e4b07471a3388530bd0a61965998f9c05e290fa02d825625ebe11c",
+          "parents": [
+            "f0adc471-b3dd-46e0-8079-68ec47b78a19"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Symetrie X",
+      "faces": [
+        {
+          "face": 5,
+          "genre": "Plane",
+          "point": [
+            0.0,
+            7.401369821,
+            10.788064109
+          ],
+          "signature": "occ:042f7d2cdbe8df4c311f9d72c48c8b805aaa8183ac287d14d09a5ab91b65bc49",
+          "parents": [
+            "d6ee72a2-5264-430f-a99d-9e201473f966"
+          ]
+        },
+        {
+          "face": 11,
+          "genre": "Plane",
+          "point": [
+            0.0,
+            9.91820872,
+            -6.721112719
+          ],
+          "signature": "occ:392a464b67571c43b03cbc332d42536c7622cb721db32ab9596081133c175b17",
+          "parents": [
+            "f0adc471-b3dd-46e0-8079-68ec47b78a19"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Symetrie Y",
+      "faces": [
+        {
+          "face": 4,
+          "genre": "Plane",
+          "point": [
+            7.401369821,
+            0.0,
+            10.788064109
+          ],
+          "signature": "occ:f02e8189ff0efe3c3c352b6c1f1dc1c15ba42c90a463fadb438fb25e29b12e2e",
+          "parents": [
+            "d6ee72a2-5264-430f-a99d-9e201473f966"
+          ]
+        },
+        {
+          "face": 10,
+          "genre": "Plane",
+          "point": [
+            9.91820872,
+            0.0,
+            -6.721112719
+          ],
+          "signature": "occ:7263f7e78a29385ac95f998fa9276abdcc81a6ff65d04959192b6d53c1ded6c0",
+          "parents": [
+            "f0adc471-b3dd-46e0-8079-68ec47b78a19"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Dessous plaque",
+      "faces": [
+        {
+          "face": 9,
+          "genre": "Plane",
+          "point": [
+            7.684894033,
+            15.39554022,
+            -10.0
+          ],
+          "signature": "occ:b9a127721033fd6ede24f39233558573e6cd45cc614852f4706f90e25e32ba29",
+          "parents": [
+            "f0adc471-b3dd-46e0-8079-68ec47b78a19"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Haut de bille",
+      "faces": [],
+      "points": [
+        {
+          "sommet": 6,
+          "point": [
+            0.0,
+            0.0,
+            20.05
+          ],
+          "signature": "pt:82e9aa07ec89afafd1a35f4aef60c1cefb637b7af89c42b313c5d52b02af0b63",
+          "parents": [
+            "d6ee72a2-5264-430f-a99d-9e201473f966"
+          ]
+        }
+      ]
+    }
+  ],
+  "maillage": {
+    "par_piece": {
+      "d6ee72a2-5264-430f-a99d-9e201473f966": {
+        "taille": 1.5,
+        "taille_min": 0.1,
+        "ordre": 1,
+        "finesse": 24
+      },
+      "f0adc471-b3dd-46e0-8079-68ec47b78a19": {
+        "taille": 1.5,
+        "taille_min": 0.1,
+        "ordre": 1,
+        "finesse": 24
+      }
+    },
+    "raffinements": [
+      {
+        "selection": "Zone contact bille",
+        "taille": 0.15,
+        "actif": true
+      },
+      {
+        "selection": "Zone contact plaque",
+        "taille": 0.15,
+        "actif": true
+      }
+    ],
+    "balayages": [],
+    "liaisons": []
+  },
+  "definitions": {
+    "materiaux": [
+      {
+        "parametres": {},
+        "exclusions": [],
+        "nom": "Bille elastique",
+        "actif": true,
+        "materiau": "S235",
+        "loi": "elastique",
+        "viscosite": "",
+        "rupture": "",
+        "pieces": [
+          "d6ee72a2-5264-430f-a99d-9e201473f966"
+        ]
+      },
+      {
+        "parametres": {},
+        "exclusions": [],
+        "nom": "Plaque elastique",
+        "actif": true,
+        "materiau": "S235",
+        "loi": "elastique",
+        "viscosite": "",
+        "rupture": "",
+        "pieces": [
+          "f0adc471-b3dd-46e0-8079-68ec47b78a19"
+        ]
+      },
+      {
+        "parametres": {},
+        "exclusions": [],
+        "nom": "Plaque plastique",
+        "actif": false,
+        "materiau": "S235 plastique (demonstration)",
+        "loi": "johnson_cook",
+        "viscosite": "",
+        "rupture": "",
+        "pieces": [
+          "f0adc471-b3dd-46e0-8079-68ec47b78a19"
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "nom": "Symetrie X",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Symetrie X",
+        "ddl": [
+          true,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "nom": "Symetrie Y",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Symetrie Y",
+        "ddl": [
+          false,
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "nom": "Dessous plaque",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Dessous plaque",
+        "ddl": [
+          true,
+          true,
+          true,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "nom": "Vitesse de la bille",
+        "actif": true,
+        "genre": "INIVEL",
+        "pieces": [
+          "d6ee72a2-5264-430f-a99d-9e201473f966"
+        ],
+        "selection": "",
+        "ddl": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "0",
+          "0",
+          "-5000"
+        ]
+      }
+    ],
+    "contacts": [
+      {
+        "parametres": {},
+        "nom": "Bille contre plaque",
+        "actif": true,
+        "recette": "Contact entre deux corps",
+        "roles": {
+          "corps_a": [
+            "d6ee72a2-5264-430f-a99d-9e201473f966"
+          ],
+          "corps_b": [
+            "f0adc471-b3dd-46e0-8079-68ec47b78a19"
+          ]
+        }
+      }
+    ],
+    "references": [],
+    "rigides": [],
+    "proprietes": []
+  },
+  "calcul": {
+    "fin": "8e-05",
+    "intervalles": 40,
+    "historique": "2e-7",
+    "sorties": [
+      "VECT/DISP",
+      "VECT/VEL",
+      "VECT/CONT",
+      "VECT/PCONT",
+      "ELEM/VONM",
+      "ELEM/EPSP"
+    ],
+    "charges": [],
+    "cartes": [],
+    "provisoire": false,
+    "bilan_pieces": true,
+    "suivis": [
+      {
+        "genre": "V",
+        "selection": "Haut de bille"
+      },
+      {
+        "famille": "INTER",
+        "genre": "DEF",
+        "selection": "Bille contre plaque"
+      }
+    ],
+    "nom": ""
+  },
+  "identites_cao": {
+    "pieces": [
+      {
+        "id": "d6ee72a2-5264-430f-a99d-9e201473f966",
+        "tag": 1,
+        "nom": "Bille",
+        "signature": "a6b831bf33f07938ba25c0803e8ac32cf9e0e3dea16e99b50ba0e2d69ffd9327"
+      },
+      {
+        "id": "f0adc471-b3dd-46e0-8079-68ec47b78a19",
+        "tag": 2,
+        "nom": "Plaque",
+        "signature": "7975b3212084026243feeaa5d6957b232fb439f7a898200b0f146b1e9988cada"
+      }
+    ],
+    "empreinte": "sha1:06b3335fa7e26db93de4799d2fd1f6f40a62d6bf",
+    "version_gmsh": "5.0.0"
+  }
+}

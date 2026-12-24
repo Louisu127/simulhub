@@ -1,6 +1,6 @@
 # Études de démonstration (lot M10)
 
-**Version de ce fichier : 1.0 (2026-12-24 : poutre en flexion)**
+**Version de ce fichier : 1.1 (2026-12-24 : bille sur plaque ; 1.0 : poutre en flexion)**
 
 Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
 courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
@@ -8,8 +8,8 @@ liste des études. Elles montrent le parcours ; elles ne qualifient pas le solve
 
 | Étude | État |
 | --- | --- |
-| Poutre en flexion | Livrée. Génération vérifiée, **calcul OpenRADIOSS pas encore fait** |
-| Bille sur plaque | À faire |
+| Poutre en flexion | Livrée, acceptée par Louis (24/12). Résultats du calcul non consignés |
+| Bille sur plaque | Livrée. Génération vérifiée, **calcul OpenRADIOSS pas encore fait** |
 | Compression d'un élastomère | À faire |
 | Assemblage mécanique | À faire, avec des contacts seulement tant que les liaisons sont reportées |
 
@@ -89,13 +89,68 @@ La section est maillée en quadrangles irréguliers, bien qu'elle soit rectangul
 ne propose pas encore de grille réglée. La plus petite maille impose alors un pas de temps
 plus petit qu'une grille régulière.
 
+## Bille sur plaque
+
+Bille d'acier de 20 mm de diamètre qui tombe à 5 m/s sur une plaque ronde de 40 mm de
+diamètre et 10 mm d'épaisseur, posée sur un appui rigide. Tout est élastique dans l'étude
+livrée. Une variante plastique est prête à activer.
+
+Seul un **quart** est modélisé : deux plans de symétrie bloquent X et Y. Les efforts, masses
+et énergies lus dans le calcul sont donc le quart de ceux de la bille entière. La face de
+contact est découpée au rayon 3 mm sur chaque pièce, pour n'y raffiner que là (0,15 mm).
+
+### Marche à suivre
+
+1. Ouvrir `geometrie/bille_plaque.step` du projet `Demonstrations` dans la page Modèle.
+2. Importer ce qui manque : `materiaux_demonstration.json` dans **Bibliothèques → Matériaux…**
+   (S235 et « S235 plastique (demonstration) ») et, dans **Bibliothèques → Contacts…**, la recette
+   « Contact entre deux corps » de `contacts_courants.json`. Enregistrer.
+3. **Mailler** : environ 14 000 tétraèdres linéaires.
+4. **Calcul → Vérifier et générer → Générer les deux .rad**, puis Starter, Engine et conversions.
+   Compter 10 000 à 20 000 cycles (estimation).
+
+### Résultats attendus
+
+La théorie de Hertz décrit deux corps élastiques dont l'un est un massif infini, sans ondes.
+
+| Grandeur | Hertz | Calcul indépendant | Où la lire |
+| --- | --- | --- | --- |
+| Force de contact maximale, **quart** | 3 019 N | 3 181 N | Courbes, force normale du contact |
+| Durée du contact | 50,1 µs | 47,8 µs | Même courbe, début vers 10 µs |
+| Vitesse de rebond | 5 m/s | 5,0 m/s | Quantité de mouvement Z de la bille / sa masse |
+| Énergie cinétique au départ, **quart** | 102,8 mJ | 102,1 mJ | Bilan de la pièce Bille |
+| Rayon de contact | 0,92 mm | | Vue 3D, pression de contact |
+
+La colonne « Calcul indépendant » vient d'un petit programme explicite séparé, qui relit le `.rad`
+généré : tétraèdres linéaires, contact par pénalité sans frottement. Raffiner la zone à 0,10 mm ne change presque pas
+sa force (moins de 1 %). Il confirme les données écrites, pas le TYPE25 ni la formulation des
+tétraèdres d'OpenRADIOSS.
+
+- Un écart de 5 à 10 % avec Hertz est normal ici : la plaque n'est pas infinie et la raideur du contact
+  est numérique. Au-delà, conserver les deux `.rad` et les listings.
+- « Haut de bille » donne la vitesse d'un seul point : elle oscille à cause des ondes. Pour le
+  rebond, préférer la quantité de mouvement de la pièce.
+- La pression théorique au centre est d'environ 6 800 MPa. Aucun acier de construction n'y reste élastique :
+  ce premier calcul sert à vérifier le contact, pas à décrire un vrai choc.
+
+### Variante plastique
+
+1. Onglet **Modèle**, matériaux : décocher « Active » sur « Plaque elastique », la cocher sur
+   « Plaque plastique ».
+2. **Calcul → Durée et sorties** : autre nom, par exemple `bille_plastique`. Générer et calculer.
+
+On attend une empreinte permanente (déformation plastique sous le contact), une force plus faible, un
+contact plus long et un rebond nettement sous 5 m/s. Il n'y a pas de valeur théorique simple.
+Les paramètres d'écrouissage sont des ordres de grandeur pour la démonstration, **pas des données matière**.
+Augmenter la durée du calcul si le contact n'est pas terminé à 80 µs.
+
 ## Refaire les études
 
 ```
-python outils/demonstrations/creer_etudes.py --remplacer
+python outils/demonstrations/creer_etudes.py --etude "Bille sur plaque" --remplacer
 ```
 
-Sans `--remplacer`, une étude présente n'est jamais touchée. `tests/test_hub_demonstrations.py`
+Sans `--etude`, toutes les études sont traitées. Sans `--remplacer`, une étude présente n'est jamais touchée. `tests/test_hub_demonstrations.py`
 ouvre, maille et génère les études livrées.
 
 **Postes déjà installés** : la mise à jour intégrée ne touche jamais `exemples/`. Copier le dossier

@@ -23,6 +23,41 @@
       "courbes": {},
       "faisceaux": {},
       "series": {}
+    },
+    {
+      "nom": "S235 plastique (demonstration)",
+      "type": "elasto_plastique",
+      "description": "S235 avec un écrouissage de Johnson-Cook, pour la démonstration",
+      "source": "Limite nominale 235 MPa ; b et n sont des ordres de grandeur choisis pour la démonstration, pas un essai. À ne pas utiliser pour une étude.",
+      "valeurs": {
+        "masse_volumique": {
+          "valeur": 7850.0,
+          "unite": "kg/m3"
+        },
+        "module_young": {
+          "valeur": 210.0,
+          "unite": "GPa"
+        },
+        "coefficient_poisson": {
+          "valeur": 0.3,
+          "unite": "-"
+        },
+        "jc_a": {
+          "valeur": 235.0,
+          "unite": "MPa"
+        },
+        "jc_b": {
+          "valeur": 400.0,
+          "unite": "MPa"
+        },
+        "jc_n": {
+          "valeur": 0.36,
+          "unite": "-"
+        }
+      },
+      "courbes": {},
+      "faisceaux": {},
+      "series": {}
     }
   ]
 }
