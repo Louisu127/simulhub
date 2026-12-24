@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-24 — Claude — Essais Windows de Louis : M2, M4 et relecture M7 — en revue
+
+- Branche `claude/project-thread-90mfl8` → `main`, base `8a94dc3`. Documents seulement : ROADMAP, docs/etat_versions v3.68. Aucun test relancé. PR 91 et 92 fusionnées.
+- **M2 validé** : STEP remplacé par une version renumérotée avec une pièce percée. **M4 vérifié**, sans les rotations.
+- **M7 : .rad relus par Louis, aucun calcul lancé.** Ne pas présenter mass scaling, AMS, historiques et sections comme validés au solveur.
+- Prochaine action : calculs de M7, puis liaisons quand Louis le voudra.
+
 ## 2026-12-24 — Claude — M4, repères locaux par O, X, Y — en revue
 
 - Branche `claude/project-thread-90mfl8` → `main`, base `4e9aee5` (PR 91 fusionnée). Fichiers : hub_reperes 1.2 (RL6), hub_fichier_modele 3.6 (MF17), hub_gui_reperes 1.3, test_hub_reperes 1.2, catalogue anglais, REPERES.md, docs/etat_versions v3.67.
