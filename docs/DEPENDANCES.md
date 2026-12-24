@@ -43,6 +43,8 @@ dépendances transitives ; les versions résolues peuvent varier.
 Les exécutables OpenCourant/OpenRADIOSS, le catalogue CFG, PrePoMax/CalculiX,
 ParaView et les autres outils déclarés dans `hub_config*.ini` ne sont pas des
 paquets pip du bureau. Ils s'installent séparément selon le parcours choisi.
+Seul OpenCourant peut être téléchargé par l'installeur Windows (case à cocher) ;
+sa source est la section `[telechargement:OpenRADIOSS]` de `hub_config.ini`.
 Le serveur utilise ses Dockerfiles et Docker Compose. L'installeur Windows
 utilise Inno Setup et la version de Python définie dans le workflow
 [installeur.yml](../.github/workflows/installeur.yml).

@@ -1,6 +1,6 @@
 ﻿; =============================================================================
 ; SimulHub — installeur Windows (Inno Setup 6 ou 7)
-; version = 1.2 (2026-12-22 : manifeste standard) ; 1.1 (2026-12-18 : plus d'option RadEdit, il tourne sur le Python de SimulHub) ; 1.0 (2026-12-17)
+; version = 1.3 (2026-12-24 : solveur OpenCourant en option) ; 1.2 (2026-12-22 : manifeste standard) ; 1.1 (2026-12-18 : plus d'option RadEdit, il tourne sur le Python de SimulHub) ; 1.0 (2026-12-17)
 ; =============================================================================
 ;
 ; CONTEXTE POUR REPRISE
@@ -22,7 +22,12 @@
 ;      TÉLÉCHARGÉS depuis PyPI : il faut Internet pendant l'installation ;
 ;   4. (supprimé en 1.1) RadEdit n'a plus son propre Python : il tourne sur
 ;      celui de SimulHub, pyside6-scintilla est dans requirements.txt ;
-;   5. crée les raccourcis (menu Démarrer, Bureau en option).
+;   5. crée les raccourcis (menu Démarrer, Bureau en option) ;
+;   6. (1.3) si la case « OpenCourant » est cochée, lance installer_outil.py,
+;      qui télécharge le solveur depuis les releases GitHub d'OpenCourant et
+;      le pose dans outils\OpenRADIOSS. Le solveur n'est PAS dans le
+;      setup.exe (350 Mo, licence AGPL et bibliothèques Intel) : il vient
+;      toujours de ses auteurs. Source déclarée dans hub_config.ini.
 ;
 ; Variables passées par le workflow (ISCC /D...) :
 ;   VersionSimulHub  contenu du fichier VERSION (ex. 7.5)
@@ -40,6 +45,12 @@
 ;      _maj\ ; JAMAIS les réglages personnels ni exemples\ modifiés.
 ;   IS3 Un échec de pip n'est pas silencieux : message, et conseil de relancer
 ;      Installer_dependances.bat.
+;   IS4 (1.3) La case OpenCourant est décochée par défaut. Un échec n'empêche
+;      pas d'utiliser SimulHub : message, et conseil de passer par Réglages >
+;      Outils externes. Un solveur déjà en place n'est pas remplacé (TL1).
+;      La désinstallation n'efface outils\OpenRADIOSS que s'il porte le
+;      marqueur écrit par installer_outil.py (TL5), donc jamais un solveur
+;      que l'utilisateur a installé lui-même.
 ; =============================================================================
 
 #ifndef VersionSimulHub
@@ -86,11 +97,20 @@ fr.Paquets=Téléchargement et installation des paquets Python (PySide6, VTK…)
 en.Paquets=Downloading and installing Python packages (PySide6, VTK…). Several minutes.
 fr.EchecPip=L'installation des paquets Python a échoué (code %1). Vérifiez la connexion Internet, puis lancez Installer_dependances.bat dans le dossier de SimulHub.
 en.EchecPip=Installing the Python packages failed (code %1). Check the Internet connection, then run Installer_dependances.bat in the SimulHub folder.
+fr.OpenCourant=Télécharger et installer le solveur OpenCourant (350 Mo à télécharger, 1 Go sur le disque)
+en.OpenCourant=Download and install the OpenCourant solver (350 MB download, 1 GB on disk)
+fr.GroupeSolveur=Solveur (facultatif) :
+en.GroupeSolveur=Solver (optional):
+fr.PoseOpenCourant=Téléchargement et installation d'OpenCourant. Plusieurs minutes ; l'avancement est dans la fenêtre noire.
+en.PoseOpenCourant=Downloading and installing OpenCourant. Several minutes; progress is shown in the console window.
+fr.EchecOpenCourant=OpenCourant n'a pas été installé (code %1).%n%n%2%n%nSimulHub fonctionne sans lui. Pour l'ajouter plus tard : téléchargez OpenCourant_win64.zip depuis github.com/OpenCourant/OpenCourant/releases, puis Réglages > Outils externes dans SimulHub.
+en.EchecOpenCourant=OpenCourant was not installed (code %1).%n%n%2%n%nSimulHub works without it. To add it later: download OpenCourant_win64.zip from github.com/OpenCourant/OpenCourant/releases, then use Settings > External tools in SimulHub.
 fr.Lancer=Lancer SimulHub
 en.Lancer=Start SimulHub
 
 [Tasks]
 Name: "raccourci"; Description: "{cm:Raccourci}"; Flags: unchecked
+Name: "opencourant"; Description: "{cm:OpenCourant}"; GroupDescription: "{cm:GroupeSolveur}"; Flags: unchecked
 
 [Files]
 ; Le dépôt. IS1 : exemples\ à part, jamais écrasé.
@@ -127,6 +147,43 @@ begin
   Result := Code;
 end;
 
+{ IS4 : solveur OpenCourant. Console visible, elle montre l'avancement. }
+procedure InstallerOpenCourant(const Python: String);
+var
+  Code: Integer;
+  CompteRendu, Raison: String;
+  Lignes: TArrayOfString;
+  I: Integer;
+begin
+  CompteRendu := ExpandConstant('{tmp}\opencourant.txt');
+  WizardForm.StatusLabel.Caption := CustomMessage('PoseOpenCourant');
+  WizardForm.Update;
+  if not Exec(Python, '"' + ExpandConstant('{app}\installer_outil.py') + '" OpenRADIOSS --langue ' +
+              ActiveLanguage + ' --compte-rendu "' + CompteRendu + '"',
+              ExpandConstant('{app}'), SW_SHOWNORMAL, ewWaitUntilTerminated, Code) then
+    Code := -1;
+  Raison := '';
+  if LoadStringsFromFile(CompteRendu, Lignes) then
+    for I := 0 to GetArrayLength(Lignes) - 1 do
+      Raison := Raison + Lignes[I] + #13#10;
+  Log('OpenCourant : code ' + IntToStr(Code) + ' ' + Raison);
+  if Code <> 0 then
+    SuppressibleMsgBox(FmtMessage(CustomMessage('EchecOpenCourant'), [IntToStr(Code), Raison]),
+                       mbError, MB_OK, IDOK);
+end;
+
+{ IS4 : à la désinstallation, seul un solveur posé par l'installeur s'en va. }
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Dossier: String;
+begin
+  if CurUninstallStep <> usUninstall then
+    exit;
+  Dossier := ExpandConstant('{app}\outils\OpenRADIOSS');
+  if FileExists(Dossier + '\_installe_par_simulhub.txt') then
+    DelTree(Dossier, True, True, True);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Python, Code: String;
@@ -147,4 +204,7 @@ begin
     Code := IntToStr(Resultat);
     MsgBox(FmtMessage(CustomMessage('EchecPip'), [Code]), mbError, MB_OK);   { IS3 }
   end;
+  { Même si pip a échoué : installer_outil.py n'a besoin d'aucun paquet (IO1). }
+  if WizardIsTaskSelected('opencourant') then
+    InstallerOpenCourant(Python);
 end;

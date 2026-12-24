@@ -2,8 +2,14 @@
 """
 ================================================================================
 SimulHub — hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.13
+VERSION : 4.14
 ================================================================================
+
+CE QUI CHANGE EN VERSION 4.14 — PROGRAMMES À TÉLÉCHARGER (2026-12-24)
+---------------------------------------------------------------------
+Sections [telechargement:<dossier>] : projet GitHub et nom du fichier à
+télécharger pour un dossier de {outils} (Telechargement, I26). Le cœur lit et
+vérifie ; c'est hub_telechargement qui télécharge.
 
 CE QUI CHANGE EN VERSION 4.13 — MAILLAGE DU MAILLEUR (2026-12-19)
 -----------------------------------------------------------------
@@ -358,6 +364,11 @@ INVARIANTS METIER
       (4.13) nom_maillage (défaut {base}.inp) : le .inp du mailleur, dans le
       dossier du fichier modèle ; {base} = nom de la CAO sans extension.
       Doit contenir {base} et finir par .inp, sinon refus au démarrage.
+  I26 (VERSION 4.14) PROGRAMMES À TÉLÉCHARGER. [telechargement:<dossier>]
+      depot = proprio/nom (GitHub) et fichier = nom du fichier joint à la
+      release, tous deux obligatoires. Forme vérifiée au chargement : ces deux
+      valeurs entrent dans une adresse, ni « / » de trop ni « .. ». Le nom de
+      la section est celui du dossier sous {outils}, comparé sans la casse.
   I13 (NOUVEAU) Le cœur ne connaît QUE les faits observés sur le disque. Il
       ignore tout de l'avancement déclaré par l'utilisateur, qui est du ressort
       exclusif de hub_etat.py. C'est ce qui permet à l'interface de montrer les
@@ -383,7 +394,7 @@ from typing import Iterable
 from coeur import hub_langue
 from coeur.hub_langue import marquer, tr
 
-__version__ = "4.11"
+__version__ = "4.14"
 
 # Canaux de mise à jour acceptés dans [mise_a_jour] canal (VERSION 4.9).
 CANAUX_MAJ = ("stable", "developpement")
@@ -594,6 +605,19 @@ class Environnement:
     identifiant: str
     variables: dict[str, str]
     chemins: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Telechargement:
+    """Où télécharger un programme externe (I26).
+
+    dossier : dossier sous {outils}, tel qu'écrit dans le .ini.
+    depot   : projet GitHub, « propriétaire/nom ».
+    fichier : nom exact du fichier joint à la release.
+    """
+    dossier: str
+    depot: str
+    fichier: str
 
 
 @dataclass(frozen=True)
@@ -1077,6 +1101,8 @@ class Configuration:
     maj_depot: str = ""
     maj_canal: str = "stable"
     maj_proteges: list[str] = field(default_factory=list)
+    # (VERSION 4.14, I26) Programmes à télécharger, par dossier en minuscules.
+    telechargements: dict[str, Telechargement] = field(default_factory=dict)
     # (VERSION 4.12, I25) Section [modele_simulhub].
     modele_extension: str = ".shm"
     modele_dossier_cao: str = "geometrie"
@@ -1858,6 +1884,20 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
             tr("[mise_a_jour] canal = « {canal} » : valeurs acceptées : {liste}.").format(canal=maj_canal, liste=", ".join(CANAUX_MAJ)))
     maj_proteges = _en_liste(maj.get("proteges", "").replace("\n", ","))
 
+    # --- sections [telechargement:<dossier>] (VERSION 4.14, I26) --------------
+    telechargements: dict[str, Telechargement] = {}
+    for section in lecteur.sections():
+        if not section.startswith("telechargement:"):
+            continue
+        dossier = section.split(":", 1)[1].strip()
+        depot = lecteur[section].get("depot", "").strip()
+        fichier = lecteur[section].get("fichier", "").strip()
+        if not dossier or not re.fullmatch(r"[\w-]+/(?!\.+$)[\w.-]+", depot, re.ASCII) \
+                or not re.fullmatch(r"\w[\w.-]*", fichier, re.ASCII):
+            raise ErreurConfiguration(
+                tr("[{section}] : depot = propriétaire/nom et fichier = nom du fichier joint à la release sont attendus.").format(section=section))
+        telechargements[dossier.lower()] = Telechargement(dossier, depot, fichier)
+
     # --- section [modele_simulhub] (VERSION 4.12, I25) ------------------------
     ms = lecteur["modele_simulhub"] if lecteur.has_section("modele_simulhub") else {}
     modele_extension = ms.get("extension", ".shm").strip().lower() or ".shm"
@@ -2152,6 +2192,7 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
         maj_depot=maj_depot,
         maj_canal=maj_canal,
         maj_proteges=maj_proteges,
+        telechargements=telechargements,
         modele_extension=modele_extension,
         modele_dossier_cao=modele_dossier_cao,
         modele_dossier=modele_dossier,

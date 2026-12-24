@@ -1,4 +1,4 @@
-<!-- File version: 1.34 (2026-12-22: preprocessor merged into main). Translated from README.md version 1.40. -->
+<!-- File version: 1.35 (2026-12-24: OpenCourant offered by the installer). Translated from README.md version 1.41. -->
 # SimulHub
 
 **From geometry to mechanical simulation results.**
@@ -85,7 +85,8 @@ The two applications share part of their code but do not automatically synchroni
 1. Download `SimulHub-<version>-setup.exe` from [Releases](https://github.com/Louisu127/simulhub/releases), when available.
 2. Choose the installation folder, including an external drive. The installer does not require administrator privileges.
 3. Let the installer set up Python 3.13 and its dependencies (Internet access is required).
-4. Start SimulHub using the shortcut, `Lancer_SimulHub.bat` or `SimulHub.exe`.
+4. Optionally tick **OpenCourant**: the installer downloads the latest solver version from the project's releases (350 MB, 1 GB on disk). A solver that is already installed is not replaced.
+5. Start SimulHub using the shortcut, `Lancer_SimulHub.bat` or `SimulHub.exe`.
 
 **From the repository (portable installation)**
 
@@ -94,7 +95,7 @@ The two applications share part of their code but do not automatically synchroni
 3. Run `Installer_dependances.bat` to install packages and verify their imports.
 4. Run `Lancer_SimulHub.bat`.
 
-The desktop Python manifest is [requirements.txt](requirements.txt). Solvers, the CFG catalogue and other external tools must be installed separately as required by the workflow. The VTKHDF converter is provided as source code. See the [dependency guide](docs/DEPENDANCES.md) (in French).
+The desktop Python manifest is [requirements.txt](requirements.txt). Apart from OpenCourant, which the installer offers, solvers and other external tools must be installed separately as required by the workflow. The VTKHDF converter is provided as source code. See the [dependency guide](docs/DEPENDANCES.md) (in French).
 
 ### First study
 
