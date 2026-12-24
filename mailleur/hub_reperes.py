@@ -1,37 +1,69 @@
 # -*- coding: utf-8 -*-
 """SimulHub — RL1. Repères cartésiens fixes du Starter, indépendants de Qt.
-VERSION : 1.1 (2026-12-24, RL5 : recensement pour l'arbre et la vue) ; 1.0 (2026-12-21)
-Le .shm garde les coordonnées de trois points O, Y, Z, jamais leurs tags.
+VERSION : 1.2 (2026-12-24, RL6 : points O, X, Y) ; 1.1 (2026-12-24, RL5 : recensement pour l'arbre et la vue) ; 1.0 (2026-12-21)
+Le .shm garde les coordonnées de trois points, jamais leurs tags.
+RL6. Demande de Louis : le repère se définit par O, X, Y et sa normale Z′ en
+découle. Il s'écrit {"O": [..], "X": [..], "Y": [..]}. Une liste [O, Y, Z] est
+l'ancienne forme : elle garde son sens, sinon l'effort d'une étude enregistrée
+changerait de direction sans prévenir. Ne jamais lire une liste comme O, X, Y.
 Les lignes portent chacune leur copie. Seule la génération mutualise les cartes.
 """
 import re
 import numpy as np
 from coeur.hub_langue import tr
 
-__version__ = "1.1"
+__version__ = "1.2"
+
+
+def depuis_points(points):
+    """RL6. Repère à enregistrer, depuis trois points dans l'ordre O, X, Y."""
+    o, x, y = points
+    return {"O": list(o), "X": list(x), "Y": list(y)}
 
 
 def coordonnees(repere):
+    """Les trois points donnés, un par ligne : O, X, Y, ou O, Y, Z (ancienne forme)."""
     from mailleur.hub_calcul import nombre
+    if isinstance(repere, dict):
+        repere = [repere.get(n) for n in "OXY"]
+        if None in repere:
+            raise ValueError(tr("Trois points O, X et Y sont nécessaires."))
     if not isinstance(repere, (tuple, list)) or len(repere) != 3 or any(
             not isinstance(p, (tuple, list)) or len(p) != 3 for p in repere):
-        raise ValueError(tr("Trois points O, Y et Z sont nécessaires."))
+        raise ValueError(tr("Trois points O, X et Y sont nécessaires."))
     return np.array([[nombre(v) for v in p] for p in repere])
 
 
 def base(repere):
-    """Vecteurs unitaires en lignes. Z prioritaire, X = Y × Z, puis Y = Z × X."""
+    """Vecteurs unitaires en lignes.
+
+    O, X, Y : X′ suit OX, Z′ est normal au plan OXY, Y′ = Z′ × X′.
+    O, Y, Z (ancienne forme) : Z′ suit OZ, X′ = Y × Z′, Y′ = Z′ × X′."""
     if repere is None:
         return np.eye(3)
-    o, y, z = coordonnees(repere)
+    o, p, q = coordonnees(repere)
     def unitaire(v):
         longueur = np.linalg.norm(v)
         if not np.isfinite(longueur) or longueur <= 1e-10:
             raise ValueError(tr("Repère local invalide. Choisissez trois points distincts et non alignés."))
         return v / longueur
-    z = unitaire(z - o)
-    x = unitaire(np.cross(unitaire(y - o), z))
+    if isinstance(repere, dict):
+        x = unitaire(p - o)
+        z = unitaire(np.cross(x, unitaire(q - o)))
+    else:
+        z = unitaire(q - o)
+        x = unitaire(np.cross(unitaire(p - o), z))
     return np.array([x, np.cross(z, x), z])
+
+
+def points_oxy(repere):
+    """RL6. Points O, X, Y à montrer. Une ancienne forme est convertie : mêmes
+    origine et axes, X et Y à 1 mm de O."""
+    points = coordonnees(repere)
+    if isinstance(repere, dict):
+        return points
+    x, y, _ = base(repere)
+    return np.array([points[0], points[0] + x, points[0] + y])
 
 
 def direction(ligne):
@@ -41,7 +73,8 @@ def direction(ligne):
 def cle(repere):
     """Clé de comparaison : même origine et mêmes axes, donc même carte /SKEW/FIX (RL2)."""
     from mailleur.hub_calcul import reel
-    _, y, z = base(repere)
+    # Arrondi : ni « -0 » ni reste de calcul, sinon deux repères égaux auraient deux cartes.
+    _, y, z = np.round(base(repere), 12) + 0.
     return tuple("".join(reel(v) for v in p) for p in (coordonnees(repere)[0], y, z))
 
 

@@ -2,11 +2,19 @@
 
 ## 2026-12-24 — Claude — Installeur, solveur OpenCourant en option — en revue
 
-- Branche `claude/project-thread-xoneb9` → `main`, base `4e9aee5`. Demande de Louis. Fichiers partagés : hub_core 4.14 (I26), hub_config.ini 4.22, catalogue anglais, README, docs/etat_versions v3.68. Nouveaux : coeur/hub_telechargement 1.0, installer_outil.py 1.0, test_hub_telechargement 1.0. SimulHub.iss 1.3 (IS4).
+- Branche `claude/project-thread-xoneb9` → `main`, base `8a94dc3`. Demande de Louis. Fichiers partagés : hub_core 4.14 (I26), hub_config.ini 4.22, catalogue anglais, README, docs/etat_versions v3.68. Nouveaux : coeur/hub_telechargement 1.0, installer_outil.py 1.0, test_hub_telechargement 1.0. SimulHub.iss 1.3 (IS4).
 - **Pour Codex : la source d'un programme à télécharger est une section `[telechargement:<dossier>]` du .ini, jamais une adresse dans le code.** OpenCourant ne garde que trois releases : une adresse figée cesse de répondre.
 - Tests Linux, Qt et VTK hors écran, `tests/` un processus par fichier : seul échec, le guide anglais MISE_A_JOUR, déjà présent sur `main`. Vrai zip `latest-20261011` téléchargé et décompressé sous Linux, liste des releases simulée.
 - Non vérifié : compilation du setup.exe, installation, Starter et désinstallation sous Windows.
 - Prochaine action : essai du setup.exe sous Windows avant la fusion.
+
+## 2026-12-24 — Claude — M4, repères locaux par O, X, Y — en revue
+
+- Branche `claude/project-thread-90mfl8` → `main`, base `4e9aee5` (PR 91 fusionnée). Fichiers : hub_reperes 1.2 (RL6), hub_fichier_modele 3.6 (MF17), hub_gui_reperes 1.3, test_hub_reperes 1.2, catalogue anglais, REPERES.md, docs/etat_versions v3.67.
+- **Décision de Louis : les trois points sont O, X, Y et la normale Z' en découle** (avant : O, Y, Z).
+- **Pour Codex : `repere` a deux formes.** Un dictionnaire O, X, Y (nouveau, format .shm 9) ou une liste, qui reste O, Y, Z. Passer par `hub_reperes.base`, ne jamais lire les points directement.
+- Tests Linux, `tests/` et RadEdit : seul échec, le guide anglais MISE_A_JOUR, déjà présent sur `main`. Windows et Starter non essayés.
+- Prochaine action : Louis reprend M4 (repères et translations).
 
 ## 2026-12-24 — Claude — M4, repères locaux visibles — en revue
 

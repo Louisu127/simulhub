@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — RL1 à RL5, repères fixes, édition, génération native et affichage (VG15, GG29).
-VERSION : 1.1 (2026-12-24, RL4, RL5) ; 1.0 (2026-12-21)
+VERSION : 1.2 (2026-12-24, RL6) ; 1.1 (2026-12-24, RL4, RL5) ; 1.0 (2026-12-21)
 """
 import json
 from types import SimpleNamespace
@@ -15,15 +15,47 @@ from mailleur.hub_force_distribuee import DISTRIBUEE
 from test_hub_export_rad import charge, solide
 from test_hub_geometrie import etude_cao, fabrique, geometrie_deux_cubes  # noqa: F401
 
-__version__ = "1.1"
+__version__ = "1.2"
 
-# X local = Y global, Y local = -X global. Y saisi est volontairement oblique.
+# Ancienne forme O, Y, Z (liste) : X local = Y global, Y local = -X global. Y saisi est volontairement oblique.
 LOCAL = [[1, 2, 3], [-1, 2, 4], [1, 2, 5]]
 
 
 def test_axes():
     np.testing.assert_allclose(rp.base(LOCAL), [[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
     np.testing.assert_allclose(rp.base(None), np.eye(3))
+
+
+def test_oxy():
+    """RL6 : X′ suit OX, Z′ normal au plan, Y′ corrigé s'il est oblique. Une liste reste O, Y, Z."""
+    points = [[1, 2, 3], [1, 5, 3], [-1, 9, 3]]
+    np.testing.assert_allclose(rp.base(rp.depuis_points(points)), [[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
+    np.testing.assert_allclose(rp.points_oxy(rp.depuis_points(points)), points)
+    np.testing.assert_allclose(rp.base(rp.depuis_points(rp.points_oxy(LOCAL))), rp.base(LOCAL))
+    assert rp.cle(rp.depuis_points(points)) == rp.cle(LOCAL)          # même carte /SKEW/FIX
+    for faux in ({}, {"O": [0, 0, 0], "X": [1, 0, 0]}, rp.depuis_points([[0, 0, 0], [1, 0, 0], [2, 0, 0]])):
+        with pytest.raises(ValueError):
+            rp.base(faux)
+
+
+@pytest.mark.parametrize("famille", ["conditions", "articulations", "charges"])
+def test_sauvegarde_oxy(tmp_path, famille):
+    """MF17 : format 9, relu à l'identique."""
+    from mailleur import hub_articulations as ha
+    cao = tmp_path / "bloc.step"
+    cao.write_text("bloc")
+    m, oxy = fm.nouveau(tmp_path / "essai.shm", cao), rp.depuis_points([[0, 0, 0], [0, 1, 0], [0, 0, 1]])
+    if famille == "charges":
+        m.calcul.charges = [dict(charge(), repere=oxy)]
+    else:
+        ligne = (dc.condition(dc.INIVEL, "V", pieces=[2], repere=oxy) if famille == "conditions"
+                 else ha.articulation("J", repere=oxy))
+        m.definitions = dc.Definitions(**{famille: [ligne]}).en_dict()
+    fm.ecrire(m)
+    assert json.loads(m.chemin.read_text(encoding="utf-8"))["version_format"] == 9
+    relu = fm.lire(m.chemin)
+    lignes = relu.calcul.charges if famille == "charges" else getattr(dc.Definitions.de_dict(relu.definitions), famille)
+    assert lignes[0]["repere"] == oxy
 
 
 @pytest.mark.parametrize("valeur", [[], [[0, 0, 0]]*3, [[0, 0, 0], [0, 0, 1], [0, 0, 2]],
@@ -102,8 +134,12 @@ def test_dialogue_et_vecteur_3d():
     assert d.valeur() is None
     d.local.setChecked(True)
     d.sources.setCurrentIndex(1)
-    assert d.valeur() == LOCAL
-    d.champs[2][2].setText("3")
+    assert d.valeur() == rp.depuis_points(LOCAL)                # les sommets choisis se lisent O, X, Y
+    d.remplir(LOCAL)                                            # ancienne forme : mêmes axes une fois convertie
+    np.testing.assert_allclose(rp.base(d.valeur()), rp.base(LOCAL), atol=1e-12)
+    d.remplir(rp.depuis_points([[0, 0, 0], [0, 2, 0], [0, 1, 5]]))
+    np.testing.assert_allclose(rp.base(d.valeur()), [[0, 1, 0], [0, 0, 1], [1, 0, 0]])
+    d.champs[2][2].setText("0")
     assert not d.boutons.button(QDialogButtonBox.Ok).isEnabled()
     d.close()
     edition = SimpleNamespace(o=o, legende=QLabel(), positions=lambda *args: [(0, 0, 0)])
