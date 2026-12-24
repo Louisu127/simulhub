@@ -1,5 +1,5 @@
 # =============================================================================
-# SimulHub — .github/workflows/installeur.yml — version 1.1 (2026-12-22 : manifeste standard) ; 1.0 (2026-12-17)
+# SimulHub — .github/workflows/installeur.yml — version 1.2 (2026-12-22 : nommage des préversions) ; 1.1 (2026-12-22 : manifeste standard) ; 1.0 (2026-12-17)
 # =============================================================================
 # CONTEXTE POUR REPRISE DU CODE
 #
@@ -22,13 +22,15 @@
 #   WI1. Le numéro de la release doit être celui du fichier VERSION : sinon
 #       l'outil de mise à jour croirait toujours qu'une version plus récente
 #       existe (ou jamais). Un écart arrête le workflow AVANT de construire.
+#       Une préversion suit la même règle : VERSION « 8.0-pre1 », étiquette
+#       « v8.0-pre1 » (et non « pre_v8 », refusée le 2026-12-22).
 #   WI2. Le Python embarqué est une version FIGÉE (PYTHON_VERSION) : changer
 #       de version se fait ici, exprès, jamais « la dernière » au hasard.
 #       Les paquets pip, eux, sont téléchargés chez l'utilisateur pendant
 #       l'installation (requirements.txt).
 #   WI3. Ce workflow ne touche ni au serveur ni à la branche « deploiement ».
 #       ATTENTION : la même étiquette déclenche aussi images.yml, qui
-#       redéploie le serveur.
+#       redéploie le serveur, sauf pour une préversion (étiquette à tiret).
 # =============================================================================
 name: Installeur Windows
 
@@ -66,7 +68,7 @@ jobs:
           $version = $env:ETIQUETTE -replace '^v', ''
           $fichier = (Get-Content VERSION -Raw).Trim()
           if ($version -ne $fichier) {
-            Write-Error "La release porte $version mais le fichier VERSION dit $fichier. Mettre VERSION à jour avant de publier."
+            Write-Error "La release porte $version mais le fichier VERSION dit $fichier. L'étiquette doit être « v$fichier », ou VERSION doit être mis à jour avant de publier."
             exit 1
           }
           "version=$version" >> $env:GITHUB_OUTPUT
