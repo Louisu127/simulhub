@@ -1,6 +1,6 @@
 # OpenRadioss ANIM → VTKHDF
 
-_Version 1.3 (2026-12-22 : titres accentués acceptés, plus de fichier incomplet annoncé comme réussi) ; 1.2 (2026-12-22 : manifeste standard) ; 1.1 (2026-12-17) : installation automatique dans SimulHub (Python embeddable)._
+_Version 1.4 (2026-12-24 : temps réel des pas) ; 1.3 (2026-12-22 : titres accentués acceptés, plus de fichier incomplet annoncé comme réussi) ; 1.2 (2026-12-22 : manifeste standard) ; 1.1 (2026-12-17) : installation automatique dans SimulHub (Python embeddable)._
 
 Outil Windows permettant de convertir automatiquement une série de fichiers ANIM OpenRadioss en un fichier VTKHDF unique.
 
@@ -256,3 +256,9 @@ python -m animtovtkhdf
        ▼
 fichier .vtkhdf
 ```
+
+## 11. Temps des pas
+
+Le fichier `.vtkhdf` porte le temps du solveur, dans l'unité du modèle, et non plus le numéro du pas (depuis le 2026-12-24).
+Les fichiers convertis avant cette date sont à reconvertir pour en profiter.
+Si les temps reculent d'une animation à l'autre, les numéros de pas sont écrits et le journal le signale.

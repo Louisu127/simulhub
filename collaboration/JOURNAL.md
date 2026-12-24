@@ -1,5 +1,14 @@
 # Journal de reprise partagé
 
+## 2026-12-24 — Claude — Temps réel dans les .vtkhdf, premiers essais Windows de Louis — en revue
+
+- Branche `claude/project-thread-90mfl8` → `main`, base `3e72dfa`. Fichiers : vtkhdfwriter.py (convertisseur Kitware livré), test_hub_vtkhdf 1.3, readme VTKHDF 1.4, docs/etat_versions v3.63, feuille de route. Aucun changement du .shm ni de l'interface.
+- Défaut : le convertisseur écrivait le numéro du pas à la place du temps (« t = 54 » pour 0,00054 s). **Pour Codex : `Steps/Values` porte désormais le temps du solveur ; ne pas le lire comme un indice.** Les anciens fichiers gardent leurs indices.
+- Essais de Louis sous Windows : **M9 validé** (« ok M9 c'est bon »). **M8, cas `M8_transition`** : Starter 0 erreur et 0 avertissement, Engine terminé normalement (91 665 cycles), erreur d'énergie de 0,1 % au plus. À 0,00054 s : 0,0104 mm pour 0,0103 attendu, 105 à 112 MPa en partie courante pour 108 attendus.
+- Limites observées sur M8 : jusqu'à 126 MPa sur quelques éléments près de l'interface ; les 144 plus petits pas de temps listés par le Starter sont tous sur des pyramides.
+- Tests : Linux, Qt et VTK hors écran, `tests/` un processus par fichier : un seul échec, déjà présent sur `main` (`docs/serveur/MISE_A_JOUR.en.md` traduit la 2.2, le français est en 2.3). Windows et animations d'un vrai solveur non essayés avec la correction.
+- Prochaine action : M5 dans un vrai Starter, puis guide complémentaire, M6, M4, M7 et M2.
+
 ## 2026-12-24 — Codex — Audit post-intégration — publié
 
 - Demande de Louis : ajouter directement à main, sans PR, le [rapport d'audit post-intégration](AUDIT_POST_INTEGRATION.md). Audit du commit `1398d7e`, publication depuis `c070f4c` ; les changements intermédiaires portent sur la préversion 8.0-pre1 et son installation, pas sur les modules audités.

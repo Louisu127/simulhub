@@ -49,13 +49,49 @@ class HDFWriter:
         self.enableLogging = logging
         self.static = static
         self.fileHandle = h5.File(self.outputf, "w")
+        # Modifie par SimulHub (2026-12-24) : temps lus dans les animations.
+        self.stepTimes: list[float] = []
 
     def close(self):
+        self.write_step_times()
         self.fileHandle.close()
+
+    def write_step_times(self):
+        """Ecrit le temps reel de chaque pas dans Steps/Values de chaque piece.
+
+        Modifie par SimulHub (2026-12-24) : Kitware ecrivait le numero du pas,
+        donc la Vue 3D et ParaView affichaient « t = 54 » au lieu de 0.00054 s.
+
+        Les lecteurs VTK retrouvent un pas par son temps : la suite doit etre
+        strictement croissante, sinon un pas devient inaccessible.
+        - Deux temps egaux (le solveur ecrit la derniere animation a l'instant
+          de la precedente) : le second est decale du plus petit ecart possible.
+        - Temps qui recule ou illisible (animations de calculs differents) :
+          retour au numero du pas pour toute la serie, avec un message.
+        """
+        times: list[float] = []
+        for time in self.stepTimes:
+            if not np.isfinite(time) or (
+                times and time < self.stepTimes[len(times) - 1]
+            ):
+                print(
+                    "Warning: animation times are not increasing, "
+                    "step numbers are written instead of times."
+                )
+                times = [float(step) for step in range(len(self.stepTimes))]
+                break
+            if times and time <= times[-1]:
+                time = float(np.nextafter(times[-1], np.inf))
+            times.append(time)
+
+        for group in self.root.values():
+            if isinstance(group, h5.Group) and "Steps" in group:
+                group["Steps"]["Values"][: len(times)] = times
 
     def write(self, data: AnimData):
         """Append data to open file. Data should have the same parts as the previous steps if any."""
         self.currentData = data
+        self.stepTimes.append(float(data.global_params.time))
 
         if self.currentStep == 0:
             self.root = self.fileHandle.create_group("VTKHDF", track_order=True)
@@ -558,13 +594,14 @@ class HDFWriter:
             steps.create_dataset(
                 "ConnectivityIdOffsets", shape=(self.numSteps,), dtype=ID_TYPE
             )
-            steps.create_dataset("Values", shape=(self.numSteps,), dtype=ID_TYPE)
+            # Modifie par SimulHub (2026-12-24) : reel et non entier ; rempli a la
+            # fermeture par write_step_times.
+            steps.create_dataset("Values", shape=(self.numSteps,), dtype="f8")
 
             steps["PointOffsets"][0] = 0
             steps["PartOffsets"][0] = 0
             steps["CellOffsets"][0] = 0
             steps["ConnectivityIdOffsets"][0] = 0
-            steps["Values"][0] = 0
 
             cell_data_offsets = steps.create_group("CellDataOffsets")
             for cell_data_array in group["CellData"].keys():
@@ -585,7 +622,6 @@ class HDFWriter:
                 steps["PointOffsets"][self.currentStep - 1]
                 + group["NumberOfPoints"][self.currentStep - 1]
             )
-            steps["Values"][self.currentStep] = self.currentStep
             if self.static:
                 steps["PartOffsets"][self.currentStep] = 0
             else:
