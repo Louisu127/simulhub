@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.11 (2026-12-19 : nom du maillage du mailleur, I25) ; 4.10 (2026-12-19 : fichier modèle SimulHub, I25) ; 4.9 (2026-12-17 : page d'une étape, I24) ; 4.8 (2026-12-17 : fichiers conservés d'un outil, I23) ; 4.7 (2026-12-17 : fichier local de surcharge, I22) ; 4.6 (2026-12-16 : libellés traduits, I21) ; 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
+VERSION : 4.12 (2026-12-24 : programmes à télécharger, I26) ; 4.11 (2026-12-19 : nom du maillage du mailleur, I25) ; 4.10 (2026-12-19 : fichier modèle SimulHub, I25) ; 4.9 (2026-12-17 : page d'une étape, I24) ; 4.8 (2026-12-17 : fichiers conservés d'un outil, I23) ; 4.7 (2026-12-17 : fichier local de surcharge, I22) ; 4.6 (2026-12-16 : libellés traduits, I21) ; 4.5 (2026-12-16 : outil interne « vue3d ») ; avant : 4.4
 ================================================================================
 
 ROLE DU MODULE
@@ -1624,3 +1624,16 @@ def test_nom_du_maillage_du_mailleur(tmp_path):
         with pytest.raises(ErreurConfiguration):
             config_pour(tmp_path, tmp_path, INI_MINIMAL + f"\n[modele_simulhub]\nnom_maillage = {mauvais}\n")
 
+
+def test_programme_a_telecharger(tmp_path):
+    """I26 : section lue, dossier sans la casse ; valeur absente ou douteuse refusée."""
+    assert config_pour(tmp_path, tmp_path).telechargements == {}
+    section = "\n[telechargement:OpenRADIOSS]\n"
+    config = config_pour(tmp_path, tmp_path, INI_MINIMAL + section + "depot = A-b/C.d\nfichier = x_win64.zip\n")
+    assert config.telechargements["openradioss"] == hub_core.Telechargement(
+        "OpenRADIOSS", "A-b/C.d", "x_win64.zip")
+    for mauvais in ("depot = A/b", "fichier = x.zip", "depot = A\nfichier = x.zip",
+                    "depot = A/..\nfichier = x.zip", "depot = A/b/c\nfichier = x.zip",
+                    "depot = A/b\nfichier = ../x.zip"):
+        with pytest.raises(ErreurConfiguration):
+            config_pour(tmp_path, tmp_path, INI_MINIMAL + section + mauvais + "\n")

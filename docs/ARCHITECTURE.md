@@ -38,7 +38,8 @@ sont des points d'entrée et non une liste exhaustive des modules.
 - Guides en vigueur dans `docs/` et `collaboration/`, consignes de lots
   terminés dans [docs/historique/](historique/README.md).
 - Les fichiers de la racine y restent exprès. `Lancer_SimulHub.bat`,
-  `lancer_courbes.py`, `lancer_vue3d.py`, `maj_simulhub.py`, `VERSION` et
+  `lancer_courbes.py`, `lancer_vue3d.py`, `maj_simulhub.py`,
+  `installer_outil.py`, `VERSION` et
   `hub_config.ini` sont appelés par ce chemin dans les raccourcis, le `.ini`,
   l'installeur, la mise à jour et les images du serveur. Python place en outre
   le dossier du script lancé en tête de son chemin : déplacés, ces scripts ne
