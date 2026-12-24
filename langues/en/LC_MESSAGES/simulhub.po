@@ -358,6 +358,10 @@ msgid "Configuration illisible : {erreur}"
 msgstr "Unreadable configuration: {erreur}"
 
 #: coeur/hub_core.py
+msgid "[{section}] : depot = propriétaire/nom et fichier = nom du fichier joint à la release sont attendus."
+msgstr "[{section}]: depot = owner/name and fichier = name of the file attached to the release are expected."
+
+#: coeur/hub_core.py
 msgid "[{section}] : champ « motif » manquant."
 msgstr "[{section}]: missing \"motif\" field."
 
@@ -1504,6 +1508,50 @@ msgstr "Unreadable preferences ({erreur}): default values used."
 #: coeur/hub_reglages.py
 msgid "La modification rendrait la configuration invalide :\n\n{erreur}\n\nLe fichier n'a pas été modifié."
 msgstr "The change would make the configuration invalid:\n\n{erreur}\n\nThe file was not modified."
+
+#: coeur/hub_telechargement.py
+msgid "Fichier téléchargé refusé : son empreinte n'est pas celle annoncée par GitHub."
+msgstr "Downloaded file rejected: its checksum is not the one published by GitHub."
+
+#: coeur/hub_telechargement.py
+msgid "Recherche de la dernière version de {depot}…"
+msgstr "Looking for the latest version of {depot}…"
+
+#: coeur/hub_telechargement.py
+msgid "Aucune release de {depot} ne contient {fichier}."
+msgstr "No release of {depot} contains {fichier}."
+
+#: coeur/hub_telechargement.py
+msgid "Téléchargement incomplet : {recu} octets reçus sur {attendu}."
+msgstr "Incomplete download: {recu} bytes received out of {attendu}."
+
+#: coeur/hub_telechargement.py
+msgid "Aucune section [telechargement:{dossier}] dans la configuration."
+msgstr "No [telechargement:{dossier}] section in the configuration."
+
+#: coeur/hub_telechargement.py
+msgid "Aucun outil de la configuration n'utilise le dossier {dossier}."
+msgstr "No tool in the configuration uses folder {dossier}."
+
+#: coeur/hub_telechargement.py
+msgid "{dossier} est déjà installé : rien n'a été changé."
+msgstr "{dossier} is already installed: nothing was changed."
+
+#: coeur/hub_telechargement.py
+msgid "Téléchargement de {fichier} ({version}, {mo} Mo)…"
+msgstr "Downloading {fichier} ({version}, {mo} MB)…"
+
+#: coeur/hub_telechargement.py
+msgid "Extraction de {n} fichiers ({mo} Mo)…"
+msgstr "Extracting {n} files ({mo} MB)…"
+
+#: coeur/hub_telechargement.py
+msgid "Place insuffisante sur le disque : {besoin} Mo nécessaires, {libre} Mo libres."
+msgstr "Not enough disk space: {besoin} MB needed, {libre} MB free."
+
+#: coeur/hub_telechargement.py
+msgid "{fichier} ({version}) est installé dans {chemin}."
+msgstr "{fichier} ({version}) is installed in {chemin}."
 
 #: coeur/hub_travaux.py
 msgid "Aucune exécution à faire pour cette phase."

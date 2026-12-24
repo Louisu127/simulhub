@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_config_livre.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.13 (2026-12-21 : pipeline CAO natif, .ini 4.21) ; 1.12 (2026-12-19 : fichier modèle SimulHub, .ini 4.19) ; 1.11 (2026-12-19 : la CAO s'ouvre aussi dans la page Modèle, .ini 4.18) ; 1.10 (2026-12-17 : pages des étapes pour la barre d'étude, .ini 4.15) ; 1.9 (2026-12-17 : dossiers livrés et outils installables, .ini 4.10) ; 1.8 (2026-12-17 : .ini lu sans réglages personnels ; fichier local et clés personnelles, .ini 4.9) ; 1.7 (2026-12-16 : libellés anglais des deux .ini livrés, I21, .ini 4.8) ; 1.6 (2026-12-16 : racine de l'étude exemple, .ini 4.7) ; 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
+VERSION : 1.14 (2026-12-24 : solveur à télécharger, .ini 4.22) ; 1.13 (2026-12-21 : pipeline CAO natif, .ini 4.21) ; 1.12 (2026-12-19 : fichier modèle SimulHub, .ini 4.19) ; 1.11 (2026-12-19 : la CAO s'ouvre aussi dans la page Modèle, .ini 4.18) ; 1.10 (2026-12-17 : pages des étapes pour la barre d'étude, .ini 4.15) ; 1.9 (2026-12-17 : dossiers livrés et outils installables, .ini 4.10) ; 1.8 (2026-12-17 : .ini lu sans réglages personnels ; fichier local et clés personnelles, .ini 4.9) ; 1.7 (2026-12-16 : libellés anglais des deux .ini livrés, I21, .ini 4.8) ; 1.6 (2026-12-16 : racine de l'étude exemple, .ini 4.7) ; 1.5 (2026-12-16 : vue 3D interne, .ini 4.6) ; 1.4 (2026-12-14 : assistant lancé par lancer_courbes.py, .ini 4.5)
 ================================================================================
 
 CE QUE CE FICHIER VERIFIE
@@ -36,7 +36,7 @@ import pytest
 from coeur import hub_core
 from coeur.hub_core import charger_configuration, classer
 
-__version__ = "1.13"
+__version__ = "1.14"
 
 INI = Path(__file__).resolve().parents[1] / "hub_config.ini"
 
@@ -204,3 +204,13 @@ def test_fichier_modele_simulhub(config):
     assert etape.regex.fullmatch("bride" + config.modele_extension)
     assert chemin_modele_simulhub(config, Path("E/geometrie/bride.step")) == Path("E/modele/bride.shm")
 
+
+def test_solveur_telechargeable_par_l_installeur(config):
+    """I26, .ini 4.22 : la section désigne un dossier que les outils utilisent."""
+    from coeur.hub_installation import outils_installables
+    source = config.telechargements["openradioss"]
+    assert (source.depot, source.fichier) == ("OpenCourant/OpenCourant", "OpenCourant_win64.zip")
+    outil = next(i for i in outils_installables(config) if i.dossier == source.dossier)
+    # Noms réels du zip latest-20261011.
+    assert set(outil.executables) == {f"exec/{n}_win64.exe" for n in (
+        "starter", "engine", "anim_to_vtk", "th_to_csv")}
