@@ -1,5 +1,14 @@
 # Journal de reprise partagé
 
+## 2026-12-24 — Claude — M5, premier Starter réel — en revue
+
+- Branche `claude/project-thread-90mfl8` → `main`, base `2b5a59c`. Fichiers : hub_export_rad 1.16 (ER4), rad_materiaux_lois.toml 0.8 (descriptions), test_hub_materiaux_cfg 1.1, catalogue anglais, MATERIAUX.md 1.1, ROADMAP, docs/etat_versions v3.64. Aucune carte écrite ne change.
+- Essai de Louis sous Windows : 32 combinaisons, 0 erreur, 9 avertissements, tous expliqués dans [MATERIAUX.md](MATERIAUX.md).
+- **Pour Codex : LAW70 n'accepte pas Ismstr 10, donc pas /VISC/LPRONY.** L'export le dit et conseille PRONY.
+- Tests Linux, `tests/` et RadEdit : seul échec, le guide anglais MISE_A_JOUR, déjà présent sur `main`. Engine non exécuté.
+- La PR 89 (« Temps affiché » automatique) est fusionnée.
+- Prochaine action : guide complémentaire de Louis, puis M6, M4, M7 et M2.
+
 ## 2026-12-24 — Claude — « Temps affiché » rempli d'office, premiers essais Windows de Louis — en revue
 
 - Branche `claude/project-thread-90mfl8` → `main`, base `3e72dfa`. Fichiers : vue3d/hub_temps 1.0 (nouveau), hub_gui_vue3d 2.8 (U27), test_hub_temps 1.0 (nouveau), catalogue anglais, ARCHITECTURE, docs/etat_versions v3.63, feuille de route. Aucun changement du .shm ni de la conversion.

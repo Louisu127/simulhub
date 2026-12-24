@@ -1,6 +1,6 @@
 # ==============================================================================
 # RadEdit — schéma de la bibliothèque de matériaux
-# version = 0.7
+# version = 0.8
 # ==============================================================================
 #
 # CONTEXTE POUR REPRISE
@@ -47,6 +47,8 @@
 #
 # HISTORIQUE
 # ----------
+#   0.8 (2026-12-24, M5) : descriptions corrigées d'après le premier Starter
+#       réel (LPRONY avec LAW70, module initial de LAW70, F_CUT de LAW88).
 #   0.7 (2026-12-22, M5) : relecture sur les .cfg réels et les lecteurs du
 #       Starter d'OpenRADIOSS. /VISC cherchées sous leur vrai nom ; contrôles
 #       ([[modeles.x.controles]]) ; LAW88 lisible avant radioss2026 ; viscosités
@@ -60,7 +62,7 @@
 # ==============================================================================
 
 [general]
-version = "0.7"
+version = "0.8"
 
 
 # ==============================================================================
@@ -646,7 +648,7 @@ valeurs_admises = [0, 1]
 
 [parametres.l88_frequence_coupure]
 libelle = "Fréquence de coupure"
-description = "F_CUT : fréquence de coupure du filtre de vitesse de déformation."
+description = "F_CUT : fréquence de coupure du filtre de vitesse de déformation. À SAISIR quand l'effet de vitesse compte : laissée vide, le Starter en calcule une, qui peut être très basse (0,16 constaté pour une mousse en Mg, mm, s) et effacer l'effet de vitesse sur un choc."
 unite = "Hz"
 
 # --- Mousses : LAW70 (FOAM_TAB), tabulée par vitesse de déformation (0.6) -----
@@ -657,7 +659,7 @@ unite = "Hz"
 
 [parametres.l70_e0]
 libelle = "Module initial"
-description = "E0 : pente initiale des courbes de charge. À saisir : il n'est pas déduit des courbes (constaté en 2024.1). Il pilote le pas de temps au début de l'écrasement."
+description = "E0 : pente initiale des courbes de charge. À saisir : il n'est pas déduit des courbes (constaté en 2024.1). Il pilote le pas de temps au début de l'écrasement. Plus petit que la plus forte pente initiale des courbes, vitesses élevées comprises : le Starter le remplace par cette pente et avertit (message 865)."
 unite = "MPa"
 
 [parametres.l70_nu]
@@ -959,7 +961,7 @@ nombre_max = 100
 
 [series.vl_termes]
 libelle = "Termes de /VISC/LPRONY (gamma_i, tau_i)"
-description = "Un terme par ligne : part gamma_i de la raideur de la loi attribuée au terme, et temps de relaxation tau_i. N'agit qu'en déformation totale (Ismstr = 10 ou 12 dans /PROP/SOLID). Ismstr automatique convient à LAW69, LAW88 et LAW92, mais PAS à LAW70 : choisir alors 10 dans la propriété."
+description = "Un terme par ligne : part gamma_i de la raideur de la loi attribuée au terme, et temps de relaxation tau_i. N'agit qu'en déformation totale (Ismstr = 10 ou 12 dans /PROP/SOLID). Ismstr automatique convient à LAW69, LAW88 et LAW92. Sans effet avec LAW70, où le Starter refuse Ismstr 10 : utiliser alors /VISC/PRONY."
 colonnes = [
   { nom = "gamma", libelle = "gamma_i", unite = "-" },
   { nom = "tau",   libelle = "tau_i",   unite = "s" },
@@ -2157,8 +2159,8 @@ obligatoires = ["bq_taille_ref", "bq_echelle"]
 #
 # /VISC/LPRONY n'agit dans l'Engine que si la formulation vaut 10 ou 12
 # (mulaw.F90). Ismstr automatique donne 10 avec LAW69, LAW88 et LAW92, mais 11
-# avec LAW70 : il faut alors choisir 10 dans la propriété. L'export natif le
-# signale (hub_export_rad).
+# avec LAW70, où le Starter refuse aussi 10 (message 1092) : prendre /VISC/PRONY.
+# L'export natif le signale (hub_export_rad).
 
 # /VISC/PRONY : format relevé dans mat_VISC_PRONY.cfg, FORMAT(radioss2021) :
 #   M, (10 colonnes vides), K_v, Itab, Ishape

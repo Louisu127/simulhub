@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SimulHub — test_hub_materiaux_cfg.py — VERSION : 1.0 (2026-12-22, M5)
+"""SimulHub — test_hub_materiaux_cfg.py — VERSION : 1.1 (2026-12-24 : LPRONY avec LAW70) ; 1.0 (2026-12-22, M5)
 
 CONTEXTE POUR REPRISE DU CODE
 Matériaux, viscosités et rupture relus comme le ferait le Starter.
@@ -492,7 +492,7 @@ def test_catalogue_a_la_version_du_fichier(tmp_path):
 # --- viscosité LPRONY et formulation --------------------------------------------
 
 @pytest.mark.parametrize("loi, ismstr, noeuds, signalee", [
-    ("law70", -1, 8, True), ("law70", 10, 8, False), ("law69", -1, 8, False), ("law69", 4, 8, True), ("law69", -1, 20, True),
+    ("law70", -1, 8, True), ("law70", 10, 8, True), ("law69", -1, 8, False), ("law69", 4, 8, True), ("law69", -1, 20, True),
 ])
 def test_lprony_sans_effet_signalee(loi, ismstr, noeuds, signalee):
     ressources = SimpleNamespace(schema=SCHEMA, materiaux=[])
@@ -500,6 +500,8 @@ def test_lprony_sans_effet_signalee(loi, ismstr, noeuds, signalee):
     d = SimpleNamespace(materiaux=[ligne], proprietes=[hp.propriete("P", [1], {"Ismstr": ismstr})])
     messages = he.remarques_viscosite(d, {1: {noeuds}, 2: {8}}, ressources)
     assert len(messages) == signalee
+    # Essai de Louis (24/12) : le Starter refuse Ismstr 10 avec LAW70, ne pas le conseiller.
+    assert all(("Ismstr 10" in m) != (loi == "law70") for m in messages)
     # Loi laissée automatique : celle de la bibliothèque.
     bib = materiau_minimal(loi)
     bib.nom, bib.type = "M", SCHEMA.modeles[loi].types[0]
