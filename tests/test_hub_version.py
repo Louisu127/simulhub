@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_version.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17)
+VERSION : 1.1 (2026-12-24 : préversions, VS4) ; 1.0 (2026-12-17)
 ================================================================================
 
 Tests de coeur/hub_version.py (VS1 à VS4) : lecture du fichier VERSION et
@@ -22,7 +22,7 @@ from coeur.hub_version import (
     lire_version,
 )
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 def test_version_livree_lisible():
@@ -48,7 +48,15 @@ def test_fichier_absent_ou_vide(tmp_path, contenu):
     ("v7.4.1", "7.4", True),
     ("7.4.0", "7.4", False),        # zéros de fin ignorés
     ("7.10", "7.9", True),          # comparaison numérique, pas textuelle
-    ("7.5-dev", "7.5", False),      # suffixe ignoré
+    # Préversions (VS4, 1.1)
+    ("v8.0", "8.0-pre1", True),     # la finale est proposée à une préversion
+    ("8.0-pre1", "8.0", False),     # jamais l'inverse
+    ("v8.0-pre1", "8.0-pre1", False),
+    ("8.0-pre1", "7.5", True),
+    ("7.5", "8.0-pre1", False),
+    ("8.0-pre10", "8.0-pre2", True),    # numérique, pas textuel
+    ("8", "8.0-pre1", True),        # zéros de fin et préversion ensemble
+    ("8.0-2", "8.0-pre1", False),   # nombre contre texte : pas d'exception
     ("n'importe quoi", "7.4", False),
     ("7.4", VERSION_INCONNUE, True),
 ])

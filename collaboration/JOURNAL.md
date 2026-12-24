@@ -1,5 +1,11 @@
 # Journal de reprise partagé
 
+## 2026-12-24 — Claude — Préversions proposées à la mise à jour (VS4) — en revue
+
+- Branche `claude/project-thread-1buoxk` → `main`, base `3e72dfa`. PR 87 fusionnée, `v8.0-pre1` publiée par Louis avec son setup.exe.
+- `coeur/hub_version.py` 1.1 : « 8.0-pre1 » passe avant « 8.0 ». VS4 ignorait le suffixe. Aucun autre module modifié.
+- Limite : les postes déjà installés avec le setup.exe 8.0-pre1 gardent l'ancienne règle.
+
 ## 2026-12-24 — Codex — Audit post-intégration — publié
 
 - Demande de Louis : ajouter directement à main, sans PR, le [rapport d'audit post-intégration](AUDIT_POST_INTEGRATION.md). Audit du commit `1398d7e`, publication depuis `c070f4c` ; les changements intermédiaires portent sur la préversion 8.0-pre1 et son installation, pas sur les modules audités.

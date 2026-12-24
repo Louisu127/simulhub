@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_version.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-17)
+VERSION : 1.1 (2026-12-24 : une préversion passe avant la version finale, VS4) ; 1.0 (2026-12-17)
 ================================================================================
 
 ROLE DU MODULE
@@ -38,8 +38,11 @@ INVARIANTS
       paquet coeur/).
   VS4 Une version s'écrit en nombres séparés par des points (« 7.4.1 »). Un
       « v » initial est toléré en lecture (étiquettes « v7.4 » et « 7.4 »
-      acceptées par le workflow du serveur, G2) ; tout suffixe après un
-      tiret (« 7.5-dev ») est ignoré dans la comparaison.
+      acceptées par le workflow du serveur, G2). Un suffixe après un tiret
+      désigne une PRÉVERSION (1.1) : « 8.0-pre1 » passe après 7.5 et AVANT
+      « 8.0 », et « 8.0-pre2 » avant « 8.0-pre10 ». Avant la 1.1, le suffixe
+      était ignoré : un poste en préversion ne se voyait jamais proposer la
+      version finale.
 ================================================================================
 """
 
@@ -48,7 +51,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 NOM_FICHIER_VERSION = "VERSION"
 VERSION_INCONNUE = "?"
@@ -56,7 +59,7 @@ VERSION_INCONNUE = "?"
 # Racine de SimulHub : coeur/ est juste en dessous.
 RACINE_SIMULHUB = Path(__file__).resolve().parents[1]
 
-_NUMEROS = re.compile(r"^[vV]?(?P<nombres>\d+(?:\.\d+)*)")
+_NUMEROS = re.compile(r"^[vV]?(?P<nombres>\d+(?:\.\d+)*)(?:-(?P<suffixe>\S+))?")
 
 
 def lire_version(racine: Path | None = None) -> str:
@@ -81,7 +84,9 @@ def lire_version(racine: Path | None = None) -> str:
 
 
 def cle_de_version(texte: str) -> tuple[int, ...] | None:
-    """Clé de comparaison d'une version (VS4), ou None si illisible.
+    """Clé des seuls NOMBRES d'une version, ou None si illisible.
+
+    Le suffixe de préversion n'y est pas : voir est_plus_recente (VS4).
 
     « 7.4 » et « 7.4.0 » donnent la même clé : les zéros de fin sont retirés.
     """
@@ -92,6 +97,22 @@ def cle_de_version(texte: str) -> tuple[int, ...] | None:
     while len(nombres) > 1 and nombres[-1] == 0:
         nombres.pop()
     return tuple(nombres)
+
+
+def _cle_de_suffixe(texte: str) -> tuple:
+    """Rang d'une version parmi celles de mêmes nombres (VS4).
+
+    Une version finale passe après toutes ses préversions. Les nombres du
+    suffixe se comparent comme des nombres (pre2 avant pre10). Chaque morceau
+    porte son type (0 nombre, 1 texte) : Python refuse de comparer les deux.
+    """
+    correspondance = _NUMEROS.match((texte or "").strip())
+    suffixe = correspondance.group("suffixe") if correspondance else None
+    if not suffixe:
+        return (1,)
+    morceaux = re.findall(r"[0-9]+|[^0-9]+", suffixe.lower())
+    return (0, tuple((0, int(m), "") if m[0] in "0123456789" else (1, 0, m)
+                     for m in morceaux))
 
 
 def est_plus_recente(candidate: str, installee: str) -> bool:
@@ -107,4 +128,5 @@ def est_plus_recente(candidate: str, installee: str) -> bool:
     cle_installee = cle_de_version(installee)
     if cle_installee is None:
         return True
-    return cle_candidate > cle_installee
+    return ((cle_candidate, _cle_de_suffixe(candidate))
+            > (cle_installee, _cle_de_suffixe(installee)))
