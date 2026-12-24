@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_vue_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-22, M9 : piquage indexé, entités cachées, cadrage du choix, caméra gardée, VG11–VG14) ; 1.6 (2026-12-21, rotations RBODY) ; 1.5 (coupe et édition volumique) ; 1.4 (2026-12-20 : points CAO montrés et choisis, références, VG10) ; 1.3 (2026-12-19 : arête sous le clic et arête montrée, VG9, lot M6b) ; 1.2 (2026-12-19 : quadrangles de peau des hexas, VG8, lot M6a) ; 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
+VERSION : 1.8 (2026-12-24, repères locaux dessinés, VG15) ; 1.7 (2026-12-22, M9 : piquage indexé, entités cachées, cadrage du choix, caméra gardée, VG11–VG14) ; 1.6 (2026-12-21, rotations RBODY) ; 1.5 (coupe et édition volumique) ; 1.4 (2026-12-20 : points CAO montrés et choisis, références, VG10) ; 1.3 (2026-12-19 : arête sous le clic et arête montrée, VG9, lot M6b) ; 1.2 (2026-12-19 : quadrangles de peau des hexas, VG8, lot M6a) ; 1.1 (2026-12-19 : maillage montré en fil de fer sur la géométrie, VG7, lot M3) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, VG1–VG6)
 ================================================================================
 
 ROLE DU MODULE
@@ -72,6 +72,10 @@ VG13 (1.7) CADRER : `cadrer` vise des points donnés sans tourner la caméra.
 VG14 (1.7) `style_souris` : rotation à gauche, déplacement au milieu, zoom à
     droite ou à la molette. Les raccourcis clavier internes de VTK sont
     coupés : « w » passait tout en fil de fer, « a » faisait glisser les pièces.
+VG15 (1.8) TRIÈDRES : `montrer_triedres` dessine les repères locaux, à part des
+    symboles : changer de ligne ou d'arbre ne les efface pas. Ils passent
+    devant les pièces et ignorent la coupe, car leur origine est souvent sur
+    une arête ou dans la matière. Ils ne se prennent pas à la souris.
 ================================================================================
 """
 
@@ -83,14 +87,14 @@ from vtkmodules.vtkCommonCore import vtkPoints
 from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPolyData
 from vtkmodules.vtkFiltersCore import vtkPolyDataNormals
 from vtkmodules.vtkInteractionStyle import vtkInteractorStyleTrackballCamera
-from vtkmodules.vtkRenderingCore import vtkActor, vtkPolyDataMapper
+from vtkmodules.vtkRenderingCore import vtkActor, vtkPolyDataMapper, vtkTextActor
 
 from coeur.hub_langue import tr
 from mailleur.hub_geometrie import Geometrie, libelle_genre
-from vue3d.hub_edition_cao import ROLES, CapteurIndexe, Volumes, symboles
+from vue3d.hub_edition_cao import AXES, ROLES, CapteurIndexe, Volumes, symboles
 from vue3d.hub_vue3d import COULEURS_PIECES, Vue3D
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 FACE_ID = "Face_ID"                       # VG3
 COULEUR_ARETES_CAO = (0.08, 0.08, 0.08)
@@ -195,6 +199,7 @@ class VueGeometrie(Vue3D):
         self._sommets_montres = False
         self._points_montres: list[int] = []
         self._face_survolee: int | None = None
+        self._triedres: list = []                                # VG15
 
     # --- ouverture --------------------------------------------------------------
 
@@ -245,6 +250,7 @@ class VueGeometrie(Vue3D):
         for acteur in self._acteurs_choix.values():
             self.renderer.RemoveActor(acteur)
         self._acteurs_choix = {}
+        self.montrer_triedres(())
         self._capteur.vider()
         self._faces_montrees = []
         self._points_montres = []
@@ -353,6 +359,55 @@ class VueGeometrie(Vue3D):
         self._couper_acteur(acteur, self._plan())
         self.renderer.AddActor(acteur)
         self._acteurs_choix[f"symbole_{len(self._acteurs_choix)}"] = acteur
+
+    def montrer_triedres(self, triedres) -> None:
+        """VG15 : remplace les trièdres montrés ; vide : efface.
+
+        `triedres` : (origine, axes unitaires en lignes, nom, choisi). Le
+        trièdre choisi est plus grand et porte son nom."""
+        for acteur in self._triedres:
+            self.renderer.RemoveViewProp(acteur)
+        self._triedres = []
+        if self.geometrie is None:
+            return
+        mini, maxi = self.geometrie.boite()
+        diagonale = max(float(np.linalg.norm(maxi - mini)), 1.e-10)
+        for origine, axes, nom, choisi in triedres:
+            origine, taille = np.asarray(origine, dtype=float), diagonale * (.2 if choisi else .12)
+            for lettre, axe, couleur in zip("XYZ", np.asarray(axes, dtype=float), AXES):
+                fleche = symboles([origine], [axe], taille, couleur)
+                # Toujours devant les pièces : décalage de profondeur maximal.
+                fleche.GetMapper().SetResolveCoincidentTopologyToPolygonOffset()
+                fleche.GetMapper().SetRelativeCoincidentTopologyPolygonOffsetParameters(0, -66000)
+                self._ajouter_triedre(fleche)
+                self._ajouter_triedre(self._texte_3d(lettre + "'", origine + axe * taille * 1.08, couleur))
+            if choisi and nom:
+                self._ajouter_triedre(self._texte_3d(
+                    nom, origine - np.asarray(axes, dtype=float).sum(axis=0) * taille * .25, (1, 1, 1), centre=True))
+
+    def _ajouter_triedre(self, acteur) -> None:
+        self.renderer.AddViewProp(acteur)
+        self._triedres.append(acteur)
+
+    @staticmethod
+    def _texte_3d(texte: str, point, couleur, centre: bool = False) -> vtkTextActor:
+        """Texte de taille fixe accroché à un point du modèle, jamais caché ;
+        `centre` : centré sur le point, sinon à sa droite."""
+        acteur = vtkTextActor()
+        acteur.SetInput(texte)
+        acteur.GetPositionCoordinate().SetCoordinateSystemToWorld()
+        acteur.GetPositionCoordinate().SetValue(*point)
+        style = acteur.GetTextProperty()
+        style.SetFontSize(16)
+        style.BoldOn()
+        style.SetColor(*couleur)
+        if centre:
+            style.SetJustificationToCentered()
+            style.SetVerticalJustificationToCentered()
+        style.SetBackgroundColor(.08, .08, .08)          # lisible sur les pièces comme sur le fond
+        style.SetBackgroundOpacity(.75)
+        acteur.PickableOff()
+        return acteur
 
     def montrer_roles(self, roles):
         self.effacer_symboles()

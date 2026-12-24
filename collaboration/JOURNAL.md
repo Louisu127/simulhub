@@ -1,5 +1,13 @@
 # Journal de reprise partagé
 
+## 2026-12-24 — Claude — M4, repères locaux visibles — en revue
+
+- Même branche et même PR que l'entrée suivante. Fichiers : hub_vue_geometrie 1.8 (VG15), hub_reperes 1.1 (RL5), hub_gui_reperes 1.2 (RL4), hub_gui_geometrie 1.21 (GG29), test_hub_reperes 1.1, test_hub_geometrie (compte de lignes), catalogue anglais, REPERES.md, docs/etat_versions v3.66.
+- Défaut signalé par Louis pendant M4 : aucun trièdre n'était dessiné. Les repères sont maintenant dans la vue et dans l'arbre Géométrie. Cartes du Starter et format .shm inchangés.
+- **Pour Codex : la branche se déduit du modèle.** Une nouvelle famille de lignes portant la clé `repere` doit être ajoutée à `hub_reperes.recenser`.
+- Tests Linux, Qt et VTK hors écran, `tests/` et RadEdit : seul échec, le guide anglais MISE_A_JOUR, déjà présent sur `main`. Windows non essayé.
+- Prochaine action : Louis reprend M4 (repères et translations).
+
 ## 2026-12-24 — Claude — Essais Windows de Louis : maillage et contacts — en revue
 
 - Branche `claude/project-thread-90mfl8` → `main`, base `762934b`. Documents seulement : ROADMAP, docs/etat_versions v3.65. Aucun test relancé.

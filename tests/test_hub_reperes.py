@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""SimulHub — RL1 à RL3, repères fixes, édition et génération native.
-VERSION : 1.0 (2026-12-21)
+"""SimulHub — RL1 à RL5, repères fixes, édition, génération native et affichage (VG15, GG29).
+VERSION : 1.1 (2026-12-24, RL4, RL5) ; 1.0 (2026-12-21)
 """
 import json
 from types import SimpleNamespace
@@ -13,8 +13,9 @@ from mailleur import hub_calcul as ca, hub_fichier_modele as fm, hub_reperes as 
 from mailleur import hub_export_rad as ex, hub_definitions_cao as dc
 from mailleur.hub_force_distribuee import DISTRIBUEE
 from test_hub_export_rad import charge, solide
+from test_hub_geometrie import etude_cao, fabrique, geometrie_deux_cubes  # noqa: F401
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 # X local = Y global, Y local = -X global. Y saisi est volontairement oblique.
 LOCAL = [[1, 2, 3], [-1, 2, 4], [1, 2, 5]]
@@ -108,3 +109,114 @@ def test_dialogue_et_vecteur_3d():
     edition = SimpleNamespace(o=o, legende=QLabel(), positions=lambda *args: [(0, 0, 0)])
     EditionCAO.physique(edition, dict(charge("CLOAD", "X"), repere=LOCAL), None)
     np.testing.assert_allclose(o.vue.ajouter_symboles.call_args.args[1], [[0, -1, 0]])
+
+
+# --- recensement (RL5), arbre et trièdres (RL4, VG15, GG29) -----------------------------------
+
+AUTRE = [[0, 0, 0], [0, 1, 0], [0, 0, 1]]
+
+
+def modele(conditions=(), articulations=(), charges=()):
+    return SimpleNamespace(definitions=dict(conditions=list(conditions), articulations=list(articulations)),
+                           calcul=SimpleNamespace(charges=list(charges)))
+
+
+def test_recenser():
+    assert rp.recenser(None) == [] and rp.recenser(modele([dict(nom="A")])) == []
+    # Mêmes axes et même origine, points Y et Z différents : un seul repère, comme /SKEW/FIX.
+    memes_axes = [[1, 2, 3], [-3, 2, 3], [1, 2, 9]]
+    r = rp.recenser(modele([dict(nom="V", actif=False, repere=LOCAL)], [dict(nom="P", repere=AUTRE)],
+                           [dict(nom="F", repere=memes_axes), dict(nom="G", repere=[AUTRE[0]] * 3)]))
+    assert [x["usages"] for x in r] == [[("conditions", 0, "V", False), ("charges", 0, "F", True)],
+                                        [("articulations", 0, "P", True)], [("charges", 1, "G", True)]]
+    assert [bool(x["erreur"]) for x in r] == [False, False, True]
+
+
+@pytest.fixture
+def onglet(fabrique, etude_cao):  # noqa: F811
+    pytest.importorskip("PySide6")
+    from bureau.hub_gui_geometrie import OngletGeometrie
+    from test_hub_definitions_cao import ressources_d_essai
+    cao, chemin = etude_cao
+    o = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin,
+                        ressources_modele=ressources_d_essai())
+    o.afficher(geometrie_deux_cubes())
+    yield o
+    o.modifie = False
+    o.fermer()
+
+
+def poser(o, rang, repere):
+    """Comme la fiche : le repère d'une condition change, puis le modèle est rangé."""
+    c = o.branche_modele.definitions.conditions[rang]
+    c.pop("repere", None)
+    if repere is not None:
+        c["repere"] = repere
+    o.branche_modele._ranger()
+
+
+def origines(o):
+    """Points d'ancrage des trièdres dessinés (une flèche X′ sur trois)."""
+    fleches = [a for a in o.vue._triedres if a.IsA("vtkActor")]
+    return [a.GetMapper().GetInputConnection(0, 0).GetProducer().GetInputDataObject(0, 0).GetPoint(0)
+            for a in fleches[::3]]
+
+
+def test_arbre_et_vue_suivent_le_modele(onglet):
+    from PySide6.QtCore import Qt
+    o, branche = onglet, onglet.reperes
+    assert branche.ligne.text(1) == "0" and not o.vue._triedres
+    assert branche.ligne.data(0, Qt.CheckStateRole) is None              # rien à cocher
+    o.choisir_pieces([1])
+    o.branche_modele.ajouter_condition(dc.INIVEL)
+    o.branche_modele.ajouter_condition(dc.BCS)
+    poser(o, 0, LOCAL)
+    assert branche.ligne.childCount() == 1 and origines(o) == [(1, 2, 3)]
+    poser(o, 1, LOCAL)                                                   # partagé : une ligne, deux noms
+    assert branche.ligne.childCount() == 1 and ", " in branche.ligne.child(0).text(0)
+    poser(o, 1, AUTRE)
+    assert origines(o) == [(1, 2, 3), (0, 0, 0)]
+    for rang in range(o.onglets_arbres.count()):                         # quel que soit l'arbre devant
+        o.onglets_arbres.setCurrentIndex(rang)
+        o.edition.redessiner()
+        assert len(origines(o)) == 2
+    branche.ligne.child(0).setCheckState(0, Qt.Unchecked)
+    assert origines(o) == [(0, 0, 0)] and branche.ligne.checkState(0) == Qt.PartiallyChecked
+    branche.ligne.setCheckState(0, Qt.Unchecked)
+    assert not o.vue._triedres
+    branche.ligne.setCheckState(0, Qt.Checked)
+    assert len(origines(o)) == 2
+    poser(o, 0, [AUTRE[0]] * 3)                                          # invalide : listé, pas dessiné
+    assert branche.ligne.childCount() == 2 and branche.ligne.child(0).text(1) and len(origines(o)) == 1
+    poser(o, 0, None)
+    poser(o, 1, None)
+    assert branche.ligne.text(1) == "0" and not o.vue._triedres
+
+
+def test_choisir_ouvrir_et_relire(onglet):
+    from PySide6.QtWidgets import QMenu
+    o, branche = onglet, onglet.reperes
+    o.choisir_pieces([1])
+    o.branche_modele.ajouter_condition(dc.INIVEL)
+    poser(o, 0, LOCAL)
+    o.modele.calcul.charges.append(dict(charge(), nom="Effort", repere=AUTRE))
+    o.atelier_calcul.changement()
+    o.onglets_arbres.setCurrentIndex(0)
+    o.arbre.clearSelection()
+    simples = len(o.vue._triedres)
+    branche.ligne.child(0).setSelected(True)
+    assert len(o.vue._triedres) == simples + 1 and o.choix_vide()        # son nom en plus, aucune entité prise
+    menu = QMenu()
+    o._actions_geometrie(menu, branche.ligne.child(1))
+    menu.actions()[1].trigger()                                          # cadrer
+    menu.actions()[0].trigger()                                          # ouvrir la ligne
+    assert o.atelier_calcul.cle == ("charges", 0) and o.onglets_arbres.currentIndex() == 3
+    o._ligne_double_clic(branche.ligne.child(0), 0)
+    assert o.onglets_arbres.currentIndex() == 2 and o.branche_modele.courante[1] == 0
+    o.choisir_faces([1])                                                 # un choix dans la vue remplace le repère
+    assert len(o.vue._triedres) == simples
+    garde = len(origines(o))
+    o.vue.ouvrir_geometrie(o.geometrie)                                  # relire la CAO efface tout
+    assert not o.vue._triedres
+    o._remplir_arbre()
+    assert len(origines(o)) == garde == 2

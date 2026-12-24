@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_geometrie.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.20 (2026-12-22, demande de Louis : un clic dans le vide vide la sélection, GG4) ; 1.19 (2026-12-22, M9 : ergonomie, GG23–GG28) ; 1.18 (M8, pyramides natives) ; 1.17 (2026-12-22, M6 : contact suivi quand sa paire de faces change) ; 1.16 (2026-12-22, M6 : type de contact demandé avant de nommer les faces) ; 1.15 (2026-12-22, M6 : contact du Starter depuis une paire de faces) ; 1.14 (autonomie des fiches de maillage) ; 1.13 (maillage par pièce) ; 1.11 (2026-12-21 : libération du trièdre) ; 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
+VERSION : 1.21 (2026-12-24, demande de Louis : repères locaux dans l'arbre et dans la vue, GG29) ; 1.20 (2026-12-22, demande de Louis : un clic dans le vide vide la sélection, GG4) ; 1.19 (2026-12-22, M9 : ergonomie, GG23–GG28) ; 1.18 (M8, pyramides natives) ; 1.17 (2026-12-22, M6 : contact suivi quand sa paire de faces change) ; 1.16 (2026-12-22, M6 : type de contact demandé avant de nommer les faces) ; 1.15 (2026-12-22, M6 : contact du Starter depuis une paire de faces) ; 1.14 (autonomie des fiches de maillage) ; 1.13 (maillage par pièce) ; 1.11 (2026-12-21 : libération du trièdre) ; 1.10 (sélection volumique et commandes 3D) ; 1.9 (onglet Calcul) ; 1.8 (identités CAO et contrôle avant export) ; 1.7 (2026-12-20 : choix de points CAO et de pièces entières, GG22) ; 1.6 (2026-12-19 : onglet Modèle, matériaux et conditions posés sur la CAO, « Générer les deux .rad », GG21) ; 1.5 (2026-12-19 : arbre de construction façon PrePoMax, onglets Géométrie / Maillage / Modèle, fiche de la ligne choisie, GG19–GG20) ; 1.4 (2026-12-19 : révolution complète et assemblages, GG17–GG18, lots M6b et M5) ; 1.3 (2026-12-19 : hexas par balayage depuis les faces choisies, GG16, lot M6a) ; 1.2 (2026-12-19 : maillage tétraédrique en tâche de fond et écriture du .inp, GG12–GG15, lot M3) ; 1.1 (2026-12-19 : sélections nommées et fichier modèle, GG8–GG11, lot M2) ; 1.0 (2026-12-19 : chantier mailleur, lot M1, GG1–GG7)
 ================================================================================
 
 ROLE DU MODULE
@@ -168,6 +168,10 @@ GG27 (1.19) FICHE JAMAIS ROGNÉE : la largeur du panneau suit la fiche
     (PanneauFiche) ; ses listes déroulantes ne l'élargissent pas.
 GG28 (1.19) BILAN : `aller(clé)` ouvre la fiche d'un objet, quel que soit son
     arbre ; le bandeau au-dessus de la fiche dit ce qui manque à cet objet.
+GG29 (1.21) REPÈRES LOCAUX : la branche de l'arbre et les trièdres de la vue se
+    déduisent du modèle (BrancheReperes) à chaque `_maj_modele`. Ils restent
+    affichés quel que soit l'arbre devant ; choisir un repère ne choisit
+    aucune entité.
 ================================================================================
 """
 
@@ -186,13 +190,14 @@ from PySide6.QtWidgets import (
 
 from bureau import hub_theme
 from bureau.hub_gui_arbres import couleur_etat, etat_arbre, restaurer_arbre, touches_arbre
+from bureau.hub_gui_reperes import BRANCHE_REPERES, REPERE, BrancheReperes
 from bureau.hub_gui_regroupement import RENDU, Regroupement, groupe
 from bureau.hub_gui_vue3d import VUES, ZoneRendu, zone_rendu_vtk
 from coeur.hub_actions import ErreurAction, ecrire_fichier_neuf
 from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.20"
+__version__ = "1.21"
 
 ROLE = Qt.UserRole
 PIECE, FACE, BRANCHE_SELECTIONS, SELECTION = "piece", "face", "selections", "selection"
@@ -382,6 +387,7 @@ class OngletGeometrie(QWidget):
         self.modifie = False
         self.selection_courante = None          # SelectionNommee choisie dans l'arbre
         self._ligne_selections: QTreeWidgetItem | None = None
+        self.reperes = BrancheReperes(self)               # GG29
         self._recalage = None                   # GG9 : dernier recalage à montrer
         # GG12–GG14 : maillage
         self.chemin_maillage = Path(chemin_maillage) if chemin_maillage else self.chemin_modele.with_suffix(".inp")
@@ -529,6 +535,7 @@ class OngletGeometrie(QWidget):
         self.arbre.setSelectionMode(QTreeWidget.ExtendedSelection)
         self.arbre.itemChanged.connect(self._ligne_cochee)
         self.arbre.itemSelectionChanged.connect(self._selection_arbre)
+        self.arbre.itemDoubleClicked.connect(self._ligne_double_clic)
         self.arbre.setContextMenuPolicy(Qt.CustomContextMenu)
         self.arbre.customContextMenuRequested.connect(self._menu_geometrie)
         touches_arbre(self.arbre, self._renommer_courante, self._demander_suppression_selection)
@@ -948,6 +955,7 @@ class OngletGeometrie(QWidget):
         self._ligne_selections = QTreeWidgetItem([tr("Sélections nommées"), ""])
         self._ligne_selections.setData(0, ROLE, (BRANCHE_SELECTIONS, None))
         self.arbre.addTopLevelItem(self._ligne_selections)
+        self.reperes.creer()                                    # GG29
         self.arbre.blockSignals(False)
         self._remplir_selections()
 
@@ -980,6 +988,14 @@ class OngletGeometrie(QWidget):
         if colonne == 0 and donnees and donnees[0] == PIECE:
             self.vue.montrer_piece(donnees[1], ligne.checkState(0) == Qt.Checked)
             self.edition.apres_visibilite()                     # GG25
+        elif colonne == 0 and donnees and donnees[0] in (REPERE, BRANCHE_REPERES):
+            self.reperes.cocher(ligne)
+
+    def _ligne_double_clic(self, ligne: QTreeWidgetItem, _colonne: int) -> None:
+        """GG29 : un repère ouvre la ligne qui l'utilise."""
+        genre, cle = ligne.data(0, ROLE)
+        if genre == REPERE:
+            self.reperes.aller(cle)
 
     def _selection_arbre(self) -> None:
         faces = [l.data(0, ROLE)[1] for l in self.arbre.selectedItems()
@@ -1322,6 +1338,10 @@ class OngletGeometrie(QWidget):
             self.edition.actions_sur_choix(menu)
         elif genre == BRANCHE_SELECTIONS:
             menu.addAction(tr("Nommer le choix…"), lambda: self.nommer_choix()).setEnabled(not self.choix_vide())
+        elif genre == REPERE:
+            self.reperes.actions(menu, cle)
+        elif genre == BRANCHE_REPERES:
+            pass                                             # seulement l'affichage, plus bas
         else:
             menu.addAction(tr("Nommer le choix…"), lambda: self.nommer_choix()).setEnabled(self.modele is not None)
             if genre == PIECE:
@@ -1451,7 +1471,8 @@ class OngletGeometrie(QWidget):
 
     @groupe
     def _maj_modele(self) -> None:
-        """Section SÉLECTIONS NOMMÉES : état du fichier et des boutons."""
+        """Section SÉLECTIONS NOMMÉES : état du fichier et des boutons ; repères (GG29)."""
+        self.reperes.actualiser()
         pret = self.modele is not None
         courante = self.selection_courante is not None
         self.bouton_nommer.setEnabled(pret and not self.choix_vide())
