@@ -1,6 +1,10 @@
 # Bibliothèques prêtes à importer
 
-Version 1.1, 2026-12-24.
+Version 1.2, 2026-12-24.
+
+L’installeur copie ces deux fichiers comme bibliothèques de départ de SimulHub, si
+le poste n’en a pas encore (IS5 de `installeur/SimulHub.iss`). L’import décrit
+ici ne sert donc qu’à compléter une bibliothèque existante.
 
 `contacts_courants.json` contient les six types de contact courants, prêts à
 l’emploi : contact entre deux corps, auto-contact, impact avec auto-contact,

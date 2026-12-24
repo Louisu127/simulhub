@@ -1,6 +1,6 @@
 ﻿; =============================================================================
 ; SimulHub — installeur Windows (Inno Setup 6 ou 7)
-; version = 1.3 (2026-12-24 : solveur OpenCourant en option) ; 1.2 (2026-12-22 : manifeste standard) ; 1.1 (2026-12-18 : plus d'option RadEdit, il tourne sur le Python de SimulHub) ; 1.0 (2026-12-17)
+; version = 1.4 (2026-12-24 : bibliothèques de matériaux et de contacts de départ) ; 1.3 (2026-12-24 : solveur OpenCourant en option) ; 1.2 (2026-12-22 : manifeste standard) ; 1.1 (2026-12-18 : plus d'option RadEdit, il tourne sur le Python de SimulHub) ; 1.0 (2026-12-17)
 ; =============================================================================
 ;
 ; CONTEXTE POUR REPRISE
@@ -51,6 +51,11 @@
 ;      La désinstallation n'efface outils\OpenRADIOSS que s'il porte le
 ;      marqueur écrit par installer_outil.py (TL5), donc jamais un solveur
 ;      que l'utilisateur a installé lui-même.
+;   IS5 (1.4) Les bibliothèques de matériaux et de contacts de départ sont
+;      copiées de bibliotheques\ vers outils\RadEdit\, là où SimulHub et
+;      RadEdit les lisent : les études de démonstration se lancent sans import.
+;      Seulement si l'utilisateur n'en a pas (onlyifdoesntexist) ; ce sont
+;      ensuite SES données, jamais retirées (uninsneveruninstall).
 ; =============================================================================
 
 #ifndef VersionSimulHub
@@ -116,6 +121,9 @@ Name: "opencourant"; Description: "{cm:OpenCourant}"; GroupDescription: "{cm:Gro
 ; Le dépôt. IS1 : exemples\ à part, jamais écrasé.
 Source: "{#Source}\*"; DestDir: "{app}"; Excludes: "\.git\*,\.github\*,\construction\*,\exemples\*,__pycache__,*.pyc"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#Source}\exemples\*"; DestDir: "{app}\exemples"; Flags: recursesubdirs createallsubdirs onlyifdoesntexist
+; IS5 : bibliothèques de départ, sous le nom que lit SimulHub.
+Source: "{#Source}\bibliotheques\materiaux_demonstration.json"; DestDir: "{app}\outils\RadEdit"; DestName: "rad_materiaux.json"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "{#Source}\bibliotheques\contacts_courants.json"; DestDir: "{app}\outils\RadEdit"; DestName: "rad_contacts.json"; Flags: onlyifdoesntexist uninsneveruninstall
 ; Python embeddable préparé par le workflow.
 Source: "{#Construction}\python\*"; DestDir: "{app}\python"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#Construction}\get-pip.py"; Flags: dontcopy

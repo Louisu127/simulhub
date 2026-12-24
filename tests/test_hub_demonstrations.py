@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_demonstrations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -19,6 +19,8 @@ DT3 Le modèle livré correspond aux valeurs théoriques documentées
     (docs/demonstrations.md, theorie_poutre).
 DT4 Les matériaux et contacts cités par une étude sont dans les bibliothèques livrées,
     chaque matériau avec la loi que l'étude utilise.
+DT6 Une étude livrée se génère sans rien importer ni activer : seules les
+    bibliothèques posées par l'installeur (IS5) servent, toutes les lignes sont actives.
 DT5 Le script ne remplace pas une étude existante sans demande (DM4).
 Les tests qui maillent sont ignorés sans gmsh. Les cartes matériaux viennent
 des gabarits d'essai de RadEdit : les CFG réels ne sont pas dans le dépôt.
@@ -26,6 +28,7 @@ des gabarits d'essai de RadEdit : les CFG réels ne sont pas dans le dépôt.
 from __future__ import annotations
 
 import importlib.util
+import re
 import shutil
 from dataclasses import replace
 from pathlib import Path
@@ -40,7 +43,7 @@ from radcoeur import rad_cartes as rc, rad_contacts as rk, rad_materiaux as rm
 from tests.test_hub_cas_reference import ressources_d_essai
 from vue3d.hub_maillage import lire_rad
 
-__version__ = "1.1"
+__version__ = "1.3"
 
 DEPOT = Path(__file__).resolve().parents[1]
 MATERIAUX = DEPOT / "bibliotheques" / "materiaux_demonstration.json"
@@ -123,14 +126,38 @@ def test_bibliotheques_livrees(base):
     assert {m["materiau"] for m in definitions.materiaux} <= set(livres)
     # Sans profil, la loi resterait vide à l'import et l'étude retomberait sur LAW1.
     assert all(livres[m["materiau"]][1].get("loi") == m["loi"] for m in definitions.materiaux)
+    assert all(l["actif"] for l in definitions.materiaux + definitions.contacts + definitions.conditions)   # DT6
     assert {c["recette"] for c in definitions.contacts} <= {c.nom for c in rk.lire_echange(CONTACTS).contacts}
 
 
+def _bibliotheques_installees(dossier):
+    """Copie ce que l'installeur pose dans outils/RadEdit, d'après son script (IS5)."""
+    iss = (DEPOT / "installeur" / "SimulHub.iss").read_text(encoding="utf-8-sig")
+    poses = re.findall(r'Source: "\{#Source\}\\bibliotheques\\([^"]+)"; DestDir: "\{app\}\\outils\\RadEdit"; '
+                       r'DestName: "([^"]+)"; Flags: onlyifdoesntexist uninsneveruninstall', iss)
+    dossier.mkdir(parents=True)
+    for source, nom in poses:
+        shutil.copy(DEPOT / "bibliotheques" / source, dossier / nom)
+    return dossier / rm.NOM_BIBLIOTHEQUE, dossier / rk.NOM_BIBLIOTHEQUE
+
+
+def test_bibliotheques_posees_par_l_installeur(tmp_path):
+    """DT6, IS5 : lues comme bibliothèques en service, sans avertissement, au bon endroit."""
+    materiaux, contacts = _bibliotheques_installees(tmp_path / "RadEdit")
+    assert rm.chemin_bibliotheque_par_defaut() == DEPOT / "outils" / "RadEdit" / materiaux.name
+    assert rk.chemin_par_defaut() == DEPOT / "outils" / "RadEdit" / contacts.name
+    lus, avertissement = rm.charger_bibliotheque(rm.charger_schema(), materiaux)
+    assert not avertissement and {"S235", "S235 plastique (demonstration)"} <= {m.nom for m in lus}
+    recettes, avertissement = rk.charger(contacts)
+    assert not avertissement and ce.RECETTE in {c.nom for c in recettes.contacts}
+
+
 def _ressources(dossier):
-    """Gabarits d'essai, avec une carte TYPE25 tirée de la recette livrée elle-même."""
+    """Bibliothèques de l'installeur et gabarits d'essai, avec une carte TYPE25 tirée de la recette livrée."""
     ressources = ressources_d_essai()
-    contacts = rk.lire_echange(CONTACTS).contacts
-    recette = next(c for c in contacts if c.nom == ce.RECETTE)
+    chemin_materiaux, chemin_contacts = _bibliotheques_installees(dossier / "RadEdit")
+    contacts = rk.charger(chemin_contacts)[0]
+    recette = next(c for c in contacts.contacts if c.nom == ce.RECETTE)
     lignes = "".join('CARD("{}", {});\n'.format(l.format, ", ".join(l.champs)) for l in recette.interfaces[0].lignes)
     version = dossier / "radioss2026"
     (version / "INTER").mkdir(parents=True)
@@ -141,13 +168,12 @@ def _ressources(dossier):
     ajout = rc.charger_catalogue(dossier, "radioss2026", ["radioss2026"])
     for attribut in ("cartes", "_par_alias", "_par_famille"):
         getattr(ressources.catalogue, attribut).update(getattr(ajout, attribut))
-    return replace(ressources, materiaux=ce.materiaux_demonstration(), contacts=rk.Bibliotheque(contacts=contacts))
+    return replace(ressources, materiaux=rm.charger_bibliotheque(rm.charger_schema(), chemin_materiaux)[0],
+                   contacts=contacts)
 
 
-def _ouvrir_et_generer(base, dossier, plastique=False):
-    """Copie de l'étude livrée, ouverte, maillée et générée comme dans le bureau.
-
-    `plastique` : la variante décrite dans le guide de la bille."""
+def _ouvrir_et_generer(base, dossier):
+    """Copie de l'étude livrée, ouverte, maillée et générée comme dans le bureau."""
     try:
         import gmsh  # noqa: F401
     except (ImportError, OSError) as erreur:
@@ -159,9 +185,6 @@ def _ouvrir_et_generer(base, dossier, plastique=False):
     reglages = mc.ReglagesMaillage.pour_geometrie(g, modele.maillage)
     maillage = hl.mailler(modele.cao, reglages.pour_ouvrier({s.nom: s.numeros() for s in modele.selections}))
     definitions = dc.Definitions.de_dict(modele.definitions)
-    if plastique:
-        for ligne in definitions.materiaux[1:]:
-            ligne["actif"] = not ligne["actif"]
     resultat = ex.generer(
         modele.chemin, maillage, {t: p.nom for t, p in g.pieces.items()}, modele.selections,
         definitions, _ressources(dossier / "cfg"), modele.calcul, ex.empreintes(modele.chemin),
@@ -263,18 +286,14 @@ def test_bille_paire_rad(bille):
            for b in texte.split("/BCS/")[1:]]
     assert ddl == ["100", "010", "111"]
     assert texte.count("/INTER/TYPE25/") == 1 and texte.count("/TH/INTER/") == 1
-    assert "/TH/NODE/" in texte and "/TH/PART/" in texte and "/MAT/PLAS_JOHNS/" not in texte
+    assert "/TH/NODE/" in texte and "/TH/PART/" in texte and texte.count("/MAT/PLAS_JOHNS/") == 1
+    # Plaque : a, b, n de Johnson-Cook ; la bille reste élastique.
+    ecrouissage = [l for l in _bloc(texte, "/MAT/PLAS_JOHNS/") if not l.startswith("#")][2]
+    assert [float(v) for v in ecrouissage.split()] == [235., 400., .36]
+    assert "Bille elastique : /MAT/ELAST/2 sur 1 pièce(s)" in r.lignes
     moteur = r.moteur.read_text(encoding="latin-1")
     assert float(moteur.split("/RUN/bille_plaque/1\n")[1].split()[0]) == pytest.approx(ce.FIN_BILLE)
     assert "/ANIM/VECT/PCONT" in moteur
-
-
-def test_bille_variante_plastique(tmp_path):
-    """Cas du guide : la ligne livrée désactivée remplace l'élastique sans autre réglage."""
-    _, _, r = _ouvrir_et_generer("bille_plaque", tmp_path, plastique=True)
-    texte = r.copie.read_text(encoding="latin-1")
-    assert "/MAT/PLAS_JOHNS/" in texte or "/MAT/LAW2/" in texte
-    assert not [l for l in r.lignes if l.startswith("⚠")]
 
 
 def test_ne_remplace_pas_une_etude_modifiee(tmp_path, capsys):

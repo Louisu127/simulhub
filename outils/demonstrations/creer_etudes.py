@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — creer_etudes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -35,6 +35,8 @@ DM5 Les valeurs théoriques sont calculées ici (`theorie_<étude>`) ; la
     documentation et les tests s'y rapportent.
 DM6 (1.1) Un matériau ou un type de contact cité par une étude est livré dans
     bibliotheques/ : materiaux_demonstration.json, contacts_courants.json.
+    L'installeur en fait les bibliothèques de départ (IS5 de SimulHub.iss) :
+    une étude livrée s'ouvre et se génère sans rien importer ni activer.
 
 LANCEMENT (depuis la racine du dépôt)
 ---------
@@ -61,7 +63,7 @@ from mailleur import hub_identite_cao as ic, hub_lanceur as hl, hub_maillage_cao
 from mailleur.hub_force_distribuee import DISTRIBUEE
 from radcoeur import rad_materiaux as rm
 
-__version__ = "1.1"
+__version__ = "1.3"
 
 PROJET = "Demonstrations"        # sans accent : le chemin est donné au solveur
 POUTRE = "Poutre en flexion"
@@ -114,6 +116,8 @@ def theorie_bille() -> dict[str, float]:
 
     Valeurs pour la bille ENTIÈRE, sauf `force_quart` : le modèle est un quart,
     les efforts et énergies lus dans le calcul sont donc quatre fois plus petits.
+    La plaque livrée est plastique : la force de Hertz est un repère que le
+    calcul doit rester en dessous, pas la valeur attendue.
     """
     masse = MASSE_VOLUMIQUE * 4 / 3 * math.pi * RAYON**3
     module = YOUNG / (2 * (1 - POISSON**2))                        # E* de deux corps identiques
@@ -310,10 +314,7 @@ def creer_bille(dossier: Path) -> Path:
 
     modele.definitions = dc.Definitions(
         materiaux=[dc.materiau("Bille elastique", "S235", "elastique", [bille]),
-                   dc.materiau("Plaque elastique", "S235", "elastique", [plaque]),
-                   # Variante prête : désactiver la ligne précédente, activer celle-ci.
-                   dc.materiau("Plaque plastique", "S235 plastique (demonstration)", "johnson_cook",
-                               [plaque], actif=False)],
+                   dc.materiau("Plaque plastique", "S235 plastique (demonstration)", "johnson_cook", [plaque])],
         conditions=[blocage("Symetrie X", "X"), blocage("Symetrie Y", "Y"), blocage("Dessous plaque", *"XYZ"),
                     dc.condition(dc.INIVEL, "Vitesse de la bille", pieces=[bille],
                                  vitesse=("0", "0", f"{-VITESSE:g}"))],
