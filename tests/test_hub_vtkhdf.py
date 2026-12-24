@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_vtkhdf.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-24 : temps réel des pas) ; 1.2 (2026-12-22 : délai sur les sous-processus, suite sous Windows) ; 1.1 (2026-12-22 : titres accentués, échecs jamais annoncés comme réussis)
+VERSION : 1.2 (2026-12-22 : délai sur les sous-processus, suite sous Windows) ; 1.1 (2026-12-22 : titres accentués, échecs jamais annoncés comme réussis)
 ================================================================================
 
 Tests de l'enveloppe outils/VTKHDF/AnimToVTKHDF.py, version 1.1 : le
@@ -27,14 +27,13 @@ from __future__ import annotations
 
 import importlib.util
 import shutil
-import struct
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-__version__ = "1.3"
+__version__ = "1.2"
 
 DOSSIER = Path(__file__).resolve().parent.parent / "outils" / "VTKHDF"
 DONNEES = DOSSIER / "openradioss-to-vtkhdf" / "testing" / "data"
@@ -207,67 +206,3 @@ def test_piece_sans_element_ecartee(tmp_path, monkeypatch):
     with h5py.File(sortie) as fichier:
         assert "vide_99" not in fichier["VTKHDF"]
         assert "cup_1" in fichier["VTKHDF"]
-
-
-# --- 1.3 : temps réel des pas ---------------------------------------------------
-
-def _serie_datee(dossier: Path, temps: list[float]) -> Path:
-    """Une animation par temps : copies de cube_TYPE7A001, temps réécrit.
-
-    Le temps est le flottant 32 bits gros-boutiste qui suit l'en-tête (4 octets).
-    """
-    brut = (DONNEES / ANIMATIONS[0]).read_bytes()
-    dossier.mkdir()
-    for rang, valeur in enumerate(temps, start=1):
-        (dossier / f"cubeA{rang:03d}").write_bytes(
-            brut[:4] + struct.pack(">f", valeur) + brut[8:])
-    return dossier
-
-
-def _temps_ecrits(sortie: Path) -> list[float]:
-    """Temps des pas, après contrôle qu'ils sont les mêmes dans chaque pièce."""
-    h5py = pytest.importorskip("h5py")
-    with h5py.File(sortie) as fichier:
-        series = [list(groupe["Steps/Values"][:]) for groupe in fichier["VTKHDF"].values()
-                  if "Steps" in groupe]
-    assert series and all(serie == series[0] for serie in series)
-    return series[0]
-
-
-def test_temps_des_animations_ecrit(tmp_path):
-    """Constaté par Louis (24/12) : « t = 54 » au lieu de 0,00054 s. Le fichier
-    porte le temps du solveur, et non le numéro du pas."""
-    pytest.importorskip("h5py")
-    sortie = tmp_path / "cube.vtkhdf"
-    resultat = _convertir(_serie_datee(tmp_path / "anim", [0.0, 1e-5, 5.4e-4]), sortie)
-    assert resultat.returncode == 0, resultat.stdout + resultat.stderr
-    assert _temps_ecrits(sortie) == pytest.approx([0.0, 1e-5, 5.4e-4], rel=1e-6)
-
-
-def test_temps_egaux_restent_distincts(tmp_path):
-    """Cas limite : deux animations au même instant. Le lecteur VTK retrouve un
-    pas par son temps : les trois pas doivent rester accessibles."""
-    pytest.importorskip("h5py")
-    lecteurs = pytest.importorskip("vtkmodules.vtkIOHDF")
-    from vtkmodules.vtkCommonExecutionModel import vtkStreamingDemandDrivenPipeline
-    sortie = tmp_path / "cube.vtkhdf"
-    _convertir(_serie_datee(tmp_path / "anim", [0.0, 1e-3, 1e-3]), sortie)
-    temps = _temps_ecrits(sortie)
-    assert temps[0] < temps[1] < temps[2] == pytest.approx(1e-3, rel=1e-6)
-    lecteur = lecteurs.vtkHDFReader()
-    lecteur.SetFileName(str(sortie))
-    lecteur.UpdateInformation()
-    lus = lecteur.GetOutputInformation(0).Get(vtkStreamingDemandDrivenPipeline.TIME_STEPS())
-    assert list(lus) == temps
-
-
-@pytest.mark.parametrize("temps", [[0.0, 2e-3, 1e-3], [0.0, float("nan"), 1e-3]])
-def test_temps_incoherents_numero_du_pas(tmp_path, temps):
-    """Cas limite : temps qui recule ou illisible. La conversion aboutit avec les
-    numéros de pas, comme avant, et le dit."""
-    pytest.importorskip("h5py")
-    sortie = tmp_path / "cube.vtkhdf"
-    resultat = _convertir(_serie_datee(tmp_path / "anim", temps), sortie)
-    assert resultat.returncode == 0, resultat.stdout + resultat.stderr
-    assert "not increasing" in resultat.stdout
-    assert _temps_ecrits(sortie) == [0.0, 1.0, 2.0]
