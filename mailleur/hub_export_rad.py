@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.15 (2026-12-22, M5 : /BEGIN à la version du catalogue, ER3) ; 1.14 (M8, pyramide linéaire) ; 1.13 (2026-12-22, M6 : articulations, points entraînés, jeux) ; 1.12 (2026-12-22, M6 : remarques sur les options de contact) ; 1.11 (M7, historiques et sections) ; 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
+VERSION : 1.16 (2026-12-24, M5 : LPRONY avec LAW70, ER4 corrigé) ; 1.15 (2026-12-22, M5 : /BEGIN à la version du catalogue, ER3) ; 1.14 (M8, pyramide linéaire) ; 1.13 (2026-12-22, M6 : articulations, points entraînés, jeux) ; 1.12 (2026-12-22, M6 : remarques sur les options de contact) ; 1.11 (M7, historiques et sections) ; 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
 Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
@@ -13,6 +13,9 @@ contacts sont composés à ce format, et le Starter choisit le sien d'après
 à la main ici ont la même forme en 2025 et en 2026.
 ER4 (1.15, M5) /VISC/LPRONY n'agit que si la formulation vaut 10 ou 12 : une
 propriété qui en donne une autre est signalée, sans bloquer la génération.
+(1.16) LAW70 ne l'accepte dans aucun cas connu : le Starter y remplace Ismstr 10
+par sa valeur par défaut (messages 1092 et 3018, essai de Louis du 2026-12-24).
+La remarque conseille donc /VISC/PRONY, et non plus Ismstr 10.
 """
 from __future__ import annotations
 
@@ -374,7 +377,8 @@ def remarques_viscosite(definitions, types, ressources):
     """ER4. Pièces où /VISC/LPRONY serait lue par le Starter puis ignorée par l'Engine.
 
     Ismstr automatique est résolu par le Starter (sgrtails.F) : 2 sur un BRIC20,
-    11 avec LAW70, 10 avec les autres lois qui acceptent LPRONY.
+    10 avec les autres lois qui acceptent LPRONY. LAW70 : 11, et le Starter refuse
+    10 ; 12 n'a pas été essayé, la remarque est donc donnée dans tous les cas.
     """
     schema = getattr(ressources, "schema", None)
     bibliotheque = {x.nom: x for x in (getattr(ressources, "materiaux", None) or ())}
@@ -387,9 +391,14 @@ def remarques_viscosite(definitions, types, ressources):
         bib = bibliotheque.get(ligne["materiau"])
         loi = ligne["loi"] or (dc.loi_par_defaut(schema, bib) if bib else "")
         for tag in sorted(set(ligne["pieces"]) & set(types)):
+            if loi == "law70":
+                messages.append(tr("{ligne} : la viscosité LPRONY n'est pas utilisable avec LAW70, elle sera sans effet "
+                                   "sur la pièce {piece}. Choisissez la viscosité PRONY.").format(
+                                       ligne=ligne["nom"], piece=tag))
+                continue
             ismstr = hp.propriete("", reglages=reglages.get(tag))["reglages"]["Ismstr"]
             if ismstr == -1:
-                ismstr = 2 if hp.BRIC20.intersection(types[tag]) else 11 if loi == "law70" else 10
+                ismstr = 2 if hp.BRIC20.intersection(types[tag]) else 10
             if ismstr not in (10, 12):
                 messages.append(tr("{ligne} : la viscosité LPRONY sera sans effet sur la pièce {piece}. Choisissez "
                                    "« Déformation totale de Lagrange » (Ismstr 10) dans sa propriété.").format(
