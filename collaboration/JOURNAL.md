@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-24 — Claude — Essais Windows de Louis : maillage et contacts — en revue
+
+- Branche `claude/project-thread-90mfl8` → `main`, base `762934b`. Documents seulement : ROADMAP, docs/etat_versions v3.65. Aucun test relancé.
+- Essayés par Louis sans défaut signalé : maillage par pièce, révolution, hexas / tétras, conversion VTKHDF d'un titre accentué, partie contacts de M6.
+- **Décision de Louis : les essais des liaisons (corps rigides, articulations, ressorts) sont reportés**, avec les rotations de M4 qui en dépendent. Ces fonctions restent non validées : ne pas les présenter comme sûres.
+- La PR 90 (LPRONY avec LAW70) est fusionnée. Prochaine action : M4 (repères et translations), puis M7 et M2.
+
 ## 2026-12-24 — Claude — M5, premier Starter réel — en revue
 
 - Branche `claude/project-thread-90mfl8` → `main`, base `2b5a59c`. Fichiers : hub_export_rad 1.16 (ER4), rad_materiaux_lois.toml 0.8 (descriptions), test_hub_materiaux_cfg 1.1, catalogue anglais, MATERIAUX.md 1.1, ROADMAP, docs/etat_versions v3.64. Aucune carte écrite ne change.
