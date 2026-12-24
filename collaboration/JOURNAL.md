@@ -6,6 +6,7 @@
 - **Décision de Louis : quatre démonstrations, poutre, bille, élastomère, assemblage.** Les autres idées (traction à rupture, tube épais, écrasement) se décideront plus tard.
 - Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre avec des gabarits de cartes d’essai ; .rad relu par un calcul explicite indépendant, force à 5 % de Hertz.
 - Non vérifié : Windows, vrai catalogue CFG, Starter, Engine, variante plastique (générée seulement).
+- Correction après essai de Louis : les matériaux livrés n’avaient pas de profil, donc une loi vide à l’import et LAW1 par défaut dans une étude. **Tout matériau livré porte sa loi** (test DT4). etat_versions v3.73.
 - Prochaine action : calcul par Louis, puis compression d’un élastomère (dossier de la première campagne attendu).
 
 ## 2026-12-24 — Claude — Scan automatique des études — en revue

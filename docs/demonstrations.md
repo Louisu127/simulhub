@@ -105,6 +105,8 @@ contact est découpée au rayon 3 mm sur chaque pièce, pour n'y raffiner que l�
 2. Importer ce qui manque : `materiaux_demonstration.json` dans **Bibliothèques → Matériaux…**
    (S235 et « S235 plastique (demonstration) ») et, dans **Bibliothèques → Contacts…**, la recette
    « Contact entre deux corps » de `contacts_courants.json`. Enregistrer.
+   La **Loi du profil** doit être LAW1 pour S235 et Johnson-Cook (LAW2) pour « S235 plastique (demonstration) ».
+   Si elle affiche « Sans préférence » (fichier importé avant sa correction), la choisir puis enregistrer.
 3. **Mailler** : environ 14 000 tétraèdres linéaires.
 4. **Calcul → Vérifier et générer → Générer les deux .rad**, puis Starter, Engine et conversions.
    Compter 10 000 à 20 000 cycles (estimation).

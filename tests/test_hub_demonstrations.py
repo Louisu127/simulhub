@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_demonstrations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -17,7 +17,8 @@ DT1 L'étude livrée est reconnue par le .ini livré et se rouvre sans réparati
 DT2 La charge écrite dans le .rad a la résultante annoncée, dans le bon sens.
 DT3 Le modèle livré correspond aux valeurs théoriques documentées
     (docs/demonstrations.md, theorie_poutre).
-DT4 Les matériaux et contacts cités par une étude sont dans les bibliothèques livrées.
+DT4 Les matériaux et contacts cités par une étude sont dans les bibliothèques livrées,
+    chaque matériau avec la loi que l'étude utilise.
 DT5 Le script ne remplace pas une étude existante sans demande (DM4).
 Les tests qui maillent sont ignorés sans gmsh. Les cartes matériaux viennent
 des gabarits d'essai de RadEdit : les CFG réels ne sont pas dans le dépôt.
@@ -116,10 +117,12 @@ def test_bibliotheques_livrees(base):
     """DT4 : matériaux (lignes désactivées comprises) et types de contact à importer."""
     materiaux, avertissement = rm.charger_bibliotheque(rm.charger_schema(), MATERIAUX)
     assert not avertissement
-    livres = {m.nom: m.valeurs for m in materiaux}
-    assert livres == {m.nom: m.valeurs for m in ce.materiaux_demonstration()}
+    livres = {m.nom: (m.valeurs, m.profil) for m in materiaux}
+    assert livres == {m.nom: (m.valeurs, m.profil) for m in ce.materiaux_demonstration()}
     definitions = dc.Definitions.de_dict(fm.lire(MODELES[base]).definitions)
     assert {m["materiau"] for m in definitions.materiaux} <= set(livres)
+    # Sans profil, la loi resterait vide à l'import et l'étude retomberait sur LAW1.
+    assert all(livres[m["materiau"]][1].get("loi") == m["loi"] for m in definitions.materiaux)
     assert {c["recette"] for c in definitions.contacts} <= {c.nom for c in rk.lire_echange(CONTACTS).contacts}
 
 

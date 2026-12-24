@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — creer_etudes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -133,19 +133,23 @@ def theorie_bille() -> dict[str, float]:
 
 
 def materiaux_demonstration() -> list[rm.Materiau]:
-    """Matériaux cités par les études, à importer s'ils manquent sur le poste."""
+    """Matériaux cités par les études, à importer s'ils manquent sur le poste.
+
+    Chacun porte sa loi (profil). Sans elle, la fiche importée affiche « Sans
+    préférence » et une étude qui choisit ce matériau prend la première loi
+    complète du type, LAW1 : l'écrouissage serait ignoré sans message."""
     acier = {"masse_volumique": rm.Valeur(7850.0, "kg/m3"), "module_young": rm.Valeur(210.0, "GPa"),
              "coefficient_poisson": rm.Valeur(0.3, "-")}
     return [rm.Materiau(
         "S235", "elasto_plastique", description="Acier de construction non allié (EN 10025-2)",
         source="Valeurs usuelles de manuel (élasticité à température ambiante).",
-        valeurs=dict(acier)), rm.Materiau(
+        valeurs=dict(acier), profil={"loi": "elastique"}), rm.Materiau(
         "S235 plastique (demonstration)", "elasto_plastique",
         description="S235 avec un écrouissage de Johnson-Cook, pour la démonstration",
         source="Limite nominale 235 MPa ; b et n sont des ordres de grandeur choisis pour la "
                "démonstration, pas un essai. À ne pas utiliser pour une étude.",
         valeurs={**acier, "jc_a": rm.Valeur(235.0, "MPa"), "jc_b": rm.Valeur(400.0, "MPa"),
-                 "jc_n": rm.Valeur(0.36, "-")})]
+                 "jc_n": rm.Valeur(0.36, "-")}, profil={"loi": "johnson_cook"})]
 
 
 def dessiner(chemin: Path, tracer, noms: list[str]) -> Path:
