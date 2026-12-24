@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-24 — Claude — Essais Windows de Louis : M2, M4 et relecture M7 — en revue
+
+- Branche `claude/project-thread-90mfl8` → `main`, base `8a94dc3`. Documents seulement : ROADMAP, docs/etat_versions v3.69. Aucun test relancé. PR 91 et 92 fusionnées.
+- **M2 validé** : STEP remplacé par une version renumérotée avec une pièce percée. **M4 vérifié**, sans les rotations.
+- **M7 : .rad relus par Louis, aucun calcul lancé.** Ne pas présenter mass scaling, AMS, historiques et sections comme validés au solveur.
+- Prochaine action : calculs de M7, puis liaisons quand Louis le voudra.
+
 ## 2026-12-24 — Claude — Installeur, solveur OpenCourant en option — en revue
 
 - Branche `claude/project-thread-xoneb9` → `main`, base `8a94dc3`. Demande de Louis. Fichiers partagés : hub_core 4.14 (I26), hub_config.ini 4.22, catalogue anglais, README, docs/etat_versions v3.68. Nouveaux : coeur/hub_telechargement 1.0, installer_outil.py 1.0, test_hub_telechargement 1.0. SimulHub.iss 1.3 (IS4).
