@@ -4,7 +4,7 @@ RL4. `BrancheReperes` : branche « Repères locaux » de l'arbre Géométrie et
 trièdres de la vue. Un repère n'existe que par les lignes qui l'utilisent : la
 branche se déduit du modèle (`hub_reperes.recenser`) et n'écrit rien dans le
 .shm. Les cases ne règlent que l'affichage, pour la session.
-VERSION : 1.2 (2026-12-24, RL4) ; 1.1 (2026-12-22, copie depuis une articulation) ; 1.0 (2026-12-21)
+VERSION : 1.3 (2026-12-24, points O, X, Y, RL6) ; 1.2 (2026-12-24, RL4) ; 1.1 (2026-12-22, copie depuis une articulation) ; 1.0 (2026-12-21)
 """
 from copy import deepcopy
 from PySide6.QtCore import Qt, Signal
@@ -16,7 +16,7 @@ from bureau.hub_gui_arbres import ROLE, desactiver_ligne
 from coeur.hub_langue import tr
 from mailleur import hub_reperes as rp
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 REPERE, BRANCHE_REPERES = "repere", "reperes"     # genres des lignes de l'arbre Géométrie
 
@@ -35,14 +35,14 @@ class DialogueRepere(QDialog):
         if modele:
             for s in modele.selections:
                 if len(s.points) == 3 and not s.a_reparer() and all(p.point is not None for p in s.points):
-                    self.sources.addItem(s.nom, [list(p.point) for p in s.points])
+                    self.sources.addItem(s.nom, rp.depuis_points([list(p.point) for p in s.points]))
             for c in [*modele.definitions.get("conditions", []), *modele.definitions.get("articulations", []),
                       *modele.calcul.charges]:
                 if c.get("repere") is not None:
                     self.sources.addItem(tr("Copier depuis « {nom} »").format(nom=c["nom"]), c["repere"])
         cadre.addWidget(self.sources)
-        aide = QLabel(tr("Trois sommets dans l’ordre O, Y, Z ou coordonnées globales en mm. "
-                         "La direction OZ est prioritaire. Les coordonnées restent fixes après modification de la CAO."))
+        aide = QLabel(tr("Trois sommets dans l’ordre O, X, Y ou coordonnées globales en mm. "
+                         "X′ suit OX et Z′ est normal au plan OXY. Les coordonnées restent fixes après modification de la CAO."))
         aide.setWordWrap(True)
         cadre.addWidget(aide)
         grille = QGridLayout()
@@ -50,7 +50,7 @@ class DialogueRepere(QDialog):
         self.champs = []
         for j, axe in enumerate("XYZ", 1):
             grille.addWidget(QLabel(axe), 0, j)
-        for i, nom in enumerate((tr("Origine O"), tr("Point Y"), tr("Point Z")), 1):
+        for i, nom in enumerate((tr("Origine O"), tr("Point X"), tr("Point Y")), 1):
             grille.addWidget(QLabel(nom), i, 0)
             champs = [QLineEdit() for _ in range(3)]
             self.champs.append(champs)
@@ -67,13 +67,13 @@ class DialogueRepere(QDialog):
         self.boutons.rejected.connect(self.reject)
         self.local.toggled.connect(self.actualiser)
         self.sources.currentIndexChanged.connect(lambda: self.remplir(self.sources.currentData()))
-        self.remplir(valeur if valeur is not None else [[0, 0, 0], [0, 1, 0], [0, 0, 1]])
+        self.remplir(valeur if valeur is not None else rp.depuis_points([[0, 0, 0], [1, 0, 0], [0, 1, 0]]))
 
     def remplir(self, points):
         if points is None:
             return
         try:
-            xyz = rp.coordonnees(points)
+            xyz = rp.points_oxy(points)
         except ValueError:
             xyz = [[""] * 3] * 3
         for champs, point in zip(self.champs, xyz):
@@ -83,7 +83,8 @@ class DialogueRepere(QDialog):
 
     def valeur(self):
         if self.local.isChecked():
-            return rp.coordonnees([[c.text() for c in ligne] for ligne in self.champs]).tolist()
+            return rp.depuis_points(
+                rp.coordonnees([[c.text() for c in ligne] for ligne in self.champs]).tolist())
         return None
 
     def actualiser(self):

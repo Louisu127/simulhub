@@ -1,5 +1,13 @@
 # Journal de reprise partagé
 
+## 2026-12-24 — Claude — M4, repères locaux par O, X, Y — en revue
+
+- Branche `claude/project-thread-90mfl8` → `main`, base `4e9aee5` (PR 91 fusionnée). Fichiers : hub_reperes 1.2 (RL6), hub_fichier_modele 3.6 (MF17), hub_gui_reperes 1.3, test_hub_reperes 1.2, catalogue anglais, REPERES.md, docs/etat_versions v3.67.
+- **Décision de Louis : les trois points sont O, X, Y et la normale Z' en découle** (avant : O, Y, Z).
+- **Pour Codex : `repere` a deux formes.** Un dictionnaire O, X, Y (nouveau, format .shm 9) ou une liste, qui reste O, Y, Z. Passer par `hub_reperes.base`, ne jamais lire les points directement.
+- Tests Linux, `tests/` et RadEdit : seul échec, le guide anglais MISE_A_JOUR, déjà présent sur `main`. Windows et Starter non essayés.
+- Prochaine action : Louis reprend M4 (repères et translations).
+
 ## 2026-12-24 — Claude — M4, repères locaux visibles — en revue
 
 - Même branche et même PR que l'entrée suivante. Fichiers : hub_vue_geometrie 1.8 (VG15), hub_reperes 1.1 (RL5), hub_gui_reperes 1.2 (RL4), hub_gui_geometrie 1.21 (GG29), test_hub_reperes 1.1, test_hub_geometrie (compte de lignes), catalogue anglais, REPERES.md, docs/etat_versions v3.66.
