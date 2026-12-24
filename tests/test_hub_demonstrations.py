@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_demonstrations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -17,7 +17,10 @@ DT1 L'étude livrée est reconnue par le .ini livré et se rouvre sans réparati
 DT2 La charge écrite dans le .rad a la résultante annoncée, dans le bon sens.
 DT3 Le modèle livré correspond aux valeurs théoriques documentées
     (docs/demonstrations.md, theorie_poutre).
-DT4 Le matériau cité par l'étude est dans la bibliothèque livrée à importer.
+DT4 Les matériaux et contacts cités par une étude sont dans les bibliothèques livrées,
+    chaque matériau avec la loi que l'étude utilise.
+DT6 Une étude livrée se génère sans rien importer ni activer : seules les
+    bibliothèques posées par l'installeur (IS5) servent, toutes les lignes sont actives.
 DT5 Le script ne remplace pas une étude existante sans demande (DM4).
 Les tests qui maillent sont ignorés sans gmsh. Les cartes matériaux viennent
 des gabarits d'essai de RadEdit : les CFG réels ne sont pas dans le dépôt.
@@ -25,6 +28,7 @@ des gabarits d'essai de RadEdit : les CFG réels ne sont pas dans le dépôt.
 from __future__ import annotations
 
 import importlib.util
+import re
 import shutil
 from dataclasses import replace
 from pathlib import Path
@@ -35,11 +39,11 @@ import pytest
 from coeur import hub_core
 from mailleur import hub_definitions_cao as dc, hub_export_rad as ex, hub_fichier_modele as fm
 from mailleur import hub_lanceur as hl, hub_maillage_cao as mc
-from radcoeur import rad_materiaux as rm
+from radcoeur import rad_cartes as rc, rad_contacts as rk, rad_materiaux as rm
 from tests.test_hub_cas_reference import ressources_d_essai
 from vue3d.hub_maillage import lire_rad
 
-__version__ = "1.0"
+__version__ = "1.3"
 
 DEPOT = Path(__file__).resolve().parents[1]
 MATERIAUX = DEPOT / "bibliotheques" / "materiaux_demonstration.json"
@@ -55,7 +59,11 @@ def _script():
 
 ce = _script()
 POUTRE = DEPOT / "exemples" / ce.PROJET / ce.POUTRE
+BILLE = DEPOT / "exemples" / ce.PROJET / ce.BILLE
+MODELES = {"poutre": POUTRE / "modele" / "poutre.shm", "bille_plaque": BILLE / "modele" / "bille_plaque.shm"}
+CONTACTS = DEPOT / "bibliotheques" / "contacts_courants.json"
 T = ce.theorie_poutre()
+H = ce.theorie_bille()
 
 
 def test_theorie_de_la_poutre():
@@ -68,7 +76,18 @@ def test_theorie_de_la_poutre():
     assert ce.FIN - ce.MONTEE > 2 * T["periode"]     # deux périodes de palier à lire
 
 
-def test_etude_reconnue_par_le_ini_livre(monkeypatch):
+def test_theorie_de_la_bille():
+    """DT3 : choc de Hertz, valeurs de la documentation."""
+    assert H["force_quart"] == pytest.approx(3019, abs=1)
+    assert H["duree"] == pytest.approx(50.1e-6, abs=1e-7)
+    assert H["ecrasement"] == pytest.approx(.0851, abs=1e-4)
+    assert H["energie_quart"] == pytest.approx(102.8, abs=.1)
+    assert H["rayon_contact"] > 5 * ce.TAILLE_ZONE                       # contact assez finement maillé
+    assert ce.JEU / ce.VITESSE + 1.2 * H["duree"] < ce.FIN_BILLE         # le rebond est visible
+
+
+@pytest.mark.parametrize("base", MODELES)
+def test_etude_reconnue_par_le_ini_livre(monkeypatch, base):
     """DT1 : projet, étude et étapes, comme dans la liste de SimulHub."""
     monkeypatch.setattr(hub_core, "_ANTISLASH_REFUSE", False)
     config = hub_core.charger_configuration(DEPOT / "hub_config.ini", avec_local=False)
@@ -76,52 +95,111 @@ def test_etude_reconnue_par_le_ini_livre(monkeypatch):
     projets, journal = hub_core.scanner(config)
     assert journal == []
     projet, = [p for p in projets if p.nom == ce.PROJET]
-    etude, = [e for e in projet.etudes if e.nom == ce.POUTRE]
+    etude, = [e for e in projet.etudes if MODELES[base].is_relative_to(e.chemin)]
     etapes = {f.nom: f.etape for f in etude.fichiers}
-    assert etapes["poutre.step"] == "geometrie_cao"
-    assert etapes["poutre.shm"] != hub_core.ETAPE_NON_CLASSE
-    assert hub_core.chemin_modele_simulhub(config, POUTRE / "geometrie" / "poutre.step").resolve() == (
-        POUTRE / "modele" / "poutre.shm").resolve()
+    assert etapes[base + ".step"] == "geometrie_cao"
+    assert etapes[base + ".shm"] != hub_core.ETAPE_NON_CLASSE
+    assert hub_core.chemin_modele_simulhub(
+        config, MODELES[base].parents[1] / "geometrie" / (base + ".step")).resolve() == MODELES[base].resolve()
 
 
-def test_modele_livre_intact():
+@pytest.mark.parametrize("base, selections", [
+    ("poutre", ["Encastrement", "Extremite", "Point de mesure"]),
+    ("bille_plaque", ["Zone contact bille", "Zone contact plaque", "Symetrie X", "Symetrie Y",
+                      "Dessous plaque", "Haut de bille"])])
+def test_modele_livre_intact(base, selections):
     """DT1, DM2 : CAO identique à celle du .shm, aucune référence au maillage."""
-    modele = fm.lire(POUTRE / "modele" / "poutre.shm")
+    modele = fm.lire(MODELES[base])
     assert modele.etat_cao() == "identique"
-    assert [s.nom for s in modele.selections] == ["Encastrement", "Extremite", "Point de mesure"]
+    assert [s.nom for s in modele.selections] == selections
     assert not any(s.de_maillage() or s.a_reparer() for s in modele.selections)
 
 
-def test_materiau_dans_la_bibliotheque_livree():
-    """DT4 : même matériau que celui du script, et cité par l'étude."""
+@pytest.mark.parametrize("base", MODELES)
+def test_bibliotheques_livrees(base):
+    """DT4 : matériaux (lignes désactivées comprises) et types de contact à importer."""
     materiaux, avertissement = rm.charger_bibliotheque(rm.charger_schema(), MATERIAUX)
     assert not avertissement
-    livres = {m.nom: m for m in materiaux}
-    definitions = dc.Definitions.de_dict(fm.lire(POUTRE / "modele" / "poutre.shm").definitions)
+    livres = {m.nom: (m.valeurs, m.profil) for m in materiaux}
+    assert livres == {m.nom: (m.valeurs, m.profil) for m in ce.materiaux_demonstration()}
+    definitions = dc.Definitions.de_dict(fm.lire(MODELES[base]).definitions)
     assert {m["materiau"] for m in definitions.materiaux} <= set(livres)
-    assert livres["S235"].valeurs == ce.materiaux_demonstration()[0].valeurs
+    # Sans profil, la loi resterait vide à l'import et l'étude retomberait sur LAW1.
+    assert all(livres[m["materiau"]][1].get("loi") == m["loi"] for m in definitions.materiaux)
+    assert all(l["actif"] for l in definitions.materiaux + definitions.contacts + definitions.conditions)   # DT6
+    assert {c["recette"] for c in definitions.contacts} <= {c.nom for c in rk.lire_echange(CONTACTS).contacts}
 
 
-@pytest.fixture(scope="module")
-def poutre(tmp_path_factory):
+def _bibliotheques_installees(dossier):
+    """Copie ce que l'installeur pose dans outils/RadEdit, d'après son script (IS5)."""
+    iss = (DEPOT / "installeur" / "SimulHub.iss").read_text(encoding="utf-8-sig")
+    poses = re.findall(r'Source: "\{#Source\}\\bibliotheques\\([^"]+)"; DestDir: "\{app\}\\outils\\RadEdit"; '
+                       r'DestName: "([^"]+)"; Flags: onlyifdoesntexist uninsneveruninstall', iss)
+    dossier.mkdir(parents=True)
+    for source, nom in poses:
+        shutil.copy(DEPOT / "bibliotheques" / source, dossier / nom)
+    return dossier / rm.NOM_BIBLIOTHEQUE, dossier / rk.NOM_BIBLIOTHEQUE
+
+
+def test_bibliotheques_posees_par_l_installeur(tmp_path):
+    """DT6, IS5 : lues comme bibliothèques en service, sans avertissement, au bon endroit."""
+    materiaux, contacts = _bibliotheques_installees(tmp_path / "RadEdit")
+    assert rm.chemin_bibliotheque_par_defaut() == DEPOT / "outils" / "RadEdit" / materiaux.name
+    assert rk.chemin_par_defaut() == DEPOT / "outils" / "RadEdit" / contacts.name
+    lus, avertissement = rm.charger_bibliotheque(rm.charger_schema(), materiaux)
+    assert not avertissement and {"S235", "S235 plastique (demonstration)"} <= {m.nom for m in lus}
+    recettes, avertissement = rk.charger(contacts)
+    assert not avertissement and ce.RECETTE in {c.nom for c in recettes.contacts}
+
+
+def _ressources(dossier):
+    """Bibliothèques de l'installeur et gabarits d'essai, avec une carte TYPE25 tirée de la recette livrée."""
+    ressources = ressources_d_essai()
+    chemin_materiaux, chemin_contacts = _bibliotheques_installees(dossier / "RadEdit")
+    contacts = rk.charger(chemin_contacts)[0]
+    recette = next(c for c in contacts.contacts if c.nom == ce.RECETTE)
+    lignes = "".join('CARD("{}", {});\n'.format(l.format, ", ".join(l.champs)) for l in recette.interfaces[0].lignes)
+    version = dossier / "radioss2026"
+    (version / "INTER").mkdir(parents=True)
+    (version / "INTER" / "type25.cfg").write_text("FORMAT(radioss2026) {\n" + lignes + "}\n", encoding="utf-8")
+    (version / "data_hierarchy.cfg").write_text(
+        'HIERARCHY {\n KEYWORD = INTER_TYPE25;\n TITLE = "TYPE25";\n FILE = "INTER/type25.cfg";\n'
+        ' USER_NAMES = ("TYPE25", "INTER_TYPE25");\n}\n', encoding="utf-8")
+    ajout = rc.charger_catalogue(dossier, "radioss2026", ["radioss2026"])
+    for attribut in ("cartes", "_par_alias", "_par_famille"):
+        getattr(ressources.catalogue, attribut).update(getattr(ajout, attribut))
+    return replace(ressources, materiaux=rm.charger_bibliotheque(rm.charger_schema(), chemin_materiaux)[0],
+                   contacts=contacts)
+
+
+def _ouvrir_et_generer(base, dossier):
     """Copie de l'étude livrée, ouverte, maillée et générée comme dans le bureau."""
     try:
         import gmsh  # noqa: F401
     except (ImportError, OSError) as erreur:
         pytest.skip(f"gmsh indisponible : {erreur}")
-    dossier = tmp_path_factory.mktemp("demo") / "etude"
-    shutil.copytree(POUTRE, dossier)
-    modele = fm.lire(dossier / "modele" / "poutre.shm")
+    shutil.copytree(MODELES[base].parents[1], dossier / "etude")
+    modele = fm.lire(dossier / "etude" / "modele" / (base + ".shm"))
     g = hl.lire_geometrie(modele.cao, utiliser_cache=False)
     recalage = fm.recaler(modele, g)
     reglages = mc.ReglagesMaillage.pour_geometrie(g, modele.maillage)
     maillage = hl.mailler(modele.cao, reglages.pour_ouvrier({s.nom: s.numeros() for s in modele.selections}))
-    ressources = replace(ressources_d_essai(), materiaux=ce.materiaux_demonstration())
+    definitions = dc.Definitions.de_dict(modele.definitions)
     resultat = ex.generer(
         modele.chemin, maillage, {t: p.nom for t, p in g.pieces.items()}, modele.selections,
-        dc.Definitions.de_dict(modele.definitions), ressources, modele.calcul, ex.empreintes(modele.chemin),
+        definitions, _ressources(dossier / "cfg"), modele.calcul, ex.empreintes(modele.chemin),
         pieces_de_face={t: f.pieces for t, f in g.faces.items()})
     return recalage, maillage, resultat
+
+
+@pytest.fixture(scope="module")
+def poutre(tmp_path_factory):
+    return _ouvrir_et_generer("poutre", tmp_path_factory.mktemp("demo"))
+
+
+@pytest.fixture(scope="module")
+def bille(tmp_path_factory):
+    return _ouvrir_et_generer("bille_plaque", tmp_path_factory.mktemp("demo_bille"))
 
 
 def test_ouverture_et_maillage(poutre):
@@ -181,6 +259,41 @@ def test_paire_rad(poutre):
     assert not [l for l in r.lignes if l.startswith("⚠")]
     moteur = r.moteur.read_text(encoding="latin-1")
     assert "/RUN/poutre/1\n0.02\n" in moteur and "/ANIM/ELEM/VONM" in moteur and "/TFILE/4" in moteur
+
+
+def test_bille_ouverture_et_maillage(bille):
+    """DT1, DT3 : deux pièces en tétraèdres, zone de contact fine, masse du quart de bille."""
+    recalage, m, _ = bille
+    assert not recalage.perdues and not recalage.renumerotees and not m.avertissements
+    assert set(m.elements_types.tolist()) == {4} and m.qualites.min() > mc.SEUIL_QUALITE
+    p = m.noeuds[m.elements[m.elements_pieces == 1][:, :4]]
+    volume = np.abs(np.linalg.det(p[:, 1:] - p[:, :1])).sum() / 6
+    # Des facettes planes perdent un peu de volume : moins de 1 %.
+    assert volume * ce.MASSE_VOLUMIQUE == pytest.approx(H["masse"] / 4, rel=.01)
+    bas = np.unique(m.elements[m.elements_pieces == 1][:, :4])
+    pres = m.noeuds[bas][np.hypot(*m.noeuds[bas][:, :2].T) < H["rayon_contact"]]
+    assert (pres[:, 2] < ce.JEU + .05).sum() > 20             # assez de nœuds sous le contact
+
+
+def test_bille_paire_rad(bille):
+    """DT2, DT3 : vitesse, symétries, contact et historiques relus dans les fichiers."""
+    _, m, r = bille
+    texte = r.copie.read_text(encoding="latin-1")
+    assert not [l for l in r.lignes if l.startswith("⚠")]
+    vitesse = " ".join(l for l in _bloc(texte, "/INIVEL/TRA/") if not l.startswith("#")).split()
+    assert float(vitesse[2]) == -ce.VITESSE and not any(float(v) for v in vitesse[:2])
+    ddl = [next(l for l in b.splitlines()[2:] if not l.startswith("#")).split()[0]
+           for b in texte.split("/BCS/")[1:]]
+    assert ddl == ["100", "010", "111"]
+    assert texte.count("/INTER/TYPE25/") == 1 and texte.count("/TH/INTER/") == 1
+    assert "/TH/NODE/" in texte and "/TH/PART/" in texte and texte.count("/MAT/PLAS_JOHNS/") == 1
+    # Plaque : a, b, n de Johnson-Cook ; la bille reste élastique.
+    ecrouissage = [l for l in _bloc(texte, "/MAT/PLAS_JOHNS/") if not l.startswith("#")][2]
+    assert [float(v) for v in ecrouissage.split()] == [235., 400., .36]
+    assert "Bille elastique : /MAT/ELAST/2 sur 1 pièce(s)" in r.lignes
+    moteur = r.moteur.read_text(encoding="latin-1")
+    assert float(moteur.split("/RUN/bille_plaque/1\n")[1].split()[0]) == pytest.approx(ce.FIN_BILLE)
+    assert "/ANIM/VECT/PCONT" in moteur
 
 
 def test_ne_remplace_pas_une_etude_modifiee(tmp_path, capsys):

@@ -1,11 +1,14 @@
 {
-  "format": 4,
+  "format": 5,
   "materiaux": [
     {
       "nom": "S235",
       "type": "elasto_plastique",
       "description": "Acier de construction non allié (EN 10025-2)",
       "source": "Valeurs usuelles de manuel (élasticité à température ambiante).",
+      "profil": {
+        "loi": "elastique"
+      },
       "valeurs": {
         "masse_volumique": {
           "valeur": 7850.0,
@@ -17,6 +20,44 @@
         },
         "coefficient_poisson": {
           "valeur": 0.3,
+          "unite": "-"
+        }
+      },
+      "courbes": {},
+      "faisceaux": {},
+      "series": {}
+    },
+    {
+      "nom": "S235 plastique (demonstration)",
+      "type": "elasto_plastique",
+      "description": "S235 avec un écrouissage de Johnson-Cook, pour la démonstration",
+      "source": "Limite nominale 235 MPa ; b et n sont des ordres de grandeur choisis pour la démonstration, pas un essai. À ne pas utiliser pour une étude.",
+      "profil": {
+        "loi": "johnson_cook"
+      },
+      "valeurs": {
+        "masse_volumique": {
+          "valeur": 7850.0,
+          "unite": "kg/m3"
+        },
+        "module_young": {
+          "valeur": 210.0,
+          "unite": "GPa"
+        },
+        "coefficient_poisson": {
+          "valeur": 0.3,
+          "unite": "-"
+        },
+        "jc_a": {
+          "valeur": 235.0,
+          "unite": "MPa"
+        },
+        "jc_b": {
+          "valeur": 400.0,
+          "unite": "MPa"
+        },
+        "jc_n": {
+          "valeur": 0.36,
           "unite": "-"
         }
       },

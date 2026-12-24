@@ -1,5 +1,16 @@
 # Journal de reprise partagé
 
+## 2026-12-24 — Claude — M10, bille sur plaque — en revue
+
+- Branche `claude/project-thread-7lm7is` → `main`, base `0a47c15`. Nouveau : `exemples/Demonstrations/Bille sur plaque/`. Modifiés : creer_etudes 1.1 (DM6), test_hub_demonstrations 1.1, materiaux_demonstration.json (matériau plastique), docs/demonstrations.md 1.1, ROADMAP, docs/etat_versions v3.72. Aucun module de SimulHub modifié.
+- **Décision de Louis : quatre démonstrations, poutre, bille, élastomère, assemblage.** Les autres idées (traction à rupture, tube épais, écrasement) se décideront plus tard.
+- Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre avec des gabarits de cartes d’essai ; .rad relu par un calcul explicite indépendant, force à 5 % de Hertz.
+- Non vérifié : Windows, vrai catalogue CFG. Installeur 1.4 non compilé ici.
+- Correction après essai de Louis : les matériaux livrés n’avaient pas de profil, donc une loi vide à l’import et LAW1 par défaut dans une étude. **Tout matériau livré porte sa loi** (test DT4). etat_versions v3.73.
+- **Décision de Louis (24/12) : chaque démonstration se lance sans manipulation.** Plaque plastique seule ; l’installeur pose les bibliothèques de départ (IS5, SimulHub.iss 1.4). Une nouvelle démo ajoute ses matériaux et contacts à `bibliotheques/` (test DT6). etat_versions v3.74.
+- Louis a calculé la bille : « le modèle marche nickel ».
+- Prochaine action : compression d’un élastomère (dossier de la première campagne attendu).
+
 ## 2026-12-24 — Claude — Scan automatique des études — en revue
 
 - Branche `claude/project-thread-7p1o52` → `main`, base `17cde64`. Demande de Louis. Fichiers partagés : hub_gui 7.3 (G38), hub_gui_etude 1.4, hub_gui_reglages 1.7, hub_core 4.15, hub_reglages 1.15, catalogue anglais, docs/etat_versions v3.71.

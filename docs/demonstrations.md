@@ -1,6 +1,6 @@
 # Études de démonstration (lot M10)
 
-**Version de ce fichier : 1.0 (2026-12-24 : poutre en flexion)**
+**Version de ce fichier : 1.3 (2026-12-24 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
 
 Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
 courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
@@ -8,8 +8,8 @@ liste des études. Elles montrent le parcours ; elles ne qualifient pas le solve
 
 | Étude | État |
 | --- | --- |
-| Poutre en flexion | Livrée. Génération vérifiée, **calcul OpenRADIOSS pas encore fait** |
-| Bille sur plaque | À faire |
+| Poutre en flexion | Livrée, acceptée par Louis (24/12). Résultats du calcul non consignés |
+| Bille sur plaque | Livrée. Génération vérifiée, **calcul OpenRADIOSS pas encore fait** |
 | Compression d'un élastomère | À faire |
 | Assemblage mécanique | À faire, avec des contacts seulement tant que les liaisons sont reportées |
 
@@ -29,10 +29,7 @@ s'annule presque. On lit donc la flèche statique sans ajouter d'amortissement.
 
 1. **Études** : projet `Demonstrations`, étude `Poutre en flexion`. Ouvrir
    `geometrie/poutre.step` dans la page Modèle. Le modèle `poutre.shm` est repris.
-2. Si la bibliothèque n'a pas de matériau « S235 » : **Bibliothèques → Matériaux… →
-   Importer…**, choisir `bibliotheques/materiaux_demonstration.json`, puis
-   **Enregistrer**. Si un S235 existe déjà, vérifier qu'il a E = 210 GPa, ν = 0,3 et
-   7850 kg/m³ : les valeurs ci-dessous en dépendent.
+2. Rien à importer ni à activer après une installation neuve (voir [Bibliothèques](#bibliothèques)).
 3. **Mailler** : environ 3 500 hexaèdres linéaires, en 80 couches le long de X.
 4. Onglet **Calcul → Vérifier et générer → Générer les deux .rad**.
 5. Lancer le Starter, lire le listing, puis l'Engine et les deux conversions.
@@ -89,13 +86,66 @@ La section est maillée en quadrangles irréguliers, bien qu'elle soit rectangul
 ne propose pas encore de grille réglée. La plus petite maille impose alors un pas de temps
 plus petit qu'une grille régulière.
 
+## Bille sur plaque
+
+Bille d'acier de 20 mm de diamètre qui tombe à 5 m/s sur une plaque ronde de 40 mm de
+diamètre et 10 mm d'épaisseur, posée sur un appui rigide. La bille est élastique (S235, LAW1), la plaque
+élasto-plastique (« S235 plastique (demonstration) », Johnson-Cook, LAW2).
+
+Seul un **quart** est modélisé : deux plans de symétrie bloquent X et Y. Les efforts, masses
+et énergies lus dans le calcul sont donc le quart de ceux de la bille entière. La face de
+contact est découpée au rayon 3 mm sur chaque pièce, pour n'y raffiner que là (0,15 mm).
+
+### Marche à suivre
+
+1. Ouvrir `geometrie/bille_plaque.step` du projet `Demonstrations` dans la page Modèle.
+2. Rien à importer ni à activer après une installation neuve (voir [Bibliothèques](#bibliothèques)).
+3. **Mailler** : environ 14 000 tétraèdres linéaires.
+4. **Calcul → Vérifier et générer → Générer les deux .rad**, puis Starter, Engine et conversions.
+   Compter 10 000 à 20 000 cycles (estimation).
+
+### Résultats attendus
+
+Il n'y a pas de formule simple pour ce choc plastique. La théorie de Hertz, purement élastique, sert de
+repère : la force doit rester nettement en dessous.
+
+| Grandeur | Calcul indépendant | Hertz (élastique) | Où la lire |
+| --- | --- | --- | --- |
+| Force de contact maximale, **quart** | 1 950 N | 3 019 N | Courbes, force normale du contact |
+| Durée du contact | 53 µs | 50 µs | Même courbe, début vers 10 µs |
+| Vitesse de rebond | 2,3 m/s | 5 m/s | Quantité de mouvement Z de la bille / sa masse |
+| Énergie cinétique au départ, **quart** | 102,1 mJ | 102,8 mJ | Bilan de la pièce Bille |
+| Empreinte restante au centre | environ 0,09 mm | 0 | Vue 3D, déplacement Z du dessus de plaque |
+| Déformation plastique maximale | environ 0,12 | 0 | Vue 3D, EPSP |
+
+La colonne « Calcul indépendant » vient d'un petit programme explicite séparé, qui relit le `.rad`
+généré : tétraèdres linéaires, petites déformations, écrouissage isotrope a + b·εp^n, contact par pénalité
+sans frottement. Avec une plaque élastique, il donne 3 181 N, à 5 % de Hertz. Il confirme les données
+écrites, pas le TYPE25 ni la formulation des tétraèdres d'OpenRADIOSS.
+
+- Des écarts de l'ordre de 10 % sur la force ne seraient pas anormaux, davantage sur l'empreinte et la
+  déformation plastique, qui dépendent de la maille. Ce sont des ordres de grandeur, pas des références.
+- « Haut de bille » donne la vitesse d'un seul point : elle oscille à cause des ondes. Pour le
+  rebond, préférer la quantité de mouvement de la pièce.
+- Les paramètres d'écrouissage b et n sont des ordres de grandeur pour la démonstration, **pas des données matière**.
+
+## Bibliothèques
+
+Les études citent des matériaux et un contact par leur nom. L'installeur pose les bibliothèques de départ
+qui les contiennent, avec leur loi : S235 (LAW1), « S235 plastique (demonstration) » (LAW2) et les six types
+de contact courants. Il ne le fait que si le poste n'a pas encore de bibliothèque : la vôtre n'est jamais remplacée.
+
+Poste qui a déjà une bibliothèque, ou SimulHub copié sans l'installeur : importer une fois ce qui manque depuis
+`bibliotheques/`, `materiaux_demonstration.json` par **Bibliothèques → Matériaux…** et `contacts_courants.json`
+par **Bibliothèques → Contacts…**, puis **Enregistrer**. Un S235 déjà présent doit avoir E = 210 GPa, ν = 0,3 et 7850 kg/m³.
+
 ## Refaire les études
 
 ```
-python outils/demonstrations/creer_etudes.py --remplacer
+python outils/demonstrations/creer_etudes.py --etude "Bille sur plaque" --remplacer
 ```
 
-Sans `--remplacer`, une étude présente n'est jamais touchée. `tests/test_hub_demonstrations.py`
+Sans `--etude`, toutes les études sont traitées. Sans `--remplacer`, une étude présente n'est jamais touchée. `tests/test_hub_demonstrations.py`
 ouvre, maille et génère les études livrées.
 
 **Postes déjà installés** : la mise à jour intégrée ne touche jamais `exemples/`. Copier le dossier
