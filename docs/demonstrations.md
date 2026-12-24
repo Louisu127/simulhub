@@ -169,7 +169,7 @@ avec λ = hauteur / hauteur initiale et A₀ la section initiale :
 - **Contrainte de von Mises** : uniforme, 1,18 MPa à la fin.
 - Avec ν = 0,495 au lieu d'un matériau incompressible, la force baisse de 0,3 % seulement.
 - Un petit programme explicite séparé, qui relit le `.rad` généré, suit cette courbe avec une oscillation
-  de moins de 4 % de la force finale autour de la solution exacte, sans amortissement (moyenne finale à 0,5 % près). Il confirme les données écrites, pas LAW42 ni
+  de moins de 4 % de la force finale autour de la solution exacte, sans amortissement (moyenne finale à moins de 1 %). Il confirme les données écrites, pas LAW42 ni
   le TYPE25 d'OpenRADIOSS. Comparer donc la moyenne de la force, pas un pic. Au-delà de 5 % d'écart moyen, conserver
   les deux `.rad` et les listings.
 - C10 et C01 sont des ordres de grandeur pour la démonstration, **pas des données matière**.
