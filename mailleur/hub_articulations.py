@@ -189,7 +189,7 @@ def axes_locaux(ligne: dict) -> np.ndarray:
 
 
 def _repere(ligne: dict) -> dict:
-    """Ligne attendue par Reperes : trois points O, Y, Z du repère local."""
+    """Ligne attendue par Reperes : trois points O, Y, Z du repère local (liste, RL6)."""
     _, y, z = axes_locaux(ligne)
     return {"genre": ligne["genre"], "repere": [[0.0, 0.0, 0.0], y.tolist(), z.tolist()]}
 

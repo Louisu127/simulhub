@@ -7281,8 +7281,8 @@ msgid "Saisie libre (mm)"
 msgstr "Manual input (mm)"
 
 #: bureau/hub_gui_reperes.py
-msgid "Trois sommets dans l’ordre O, Y, Z ou coordonnées globales en mm. La direction OZ est prioritaire. Les coordonnées restent fixes après modification de la CAO."
-msgstr "Three vertices in O, Y, Z order or global coordinates in mm. OZ takes priority. Coordinates stay fixed when the CAD model changes."
+msgid "Trois sommets dans l’ordre O, X, Y ou coordonnées globales en mm. X′ suit OX et Z′ est normal au plan OXY. Les coordonnées restent fixes après modification de la CAO."
+msgstr "Three vertices in O, X, Y order or global coordinates in mm. X′ follows OX and Z′ is normal to the OXY plane. Coordinates stay fixed when the CAD model changes."
 
 #: bureau/hub_gui_reperes.py
 msgid "Repères des conditions, chargements et articulations. Un repère se crée dans la fiche de la ligne qui l’utilise."
@@ -7293,12 +7293,12 @@ msgid "Origine O"
 msgstr "Origin O"
 
 #: bureau/hub_gui_reperes.py
-msgid "Point Y"
-msgstr "Point Y"
+msgid "Point X"
+msgstr "Point X"
 
 #: bureau/hub_gui_reperes.py
-msgid "Point Z"
-msgstr "Point Z"
+msgid "Point Y"
+msgstr "Point Y"
 
 #: bureau/hub_gui_reperes.py
 msgid "Repère global"
@@ -10982,12 +10982,21 @@ msgid "{nom} : pièce {tag} · {erreur}"
 msgstr "{nom}: part {tag} · {erreur}"
 
 #: mailleur/hub_reperes.py
-msgid "Trois points O, Y et Z sont nécessaires."
-msgstr "Three points O, Y and Z are required."
+msgid "Trois points O, X et Y sont nécessaires."
+msgstr "Three points O, X and Y are required."
 
 #: mailleur/hub_reperes.py
 msgid "Repère local invalide. Choisissez trois points distincts et non alignés."
 msgstr "Invalid local coordinate system. Choose three distinct non-collinear points."
+
+#~ msgid "Trois sommets dans l’ordre O, Y, Z ou coordonnées globales en mm. La direction OZ est prioritaire. Les coordonnées restent fixes après modification de la CAO."
+#~ msgstr "Three vertices in O, Y, Z order or global coordinates in mm. OZ takes priority. Coordinates stay fixed when the CAD model changes."
+
+#~ msgid "Point Z"
+#~ msgstr "Point Z"
+
+#~ msgid "Trois points O, Y et Z sont nécessaires."
+#~ msgstr "Three points O, Y and Z are required."
 
 #~ msgid "Supprimer cette ligne ?"
 #~ msgstr "Delete this row?"
