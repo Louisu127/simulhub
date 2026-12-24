@@ -4,9 +4,9 @@
 
 - Branche `claude/project-thread-xoneb9` → `main`, base `8a94dc3`. Demande de Louis. Fichiers partagés : hub_core 4.14 (I26), hub_config.ini 4.22, catalogue anglais, README, docs/etat_versions v3.68. Nouveaux : coeur/hub_telechargement 1.0, installer_outil.py 1.0, test_hub_telechargement 1.0. SimulHub.iss 1.3 (IS4).
 - **Pour Codex : la source d'un programme à télécharger est une section `[telechargement:<dossier>]` du .ini, jamais une adresse dans le code.** OpenCourant ne garde que trois releases : une adresse figée cesse de répondre.
-- Tests Linux, Qt et VTK hors écran, `tests/` un processus par fichier : seul échec, le guide anglais MISE_A_JOUR, déjà présent sur `main`. Vrai zip `latest-20261011` téléchargé et décompressé sous Linux, liste des releases simulée.
-- Non vérifié : compilation du setup.exe, installation, Starter et désinstallation sous Windows.
-- Prochaine action : essai du setup.exe sous Windows avant la fusion.
+- Tests Linux, Qt et VTK hors écran, `tests/` un processus par fichier : seul échec, le guide anglais MISE_A_JOUR, déjà présent sur `main`. Essai sur un poste Windows de GitHub (run 51606536246), installation silencieuse : solveur `latest-20261011` posé, Starter de l'étude exemple à 0 erreur et 0 avertissement, désinstallation propre.
+- Non vérifié : assistant à l'écran, message d'échec, Engine, poste de Louis.
+- Prochaine action : essai du setup.exe par Louis.
 
 ## 2026-12-24 — Claude — M4, repères locaux par O, X, Y — en revue
 

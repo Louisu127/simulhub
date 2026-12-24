@@ -101,35 +101,6 @@ jobs:
           & $iscc.FullName "/DVersionSimulHub=${{ steps.version.outputs.version }}" "/DSource=$PWD" "/DConstruction=$PWD\construction" installeur\SimulHub.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: ESSAI TEMPORAIRE (poste jetable de GitHub)
-        timeout-minutes: 25
-        run: |
-          $setup = (Get-ChildItem construction\SimulHub-*-setup.exe).FullName
-          $app = "C:\essai\Simul Hub"
-          $p = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/LANG=en','/TASKS=opencourant','/LOG=C:\essai1.log',"/DIR=`"$app`"" -Wait -PassThru
-          "code installation : $($p.ExitCode)"
-          Select-String -Path C:\essai1.log -Pattern 'OpenCourant : code' -Context 0,2
-          Get-Content "$app\outils\OpenRADIOSS\_installe_par_simulhub.txt"
-          Push-Location $app
-          "--- relance directe (TL1)"
-          & "$app\python\python.exe" installer_outil.py OpenRADIOSS; "code $LASTEXITCODE"
-          "--- Starter"
-          $r = "$app\outils\OpenRADIOSS"
-          $env:RAD_CFG_PATH = "$r\hm_cfg_files"; $env:RAD_H3D_PATH = "$r\extlib\h3d\lib\win64"; $env:KMP_STACKSIZE = "400m"
-          $env:PATH = "$r\extlib\hm_reader\win64;$r\extlib\intelOneAPI_runtime\win64;$env:PATH"
-          New-Item -ItemType Directory C:\calcul | Out-Null
-          Get-ChildItem exemples -Recurse -Filter bille_000*.rad | Copy-Item -Destination C:\calcul
-          Set-Location C:\calcul
-          & "$r\exec\starter_win64.exe" -i bille_0000.rad -np 1 | Select-Object -Last 25; "code starter $LASTEXITCODE"
-          Pop-Location
-          "--- desinstallation"
-          $u = (Get-ChildItem "$app\unins*.exe").FullName
-          Start-Process $u -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
-          Start-Sleep 5
-          "OpenRADIOSS reste : $(Test-Path $r)"
-          Get-ChildItem $app -ErrorAction SilentlyContinue
-          exit 0
-
       - name: Joindre à la release
         if: github.event_name == 'release'
         env:

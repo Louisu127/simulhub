@@ -15,7 +15,8 @@ Depuis la v7.5, le setup.exe pose un Python embeddable dans `SimulHub\python\` ;
 - **Nouveau `coeur/hub_telechargement.py` 1.0 (TL1–TL6)** : release la plus récente qui porte le fichier, taille et empreinte SHA-256 vérifiées, puis `hub_installation`. **Nouveau `installer_outil.py` 1.0 (IO1–IO2, racine)**, lancé par l'installeur.
 - **`hub_core.py` 4.14 (I26)**, **`hub_config.ini` 4.22** : section `[telechargement:OpenRADIOSS]`. `__version__` de hub_core remis d'accord avec son en-tête.
 - **`installeur/SimulHub.iss` 1.3 (IS4)** : un solveur déjà en place n'est pas remplacé ; un échec laisse SimulHub utilisable ; la désinstallation n'efface que le solveur posé par l'installeur.
-- Limites : la version posée est la dernière publiée, pas une version essayée avec SimulHub ; pas de reprise d'un téléchargement coupé ; setup.exe pas encore compilé ni essayé sous Windows avec ce changement.
+- Limites : la version posée est la dernière publiée, pas une version essayée avec SimulHub ; pas de reprise d'un téléchargement coupé.
+- Essai sur un poste Windows de GitHub (run 51606536246), installation silencieuse avec la case : solveur posé, Starter de l'étude exemple à 0 erreur, désinstallation propre. Engine et assistant à l'écran non essayés.
 - Nouveau `test_hub_telechargement.py` 1.0 ; `test_hub_core.py` 4.12, `test_hub_config_livre.py` 1.14 ; catalogue anglais : 12 phrases ; README 1.41 / en 1.35.
 
 ### v8.0-pre1 — M4 : repères locaux par O, X, Y (2026-12-24)
