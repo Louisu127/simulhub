@@ -153,6 +153,7 @@ Before contributing, read the [architecture map](docs/ARCHITECTURE.md), [convent
 - [Documentation index](docs/README.md)
 - [Dependencies and external tools](docs/DEPENDANCES.md)
 - [Example study](docs/etude_exemple.md)
+- [Demonstration studies](docs/demonstrations.md) (French)
 - [Repository architecture](docs/ARCHITECTURE.md)
 - [Development roadmap](collaboration/ROADMAP.md)
 

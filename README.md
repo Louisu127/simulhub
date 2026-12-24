@@ -153,6 +153,7 @@ Avant de contribuer : lire la [carte de l'architecture](docs/ARCHITECTURE.md), l
 - [Sommaire des guides](docs/README.md)
 - [Dépendances et outils externes](docs/DEPENDANCES.md)
 - [Étude exemple](docs/etude_exemple.md)
+- [Études de démonstration](docs/demonstrations.md)
 - [Architecture du dépôt](docs/ARCHITECTURE.md)
 - [Suivi du chantier](collaboration/ROADMAP.md)
 

@@ -1,6 +1,6 @@
 # Bibliothèques prêtes à importer
 
-Version 1.0, 2026-12-22.
+Version 1.1, 2026-12-24.
 
 `contacts_courants.json` contient les six types de contact courants, prêts à
 l’emploi : contact entre deux corps, auto-contact, impact avec auto-contact,
@@ -20,3 +20,7 @@ Source : `radcoeur/rad_contacts_types.toml`. Après une modification de ce
 fichier, refaire le JSON : ajouter les six types par **Types courants…** dans une
 bibliothèque vide, puis **Exporter…**. `tests/test_hub_types_contact.py` compare
 les deux.
+
+`materiaux_demonstration.json` contient les matériaux cités par les
+[études de démonstration](../docs/demonstrations.md). **Bibliothèques → Matériaux… →
+Importer…**, puis **Enregistrer**. Écrit par `outils/demonstrations/creer_etudes.py`.

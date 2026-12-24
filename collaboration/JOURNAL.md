@@ -2,11 +2,20 @@
 
 ## 2026-12-24 — Claude — Scan automatique des études — en revue
 
-- Branche `claude/project-thread-7p1o52` → `main`, base `17cde64`. Demande de Louis. Fichiers partagés : hub_gui 7.3 (G38), hub_gui_etude 1.4, hub_gui_reglages 1.7, hub_core 4.15, hub_reglages 1.15, catalogue anglais, docs/etat_versions v3.71 (v3.70 : PR 95).
+- Branche `claude/project-thread-7p1o52` → `main`, base `17cde64`. Demande de Louis. Fichiers partagés : hub_gui 7.3 (G38), hub_gui_etude 1.4, hub_gui_reglages 1.7, hub_core 4.15, hub_reglages 1.15, catalogue anglais, docs/etat_versions v3.71.
 - La page Études est relue en y revenant et toutes les 15 s (réglable, 0 = désactivé), dans un fil séparé.
 - **Pour Codex : la vue de l'étude peut être reconstruite sans geste de l'utilisateur.** Ne pas garder de référence à un widget de `fenetre.vue` ; une boîte ou un menu ouvert suspend le scan (G38 c). Tout nouveau chemin qui change `projets` ou `config` passe par `rafraichir()`.
 - Tests Linux hors écran, `tests/` un processus par fichier : seul échec, le guide anglais MISE_A_JOUR, déjà présent sur `main`. Windows non essayé.
 - Prochaine action : essai par Louis sous Windows.
+
+## 2026-12-24 — Claude — M10, poutre en flexion — en revue
+
+- Branche `claude/project-thread-7lm7is` → `main`, base `17cde64`. Nouveaux : `exemples/Demonstrations/Poutre en flexion/`, `bibliotheques/materiaux_demonstration.json`, `outils/demonstrations/creer_etudes.py`, `tests/test_hub_demonstrations.py`, [docs/demonstrations.md](../docs/demonstrations.md). Documents : ROADMAP, README, docs/etat_versions v3.70. Aucun module de SimulHub ni format modifié.
+- **Règles des études livrées (DM1–DM5 du script) : sélections sur des faces et des sommets CAO seulement, jamais sur des nœuds ou éléments ; aucun .rad livré ; valeurs théoriques calculées dans le script.**
+- Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits de cartes d’essai ; .rad relu par un calcul par éléments finis indépendant, flèche à 0,7 % de la théorie.
+- Non vérifié : Windows, vrai catalogue CFG, Starter, Engine.
+- Constat : une section rectangulaire balayée est maillée en quadrangles irréguliers. Grille réglée non prévue, à proposer à part.
+- Prochaine action : calcul de la poutre par Louis, puis bille sur plaque.
 
 ## 2026-12-24 — Claude — Essais Windows de Louis : M2, M4 et relecture M7 — en revue
 
