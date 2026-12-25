@@ -1,6 +1,6 @@
 # Journal de reprise partagé
 
-## 2026-12-25 — Claude — M10, écrasement de tube — en revue
+## 2026-12-25 — Claude — M10, écrasement de tube — calculé, conforme
 
 - Branche `claude/project-thread-7lm7is` → `main`, base `a6e6715`. Nouveau : `exemples/Demonstrations/Ecrasement de tube/`. Modifiés : creer_etudes 1.10, test_hub_demonstrations 1.10, docs/demonstrations.md 1.13, ROADMAP, docs/etat_versions v3.86. Aucun module de SimulHub modifié.
 - Écrasement axial choisi : une théorie existe (Alexander, Abramowicz-Jones). Solides, car les coques ne sont pas commencées.
@@ -13,7 +13,8 @@
 - 25/12 : **version en Isolid 17 calculée et acceptée par Louis.** Valeurs non transmises. À proposer : avertir quand Isolid 24 est utilisé avec un matériau plastique en flexion. etat_versions v3.89.
 - 25/12, T01 de Louis relu : effort moyen 17,2 kN sur le quart, 1 288 J, pic 25,0 kN (attendu 17,1 kN, 1 280 J, environ 25 kN). **Conforme.**
 - **Décision de Louis (25/12) : avertir quand un métal plastique est sur des éléments à un point.** ER6 dans hub_export_rad 1.18, montré par hub_gui_definitions 1.15. Aucun refus, choix automatique inchangé. etat_versions v3.90.
-- Prochaine action : fusion par Louis.
+- PR 103 fusionnée le 25/12. **Décision de Louis (25/12) : M10 est clos.** Tube épais sous pression écarté, car il apporte peu ; masse sur ressort proposée, non retenue.
+- Prochaine action : aucune pour M10.
 
 ## 2026-12-25 — Claude — Page Études en trois colonnes — en revue
 
@@ -24,7 +25,7 @@
 - Tests Linux hors écran, `tests/` un processus par fichier : seul échec, le guide anglais MISE_A_JOUR, déjà présent sur `main`. Essayé avec 14 projets et 117 études fictives. Windows non essayé.
 - Prochaine action : essai par Louis sous Windows.
 
-## 2026-12-25 — Claude — M10, traction jusqu’à rupture — calculée, en revue
+## 2026-12-25 — Claude — M10, traction jusqu’à rupture — calculée, conforme
 
 - Branche `claude/project-thread-7lm7is` → `main`, base `03a4a5a`. Nouveaux : `exemples/Demonstrations/Traction jusqu a rupture/`, `outils/demonstrations/42CrMo4.json`. Modifiés : creer_etudes 1.8, test_hub_demonstrations 1.8, materiaux_demonstration.json, docs/demonstrations.md 1.9, ROADMAP, docs/etat_versions v3.81. Aucun module de SimulHub modifié.
 - **Louis fournit l’éprouvette et la fiche 42CrMo4, et accepte leur publication (25/12).** La CAO n’est pas dessinée par le script : il reprend celle qui est livrée.
@@ -34,7 +35,7 @@
 - 25/12, essai de Louis : le calcul tourne, mais **pas de rupture** à 6,3 mm. À sa demande : course de 10,9 mm, striction raffinée (0,3 mm), mass scaling admis (essai quasi statique). La CAO est coupée en trois tronçons collés, car un balayage a des couches égales. Contrôle 3D indépendant sur le nouveau .rad : rupture à 5,4 mm, ou 6,0 mm avec un critère 25 % plus tolérant. Écart avec OpenRADIOSS non expliqué. etat_versions v3.83.
 - 25/12, second calcul de Louis (T01 relu par Claude) : **rupture entre 5,5 et 5,7 mm**, 36,5 kN au maximum, conforme aux calculs indépendants (36,5 kN ; 5,4 à 6,0 mm).
 - Même PR, à la demande de Louis : le `.csv` des courbes est rangé dans `resultats/csv` (sortie « voisin », exception A10 dans hub_actions). etat_versions v3.84.
-- Prochaine action : relecture et fusion par Louis.
+- PR 101 fusionnée le 25/12. Prochaine action : Louis confirme sous Windows que le `.csv` arrive dans `resultats/csv`.
 
 ## 2026-12-25 — Claude — M10, assemblage mécanique : levier sur pivot — calculé, conforme
 
