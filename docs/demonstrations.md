@@ -1,6 +1,6 @@
 # Études de démonstration (lot M10)
 
-**Version de ce fichier : 1.6 (2026-12-25 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
+**Version de ce fichier : 1.7 (2026-12-25 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
 
 Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
 courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
@@ -182,7 +182,7 @@ des formules approchées (Gent-Lindley), et cette démonstration ne couvre pas c
 
 ### Raideur du contact
 
-Les deux contacts ont **Istf = 4** dans l'étude (bouton « Paramètres de l'étude… » du contact). La raideur est alors la plus
+Les deux contacts utilisent « Contact entre deux corps (demonstration) », livré avec **Istf = 4**. La raideur est alors la plus
 petite des deux côtés, celle du caoutchouc. Avec la valeur par défaut, TYPE25 prend la raideur du seul côté principal,
 celle de l'acier : le contact crée de l'énergie dès qu'il se ferme et le calcul s'arrête. C'est arrivé avec la première
 version de cette étude. À retenir pour tout contact entre un matériau souple et un matériau raide.
@@ -191,7 +191,8 @@ version de cette étude. À retenir pour tout contact entre un matériau souple 
 
 Les études citent des matériaux et un contact par leur nom. L'installeur pose les bibliothèques de départ
 qui les contiennent, avec leur loi : S235 (LAW1), « S235 plastique (demonstration) » (LAW2),
-« Elastomere (demonstration) » (LAW42) et les six types de contact courants. Il ne le fait que si le poste n'a pas encore de bibliothèque : la vôtre n'est jamais remplacée.
+« Elastomere (demonstration) » (LAW42), les six types de contact courants et « Contact entre deux corps (demonstration) »
+(Istf = 4). Il ne le fait que si le poste n'a pas encore de bibliothèque : la vôtre n'est jamais remplacée.
 
 Poste qui a déjà une bibliothèque, ou SimulHub copié sans l'installeur : importer une fois ce qui manque depuis
 `bibliotheques/`, `materiaux_demonstration.json` par **Bibliothèques → Matériaux…** et `contacts_courants.json`

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_demonstrations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -168,7 +168,7 @@ def test_bibliotheques_posees_par_l_installeur(tmp_path):
     lus, avertissement = rm.charger_bibliotheque(rm.charger_schema(), materiaux)
     assert not avertissement and {"S235", "S235 plastique (demonstration)"} <= {m.nom for m in lus}
     recettes, avertissement = rk.charger(contacts)
-    assert not avertissement and ce.RECETTE in {c.nom for c in recettes.contacts}
+    assert not avertissement and {ce.RECETTE, ce.RECETTE_SOUPLE} <= {c.nom for c in recettes.contacts}
 
 
 def _ressources(dossier):
@@ -342,6 +342,7 @@ def test_elastomere_paire_rad(tmp_path):
     appui = np.unique(m.elements[m.elements_pieces == 2])
     assert m.noeuds[cylindre, 2].min() - m.noeuds[appui, 2].max() == pytest.approx(ce.JEU_PLATEAU)
     # Istf = 4 (colonnes 21-30) : avec la raideur de l'acier seule, le contact diverge.
+    # L'étude ne le précise pas : il vient du contact livré.
     contacts = [next(l for l in b.splitlines()[2:] if not l.startswith("#"))
                 for b in texte.split("/INTER/TYPE25/")[1:]]
     assert len(contacts) == 2 and all(int(c[20:30]) == 4 for c in contacts)

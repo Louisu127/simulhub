@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-SimulHub — tests/test_hub_types_contact.py — version 1.0 (2026-12-22, M6)
+SimulHub — tests/test_hub_types_contact.py — version 1.1 (2026-12-25, contact de démonstration ; 1.0 : 2026-12-22, M6)
 
 Types de contact (K15–K18 de rad_contacts, C12–C13 de rad_cartes, GD13, BK13–BK15).
 
@@ -22,7 +22,7 @@ from mailleur import hub_definitions_cao as dc, hub_liaisons as hl
 from radcoeur import rad_cartes as rc, rad_contacts as rk, rad_materiaux
 from radcoeur.rad_unites import systeme
 
-__version__ = "1.0"
+__version__ = "1.1"
 UNITES = rad_materiaux.charger_schema().unites
 MG_MM_S = systeme("Mg", "mm", "s", origine="essai")
 
@@ -380,8 +380,15 @@ def test_bibliotheque_livree():
     echange = rk.lire_echange(LIVREE)
     assert not echange.avertissement
     types = {t.nom: t for t in rk.types_courants()}
-    assert {c.nom for c in echange.contacts} == set(types) and len(echange.contacts) == len(types)
-    for c in echange.contacts:
+    # Un contact de plus : celui des démonstrations, même type avec Istf = 4 d'office.
+    demo = {c.nom: c for c in echange.contacts}["Contact entre deux corps (demonstration)"]
+    base = next(c for c in echange.contacts if c.nom == "Contact entre deux corps")
+    assert {p.nom: p.defaut for p in demo.parametres if p.defaut is not None} == {"istf": 4}
+    assert all(p.defaut is None for p in base.parametres)
+    assert (demo.roles, demo.groupes, demo.interfaces) == (base.roles, base.groupes, base.interfaces)
+    courants = [c for c in echange.contacts if c is not demo]
+    assert {c.nom for c in courants} == set(types) and len(courants) == len(types)
+    for c in courants:
         brut = types[c.nom].brut
         assert [r.nom for r in c.roles] == [r["nom"] for r in brut["roles"]]
         assert [i.mot_cle for i in c.interfaces] == [i["carte"] for i in brut["interfaces"]]

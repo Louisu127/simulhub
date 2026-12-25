@@ -362,15 +362,10 @@
     ],
     "contacts": [
       {
-        "parametres": {
-          "istf": {
-            "valeur": "4",
-            "unite": "-"
-          }
-        },
+        "parametres": {},
         "nom": "Contact plateau haut",
         "actif": true,
-        "recette": "Contact entre deux corps",
+        "recette": "Contact entre deux corps (demonstration)",
         "roles": {
           "corps_a": [
             "03efe9f2-4a3a-44f0-b4e3-72ceb148fbd6"
@@ -381,15 +376,10 @@
         }
       },
       {
-        "parametres": {
-          "istf": {
-            "valeur": "4",
-            "unite": "-"
-          }
-        },
+        "parametres": {},
         "nom": "Contact plateau bas",
         "actif": true,
-        "recette": "Contact entre deux corps",
+        "recette": "Contact entre deux corps (demonstration)",
         "roles": {
           "corps_a": [
             "03efe9f2-4a3a-44f0-b4e3-72ceb148fbd6"

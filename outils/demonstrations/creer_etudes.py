@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — creer_etudes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.6 (2026-12-25 : contact de démonstration, Istf 4 dans la bibliothèque) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -85,6 +85,7 @@ RAYON_ZONE = 3.0                 # face découpée autour du contact, pour y raf
 TAILLE_BILLE, TAILLE_ZONE = 1.5, 0.15
 FIN_BILLE = 8e-5                 # approche 10 µs, choc 50 µs, puis vol libre
 RECETTE = "Contact entre deux corps"      # bibliotheques/contacts_courants.json
+RECETTE_SOUPLE = "Contact entre deux corps (demonstration)"      # même fichier, Istf = 4 par défaut
 
 # Compression d'un cylindre d'élastomère entre deux plateaux glissants, quart de modèle.
 RAYON_CYLINDRE, HAUTEUR_CYLINDRE = 14.5, 12.5      # éprouvette de compression courante
@@ -424,7 +425,8 @@ def creer_elastomere(dossier: Path) -> Path:
     représentée. L'effort total se lit sur la courbe d'un contact ; les deux
     contacts doivent donner la même force, sinon l'inertie n'est pas négligeable.
 
-    Istf = 4 (la plus petite des deux raideurs) est INDISPENSABLE. Par défaut,
+    Istf = 4 (la plus petite des deux raideurs) est INDISPENSABLE ; il vient du
+    contact de la bibliothèque (RECETTE_SOUPLE). Par défaut,
     TYPE25 prend la seule raideur du côté principal : celle de l'acier, appliquée
     à des nœuds de caoutchouc très légers. Le pas critique de ce ressort (de
     l'ordre de 1e-7 s) passe sous le pas des éléments, et l'énergie diverge.
@@ -475,8 +477,7 @@ def creer_elastomere(dossier: Path) -> Path:
         materiaux=[dc.materiau("Elastomere", MATERIAU_ELASTOMERE, "mooney_rivlin", [cylindre]),
                    dc.materiau("Plateaux acier", "S235", "elastique", [bas, haut])],
         conditions=[blocage("Symetrie X", "X"), blocage("Symetrie Y", "Y"), blocage("Appui plateau bas", "Z")],
-        contacts=[dc.contact(nom, RECETTE, {"corps_a": [cylindre], "corps_b": [p]}, 
-                             parametres={"istf": {"valeur": "4", "unite": "-"}})
+        contacts=[dc.contact(nom, RECETTE_SOUPLE, {"corps_a": [cylindre], "corps_b": [p]})
                   for nom, p in (("Contact plateau haut", haut), ("Contact plateau bas", bas))]).en_dict()
 
     modele.calcul = ca.Calcul(
