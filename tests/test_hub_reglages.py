@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_reglages.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-24 : période du scan automatique) ; 1.7
+VERSION : 1.9 (2026-12-25 : ordre des études) ; 1.8 (2026-12-24 : période du scan automatique) ; 1.7
 ================================================================================
 
 CE QUE CES TESTS PROTEGENT EN PRIORITE
@@ -609,3 +609,16 @@ def test_periode_du_scan_automatique(ini, ecrit, lu):
         (ini.parent / "hub_preferences.json").write_text(
             json.dumps({"format": 1, "scan_auto_secondes": ecrit}), encoding="utf-8")
     assert lire_preferences(ini).get("scan_auto_secondes") == lu
+
+
+def test_tri_des_etudes(ini):
+    """(1.16) Ordre retenu ; une valeur inconnue du fichier retombe sur le défaut."""
+    preferences = lire_preferences(ini)
+    assert preferences.get("tri_etudes") == "recent"
+    with pytest.raises(ErreurReglages):
+        preferences.definir("tri_etudes", "taille")
+    preferences.definir("tri_etudes", "nom")
+    preferences.enregistrer()
+    assert lire_preferences(ini).get("tri_etudes") == "nom"
+    preferences.chemin.write_text(json.dumps({"format": 1, "tri_etudes": "taille"}), encoding="utf-8")
+    assert lire_preferences(ini).get("tri_etudes") == "recent"

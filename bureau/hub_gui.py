@@ -2,7 +2,9 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 7.3 (2026-12-24 : scan automatique des études, G38) ;
+VERSION : 7.5 (2026-12-25 : page Études en trois colonnes, G39) ;
+          7.4 (2026-12-25 : courbes converties rangées après conversion, sortie « voisin ») ;
+          7.3 (2026-12-24 : scan automatique des études, G38) ;
           7.2 (2026-12-19 : règle du .inp du mailleur posée sur la page Modèle, G37) ;
           7.1 (2026-12-19 : fichier modèle SimulHub de la page Modèle, règle du .ini
           posée sur la page, onglets CAO modifiés consultés avant de quitter, G37) ;
@@ -24,17 +26,15 @@ ROLE DU MODULE
 Fenêtre principale de SimulHub (PySide6). Depuis la version 6.0 (SimulHub 7.0,
 piste D des maquettes) :
 
-    ┌────┬──────────────┬───────────────────────────────────────────────┐
-    │ SH │ Études  ⟳ ⊞ +│ SIR-X / SIR-XT01_Recale1          ✎ ⇩ 📁 zip ⋯│
-    │    │ [filtre]     │ 214 fichiers · 18,6 Go · 6 faites sur 11       │
-    │Étu.│ SIR-X        │ ┌ Pipeline ─────────────── carte ───────────┐  │
-    │Calc│  XT01   6/11 │ └───────────────────────────────────────────┘  │
-    │Cour│  ▬▬▬▬▭▭      │ ┌ Prochaine étape : détail de la phase ─────┐  │
-    │Jour│  Prochaine : │ └───────────────────────────────────────────┘  │
-    │    │              │ ● 308-30deg · Moteur — 41 / 120     [Voir]     │
-    │Réd.│              │                                                │
-    │Rég.│              │                                                │
-    └────┴──────────────┴───────────────────────────────────────────────┘
+    ┌────┬──────────┬────────────┬──────────────────────────────────┐
+    │ SH │ Projets ⟳│ SIR-X    + │ SIR-X / XT01_Recale1  ✎ ⇩ 📁 zip ⋯│
+    │    │ [filtre] │ [filtre]   │ 214 fichiers · 6 faites sur 8    │
+    │Étu.│          │            │ ┌ Pipeline ────────── carte ───┐ │
+    │Mod.│ SIR-X 14 │ ● XT01 ▮▮▯ │ └──────────────────────────────┘ │
+    │Cal.│ P205   3 │ ● XT02 ▮▯▯ │ ┌ Prochaine étape : détail ────┐ │
+    │V.3D│          │            │ └──────────────────────────────┘ │
+    │Cou.│          │            │ ● 308-30deg · Moteur 41 / 120    │
+    └────┴──────────┴────────────┴──────────────────────────────────┘
 
 Un RAIL à gauche (Études, Calculs, Courbes, Journal ; Réduire, Réglages) et
 quatre PAGES : Études (liste des études et vue de l'étude), Calculs (un onglet
@@ -62,7 +62,8 @@ PLACE DANS L'ARCHITECTURE
     hub_gui.py      CE MODULE : fenêtre, navigation, travaux, gestes
           |
           +-- hub_gui_etude.py    page Études : vue d'étude, détail de phase,
-          |                       liste des études, bandeau des calculs
+          |                       bandeau des calculs
+          +-- hub_gui_liste_etudes.py  page Études : colonnes Projets, Études
           +-- hub_gui_reglages.py boîte de réglages
           +-- hub_carte.py        carte du pipeline (feuille)
           +-- hub_moniteur.py     fenêtre de suivi du mode réduit (feuille)
@@ -83,7 +84,7 @@ INVARIANTS DE L'INTERFACE
       dialogue lisible. L'utilisateur ne doit jamais voir une trace Python.
   G4  La sélection est mémorisée par CHEMIN et restaurée après un rescan. Sans
       cela, créer une étude ou importer un fichier renvoie l'utilisateur en
-      haut de l'arbre à chaque action.
+      haut de la liste à chaque action.
   G5  Faits observés et faits déclarés restent distincts à l'écran. Le nombre
       de fichiers vient du disque, le statut vient de l'utilisateur, et les
       incohérences sont signalées au lieu d'être corrigées.
@@ -368,6 +369,11 @@ ou, depuis le dossier du projet :
       f. Le délai s'allonge si le parcours est lent (dix fois sa durée), pour
          ne pas occuper en permanence un disque réseau. Pas de scan périodique
          fenêtre minimisée ou en mode réduit.
+  G39 (7.5) PAGE ÉTUDES EN TROIS COLONNES (choix de Louis, 2026-12-25 : la
+      liste unique était illisible avec beaucoup d'études) : projets, études
+      du projet choisi, puis l'étude. Les deux premières sont dans
+      hub_gui_liste_etudes, qui ne connaît que des chemins ; la fenêtre
+      reste seule à décider de ce qu'elle affiche à droite.
   G36 (7.0) PASSERELLE VUE 3D → COURBES (refonte RF3) : le signal
       `vers_courbes(chemin)` de la page Vue 3D (U24 de hub_gui_vue3d) ouvre
       le CSV que l'utilisateur vient d'enregistrer dans un nouveau tracé de
@@ -393,7 +399,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QInputDialog,
     QLabel,
-    QLineEdit,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
@@ -403,25 +408,18 @@ from PySide6.QtWidgets import (
     QStackedWidget,
     QTabWidget,
     QToolButton,
-    QTreeWidget,
-    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
 from bureau import hub_theme
 from bureau.hub_gui_etude import (
-    ROLE_CHEMIN,
-    ROLE_EN_COURS,
-    ROLE_LIGNE2,
-    ROLE_RESUME,
-    ROLE_TYPE,
     BandeauTravaux,
-    DelegueEtude,
     VueEtude,
     apercu_note,  # noqa: F401 — réexporté (utilisé par les versions antérieures)
     format_taille,
 )
+from bureau.hub_gui_liste_etudes import ListesEtudes
 from bureau.hub_gui_reglages import DOMAINE_LANGUES, DOSSIER_LANGUES
 from bureau.hub_gui_contexte import BarreEtude, MemoireOnglets, etude_contenant
 from bureau.hub_gui_modele import PageModele
@@ -438,11 +436,13 @@ from coeur.hub_actions import (
     creer_etude,
     creer_projet,
     importer_fichier,
+    ranger_sortie,
 )
 from coeur.hub_core import (
     SORTIE_ARGUMENT,
     SORTIE_FICHIER,
     SORTIE_FLUX,
+    SORTIE_VOISIN,
     Configuration,
     ContenuPhase,
     ErreurSimulHub,
@@ -455,6 +455,7 @@ from coeur.hub_core import (
     constituer_unites,
     empreinte_scan,
     scanner,
+    sortie_voisine,
 )
 from coeur.hub_etat import (
     STATUT_A_REFAIRE,
@@ -491,7 +492,7 @@ from coeur import hub_langue
 from coeur.hub_langue import tr
 from coeur.hub_version import lire_version
 
-__version__ = "7.3"
+__version__ = "7.5"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
@@ -519,6 +520,8 @@ class Travail:
     dossier_travail: Path
     libelle: str
     fichier_sortie: Path | None = None
+    # (7.4) Sortie « voisin » : (fichier écrit par l'outil, place voulue).
+    a_ranger: tuple[Path, Path] | None = None
     # Numéro dans le lot COMPLET, attribué avant tout découpage. En parallèle,
     # chaque fil ne traite qu'une part de la liste : sans ce numéro global, les
     # lignes afficheraient quatre décomptes concurrents repartant de 1.
@@ -697,9 +700,11 @@ class TacheOutil(QThread):
     progression = Signal(int, int)  # travail terminé, total
     terminee = Signal(int, str)     # code de retour, message d'erreur éventuel
 
-    def __init__(self, travaux: list[Travail], environnement: dict | None) -> None:
+    def __init__(self, travaux: list[Travail], environnement: dict | None,
+                 config: Configuration | None = None) -> None:
         super().__init__()
         self.travaux = travaux
+        self.config = config            # pour ranger_sortie, seul usage
         self.environnement = environnement
         self.execution = Execution()
 
@@ -721,6 +726,8 @@ class TacheOutil(QThread):
                     execution=self.execution,
                     fichier_sortie=travail.fichier_sortie,
                 )
+                if code == 0 and travail.a_ranger and not self.execution.arret_demande:
+                    ranger_sortie(*travail.a_ranger, self.config)   # A10 de hub_actions
             except ErreurSimulHub as erreur:
                 self.terminee.emit(-1, str(erreur))
                 return
@@ -958,56 +965,29 @@ class FenetreSimulHub(QMainWindow):
         self.setCentralWidget(centre)
 
         # --- page Études : liste à gauche, étude à droite ---------------------
-        self.panneau_liste = QWidget()
-        self.panneau_liste.setProperty("role", "liste")
-        colonne = QVBoxLayout(self.panneau_liste)
-        colonne.setContentsMargins(12, 14, 12, 12)
-        colonne.setSpacing(8)
-        haut = QHBoxLayout()
-        titre = QLabel(tr("Études"))
-        titre.setProperty("role", "titre_liste")
-        haut.addWidget(titre, 1)
+        # Deux colonnes, projets puis études du projet choisi (G39).
+        self.listes = ListesEtudes(self._donnees_liste, self.preferences.get("tri_etudes"))
+        self.listes.selection_changee.connect(self._selection_changee)
+        self.listes.tri_change.connect(self._retenir_tri_etudes)
         bouton_rafraichir = QToolButton()
         hub_theme.poser_icone(bouton_rafraichir, "rafraichir")
         bouton_rafraichir.setToolTip(self.action_rafraichir.toolTip())
         bouton_rafraichir.setProperty("role", "icone")
         bouton_rafraichir.clicked.connect(self.rafraichir)
-        haut.addWidget(bouton_rafraichir)
+        self.listes.haut_projets.addWidget(bouton_rafraichir)
         self.bouton_projet = QToolButton()
         hub_theme.poser_icone(self.bouton_projet, "nouveau_projet")
         self.bouton_projet.setToolTip(tr("Nouveau projet : un dossier sous la première racine "
                                          "déclarée."))
         self.bouton_projet.setProperty("role", "icone")
         self.bouton_projet.clicked.connect(self.nouveau_projet)
-        haut.addWidget(self.bouton_projet)
+        self.listes.haut_projets.addWidget(self.bouton_projet)
         self.bouton_etude = QPushButton(tr("Étude"))
         hub_theme.poser_icone(self.bouton_etude, "ajouter")
-        self.bouton_etude.setToolTip(tr("Nouvelle étude dans le projet sélectionné, avec son "
-                                        "squelette de sous-dossiers. Sélectionnez d'abord un projet."))
+        self.bouton_etude.setToolTip(tr("Nouvelle étude dans le projet affiché, avec son "
+                                        "squelette de sous-dossiers. Choisissez d'abord un projet."))
         self.bouton_etude.clicked.connect(self.nouvelle_etude)
-        haut.addWidget(self.bouton_etude)
-        colonne.addLayout(haut)
-
-        self.filtre = QLineEdit()
-        self.filtre.setPlaceholderText(tr("Filtrer projets et études…"))
-        self.filtre.setClearButtonEnabled(True)
-        self.filtre.addAction(hub_theme.icone("rechercher"), QLineEdit.LeadingPosition)
-        self.filtre.textChanged.connect(self._appliquer_filtre)
-        colonne.addWidget(self.filtre)
-
-        self.arbre = QTreeWidget()
-        self.arbre.setHeaderHidden(True)
-        self.arbre.setColumnCount(1)
-        self.arbre.setRootIsDecorated(False)
-        # Aucune indentation : le dessin des projets (petites capitales) et des
-        # études (cartes) suffit à montrer la hiérarchie, et la zone
-        # d'indentation se colorait à la sélection hors du dessin du délégué.
-        self.arbre.setIndentation(0)
-        self.arbre.setMouseTracking(True)
-        self.arbre.setProperty("role", "liste_etudes")
-        self.arbre.setItemDelegate(DelegueEtude(self.arbre))
-        self.arbre.currentItemChanged.connect(self._selection_changee)
-        colonne.addWidget(self.arbre, 1)
+        self.listes.haut_etudes.addWidget(self.bouton_etude)
 
         # Colonne de droite : la vue défile, le bandeau des calculs reste.
         self.vue = VueEtude(self)
@@ -1023,11 +1003,13 @@ class FenetreSimulHub(QMainWindow):
         colonne_droite.addWidget(self.bandeau)
 
         separateur = QSplitter(Qt.Horizontal)
-        separateur.addWidget(self.panneau_liste)
+        separateur.addWidget(self.listes.panneau_projets)
+        separateur.addWidget(self.listes.panneau_etudes)
         separateur.addWidget(droite)
         separateur.setStretchFactor(0, 0)
-        separateur.setStretchFactor(1, 1)
-        separateur.setSizes([300, 1000])
+        separateur.setStretchFactor(1, 0)
+        separateur.setStretchFactor(2, 1)
+        separateur.setSizes([235, 330, 735])
         self.pages.addWidget(separateur)
 
         # --- page Calculs : un onglet par travail (G8) ------------------------
@@ -1194,13 +1176,7 @@ class FenetreSimulHub(QMainWindow):
 
     def selectionner_etude(self, chemin: str) -> None:
         """Sélectionne une étude dans la liste (menu de la barre, G35 a)."""
-        for i in range(self.arbre.topLevelItemCount()):
-            element_projet = self.arbre.topLevelItem(i)
-            for j in range(element_projet.childCount()):
-                element = element_projet.child(j)
-                if element.data(0, ROLE_CHEMIN) == str(chemin):
-                    self.arbre.setCurrentItem(element)
-                    return
+        self.listes.choisir(chemin)
 
     def _ouvrir_depuis_barre(self, chemin: str) -> None:
         """Un fichier de la barre s'ouvre dans la page affichée."""
@@ -1283,7 +1259,7 @@ class FenetreSimulHub(QMainWindow):
         QApplication.restoreOverrideCursor()
 
         self.projets = projets
-        self._peupler_arbre()
+        self._peupler_listes()
         self._poser_journal(journal)
         self._actualiser_rail()
         nb_etudes = sum(len(p.etudes) for p in self.projets)
@@ -1377,10 +1353,10 @@ class FenetreSimulHub(QMainWindow):
             change = empreinte_scan(projets) != empreinte_scan(self.projets)
         if change:
             listes = self.vue.etat_des_listes()
-            barres = [(b, b.value()) for b in (self.arbre.verticalScrollBar(),
+            barres = [(b, b.value()) for b in (*self.listes.barres(),
                                                self.zone_droite.verticalScrollBar())]
             self.projets = projets
-            self._peupler_arbre()
+            self._peupler_listes()
             self.vue.restaurer_listes(listes)
 
             def replacer() -> None:
@@ -1402,122 +1378,48 @@ class FenetreSimulHub(QMainWindow):
         de hub_etat (G1).
         """
         etat = lire_etat(etude.chemin, self.config)
-        decompte = resume(etat, self.config)
+        decompte = resume(etat, self.config, self.preferences.get("branche_principale"))
         travail = self.travail_de(etude.chemin)
         if travail is not None:
             return decompte, tr("{libelle} en cours").format(libelle=travail.libelle), True
         if not etat.lisible:
             return decompte, tr("État illisible : écriture bloquée"), False
+        if decompte.etat == STATUT_FAIT:
+            return decompte, tr("Toutes les phases sont faites"), False
         suggeree = prochaine_phase(etat, etude.contenu_par_phase(self.config), self.config,
                                    preference_branche=self.preferences.get("branche_principale"))
         if suggeree:
             return decompte, tr("Prochaine : {libelle_phase}").format(libelle_phase=self.config.libelle_phase(suggeree)), False
-        if decompte.total and decompte.faites == decompte.total:
-            return decompte, tr("Toutes les phases sont faites"), False
         return decompte, tr("Pas de suggestion"), False
 
-    def _remplir_element_etude(self, element: QTreeWidgetItem, etude: Etude) -> None:
-        """Pose sur un élément de la liste ce que DelegueEtude dessine."""
-        decompte, ligne2, occupee = self._donnees_liste(etude)
-        element.setData(0, ROLE_RESUME, decompte)
-        element.setData(0, ROLE_LIGNE2, ligne2)
-        element.setData(0, ROLE_EN_COURS, occupee)
-        element.setToolTip(0, tr("{chemin}\n{nombre_fichiers} fichier(s), "
-                                 "{taille}").format(chemin=etude.chemin, nombre_fichiers=etude.nombre_fichiers, taille=format_taille(etude.taille)))
+    def _peupler_listes(self) -> None:
+        """Reconstruit les colonnes Projets et Études, sélection comprise (G4)."""
+        self.listes.remplir(self.projets, self.chemin_selectionne)
+        # remplir() n'émet rien : on réaffiche une seule fois, ici.
+        self._selection_changee()
 
-    def _peupler_arbre(self) -> None:
-        """Reconstruit la liste des études et restaure la sélection (G4)."""
-        self.arbre.blockSignals(True)
-        self.arbre.clear()
-        a_reselectionner = None
-
-        for projet in self.projets:
-            element_projet = QTreeWidgetItem([projet.nom])
-            element_projet.setData(0, ROLE_TYPE, "projet")
-            element_projet.setData(0, ROLE_CHEMIN, str(projet.chemin))
-            element_projet.setToolTip(0, tr("{chemin}\n{n} étude(s)").format(chemin=projet.chemin, n=len(projet.etudes)))
-            self.arbre.addTopLevelItem(element_projet)
-
-            for etude in projet.etudes:
-                element_etude = QTreeWidgetItem([etude.nom])
-                element_etude.setData(0, ROLE_TYPE, "etude")
-                element_etude.setData(0, ROLE_CHEMIN, str(etude.chemin))
-                if not etude.a_fichier_depart(self.config):
-                    # Signalement, pas une erreur : une étude sans géométrie
-                    # existe quand même (I3 du cœur).
-                    police = element_etude.font(0)
-                    police.setItalic(True)
-                    element_etude.setFont(0, police)
-                self._remplir_element_etude(element_etude, etude)
-                element_projet.addChild(element_etude)
-                if str(etude.chemin) == str(self.chemin_selectionne):
-                    a_reselectionner = element_etude
-
-            if str(projet.chemin) == str(self.chemin_selectionne):
-                a_reselectionner = element_projet
-
-        self.arbre.expandAll()
-        self.arbre.blockSignals(False)
-
-        if a_reselectionner is not None:
-            self.arbre.setCurrentItem(a_reselectionner)
-            # setCurrentItem n'émet rien si l'élément était déjà « courant »
-            # avant le clear : on réaffiche explicitement.
-            self._selection_changee()
-        else:
-            self._afficher_vide()
-        self._appliquer_filtre(self.filtre.text())
-
-    def _actualiser_element_arbre(self, chemin_etude: Path) -> None:
-        """Met à jour la ligne d'une étude après un changement d'état, sans
-        rescanner le disque."""
-        etude = self._etude_par_chemin(chemin_etude)
-        if etude is None:
-            return
-        for i in range(self.arbre.topLevelItemCount()):
-            projet = self.arbre.topLevelItem(i)
-            for j in range(projet.childCount()):
-                element = projet.child(j)
-                if element.data(0, ROLE_CHEMIN) == str(chemin_etude):
-                    self._remplir_element_etude(element, etude)
-                    self.arbre.viewport().update()
-                    return
-
-    def _appliquer_filtre(self, texte: str) -> None:
-        """Masque ce qui ne correspond pas, en gardant les projets utiles.
-
-        Un projet reste visible si son nom correspond OU si l'une de ses études
-        correspond : sans cela, filtrer sur un nom d'étude ferait disparaître
-        la ligne du projet et donc l'étude avec elle.
-        """
-        motif = texte.strip().lower()
-        for i in range(self.arbre.topLevelItemCount()):
-            projet = self.arbre.topLevelItem(i)
-            projet_correspond = motif in projet.text(0).lower()
-            enfants_visibles = 0
-            for j in range(projet.childCount()):
-                etude = projet.child(j)
-                visible = (not motif) or projet_correspond or motif in etude.text(0).lower()
-                etude.setHidden(not visible)
-                enfants_visibles += int(visible)
-            projet.setHidden(bool(motif) and not projet_correspond and enfants_visibles == 0)
+    def _retenir_tri_etudes(self, tri: str) -> None:
+        """Enregistre l'ordre choisi dans la colonne Études."""
+        try:
+            self.preferences.definir("tri_etudes", tri)
+            self.preferences.enregistrer()
+        except ErreurSimulHub as erreur:  # G3
+            self._erreur(tr("Ordre des études non enregistré"), str(erreur))
 
     # --- sélection -----------------------------------------------------------
 
     def _objet_selectionne(self) -> tuple[str, object] | tuple[None, None]:
-        """Retourne ("projet"|"etude", objet) pour la ligne courante de l'arbre."""
-        element = self.arbre.currentItem()
-        if element is None:
+        """Retourne ("projet"|"etude", objet) pour ce qui est choisi à gauche."""
+        chemin = self.listes.chemin()
+        if chemin is None:
             return None, None
-        type_element = element.data(0, ROLE_TYPE)
-        chemin = element.data(0, ROLE_CHEMIN)
         for projet in self.projets:
             if str(projet.chemin) == chemin:
                 return "projet", projet
             for etude in projet.etudes:
                 if str(etude.chemin) == chemin:
                     return "etude", etude
-        return type_element, None
+        return None, None
 
     def _selection_changee(self, *_args) -> None:
         type_objet, objet = self._objet_selectionne()
@@ -1535,7 +1437,7 @@ class FenetreSimulHub(QMainWindow):
             self.etude_courante = objet
             self._afficher_etude(objet)
             self._ranger_onglets(objet)                                  # G35 b
-        self.bouton_etude.setEnabled(type_objet == "projet")
+        self.bouton_etude.setEnabled(objet is not None)
         self._actualiser_barre()
 
     # --- panneau de l'étude ---------------------------------------------------
@@ -1548,8 +1450,8 @@ class FenetreSimulHub(QMainWindow):
                           "« Étude », ou déclarez le dossier de vos simulations dans les "
                           "Réglages (onglet Racines)."))
         else:
-            message = (tr("Sélectionnez une étude dans la liste de gauche pour voir son "
-                          "pipeline. Pour en créer une : choisissez un projet, puis « Étude »."))
+            message = (tr("Choisissez un projet dans la colonne de gauche, puis une étude pour "
+                          "voir son pipeline. Pour en créer une : un projet, puis « Étude »."))
         self.vue.afficher_vide(message)
 
     def _disponible(self) -> bool:
@@ -1569,7 +1471,8 @@ class FenetreSimulHub(QMainWindow):
             etude=etude,
             etat=self.etat_courant,
             par_phase=par_phase,
-            resume=resume(self.etat_courant, self.config),
+            resume=resume(self.etat_courant, self.config,
+                          self.preferences.get("branche_principale")),
             prochaine=prochaine_phase(self.etat_courant, par_phase, self.config, occupee,
                                       self.preferences.get("branche_principale")),
             disponible=self._disponible(),
@@ -1583,7 +1486,7 @@ class FenetreSimulHub(QMainWindow):
         rescanner le disque. La phase regardée est conservée (V6)."""
         if self.etude_courante is not None:
             self._afficher_etude(self.etude_courante)
-            self._actualiser_element_arbre(self.etude_courante.chemin)
+            self.listes.actualiser(self.etude_courante.chemin)
 
     def choisir_outil(self, identifiant_phase: str, identifiant_outil: str) -> None:
         """Retient l'outil choisi pour une phase (même préférence que les
@@ -1826,9 +1729,12 @@ class FenetreSimulHub(QMainWindow):
         premier pas de temps — sans quoi le VTKHDF d'un calcul « chute_1m »
         s'appellerait « chute_1mA001.vtkhdf ».
         """
-        if outil.sortie not in (SORTIE_FLUX, SORTIE_ARGUMENT):
+        if outil.sortie not in (SORTIE_FLUX, SORTIE_ARGUMENT, SORTIE_VOISIN):
             return None
         dossier = self._dossier_sortie(etude, outil) or unite.dossier
+        voisine = sortie_voisine(outil, unite.principal.chemin)
+        if voisine is not None:              # nom choisi par l'outil, gardé tel quel
+            return dossier / voisine.name
         # Mode fichier : on garde le nom complet de l'entrée, sans quoi 300
         # animations produiraient 300 fois le même nom de sortie.
         nom = unite.base if len(unite.fichiers) > 1 else unite.principal.chemin.stem
@@ -1841,7 +1747,7 @@ class FenetreSimulHub(QMainWindow):
         qui range ses sorties à part SANS que SimulHub nomme le fichier — donc
         sortie = fichier — est exécuté directement dans le dossier cible, seul
         moyen d'y faire atterrir le résultat sans déplacer un fichier après
-        coup. C'est le cas de th_to_csv.
+        coup. th_to_csv ignore le dossier courant : il est en sortie « voisin ».
 
         Dans tous les autres cas on tourne dans le dossier des ENTREES : le
         chemin de sortie est alors explicite, et rester près des entrées
@@ -2165,6 +2071,8 @@ class FenetreSimulHub(QMainWindow):
                 dossier_travail=self._dossier_execution(etude, outil, unite),
                 libelle=unite.libelle,
                 fichier_sortie=destination if outil.sortie == SORTIE_FLUX else None,
+                a_ranger=((sortie_voisine(outil, unite.principal.chemin), destination)
+                          if outil.sortie == SORTIE_VOISIN else None),
             ))
         return travaux
 
@@ -2226,7 +2134,7 @@ class FenetreSimulHub(QMainWindow):
         for paquet in paquets:
             if not paquet:
                 continue
-            tache = TacheOutil(paquet, environnement)
+            tache = TacheOutil(paquet, environnement, self.config)
             tache.ligne_recue.connect(
                 lambda ligne, trav=travail: self._ligne_recue(trav, ligne)
             )
@@ -2249,7 +2157,7 @@ class FenetreSimulHub(QMainWindow):
         # Le travail n'est « actif » qu'à partir d'ici : bandeau et moniteur
         # doivent le savoir maintenant, pas à la première ligne de sortie.
         self._rafraichir_moniteur()
-        self._actualiser_element_arbre(etude.chemin)
+        self.listes.actualiser(etude.chemin)
         for tache in travail.taches:
             tache.start()
 
@@ -2475,7 +2383,7 @@ class FenetreSimulHub(QMainWindow):
                 and self.etude_courante.chemin == chemin_etude):
             self._reafficher_etude()
         else:
-            self._actualiser_element_arbre(chemin_etude)
+            self.listes.actualiser(chemin_etude)
 
     def nouveau_projet(self) -> None:
         nom, valide = QInputDialog.getText(self, tr("Nouveau projet"), tr("Nom du projet :"))
@@ -2491,11 +2399,11 @@ class FenetreSimulHub(QMainWindow):
         self.statusBar().showMessage(tr("Projet créé : {chemin}").format(chemin=chemin))
 
     def nouvelle_etude(self) -> None:
-        type_objet, objet = self._objet_selectionne()
-        if type_objet != "projet" or objet is None:
+        objet = self._projet_selectionne()
+        if objet is None:
             self._erreur(
                 tr("Aucun projet sélectionné"),
-                tr("Sélectionnez d'abord un projet dans l'arbre de gauche."),
+                tr("Choisissez d'abord un projet dans la colonne de gauche."),
             )
             return
         nom, valide = QInputDialog.getText(

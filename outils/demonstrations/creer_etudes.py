@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — creer_etudes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-25 : levier sur pivot et butée) ; 1.6 (2026-12-25 : contact de démonstration, Istf 4 dans la bibliothèque) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.12 (2026-12-25 : tube en éléments à intégration complète) ; 1.11 (2026-12-25 : tube écrasé de 75 mm) ; 1.10 (2026-12-25 : écrasement axial d'un tube) ; 1.9 (2026-12-25 : traction, striction raffinée, course plus longue, mass scaling) ; 1.8 (2026-12-25 : traction jusqu'à rupture, éprouvette et 42CrMo4 de Louis) ; 1.7 (2026-12-25 : levier sur pivot et butée) ; 1.6 (2026-12-25 : contact de démonstration, Istf 4 dans la bibliothèque) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -49,6 +49,7 @@ from __future__ import annotations
 import argparse
 import math
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -59,21 +60,24 @@ if str(RACINE) not in sys.path:                     # lancé comme script
 import numpy as np
 
 from mailleur import hub_articulations as ha, hub_calcul as ca, hub_definitions_cao as dc, hub_fichier_modele as fm
-from mailleur import hub_identite_cao as ic, hub_lanceur as hl, hub_maillage_cao as mc
+from mailleur import hub_identite_cao as ic, hub_lanceur as hl, hub_proprietes as hp, hub_maillage_cao as mc
 from mailleur.hub_force_distribuee import DISTRIBUEE
 from radcoeur import rad_materiaux as rm
 
-__version__ = "1.7"
+__version__ = "1.12"
 
 PROJET = "Demonstrations"        # sans accent : le chemin est donné au solveur
 POUTRE = "Poutre en flexion"
 BILLE = "Bille sur plaque"
 ELASTOMERE = "Compression elastomere"
 LEVIER = "Levier sur pivot"
+TRACTION = "Traction jusqu a rupture"
+TUBE = "Ecrasement de tube"
 
 # Poutre console : axe X, largeur Y, hauteur Z. Unités Mg, mm, s, N, MPa.
 LONGUEUR, LARGEUR, HAUTEUR = 200.0, 20.0, 10.0
 YOUNG, POISSON, MASSE_VOLUMIQUE = 210000.0, 0.3, 7.85e-9
+JC_A, JC_B, JC_N = 235.0, 400.0, 0.36      # S235 plastique (demonstration)
 FORCE = 200.0                    # résultante sur la face libre, suivant -Z
 TAILLE = 2.5                     # environ 4 éléments dans la hauteur
 MONTEE, FIN = 0.0096, 0.020      # montée = 2 périodes propres (voir theorie_poutre)
@@ -109,6 +113,33 @@ RAYON_BUTEE, JEU_BUTEE = 15.0, 0.001               # dessus arrondi : la ligne d
 FORCE_LEVIER = 500.0                               # résultante au bout du levier, suivant -Z
 TAILLE_LEVIER = 2.5
 MONTEE_LEVIER, FIN_LEVIER = 0.005, 0.008
+
+# Traction : quart d'éprouvette ronde dessinée par Louis, axe Z, amorce de striction en z = 0.
+CAO_TRACTION = Path("geometrie") / "eprouvette.step"
+DEMI_HAUTEUR_EPROUVETTE = 50.0
+RAYON_AMORCE = 4.92                                # fond de l'amorce ; partie utile : 5 mm
+CAO_ORIGINALE = Path(__file__).with_name("eprouvette_louis.step")   # pièce d'un seul tenant, fournie par Louis
+DEMI_ZONE_FINE = 7.5                               # tronçon central : environ un diamètre et demi de long
+TRONCONS = ("Corps bas", "Zone de striction", "Corps haut")
+# Maille des têtes (deux fois moins dans la partie utile) et couches le long de l'axe au centre.
+TAILLE_EPROUVETTE, TAILLE_STRICTION = 0.9, 0.3
+PAS_TRACTION = "6e-8"                              # s ; pas cible du mass scaling (essai quasi statique)
+FICHE_TRACTION = Path(__file__).with_name("42CrMo4.json")          # export de la bibliothèque de Louis
+MATERIAU_TRACTION = "42CrMo4 - trempé et revenu 260 °C (estimation)"
+# Rupture attendue vers 5,3 mm, vers 7,6 mm si le métal tolérait 50 % de déformation de plus :
+# la course atteinte à la fin du calcul (10,9 mm) garde une marge au-delà.
+ALLONGEMENT, MONTEE_TRACTION = 12.0, 0.004
+FIN_TRACTION = 0.0032
+
+# Écrasement axial d'un tube, quart de modèle, axe Z, base encastrée en z = 0. Tube assez
+# épais (D/t = 20) et court : il se plisse en accordéon, et des solides suffisent.
+RAYON_TUBE, EPAISSEUR_TUBE, HAUTEUR_TUBE = 20.0, 2.0, 100.0      # rayon moyen
+RAYON_PRESSE, EPAISSEUR_PRESSE, JEU_PRESSE = 35.0, 5.0, 0.01     # plateaux ; les plis vont à 29 mm
+TAILLE_TUBE, COUCHES_TUBE, TAILLE_PRESSE = 0.8, 125, 4.0         # 3 à 4 mailles dans l'épaisseur
+COURSE_TUBE, FIN_TUBE = 75.0, 0.005                              # mm, s ; quatre plis, tassement complet vers 80 mm
+PAS_TUBE = "6e-8"                                                # s ; pas cible du mass scaling
+MATERIAU_TUBE = "S235 plastique (demonstration)"
+RECETTE_AUTO = "Auto-contact d'un corps"                         # bibliotheques/contacts_courants.json
 
 
 def theorie_poutre() -> dict[str, float]:
@@ -233,6 +264,61 @@ def theorie_levier() -> dict[str, float]:
     }
 
 
+def fiche_traction() -> rm.Materiau:
+    """Le 42CrMo4 de Louis, tel qu'exporté de sa bibliothèque (loi LAW36, rupture BIQUAD)."""
+    materiaux, avertissement = rm.charger_bibliotheque(rm.charger_schema(), FICHE_TRACTION)
+    if avertissement:
+        raise ValueError(avertissement)
+    return next(m for m in materiaux if m.nom == MATERIAU_TRACTION)
+
+
+def theorie_traction() -> dict[str, float]:
+    """Force maximale de l'éprouvette, critère de Considère (DM5).
+
+    Tant que la section est uniforme, F = S0 s(e) exp(-e) (volume plastique constant,
+    élasticité négligée). F culmine quand ds/de = s : la striction commence là. La
+    section la plus faible est le fond de l'amorce. L'amorce gêne un peu la
+    contraction : le calcul doit donner une force légèrement plus grande. Après la
+    striction, la force et la rupture dépendent du maillage : pas de valeur exacte.
+    """
+    courbe = np.array(fiche_traction().faisceaux["l36_courbes"][0].points)
+    e = np.linspace(0, courbe[-1, 0], 1_000_001)
+    s = np.interp(e, courbe[:, 0], courbe[:, 1])
+    nominale = s * np.exp(-e)
+    i = int(nominale.argmax())
+    force = nominale[i] * math.pi * RAYON_AMORCE**2
+    return {
+        "deformation": e[i],                                       # vraie, au début de la striction
+        "contrainte_vraie": s[i],                                  # MPa
+        "resistance": nominale[i],                                 # MPa, contrainte conventionnelle (Rm)
+        "force": force, "force_quart": force / 4,                  # N
+        "limite_quart": courbe[0, 1] * math.pi * RAYON_AMORCE**2 / 4,        # N, début de plasticité
+    }
+
+
+def theorie_tube() -> dict[str, float]:
+    """Effort moyen d'écrasement en accordéon, deux formules publiées (DM5).
+
+    Alexander : P = 6 s0 t (D t)^0.5. Abramowicz et Jones, avec M0 = s0 t^2 / (2 3^0.5) :
+    P = M0 (20.79 (D/t)^0.5 + 11.90) / k, k = 0.86 - 0.568 (t/D)^0.5, part de la hauteur
+    d'un pli réellement écrasée. Elles supposent un métal sans écrouissage, de contrainte
+    s0. On prend ici la contrainte moyenne de la loi jusqu'à la déformation moyenne e du
+    métal plissé, qui vient du bilan d'énergie : P k = s0 e A, A étant la section du tube.
+    P / s0 ne dépend que de la géométrie : e est donc connue directement.
+    """
+    d, t = 2 * RAYON_TUBE, EPAISSEUR_TUBE
+    aire = math.pi * d * t
+    k = .86 - .568 * math.sqrt(t / d)
+    valeurs = {}
+    for nom, par_s0, part in (("alexander", 6 * t * math.sqrt(d * t), 1.0),
+                              ("abramowicz", t * t / (2 * math.sqrt(3)) * (20.79 * math.sqrt(d / t) + 11.9) / k, k)):
+        e = par_s0 * part / aire
+        s0 = JC_A + JC_B * e**JC_N / (1 + JC_N)
+        valeurs |= {f"deformation_{nom}": e, f"contrainte_{nom}": s0, f"force_{nom}": par_s0 * s0,
+                    f"energie_quart_{nom}": par_s0 * s0 * COURSE_TUBE / 4}         # N, mJ
+    return valeurs
+
+
 def materiaux_demonstration() -> list[rm.Materiau]:
     """Matériaux cités par les études, à importer s'ils manquent sur le poste.
 
@@ -249,8 +335,8 @@ def materiaux_demonstration() -> list[rm.Materiau]:
         description="S235 avec un écrouissage de Johnson-Cook, pour la démonstration",
         source="Limite nominale 235 MPa ; b et n sont des ordres de grandeur choisis pour la "
                "démonstration, pas un essai. À ne pas utiliser pour une étude.",
-        valeurs={**acier, "jc_a": rm.Valeur(235.0, "MPa"), "jc_b": rm.Valeur(400.0, "MPa"),
-                 "jc_n": rm.Valeur(0.36, "-")}, profil={"loi": "johnson_cook"}), rm.Materiau(
+        valeurs={**acier, "jc_a": rm.Valeur(JC_A, "MPa"), "jc_b": rm.Valeur(JC_B, "MPa"),
+                 "jc_n": rm.Valeur(JC_N, "-")}, profil={"loi": "johnson_cook"}), rm.Materiau(
         MATERIAU_ELASTOMERE, "elastomere",
         description="Caoutchouc plein de Mooney-Rivlin, module initial 4,2 MPa, pour la démonstration",
         source="C10 et C01 sont des ordres de grandeur choisis pour la démonstration, pas un "
@@ -258,7 +344,7 @@ def materiaux_demonstration() -> list[rm.Materiau]:
         valeurs={"masse_volumique": rm.Valeur(1100.0, "kg/m3"),
                  "coefficient_poisson": rm.Valeur(POISSON_ELASTOMERE, "-"),
                  "mr_c10": rm.Valeur(C10, "MPa"), "mr_c01": rm.Valeur(C01, "MPa")},
-        profil={"loi": "mooney_rivlin"})]
+        profil={"loi": "mooney_rivlin"}), fiche_traction()]
 
 
 def dessiner(chemin: Path, tracer, noms: list[str]) -> Path:
@@ -628,7 +714,178 @@ def creer_levier(dossier: Path) -> Path:
     return modele.chemin
 
 
-ETUDES = {POUTRE: creer_poutre, BILLE: creer_bille, ELASTOMERE: creer_elastomere, LEVIER: creer_levier}
+def tracer_traction(occ) -> None:
+    """L'éprouvette de Louis, coupée en trois tronçons par les plans z = ±DEMI_ZONE_FINE.
+
+    La matière est la même. Un balayage Gmsh répartit ses couches également sur toute la
+    pièce : seul un tronçon séparé permet des couches plus fines dans la striction.
+    """
+    piece, = occ.importShapes(str(CAO_ORIGINALE))
+    grand, fin = 4 * DEMI_HAUTEUR_EPROUVETTE, DEMI_ZONE_FINE
+    for bas, haut in ((-grand, -fin), (-fin, fin), (fin, grand)):
+        outil = occ.addBox(-grand, -grand, bas, 2 * grand, 2 * grand, haut - bas)
+        occ.intersect([piece], [(3, outil)], removeObject=False, removeTool=True)
+    occ.remove([piece], recursive=True)
+
+
+def creer_traction(dossier: Path) -> Path:
+    """Éprouvette ronde tirée jusqu'à rupture ; quart de modèle ; rend le chemin du .shm.
+
+    La forme n'est pas dessinée ici : c'est la CAO de Louis, seulement coupée en trois
+    tronçons collés (nœuds communs, même matériau). Chaque face d'extrémité suit, en Z
+    seulement, un point placé sur l'axe (/RBE2) : la force se lit alors sur UNE courbe
+    (réaction du point fixe) au lieu d'une par nœud. Un /RBODY lierait aussi X et Y, que
+    les plans de symétrie bloquent déjà sur ces nœuds.
+    """
+    cao = dossier / CAO_TRACTION
+    cao.parent.mkdir(parents=True, exist_ok=True)
+    dessiner(cao, tracer_traction, list(TRONCONS))
+    g = hl.lire_geometrie(cao, utiliser_cache=False)
+    pieces = [next(t for t, p in g.pieces.items() if p.nom == nom) for nom in TRONCONS]
+    modele = fm.nouveau(dossier / "modele" / "eprouvette.shm", cao)
+    fm.recaler(modele, g)                                # identité des pièces
+
+    def faces(axe, valeur, piece=None):
+        """Faces planes à la coordonnée donnée, toutes pièces ou une seule."""
+        return [t for t, f in g.faces.items() if (piece is None or piece in f.pieces)
+                and np.allclose(g.points[g.triangles[g.faces_triangles == t]][..., axe], valeur, atol=1e-6)]
+
+    haut_piece = DEMI_HAUTEUR_EPROUVETTE
+    for nom, retenues in (("Tete fixe", faces(2, -haut_piece)), ("Tete mobile", faces(2, haut_piece)),
+                          ("Symetrie X", faces(0, 0.0)), ("Symetrie Y", faces(1, 0.0))):
+        modele.ajouter_selection(nom, [retenir_face(g, face) for face in retenues])
+
+    def reperee(face):
+        """Repère complet : deux tronçons collés ont une face au même endroit, la pièce les distingue."""
+        return fm._en_dict(fm.face_retenue(g, face, modele))
+
+    # Section balayée suivant l'axe : hexaèdres seuls. Une révolution mettrait des prismes
+    # très fins sur l'axe, là où la rupture commence. Une seule ligne de balayage, sans
+    # nombre de couches : chaque tronçon prend alors sa propre taille le long de l'axe.
+    bas, centre, haut = pieces
+    fin = DEMI_ZONE_FINE
+    departs = [faces(2, -haut_piece, bas), faces(2, -fin, centre), faces(2, fin, haut)]
+    collages = [(faces(2, -fin, bas), faces(2, -fin, centre)), (faces(2, fin, centre), faces(2, fin, haut))]
+    modele.maillage = mc.ReglagesMaillage(
+        par_piece={piece: dict(taille=TAILLE_STRICTION if piece == centre else TAILLE_EPROUVETTE,
+                               taille_min=0.1, ordre=1, finesse=12) for piece in pieces},
+        balayages=[mc.balayage("extrusion", [reperee(f) for (f,) in departs], "Longueur")],
+        liaisons=[dict(genre="collee", a=reperee(a), b=reperee(b)) for (a,), (b,) in collages]).en_dict()
+
+    def blocage(nom, *axes):
+        return dc.condition(dc.BCS, nom, selection=nom, ddl=[a in axes for a in "XYZ"] + [False] * 3)
+
+    axe = [("Point fixe", "Tete fixe", -DEMI_HAUTEUR_EPROUVETTE), ("Point mobile", "Tete mobile", DEMI_HAUTEUR_EPROUVETTE)]
+    modele.definitions = dc.Definitions(
+        materiaux=[dc.materiau("Eprouvette", MATERIAU_TRACTION, "law36", pieces, rupture="biquad")],
+        references=[dc.reference(point, xyz=("0", "0", f"{z:g}")) for point, _, z in axe],
+        rigides=[dc.rigide(f"{face} pilotee", dc.RBE2, point, [face], ddl=[False, False, True] + [False] * 3)
+                 for point, face, _ in axe],
+        conditions=[blocage("Symetrie X", "X"), blocage("Symetrie Y", "Y"),
+                    dc.condition(dc.BCS, "Point fixe", selection="Point fixe", ddl=[True] * 6),
+                    dc.condition(dc.BCS, "Guidage point mobile", selection="Point mobile",
+                                 ddl=[True, True, False, True, True, True])]).en_dict()
+
+    modele.calcul = ca.Calcul(
+        fin=f"{FIN_TRACTION:g}", intervalles=80, historique="5e-6", bilan_pieces=True,
+        sorties=["VECT/DISP", "VECT/VEL", "BRICK/TENS/STRESS", "ELEM/VONM", "ELEM/EPSP"],
+        charges=[dict(nom="Traction", genre="IMPDISP", axe="Z", selection="Point mobile",
+                      courbe=montee_douce(MONTEE_TRACTION, 1.1 * MONTEE_TRACTION, ALLONGEMENT))],
+        suivis=[dict(genre="REAC", selection="Point fixe"), dict(genre="D", selection="Point mobile")],
+        # Le pas ne descend pas sous cette valeur : RADIOSS alourdit les nœuds des plus petites mailles.
+        reglages_engine=dict(mode_dt="masse", facteur_dt="0.9", minimum_dt=PAS_TRACTION))
+    fm.recaler(modele, g)                                # signatures des faces
+    fm.ecrire(modele)
+    return modele.chemin
+
+
+def tracer_tube(occ) -> None:
+    """Quart de tube et ses deux plateaux, x > 0 et y > 0."""
+    profil = occ.addRectangle(RAYON_TUBE - EPAISSEUR_TUBE / 2, 0, 0, EPAISSEUR_TUBE, HAUTEUR_TUBE)
+    occ.rotate([(2, profil)], 0, 0, 0, 1, 0, 0, math.pi / 2)         # plan XY -> plan XZ
+    occ.revolve([(2, profil)], 0, 0, 0, 0, 0, 1, math.pi / 2)
+    for bas in (-JEU_PRESSE - EPAISSEUR_PRESSE, HAUTEUR_TUBE + JEU_PRESSE):
+        occ.addCylinder(0, 0, bas, 0, 0, EPAISSEUR_PRESSE, RAYON_PRESSE, angle=math.pi / 2)
+
+
+def creer_tube(dossier: Path) -> Path:
+    """Tube écrasé suivant son axe entre deux plateaux ; quart de modèle ; rend le chemin du .shm.
+
+    Trois contacts : le tube contre chaque plateau, et le tube contre lui-même, sans quoi
+    les plis se traverseraient. Le plateau bas est fixe ; il empêche le premier pli de
+    descendre sous la base. La base du tube est encastrée : l'endroit du premier pli ne
+    dépend alors pas d'un frottement.
+    """
+    (dossier / "geometrie").mkdir(parents=True, exist_ok=True)
+    cao = dessiner(dossier / "geometrie" / "tube.step", tracer_tube, ["Tube", "Plateau bas", "Plateau haut"])
+    g = hl.lire_geometrie(cao, utiliser_cache=False)
+    par_nom = {p.nom: tag for tag, p in g.pieces.items()}
+    pieces = tube, bas, haut = [par_nom[n] for n in ("Tube", "Plateau bas", "Plateau haut")]
+    modele = fm.nouveau(dossier / "modele" / "tube.shm", cao)
+    fm.recaler(modele, g)                                # identités des trois pièces
+    sommet = HAUTEUR_TUBE + JEU_PRESSE + EPAISSEUR_PRESSE
+
+    def plan(piece, axe, cote):
+        return faces_dans(g, piece, lambda q: np.abs(q[:, axe] - cote) < 1e-6)
+
+    choix = {"Base du tube": plan(tube, 2, 0.0),
+             "Appui plateau bas": plan(bas, 2, -JEU_PRESSE - EPAISSEUR_PRESSE),
+             "Dessus plateau haut": plan(haut, 2, sommet),
+             "Symetrie X": [f for p in pieces for f in plan(p, 0, 0.0)],
+             "Symetrie Y": [f for p in pieces for f in plan(p, 1, 0.0)]}
+    for nom, faces in choix.items():
+        if len(faces) != (3 if nom.startswith("Symetrie") else 1):
+            raise ValueError(f"faces inattendues : {nom} {faces}")
+        modele.ajouter_selection(nom, [fm.face_retenue(g, f, modele) for f in faces])     # signées : jeux très petits
+    modele.ajouter_selection("Course du plateau", [], points=[retenir_sommet(g, (0, 0, sommet))])
+
+    def depart(face):
+        return [fm._en_dict(fm.face_retenue(g, face, modele))]
+
+    # Le tube est balayé suivant son axe. Autour de l'axe, le profil rectangulaire serait
+    # découpé en quadrangles très irréguliers (qualité médiane 0,56 au lieu de 0,87).
+    modele.maillage = mc.ReglagesMaillage(
+        par_piece={tube: dict(taille=TAILLE_TUBE, taille_min=TAILLE_TUBE / 2, ordre=1, finesse=12),
+                   **{p: dict(taille=TAILLE_PRESSE, taille_min=TAILLE_PRESSE / 2, ordre=1, finesse=12)
+                      for p in (bas, haut)}},
+        balayages=[mc.balayage("extrusion", depart(choix["Base du tube"][0]), "Hauteur du tube", couches=COUCHES_TUBE),
+                   *(mc.balayage("extrusion", depart(choix[face][0]), nom, couches=1)
+                     for face, nom in (("Appui plateau bas", "Epaisseur plateau bas"),
+                                       ("Dessus plateau haut", "Epaisseur plateau haut")))]).en_dict()
+
+    def blocage(nom, axes):
+        return dc.condition(dc.BCS, nom, selection=nom, ddl=[a in axes for a in "XYZ"] + [False] * 3)
+
+    modele.definitions = dc.Definitions(
+        materiaux=[dc.materiau("Tube", MATERIAU_TUBE, "johnson_cook", [tube]),
+                   dc.materiau("Plateaux acier", "S235", "elastique", [bas, haut])],
+        conditions=[blocage("Symetrie X", "X"), blocage("Symetrie Y", "Y"),
+                    blocage("Base du tube", "XYZ"), blocage("Appui plateau bas", "XYZ")],
+        # Isolid 24 (HEPH, 1 point), le choix automatique, a donné chez Louis un tube qui se
+        # tasse au lieu de plisser. Un calcul séparé retrouve cette forme si la stabilisation
+        # de flexion reste élastique. Isolid 17 plastifie en 8 points ; Icpre 1 évite le
+        # verrouillage en volume.
+        proprietes=[hp.propriete("Tube integration complete", [tube], dict(Isolid=17, Icpre=1))],
+        contacts=[dc.contact("Plis du tube", RECETTE_AUTO, {"corps": [tube]}),
+                  *(dc.contact(nom, RECETTE, {"corps_a": [tube], "corps_b": [p]})
+                    for nom, p in (("Contact plateau haut", haut), ("Contact plateau bas", bas)))]).en_dict()
+
+    modele.calcul = ca.Calcul(
+        fin=f"{FIN_TUBE:g}", intervalles=60, historique="1e-5", bilan_pieces=True,
+        sorties=["VECT/DISP", "VECT/VEL", "VECT/CONT", "BRICK/TENS/STRESS", "ELEM/VONM", "ELEM/EPSP"],
+        charges=[dict(nom="Descente du plateau", genre="IMPDISP", axe="Z", selection="Dessus plateau haut",
+                      courbe=montee_douce(FIN_TUBE, 1.1 * FIN_TUBE, -COURSE_TUBE))],
+        suivis=[dict(famille="INTER", genre="DEF", selection="Contact plateau haut"),
+                dict(famille="INTER", genre="DEF", selection="Contact plateau bas"),
+                dict(genre="D", selection="Course du plateau")],
+        reglages_engine=dict(mode_dt="masse", facteur_dt="0.9", minimum_dt=PAS_TUBE))
+    fm.recaler(modele, g)                                # signatures des faces et du sommet
+    fm.ecrire(modele)
+    return modele.chemin
+
+
+ETUDES = {POUTRE: creer_poutre, BILLE: creer_bille, ELASTOMERE: creer_elastomere, LEVIER: creer_levier,
+          TRACTION: creer_traction, TUBE: creer_tube}
 
 
 def main(arguments=None) -> int:

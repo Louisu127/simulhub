@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_etat.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-16 : messages traduisibles (tr), chantier de traduction ; incohérences avec les libellés traduits) ; 1.5 (2026-12-16 : libellés des statuts traduisibles, libelle_statut()) ; 1.4 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.3
+VERSION : 1.7 (2026-12-25 : E10, décompte sur la ou les branches utilisées, état d'ensemble) ; 1.6 (2026-12-16 : messages traduisibles (tr), chantier de traduction ; incohérences avec les libellés traduits) ; 1.5 (2026-12-16 : libellés des statuts traduisibles, libelle_statut()) ; 1.4 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.3
 ================================================================================
 
 ROLE DU MODULE
@@ -97,8 +97,15 @@ INVARIANTS METIER
       enregistré, n'est pas « déclarée » au sens de incoherences(). Sans cela,
       commenter une phase jamais renseignée la ferait passer pour « déclarée à
       faire » et produirait une fausse alerte dès qu'un fichier existe.
-  E10 (VERSION 1.3) `resume` compte les statuts DECLARES de toutes les
-      phases du pipeline, telles que le .ini les déclare. C'est un décompte de
+  E10 (VERSION 1.3, RÉÉCRIT EN 1.7) `resume` compte les statuts DECLARES du
+      tronc et des branches UTILISÉES (branches_utilisees). Avant la 1.7, tout
+      le pipeline comptait : une étude purement OpenRADIOSS, terminée, restait
+      affichée incomplète à cause des phases CalculiX. Une branche est utilisée
+      dès qu'une phase autre que sa PREMIÈRE est déclarée ; la première ne
+      suffit pas, car un modèle PrePoMax sert aussi à écrire un .rad. À défaut,
+      la branche dont la première phase est déclarée, sinon la principale (I18).
+      Exception : « à refaire » et « en cours » sont comptés sur TOUT le
+      pipeline, un signalement ne doit jamais disparaître. C'est un décompte de
       déclarations, pas un constat sur le disque (I13 du cœur) : une phase
       dont les fichiers existent mais qui n'est pas déclarée faite ne compte
       pas comme faite. L'interface affiche donc ce décompte à côté des
@@ -113,6 +120,9 @@ INVARIANTS METIER
         2. sinon la première phase « à faire » dont toutes les phases en
            amont sont « faites » et qui a au moins un fichier d'entrée ;
         3. sinon aucune.
+      (1.7) Aucune non plus quand toutes les phases COMPTÉES par `resume`
+      (E10) sont faites : l'étude est terminée. La règle 2 suggérait sinon la
+      première phase d'une branche que l'étude n'utilise pas.
       Aucune suggestion pendant qu'un traitement occupe l'étude (paramètre
       `occupee`), ni quand le fichier d'état est illisible : on ne propose
       pas une action qu'on ne pourrait pas mener à bien.
@@ -169,7 +179,7 @@ from pathlib import Path
 from coeur.hub_core import Configuration, ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 # Version du format de fichier. A incrémenter uniquement si la STRUCTURE change
 # de façon incompatible (pas pour l'ajout d'un champ optionnel).
@@ -722,16 +732,33 @@ class Resume:
     """Décompte des statuts déclarés d'une étude (E10).
 
     Attributs :
-        faites    : phases déclarées « fait ».
-        total     : nombre de phases du pipeline (toutes branches).
-        a_refaire : phases déclarées « à refaire ».
-        en_cours  : phases déclarées « en cours ».
+        faites    : phases comptées déclarées « fait ».
+        total     : nombre de phases comptées (tronc et branches utilisées).
+        a_refaire : phases déclarées « à refaire », tout le pipeline.
+        en_cours  : phases déclarées « en cours », tout le pipeline.
+        statuts   : statut de chaque phase comptée, dans l'ordre du pipeline.
     """
 
     faites: int
     total: int
     a_refaire: int
     en_cours: int
+    statuts: tuple[str, ...] = ()
+
+    @property
+    def etat(self) -> str:
+        """État d'ensemble, sous la forme d'un statut : le plus pressant d'abord.
+
+        « à refaire », puis « en cours », puis « fait » si TOUTES les phases
+        comptées le sont ; sinon « à faire ».
+        """
+        if self.a_refaire:
+            return STATUT_A_REFAIRE
+        if self.en_cours:
+            return STATUT_EN_COURS
+        if self.total and self.faites == self.total:
+            return STATUT_FAIT
+        return STATUT_A_FAIRE
 
     @property
     def fraction(self) -> float:
@@ -739,14 +766,51 @@ class Resume:
         return self.faites / self.total if self.total else 0.0
 
 
-def resume(etat: EtatEtude, config: Configuration) -> Resume:
+def branches_utilisees(etat: EtatEtude, config: Configuration,
+                       preference_branche: str = "") -> list[str]:
+    """Identifiants des branches, hors tronc, que l'étude utilise (E10).
+
+    Args:
+        etat               : état déclaré de l'étude.
+        config             : la configuration, pour les branches et leurs phases.
+        preference_branche : branche principale choisie par l'utilisateur.
+
+    Returns:
+        Au moins une branche, sauf si le pipeline n'a que son tronc.
+    """
+    engagees, commencees = [], []
+    for branche in config.branches:
+        if branche.tronc:
+            continue
+        declarees = [etat.statut(p.identifiant) != STATUT_A_FAIRE
+                     for p in config.phases_de_branche(branche.identifiant)]
+        if any(declarees[1:]) or declarees == [True]:
+            engagees.append(branche.identifiant)
+        elif any(declarees):
+            commencees.append(branche.identifiant)
+    if engagees or commencees:
+        return engagees or commencees
+    principale = config.branche_principale(preference_branche)
+    return [principale.identifiant] if principale is not None else []
+
+
+def resume(etat: EtatEtude, config: Configuration, preference_branche: str = "") -> Resume:
     """Décompte des statuts déclarés, pour la liste des études (E10)."""
-    statuts = [etat.statut(phase.identifiant) for phase in config.phases]
+    tous = [etat.statut(phase.identifiant) for phase in config.phases]
+    tronc = config.branche_tronc()
+    comptees = set(branches_utilisees(etat, config, preference_branche))
+    if tronc is not None:
+        comptees.add(tronc.identifiant)
+    # Tronc d'abord : l'ordre du pipeline, quel que soit celui du .ini.
+    phases = sorted((p for p in config.phases if p.branche in comptees),
+                    key=lambda p: tronc is None or p.branche != tronc.identifiant)
+    statuts = tuple(etat.statut(phase.identifiant) for phase in phases)
     return Resume(
         faites=statuts.count(STATUT_FAIT),
         total=len(statuts),
-        a_refaire=statuts.count(STATUT_A_REFAIRE),
-        en_cours=statuts.count(STATUT_EN_COURS),
+        a_refaire=tous.count(STATUT_A_REFAIRE),
+        en_cours=tous.count(STATUT_EN_COURS),
+        statuts=statuts,
     )
 
 
@@ -787,6 +851,8 @@ def prochaine_phase(etat: EtatEtude, contenu_par_phase: dict,
     for phase in ordre:
         if etat.statut(phase.identifiant) == STATUT_A_REFAIRE:
             return phase.identifiant
+    if resume(etat, config, preference_branche).etat == STATUT_FAIT:
+        return None
     for phase in ordre:
         if etat.statut(phase.identifiant) != STATUT_A_FAIRE:
             continue

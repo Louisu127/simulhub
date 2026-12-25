@@ -1,6 +1,6 @@
 # Premier calcul : la poutre
 
-Version 0.1, 2026-12-25, pour SimulHub 8.0-pre1 (branche `main`).
+Version 0.2, 2026-12-25, pour la version qui suivra SimulHub 8.0-pre1.
 
 Ce chapitre mène de la géométrie aux courbes sur une étude livrée avec SimulHub. Le modèle est déjà
 prêt : vous le maillez, vous lancez le calcul et vous comparez la flèche à la théorie.
@@ -12,7 +12,7 @@ Unités de toute l'étude : mm, s, N, MPa, Mg (tonne).
 
 ## Avant de commencer
 
-- SimulHub est installé et s'ouvre.
+- SimulHub et Notepad++ sont installés, voir [Installer SimulHub](installation.md).
 - Le solveur OpenCourant est dans `outils\OpenRADIOSS`. SimulHub y lit aussi la description des cartes : sans lui,
   la génération des fichiers de calcul est refusée.
 - Le projet **Demonstrations** apparaît dans la page **Études**.
@@ -22,13 +22,13 @@ dossier `exemples` : copiez-y `exemples/Demonstrations` depuis le [dépôt](http
 
 ## 1. Ouvrir l'étude
 
-1. Dans la page **Études**, cliquez sur **Poutre en flexion**.
-2. Dans la colonne de gauche, cliquez sur **Modèle**.
+1. Dans la page **Études**, cliquez sur le projet **Demonstrations**, puis sur l'étude **Poutre en flexion** dans la deuxième colonne.
+2. Dans le bandeau sombre à gauche, cliquez sur **Modèle**.
 3. Dans la barre du haut, cliquez sur **poutre.step**.
 
 ![Page Études, poutre sélectionnée](images/poutre_etude.png)
 
-La carte **Pipeline** montre les phases du calcul. Ici, seule la ligne du bas sert, de la géométrie à l'exploitation
+À droite, la carte **Pipeline** montre les phases du calcul. Ici, seule la ligne du bas sert, de la géométrie à l'exploitation
 des résultats. La ligne du haut concerne CalculiX.
 
 La poutre s'affiche en 3D. SimulHub retrouve seul le modèle enregistré à côté, `poutre.shm`.
@@ -73,7 +73,7 @@ Le Starter vérifie le modèle et prépare le calcul.
 
 1. Revenez à la page **Études** et cliquez sur la phase **Starter** de la carte.
 2. Cliquez sur **Lancer Starter OpenRADIOSS**.
-3. À la fin, SimulHub ouvre le listing `poutre_0000.out`. Vérifiez qu'il ne signale aucune erreur.
+3. À la fin, SimulHub ouvre le listing `poutre_0000.out` dans Notepad++. Vérifiez qu'il ne signale aucune erreur.
 
 ![Phase Starter](images/poutre_starter.png)
 
@@ -86,7 +86,7 @@ Une phase réussie passe à **Fait** : cela signifie que le programme s'est term
 2. Suivez l'avancement dans la page **Calculs**. Il faut environ 110 000 cycles (estimation) ; la durée dépend du poste.
 3. À la fin, SimulHub propose de convertir les résultats. Acceptez.
 
-Les conversions produisent un fichier `.vtkhdf` pour la vue 3D et un fichier `.csv` pour les courbes. Si vous avez refusé,
+Les conversions produisent un fichier `.vtkhdf` pour la vue 3D et un fichier `.csv` pour les courbes, rangés dans `resultats`. Si vous avez refusé,
 lancez-les plus tard depuis **Conversion des animations** et **Conversion des courbes**.
 
 ## 7. Lire la flèche
@@ -116,4 +116,5 @@ n'a pas de sens, car elle augmente sans fin quand on affine le maillage.
 
 - Doublez la force dans l'onglet **Calcul** : la flèche doit doubler. Donnez d'abord un autre **Nom du calcul** dans
   **Durée et sorties**, pour garder les premiers résultats.
-- Essayez les autres [études de démonstration](../demonstrations.md), qui ajoutent le contact et la plasticité.
+- Essayez les autres [études de démonstration](../demonstrations.md) : contact, plasticité, caoutchouc, articulation, rupture et
+  écrasement.

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_etat.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3
+VERSION : 1.4 (2026-12-25 : décompte sur les branches utilisées, E10 réécrit)
 ================================================================================
 
 ROLE DU MODULE
@@ -46,6 +46,7 @@ from coeur.hub_etat import (
     marquer_aval_a_refaire,
     phases_aval_faites,
     prochaine_phase,
+    branches_utilisees,
     resume,
 )
 from coeur.hub_etat import STATUT_EN_COURS
@@ -553,7 +554,7 @@ def test_une_version_1_1_conserve_les_commentaires(contexte):
 def test_resume_d_une_etude_neuve(contexte):
     etude, config = contexte
     r = resume(lire_etat(etude, config), config)
-    assert (r.faites, r.total, r.a_refaire, r.en_cours) == (0, 4, 0, 0)
+    assert (r.faites, r.total, r.a_refaire, r.en_cours) == (0, 2, 0, 0)          # tronc et branche principale
     assert r.fraction == 0.0
 
 
@@ -565,7 +566,42 @@ def test_resume_compte_les_declarations(contexte):
     etat.definir("p_calcul", STATUT_EN_COURS)
     r = resume(etat, config)
     assert (r.faites, r.a_refaire, r.en_cours) == (1, 1, 1)
-    assert r.fraction == pytest.approx(0.25)
+    assert r.fraction == pytest.approx(1 / 3)       # CalculiX n'est pas utilisée
+    assert r.statuts == (STATUT_FAIT, STATUT_A_REFAIRE, STATUT_EN_COURS)
+    assert r.etat == STATUT_A_REFAIRE
+
+
+def test_resume_etude_terminee_sur_une_seule_branche(contexte):
+    """E10 : l'autre branche n'empêche plus une étude d'être terminée."""
+    etude, config = contexte
+    etat = lire_etat(etude, config)
+    for phase in ("p_modele", "p_conversion", "p_calcul"):
+        etat.definir(phase, STATUT_FAIT)
+    r = resume(etat, config)
+    assert (r.faites, r.total, r.etat) == (3, 3, STATUT_FAIT)
+    # E11 : terminée, elle ne suggère pas l'autre branche.
+    assert prochaine_phase(etat, {"p_ccx": ContenuPhase(entrees=[object()])}, config,
+                           preference_branche="radioss") is None
+
+
+def test_resume_premiere_phase_seule_ne_designe_pas_la_branche(contexte):
+    """E10 : la première phase d'une branche ne compte que faute de mieux. Une
+    phase à refaire dans une branche non comptée reste signalée."""
+    etude, config = contexte
+    etat = lire_etat(etude, config)
+    etat.definir("p_conversion", STATUT_A_REFAIRE)
+    assert branches_utilisees(etat, config) == ["radioss"]
+    etat.definir("p_ccx", STATUT_FAIT)                  # branche d'une seule phase
+    assert branches_utilisees(etat, config) == ["calculix"]
+    r = resume(etat, config)
+    assert (r.faites, r.total, r.a_refaire) == (1, 2, 1)
+    etat.definir("p_calcul", STATUT_FAIT)
+    assert branches_utilisees(etat, config) == ["calculix", "radioss"]
+
+
+def test_branche_preferee_pour_une_etude_neuve(contexte):
+    etude, config = contexte
+    assert branches_utilisees(lire_etat(etude, config), config, "radioss") == ["radioss"]
 
 
 def test_prochaine_a_refaire_d_abord(contexte):

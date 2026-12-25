@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SimulHub — test_hub_materiaux_cfg.py — VERSION : 1.1 (2026-12-24 : LPRONY avec LAW70) ; 1.0 (2026-12-22, M5)
+"""SimulHub — test_hub_materiaux_cfg.py — VERSION : 1.2 (2026-12-25 : plasticité et éléments à un point) ; 1.1 (2026-12-24 : LPRONY avec LAW70) ; 1.0 (2026-12-22, M5)
 
 CONTEXTE POUR REPRISE DU CODE
 Matériaux, viscosités et rupture relus comme le ferait le Starter.
@@ -510,3 +510,33 @@ def test_lprony_sans_effet_signalee(loi, ismstr, noeuds, signalee):
     ligne["viscosite"] = "visc_prony"
     assert he.remarques_viscosite(d, {1: {noeuds}}, ressources) == []
     assert he.remarques_viscosite(d, {1: {noeuds}}, None) == []
+
+
+# --- plasticité et éléments à un point (ER6) -------------------------------------
+
+@pytest.mark.parametrize("loi, isolid, noeuds, signalee", [
+    ("johnson_cook", 0, 8, True), ("law36", 24, 8, True), ("johnson_cook", 1, 6, True),
+    ("johnson_cook", 17, 8, False), ("johnson_cook", 14, 8, False),       # intégration complète
+    ("elastique", 0, 8, False), ("neo_hooke", 0, 8, False),               # pas de plasticité métallique
+    ("johnson_cook", 0, 10, False), ("johnson_cook", 0, 20, False),       # tétraèdres, BRIC20
+])
+def test_plasticite_a_un_point_signalee(loi, isolid, noeuds, signalee):
+    ressources = SimpleNamespace(schema=SCHEMA, materiaux=[])
+    ligne = dict(nom="Tube", actif=True, materiau="M", loi=loi, viscosite="", pieces=[1, 9])
+    d = SimpleNamespace(materiaux=[ligne], proprietes=[hp.propriete("P", [1], {"Isolid": isolid})])
+    types = {1: {noeuds}, 2: {8}}
+    messages = he.remarques_formulation(d, types, ressources)
+    assert len(messages) == signalee
+    assert all(m.startswith("Tube :") and "(pièces 1)" in m and "Isolid 17" in m for m in messages)   # 9 : pas maillée
+    # Loi laissée automatique : celle de la bibliothèque.
+    bib = materiau_minimal(loi)
+    bib.nom, bib.type = "M", SCHEMA.modeles[loi].types[0]
+    ressources.materiaux, ligne["loi"] = [bib], ""
+    attendue = SCHEMA.modeles[he.dc.loi_par_defaut(SCHEMA, bib)].alias != "ELAST" and signalee
+    assert bool(he.remarques_formulation(d, types, ressources)) == attendue
+    # Une propriété désactivée ne compte pas ; une ligne désactivée non plus.
+    d.proprietes[0]["actif"], ligne["loi"] = False, loi
+    assert bool(he.remarques_formulation(d, types, ressources)) == (signalee or isolid in (14, 17))
+    ligne["actif"] = False
+    assert he.remarques_formulation(d, types, ressources) == []
+    assert he.remarques_formulation(d, types, None) == []

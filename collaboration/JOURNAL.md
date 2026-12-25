@@ -1,22 +1,60 @@
 # Journal de reprise partagé
 
-## 2026-12-25 — Claude — Documentation utilisateur, chapitre pilote — en revue
+## 2026-12-25 — Claude — Documentation utilisateur, deux premiers chapitres — en revue
 
-- Branche `claude/project-thread-gsmtgw` → `main`, base `03a4a5a`. Demande de Louis. Nouveau : [docs/utilisateur/](../docs/utilisateur/README.md). Modifié : docs/README.md. Aucun code.
-- **Décision de Louis (25/12) : la documentation utilisateur est en Markdown dans le dépôt.** Plan en neuf chapitres ; seul « Premier calcul » est écrit.
+- Branche `claude/project-thread-gsmtgw` → `main`, `main` repris à `207e2ea`. Demande de Louis. Nouveau : [docs/utilisateur/](../docs/utilisateur/README.md). Modifié : docs/README.md. Aucun code.
+- **Décision de Louis (25/12) : la documentation utilisateur est en Markdown dans le dépôt.** Plan en neuf chapitres ; « Installer SimulHub » et « Premier calcul » sont écrits.
 - **Pour Codex : un lot qui change un écran décrit dans `docs/utilisateur/` met à jour la page et ses captures.**
 - Vérifié sous Linux, dans la fenêtre : ouverture, maillage et génération de la poutre (gabarits de cartes d’essai) ; pages Vue 3D et Courbes avec d’autres fichiers. Non vérifié : Windows, Starter, Engine, conversions.
-- docs/etat_versions.md non modifié, pour ne pas heurter la PR 101 : à compléter après sa fusion.
-- Prochaine action : relecture par Louis, puis chapitre 1.
+- Constats en écrivant le chapitre 1, non corrigés : sans Notepad++, une boîte « Ouverture impossible » suit un Starter réussi ; si la racine 1 n’existe pas, un nouveau projet va dans `exemples` (hub_actions.creer_projet prend la première racine présente). etat_versions v3.92.
+- Prochaine action : relecture par Louis, puis chapitre 4 (géométrie et maillage).
 
-## 2026-12-25 — Claude — M10, assemblage mécanique : levier sur pivot — en revue
+## 2026-12-25 — Claude — M10, écrasement de tube — calculé, conforme
+
+- Branche `claude/project-thread-7lm7is` → `main`, base `a6e6715`. Nouveau : `exemples/Demonstrations/Ecrasement de tube/`. Modifiés : creer_etudes 1.10, test_hub_demonstrations 1.10, docs/demonstrations.md 1.13, ROADMAP, docs/etat_versions v3.86. Aucun module de SimulHub modifié.
+- Écrasement axial choisi : une théorie existe (Alexander, Abramowicz-Jones). Solides, car les coques ne sont pas commencées.
+- Tube balayé suivant son axe : en révolution, le profil est découpé en quadrangles trop irréguliers.
+- Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits d’essai ; calcul axisymétrique séparé (69 kN pour le tube entier, théorie 48 à 76 kN).
+- Réserve : le contrôle 3D qui relit le .rad donne 51 ou 85 kN selon la raideur anti-sablier choisie. Il confirme les plis, pas l’effort.
+- Non vérifié : Windows, vrai catalogue CFG, Starter, Engine.
+- 25/12, premier calcul de Louis : **pas d’auto-contact** à 60 mm. À sa demande, course portée à 75 mm (5 ms). Les calculs séparés prévoyaient le contact dès 21 à 28 mm : écart non expliqué, T01 ou capture demandés. etat_versions v3.87.
+- 25/12, capture de Louis : le tube se tasse (rayon et épaisseur en hausse) et ne fait qu’un grand pli. Forme retrouvée par un calcul séparé quand la stabilisation de flexion d’un élément à un point reste élastique. Tube passé en Isolid 17, Icpre 1. **Le choix automatique (Isolid 24) peut donc mal convenir à la flexion plastique** ; à confirmer par le calcul de Louis avant d’en tirer une règle. etat_versions v3.88.
+- 25/12 : **version en Isolid 17 calculée et acceptée par Louis.** Valeurs non transmises. À proposer : avertir quand Isolid 24 est utilisé avec un matériau plastique en flexion. etat_versions v3.89.
+- 25/12, T01 de Louis relu : effort moyen 17,2 kN sur le quart, 1 288 J, pic 25,0 kN (attendu 17,1 kN, 1 280 J, environ 25 kN). **Conforme.**
+- **Décision de Louis (25/12) : avertir quand un métal plastique est sur des éléments à un point.** ER6 dans hub_export_rad 1.18, montré par hub_gui_definitions 1.15. Aucun refus, choix automatique inchangé. etat_versions v3.90.
+- PR 103 fusionnée le 25/12. **Décision de Louis (25/12) : M10 est clos.** Tube épais sous pression écarté, car il apporte peu ; masse sur ressort proposée, non retenue.
+- Prochaine action : aucune pour M10.
+
+## 2026-12-25 — Claude — Page Études en trois colonnes — en revue
+
+- Branche `claude/project-thread-a7vjw8` → `main`, base `a6e6715`. Demande de Louis. Nouveau : `bureau/hub_gui_liste_etudes.py`. Fichiers partagés : hub_gui 7.5 (G39), hub_gui_etude 1.5, hub_carte 1.3, hub_theme 1.10, hub_etat 1.7 (E10, E11), hub_reglages 1.16, catalogue anglais, docs/etat_versions v3.85.
+- **Décision de Louis (25/12) : projets, études du projet, étude, sur trois colonnes.** La taille de la carte du pipeline importe peu : ses blocs descendent à 70 px.
+- **E10 réécrit : l'avancement ne compte que le tronc et les branches utilisées.** Une étude terminée ne suggère plus de phase (E11).
+- **Pour Codex : `fenetre.arbre` n'existe plus.** Lire `fenetre.listes` (chemin(), choisir(), actualiser()).
+- Tests Linux hors écran, `tests/` un processus par fichier : seul échec, le guide anglais MISE_A_JOUR, déjà présent sur `main`. Essayé avec 14 projets et 117 études fictives. Windows non essayé.
+- Prochaine action : essai par Louis sous Windows.
+
+## 2026-12-25 — Claude — M10, traction jusqu’à rupture — calculée, conforme
+
+- Branche `claude/project-thread-7lm7is` → `main`, base `03a4a5a`. Nouveaux : `exemples/Demonstrations/Traction jusqu a rupture/`, `outils/demonstrations/42CrMo4.json`. Modifiés : creer_etudes 1.8, test_hub_demonstrations 1.8, materiaux_demonstration.json, docs/demonstrations.md 1.9, ROADMAP, docs/etat_versions v3.81. Aucun module de SimulHub modifié.
+- **Louis fournit l’éprouvette et la fiche 42CrMo4, et accepte leur publication (25/12).** La CAO n’est pas dessinée par le script : il reprend celle qui est livrée.
+- Têtes pilotées par /RBE2 en Z seulement : un /RBODY lierait aussi X et Y, déjà bloqués par les symétries.
+- Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits d’essai ; .rad relu par un calcul 3D explicite indépendant (36,5 kN sur le quart, rupture vers 5,2 mm).
+- Non vérifié : Windows, vrai catalogue CFG, Starter, Engine. Première /RBE2 destinée à un vrai Starter.
+- 25/12, essai de Louis : le calcul tourne, mais **pas de rupture** à 6,3 mm. À sa demande : course de 10,9 mm, striction raffinée (0,3 mm), mass scaling admis (essai quasi statique). La CAO est coupée en trois tronçons collés, car un balayage a des couches égales. Contrôle 3D indépendant sur le nouveau .rad : rupture à 5,4 mm, ou 6,0 mm avec un critère 25 % plus tolérant. Écart avec OpenRADIOSS non expliqué. etat_versions v3.83.
+- 25/12, second calcul de Louis (T01 relu par Claude) : **rupture entre 5,5 et 5,7 mm**, 36,5 kN au maximum, conforme aux calculs indépendants (36,5 kN ; 5,4 à 6,0 mm).
+- Même PR, à la demande de Louis : le `.csv` des courbes est rangé dans `resultats/csv` (sortie « voisin », exception A10 dans hub_actions). etat_versions v3.84.
+- PR 101 fusionnée le 25/12. Prochaine action : Louis confirme sous Windows que le `.csv` arrive dans `resultats/csv`.
+
+## 2026-12-25 — Claude — M10, assemblage mécanique : levier sur pivot — calculé, conforme
 
 - Branche `claude/project-thread-7lm7is` → `main`. Nouveau : `exemples/Demonstrations/Levier sur pivot/`. Modifiés : creer_etudes 1.7, test_hub_demonstrations 1.7, docs/demonstrations.md 1.8, ROADMAP, docs/etat_versions v3.79.
 - **Décision de Louis (25/12) : mettre une articulation pivot dans cette démo**, pour essayer les liaisons, jusque-là reportées. Première /PROP/TYPE45 destinée à un vrai Starter ; les autres articulations restent non essayées.
 - 25/12, essai de Louis au Starter : erreur 1768. **Une /PROP/TYPE45 s’attache à un nœud secondaire du /RBODY, jamais au nœud maître.** Corrigé dans l’export (AR6, ER5), avec /IOFLAG pour les historiques de rotation. etat_versions v3.80.
 - Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits d’essai ; .rad relu par un calcul par éléments finis indépendant (1 500 N sur la butée).
 - Non vérifié : Windows, vrai catalogue CFG, Starter, Engine.
-- Prochaine action : calcul par Louis.
+- 25/12, calcul de Louis (T01 relu par Claude) : **conforme**, 1 500 N sur la butée, paliers immobiles, bout à −0,305 mm. La raideur de blocage du pivot était vide : l’Engine l’a acceptée. Les forces du T01 sont des impulsions, à dériver (guide corrigé).
+- Prochaine action : aucune pour cette étude.
 
 ## 2026-12-24 — Claude — M10, compression d’un élastomère — en revue
 

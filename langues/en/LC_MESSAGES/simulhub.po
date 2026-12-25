@@ -66,6 +66,10 @@ msgid "« {nom} » est un nom réservé par Windows."
 msgstr "\"{nom}\" is a name reserved by Windows."
 
 #: coeur/hub_actions.py
+msgid "L'outil s'est terminé sans erreur, mais son fichier est introuvable : {source}"
+msgstr "The tool finished without error, but its file cannot be found: {source}"
+
+#: coeur/hub_actions.py
 msgid "Étude introuvable : {dossier_etude}"
 msgstr "Study not found: {dossier_etude}"
 
@@ -140,6 +144,10 @@ msgstr "Cannot create: {chemin} ({erreur})"
 #: coeur/hub_actions.py
 msgid "Un fichier porte déjà ce nom, impossible d'en faire un dossier : {courant}"
 msgstr "A file already has this name, it cannot become a folder: {courant}"
+
+#: coeur/hub_actions.py
+msgid "La conversion a réussi, mais le fichier n'a pas pu être rangé dans {dossier}. Il est peut-être ouvert dans un autre programme. Il reste ici : {source}\n{erreur}"
+msgstr "The conversion succeeded, but the file could not be moved to {dossier}. It may be open in another program. It remains here: {source}\n{erreur}"
 
 #: coeur/hub_actions.py
 msgid "Export impossible ({erreur})"
@@ -2585,10 +2593,6 @@ msgstr "Settings"
 msgid "Réglages (Ctrl+,) : racines, outils, environnements, préférences, thème et branche principale de la carte."
 msgstr "Settings (Ctrl+,): roots, tools, environments, preferences, theme and main branch of the map."
 
-#: bureau/hub_gui.py serveur/appli/hub_web.py
-msgid "Études"
-msgstr "Studies"
-
 #: bureau/hub_gui.py
 msgid "Nouveau projet : un dossier sous la première racine déclarée."
 msgstr "New project: a folder under the first declared root."
@@ -2598,12 +2602,8 @@ msgid "Étude"
 msgstr "Study"
 
 #: bureau/hub_gui.py
-msgid "Nouvelle étude dans le projet sélectionné, avec son squelette de sous-dossiers. Sélectionnez d'abord un projet."
-msgstr "New study in the selected project, with its skeleton of sub-folders. Select a project first."
-
-#: bureau/hub_gui.py
-msgid "Filtrer projets et études…"
-msgstr "Filter projects and studies…"
+msgid "Nouvelle étude dans le projet affiché, avec son squelette de sous-dossiers. Choisissez d'abord un projet."
+msgstr "New study in the displayed project, with its skeleton of sub-folders. Choose a project first."
 
 #: bureau/hub_gui.py serveur/appli/hub_web.py
 msgid "Calculs"
@@ -2654,8 +2654,8 @@ msgid "Aucun projet trouvé. Créez un projet avec le bouton à côté de « Ét
 msgstr "No project found. Create a project with the button next to \"Study\", or declare your simulations folder in Settings (Roots tab)."
 
 #: bureau/hub_gui.py
-msgid "Sélectionnez une étude dans la liste de gauche pour voir son pipeline. Pour en créer une : choisissez un projet, puis « Étude »."
-msgstr "Select a study in the list on the left to see its pipeline. To create one: choose a project, then \"Study\"."
+msgid "Choisissez un projet dans la colonne de gauche, puis une étude pour voir son pipeline. Pour en créer une : un projet, puis « Étude »."
+msgstr "Choose a project in the left column, then a study to see its pipeline. To create one: a project, then \"Study\"."
 
 #: bureau/hub_gui.py
 msgid "Note ajoutée à l'étude."
@@ -2740,6 +2740,10 @@ msgstr "Settings saved."
 #: bureau/hub_gui.py
 msgid "Opération interrompue à votre demande."
 msgstr "Operation stopped at your request."
+
+#: bureau/hub_gui.py bureau/hub_gui_liste_etudes.py serveur/appli/hub_web.py
+msgid "Études"
+msgstr "Studies"
 
 #: bureau/hub_gui.py
 msgid "Projets et études, avec leur pipeline (Ctrl+1)."
@@ -2834,8 +2838,8 @@ msgid "Aucun projet sélectionné"
 msgstr "No project selected"
 
 #: bureau/hub_gui.py
-msgid "Sélectionnez d'abord un projet dans l'arbre de gauche."
-msgstr "Select a project in the tree on the left first."
+msgid "Choisissez d'abord un projet dans la colonne de gauche."
+msgstr "Choose a project in the left column first."
 
 #: bureau/hub_gui.py
 msgid "Aucune archive"
@@ -2894,8 +2898,8 @@ msgid "{n} projet(s), {nb_etudes} étude(s), {n2} ligne(s) de journal."
 msgstr "{n} project(s), {nb_etudes} study(ies), {n2} log line(s)."
 
 #: bureau/hub_gui.py
-msgid "{chemin}\n{nombre_fichiers} fichier(s), {taille}"
-msgstr "{chemin}\n{nombre_fichiers} file(s), {taille}"
+msgid "Ordre des études non enregistré"
+msgstr "Study order not saved"
 
 #: bureau/hub_gui.py
 msgid "Choix d'outil non enregistré"
@@ -3076,10 +3080,6 @@ msgstr "{libelle} running"
 #: bureau/hub_gui.py
 msgid "Prochaine : {libelle_phase}"
 msgstr "Next: {libelle_phase}"
-
-#: bureau/hub_gui.py
-msgid "{chemin}\n{n} étude(s)"
-msgstr "{chemin}\n{n} study(ies)"
 
 #: bureau/hub_gui.py
 msgid "À refaire — {libelle}"
@@ -5360,8 +5360,8 @@ msgid "Choisissez une étude"
 msgstr "Choose a study"
 
 #: bureau/hub_gui_etude.py
-msgid "Pour créer une étude dans ce projet : bouton « Étude » au-dessus de la liste. Les fichiers posés à la racine du projet sont partagés entre ses études."
-msgstr "To create a study in this project: \"Study\" button above the list. Files placed at the root of the project are shared between its studies."
+msgid "Pour créer une étude dans ce projet : bouton « Étude » au-dessus de ses études. Les fichiers posés à la racine du projet sont partagés entre ses études."
+msgstr "To create a study in this project: \"Study\" button above its studies. Files placed at the root of the project are shared between its studies."
 
 #: bureau/hub_gui_etude.py
 msgid "Notes de l'étude : hypothèses et choix communs à toutes les phases."
@@ -6307,6 +6307,96 @@ msgstr "Axis: edge {arete}."
 #: bureau/hub_gui_geometrie.py
 msgid "Axe : arête choisie ({a} → {b})."
 msgstr "Axis: chosen edge ({a} → {b})."
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "auj."
+msgstr "today"
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "hier"
+msgstr "yest."
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "{n} ans"
+msgstr "{n} yr"
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "Projets"
+msgstr "Projects"
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "Filtrer…"
+msgstr "Filter…"
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "Cherche dans les noms de projets et d'études."
+msgstr "Searches project and study names."
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "Cherche dans les études de ce projet."
+msgstr "Searches the studies of this project."
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "Ordre des études. « Par état » : à refaire, en cours, à poursuivre, puis terminées."
+msgstr "Order of the studies. \"By status\": to redo, in progress, to continue, then done."
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "Aucun projet ni étude ne correspond."
+msgstr "No matching project or study."
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "Choisissez un projet pour voir ses études."
+msgstr "Choose a project to see its studies."
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "{n} j"
+msgstr "{n} d"
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "{n} sem."
+msgstr "{n} wk"
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "{n} mois"
+msgstr "{n} mo"
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "Récentes d'abord"
+msgstr "Recent first"
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "Par nom"
+msgstr "By name"
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "Par état"
+msgstr "By status"
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "Aucune étude dans ce projet."
+msgstr "No study in this project."
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "Aucune étude ne correspond au filtre."
+msgstr "No study matches the filter."
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "{chemin}\n{n} étude(s)"
+msgstr "{chemin}\n{n} study(ies)"
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "{n} sur {total}"
+msgstr "{n} of {total}"
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "{n} étude"
+msgid_plural "{n} études"
+msgstr[0] "{n} study"
+msgstr[1] "{n} studies"
+
+#: bureau/hub_gui_liste_etudes.py
+msgid "{nombre_fichiers} fichier(s), {taille}"
+msgstr "{nombre_fichiers} file(s), {taille}"
 
 #: bureau/hub_gui_materiau.py
 msgid "Matériau de la bibliothèque"
@@ -10250,6 +10340,10 @@ msgid "Pièce {tag} : formulation tétraédrique incompatible avec AMS. Choisiss
 msgstr "Part {tag}: tetrahedral formulation incompatible with AMS. Select the standard formulation in properties."
 
 #: mailleur/hub_export_rad.py
+msgid "{ligne} : matériau plastique sur des éléments à un point d'intégration (pièces {pieces}). Si la pièce fléchit ou se plisse, le résultat peut être faux. Choisissez « H8C · 8 points » (Isolid 17) dans sa propriété. Le calcul sera plus long."
+msgstr "{ligne}: plastic material on elements with one integration point (parts {pieces}). If the part bends or folds, the result may be wrong. Choose “H8C · 8 points” (Isolid 17) in its property. The run will take longer."
+
+#: mailleur/hub_export_rad.py
 msgid "Remplacement non confirmé pour {nom}."
 msgstr "Replacement not confirmed for {nom}."
 
@@ -11048,6 +11142,24 @@ msgstr "Three points O, X and Y are required."
 #: mailleur/hub_reperes.py
 msgid "Repère local invalide. Choisissez trois points distincts et non alignés."
 msgstr "Invalid local coordinate system. Choose three distinct non-collinear points."
+
+#~ msgid "Nouvelle étude dans le projet sélectionné, avec son squelette de sous-dossiers. Sélectionnez d'abord un projet."
+#~ msgstr "New study in the selected project, with its skeleton of sub-folders. Select a project first."
+
+#~ msgid "Filtrer projets et études…"
+#~ msgstr "Filter projects and studies…"
+
+#~ msgid "Sélectionnez une étude dans la liste de gauche pour voir son pipeline. Pour en créer une : choisissez un projet, puis « Étude »."
+#~ msgstr "Select a study in the list on the left to see its pipeline. To create one: choose a project, then \"Study\"."
+
+#~ msgid "Sélectionnez d'abord un projet dans l'arbre de gauche."
+#~ msgstr "Select a project in the tree on the left first."
+
+#~ msgid "{chemin}\n{nombre_fichiers} fichier(s), {taille}"
+#~ msgstr "{chemin}\n{nombre_fichiers} file(s), {taille}"
+
+#~ msgid "Pour créer une étude dans ce projet : bouton « Étude » au-dessus de la liste. Les fichiers posés à la racine du projet sont partagés entre ses études."
+#~ msgstr "To create a study in this project: \"Study\" button above the list. Files placed at the root of the project are shared between its studies."
 
 #~ msgid "Trois sommets dans l’ordre O, Y, Z ou coordonnées globales en mm. La direction OZ est prioritaire. Les coordonnées restent fixes après modification de la CAO."
 #~ msgstr "Three vertices in O, Y, Z order or global coordinates in mm. OZ takes priority. Coordinates stay fixed when the CAD model changes."
