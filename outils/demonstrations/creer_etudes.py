@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — creer_etudes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.11 (2026-12-25 : tube écrasé de 75 mm) ; 1.10 (2026-12-25 : écrasement axial d'un tube) ; 1.9 (2026-12-25 : traction, striction raffinée, course plus longue, mass scaling) ; 1.8 (2026-12-25 : traction jusqu'à rupture, éprouvette et 42CrMo4 de Louis) ; 1.7 (2026-12-25 : levier sur pivot et butée) ; 1.6 (2026-12-25 : contact de démonstration, Istf 4 dans la bibliothèque) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.12 (2026-12-25 : tube en éléments à intégration complète) ; 1.11 (2026-12-25 : tube écrasé de 75 mm) ; 1.10 (2026-12-25 : écrasement axial d'un tube) ; 1.9 (2026-12-25 : traction, striction raffinée, course plus longue, mass scaling) ; 1.8 (2026-12-25 : traction jusqu'à rupture, éprouvette et 42CrMo4 de Louis) ; 1.7 (2026-12-25 : levier sur pivot et butée) ; 1.6 (2026-12-25 : contact de démonstration, Istf 4 dans la bibliothèque) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -60,11 +60,11 @@ if str(RACINE) not in sys.path:                     # lancé comme script
 import numpy as np
 
 from mailleur import hub_articulations as ha, hub_calcul as ca, hub_definitions_cao as dc, hub_fichier_modele as fm
-from mailleur import hub_identite_cao as ic, hub_lanceur as hl, hub_maillage_cao as mc
+from mailleur import hub_identite_cao as ic, hub_lanceur as hl, hub_proprietes as hp, hub_maillage_cao as mc
 from mailleur.hub_force_distribuee import DISTRIBUEE
 from radcoeur import rad_materiaux as rm
 
-__version__ = "1.11"
+__version__ = "1.12"
 
 PROJET = "Demonstrations"        # sans accent : le chemin est donné au solveur
 POUTRE = "Poutre en flexion"
@@ -861,6 +861,11 @@ def creer_tube(dossier: Path) -> Path:
                    dc.materiau("Plateaux acier", "S235", "elastique", [bas, haut])],
         conditions=[blocage("Symetrie X", "X"), blocage("Symetrie Y", "Y"),
                     blocage("Base du tube", "XYZ"), blocage("Appui plateau bas", "XYZ")],
+        # Isolid 24 (HEPH, 1 point), le choix automatique, a donné chez Louis un tube qui se
+        # tasse au lieu de plisser. Un calcul séparé retrouve cette forme si la stabilisation
+        # de flexion reste élastique. Isolid 17 plastifie en 8 points ; Icpre 1 évite le
+        # verrouillage en volume.
+        proprietes=[hp.propriete("Tube integration complete", [tube], dict(Isolid=17, Icpre=1))],
         contacts=[dc.contact("Plis du tube", RECETTE_AUTO, {"corps": [tube]}),
                   *(dc.contact(nom, RECETTE, {"corps_a": [tube], "corps_b": [p]})
                     for nom, p in (("Contact plateau haut", haut), ("Contact plateau bas", bas)))]).en_dict()

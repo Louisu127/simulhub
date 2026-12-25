@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_demonstrations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.11 (2026-12-25 : tube écrasé de 75 mm) ; 1.10 (2026-12-25 : écrasement de tube) ; 1.9 (2026-12-25 : traction, striction raffinée) ; 1.8 (2026-12-25 : traction jusqu'à rupture) ; 1.7 (2026-12-25 : levier sur pivot) ; 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.12 (2026-12-25 : tube en Isolid 17) ; 1.11 (2026-12-25 : tube écrasé de 75 mm) ; 1.10 (2026-12-25 : écrasement de tube) ; 1.9 (2026-12-25 : traction, striction raffinée) ; 1.8 (2026-12-25 : traction jusqu'à rupture) ; 1.7 (2026-12-25 : levier sur pivot) ; 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -492,6 +492,10 @@ def test_tube_paire_rad(tmp_path):
     assert len(m.elements_ids) < 30000                                # reste calculable en une fois
     assert texte.count("/INTER/TYPE25/") == 3 and texte.count("/MAT/PLAS_JOHNS/") == 1
     assert sum("Auto-contact" in l for l in r.lignes) == 1
+    # Tube en intégration complète : avec un seul point, il se tasse au lieu de plisser.
+    cartes = texte.splitlines()
+    formulations = [cartes[k + 1].split()[:3] for k, l in enumerate(cartes) if l.startswith("#   Isolid")]
+    assert sorted(formulations) == [["17", "-1", "1"], ["24", "-1", "-1"], ["24", "-1", "-1"]]
     # Les plateaux ne touchent pas le tube au départ : JEU_PRESSE de chaque côté.
     tube = np.bincount(m.elements_pieces).argmax()                    # la pièce la plus maillée
     z = m.noeuds[np.unique(m.elements[m.elements_pieces == tube]), 2]

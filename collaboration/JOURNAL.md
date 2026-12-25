@@ -9,6 +9,7 @@
 - Réserve : le contrôle 3D qui relit le .rad donne 51 ou 85 kN selon la raideur anti-sablier choisie. Il confirme les plis, pas l’effort.
 - Non vérifié : Windows, vrai catalogue CFG, Starter, Engine.
 - 25/12, premier calcul de Louis : **pas d’auto-contact** à 60 mm. À sa demande, course portée à 75 mm (5 ms). Les calculs séparés prévoyaient le contact dès 21 à 28 mm : écart non expliqué, T01 ou capture demandés. etat_versions v3.86.
+- 25/12, capture de Louis : le tube se tasse (rayon et épaisseur en hausse) et ne fait qu’un grand pli. Forme retrouvée par un calcul séparé quand la stabilisation de flexion d’un élément à un point reste élastique. Tube passé en Isolid 17, Icpre 1. **Le choix automatique (Isolid 24) peut donc mal convenir à la flexion plastique** ; à confirmer par le calcul de Louis avant d’en tirer une règle. etat_versions v3.87.
 - Prochaine action : nouveau calcul par Louis, puis relecture et fusion.
 
 ## 2026-12-25 — Claude — M10, traction jusqu’à rupture — calculée, en revue

@@ -1,6 +1,6 @@
 # Études de démonstration (lot M10)
 
-**Version de ce fichier : 1.14 (2026-12-25 : tube écrasé de 75 mm ; 1.13 : écrasement de tube ; 1.12 : traction calculée jusqu'à la rupture ; 1.11 : traction, striction raffinée et course plus longue ; 1.10 : résultats du levier, forces à dériver ; 1.9 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
+**Version de ce fichier : 1.15 (2026-12-25 : tube en éléments à intégration complète ; 1.14 : tube écrasé de 75 mm ; 1.13 : écrasement de tube ; 1.12 : traction calculée jusqu'à la rupture ; 1.11 : traction, striction raffinée et course plus longue ; 1.10 : résultats du levier, forces à dériver ; 1.9 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
 
 Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
 courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
@@ -305,6 +305,8 @@ deux plateaux. Il se plisse en accordéon. L'étude montre l'**auto-contact**, l
 - La base du tube est encastrée. Le plateau haut descend de 75 mm en 5 ms, en partant du repos. Le plateau bas,
   fixe, retient le premier pli, qui descend sous la base.
 - Trois contacts : « Plis du tube » (le tube sur lui-même) et un contact par plateau.
+- Tube en éléments à **intégration complète** (Isolid 17, 8 points), réglés dans la propriété « Tube integration complete ».
+  Le calcul est plus long qu'avec un point par élément. Les plateaux gardent le choix automatique.
 - Éléments solides : 3 à 4 mailles dans l'épaisseur. Un tube plus mince demanderait des coques, que SimulHub ne traite pas encore.
 - **Mass scaling** (/DT/NODA/CST) : pas de temps tenu à 6 × 10⁻⁸ s. Masse ajoutée attendue : 30 à 37 %.
 - La loi ne dépend pas de la vitesse. Un écrasement deux fois plus lent baisse l'effort moyen de 3 % seulement (calcul axisymétrique).
@@ -333,14 +335,15 @@ Valeurs sur le **quart** de modèle, à 75 mm de course.
   Abramowicz et Jones, `P = M₀ (20,79 √(D/t) + 11,90) / k`, avec `M₀ = σ₀ t² / (2√3)` et `k = 0,86 − 0,568 √(t/D)`
   ([source](https://journals.utm.my/aej/article/download/15458/6967/47239)). Elles supposent un métal sans écrouissage. σ₀ est ici
   la contrainte moyenne de la loi jusqu'à la déformation moyenne des plis, soit 452 à 461 MPa : c'est un choix, qui pèse sur le résultat.
-- **Course de 75 mm** : au premier modèle (60 mm), Louis n'a pas vu d'auto-contact, alors que les calculs séparés le prévoient dès 21 à 28 mm.
-  L'écart n'est pas expliqué. Ne pas dépasser 80 mm environ : tous les plis sont alors tassés et l'effort monte très vite.
+- **Pourquoi l'intégration complète.** Avec Isolid 24 (un point, choix automatique de SimulHub), Louis a obtenu un tube qui se tasse et
+  s'élargit, avec un seul grand pli à 60 mm. Un calcul séparé retrouve cette forme quand la raideur de flexion interne des éléments
+  reste élastique pendant que le métal plastifie. Cause probable, pas prouvée dans OpenRADIOSS. Comparer les deux formulations est un bon essai.
+- **Course de 75 mm** : ne pas dépasser 80 mm environ. Tous les plis sont alors tassés et l'effort monte très vite.
 - L'effort oscille à chaque pli. Comparer l'effort **moyen**, pas une valeur instantanée.
-- Un petit calcul 3D, qui relit le `.rad` généré, garde des plis en accordéon sur tout le tour. Son effort dépend beaucoup de la raideur
-  donnée à ses éléments à un seul point d'intégration contre le « sablier » : 51 kN si elle est faible, 85 kN si elle est forte (tube entier,
-  relevés vers 42 et 57 mm de course). Il ne départage donc pas la théorie. Dans OpenRADIOSS, l'étude laisse la formulation automatique.
-- À contrôler dans le listing : énergie de sablier et énergie cinétique petites devant l'énergie interne.
-- Ces calculs ne disent rien du solveur lui-même. Calcul OpenRADIOSS **pas encore fait**.
+- Un petit calcul 3D à un point, qui relit le `.rad`, garde des plis en accordéon sur tout le tour. Son effort varie de 51 à 85 kN (tube entier)
+  selon la raideur anti-sablier : même sensibilité. Le calcul axisymétrique, à intégration complète, n'a pas ce réglage.
+- À contrôler dans le listing : énergie cinétique petite devant l'énergie interne.
+- Ces calculs ne disent rien du solveur lui-même. Cette version du modèle n'est **pas encore calculée** avec OpenRADIOSS.
 
 ## Bibliothèques
 
