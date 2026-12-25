@@ -1670,3 +1670,16 @@ def test_empreinte_change_avec_le_contenu(tmp_path):
     vues.append(empreinte_scan(scanner(config)[0]))
     assert len(set(vues)) == 4
     assert empreinte_scan([]) == frozenset()
+
+
+def test_sortie_voisine(tmp_path):
+    """I15, 4.16 : nom complet de l'entrée + extension ; rien pour les autres modes."""
+    from coeur.hub_core import sortie_voisine
+    base = "environnement = radioss"
+    ini = INI_ENV.replace(base, base + "\nsortie = voisin\nextension_sortie = .csv")
+    outil = config_pour(tmp_path, tmp_path / "simu", ini).outils["radioss"]
+    assert sortie_voisine(outil, Path("m/essai_v1.2T01")) == Path("m/essai_v1.2T01.csv")
+    ordinaire = config_pour(tmp_path, tmp_path / "simu", INI_ENV).outils["radioss"]
+    assert sortie_voisine(ordinaire, Path("m/aT01")) is None
+    with pytest.raises(ErreurConfiguration):         # sans extension, le nom est inconnu
+        config_pour(tmp_path, tmp_path / "simu", INI_ENV.replace(base, base + "\nsortie = voisin"))

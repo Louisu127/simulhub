@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_actions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.9 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 2.8 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 2.7
+VERSION : 2.10 (2026-12-25 : ranger_sortie, A10) ; 2.9 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 2.8 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 2.7
 ================================================================================
 
 ROLE DU MODULE
@@ -82,6 +82,13 @@ INVARIANTS METIER
           contenu n'est pas un modèle.
       Les deux écrivent sous un nom provisoire puis renomment : une coupure
       ne laisse jamais un fichier à moitié écrit à la place du bon.
+  A10 (VERSION 2.10) RANGER UNE SORTIE D'OUTIL. `ranger_sortie` déplace UN
+      fichier, seule exception au « ne déplace jamais » de A1 : celui qu'un
+      outil vient d'écrire à côté de son entrée (sortie = voisin, I15), vers
+      le sous-dossier que le .ini lui donne. Il peut remplacer la sortie d'une
+      conversion précédente : l'appelant a fait confirmer cet écrasement avant
+      de lancer l'outil. Si le déplacement échoue, le fichier produit reste où
+      l'outil l'a écrit, et le message dit où.
   A3  Toute écriture reste sous une racine déclarée dans le .ini. Un nom
       contenant un séparateur de chemin, un « .. » ou un caractère interdit est
       refusé avant toute opération disque : on ne sort jamais de l'arborescence
@@ -112,7 +119,7 @@ from coeur.hub_core import Configuration, ErreurSimulHub
 
 from coeur.hub_langue import tr
 
-__version__ = "2.9"
+__version__ = "2.10"
 
 # Caractères interdits par Windows dans un nom de fichier ou de dossier. La
 # liste est appliquée sur tous les systèmes : le poste de travail réel est sous
@@ -257,6 +264,42 @@ def assurer_sous_dossier(dossier_etude: Path, nom: str,
             )
         _creer_dossier(courant)
     return courant
+
+
+def ranger_sortie(source: Path, cible: Path, config: Configuration) -> Path:
+    """Déplace la sortie qu'un outil vient d'écrire à côté de son entrée (A10).
+
+    Args:
+        source : fichier écrit par l'outil.
+        cible  : place voulue, dans un dossier qui existe déjà
+                 (assurer_sous_dossier).
+        config : configuration, pour vérifier qu'on reste sous une racine.
+
+    Returns:
+        Le chemin final. Rien n'est fait si la source est déjà à sa place.
+
+    Raises:
+        ErreurAction : sortie introuvable, hors racine, ou déplacement refusé
+        (fichier ouvert dans un tableur, par exemple).
+    """
+    source, cible = Path(source), Path(cible)
+    if not source.is_file():
+        raise ErreurAction(
+            tr("L'outil s'est terminé sans erreur, mais son fichier est introuvable : "
+               "{source}").format(source=source))
+    if source.resolve() == cible.resolve():
+        return cible
+    for chemin in (source, cible):
+        _verifier_sous_racine(chemin, config)  # A3
+    try:
+        os.replace(source, cible)              # même étude, donc même disque
+    except OSError as erreur:
+        raise ErreurAction(
+            tr("La conversion a réussi, mais le fichier n'a pas pu être rangé dans "
+               "{dossier}. Il est peut-être ouvert dans un autre programme. Il reste "
+               "ici : {source}\n{erreur}").format(dossier=cible.parent, source=source, erreur=erreur)
+        ) from erreur
+    return cible
 
 
 def _effacer(chemin: Path) -> None:

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_travaux.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-16 : messages affichés traduisibles par tr() (coeur.hub_langue)) ; 1.1 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.0
+VERSION : 1.3 (2026-12-25 : sortie « voisin », rangée après succès) ; 1.2 (2026-12-16 : messages affichés traduisibles par tr() (coeur.hub_langue)) ; 1.1 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.0
 ================================================================================
 
 ROLE DU MODULE
@@ -92,11 +92,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from coeur.hub_actions import assurer_sous_dossier
+from coeur.hub_actions import assurer_sous_dossier, ranger_sortie
 from coeur.hub_core import (
     SORTIE_ARGUMENT,
     SORTIE_FICHIER,
     SORTIE_FLUX,
+    SORTIE_VOISIN,
     Configuration,
     ContenuPhase,
     ErreurSimulHub,
@@ -105,6 +106,7 @@ from coeur.hub_core import (
     Unite,
     constituer_unites,
     scanner,
+    sortie_voisine,
     toutes_les_etudes,
 )
 from coeur.hub_etat import STATUT_FAIT, ecrire_etat, lire_etat
@@ -119,7 +121,7 @@ from coeur.hub_outils import (
 
 from coeur.hub_langue import tr
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 # Statuts d'un travail. Chaînes et non énumération : ils sont écrits tels
 # quels dans le journal JSON et lus par l'interface web.
@@ -159,6 +161,8 @@ class Lancement:
     # la sortie standard. Pour « argument », le chemin est dans la commande ;
     # renseigner les deux ferait écrire le fichier deux fois.
     fichier_sortie: Path | None = None
+    # (1.3) Sortie « voisin » : (fichier écrit par l'outil, place voulue).
+    a_ranger: tuple[Path, Path] | None = None
     # Numéro dans le lot COMPLET, attribué avant le découpage en paquets.
     numero: int = 0
     total: int = 1
@@ -196,9 +200,12 @@ def destination(config: Configuration, chemin_etude: Path, outil: Outil,
     vient de l'UNITE : en mode groupe, c'est le nom de base de la série qui
     nomme le fichier unique, pas le premier pas de temps.
     """
-    if outil.sortie not in (SORTIE_FLUX, SORTIE_ARGUMENT):
+    if outil.sortie not in (SORTIE_FLUX, SORTIE_ARGUMENT, SORTIE_VOISIN):
         return None
     dossier = dossier_sortie(config, chemin_etude, outil) or unite.dossier
+    voisine = sortie_voisine(outil, unite.principal.chemin)
+    if voisine is not None:                  # nom choisi par l'outil, gardé tel quel
+        return dossier / voisine.name
     # Une unité d'un seul fichier garde le nom complet de son entrée : sinon
     # 300 animations converties une à une produiraient 300 fois le même nom.
     nom = unite.base if len(unite.fichiers) > 1 else unite.principal.chemin.stem
@@ -211,7 +218,7 @@ def dossier_execution(config: Configuration, chemin_etude: Path, outil: Outil,
 
     Déterminant : OpenRADIOSS écrit ses résultats là où il tourne. Un outil
     qui range ses sorties à part sans que SimulHub nomme le fichier
-    (sortie = fichier + sous_dossier_sortie, cas de th_to_csv) est exécuté
+    (sortie = fichier + sous_dossier_sortie) est exécuté
     DANS le dossier cible. Sinon, dans le dossier des entrées.
     """
     if outil.sortie == SORTIE_FICHIER and outil.sous_dossier_sortie:
@@ -262,6 +269,8 @@ def preparer_lancements(config: Configuration, chemin_etude: Path, outil: Outil,
             dossier_travail=dossier_execution(config, chemin_etude, outil, unite),
             libelle=unite.libelle,
             fichier_sortie=cible if outil.sortie == SORTIE_FLUX else None,
+            a_ranger=((sortie_voisine(outil, unite.principal.chemin), cible)
+                      if outil.sortie == SORTIE_VOISIN else None),
         ))
     total = len(lancements)
     for numero, lancement in enumerate(lancements, start=1):
@@ -638,6 +647,8 @@ class GestionnaireTravaux:
                         execution=execution,
                         fichier_sortie=lancement.fichier_sortie,
                     )
+                    if code == 0 and lancement.a_ranger and not execution.arret_demande:
+                        ranger_sortie(*lancement.a_ranger, self.config)
                 except ErreurSimulHub as erreur:
                     code, message = CODE_LANCEMENT_IMPOSSIBLE, str(erreur)
                     break

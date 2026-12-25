@@ -214,3 +214,9 @@ def test_solveur_telechargeable_par_l_installeur(config):
     # Noms réels du zip latest-20261011.
     assert set(outil.executables) == {f"exec/{n}_win64.exe" for n in (
         "starter", "engine", "anim_to_vtk", "th_to_csv")}
+
+
+def test_courbes_converties_rangees(config):
+    """.ini 4.23 : th_to_csv écrit à côté du Txx, SimulHub range le .csv dans resultats/csv."""
+    outil = config.outils["th_to_csv"]
+    assert (outil.sortie, outil.extension_sortie, outil.sous_dossier_sortie) == ("voisin", ".csv", "resultats/csv")

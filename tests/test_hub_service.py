@@ -355,7 +355,7 @@ def test_version_ini(tmp_path):
     assert s.version_ini(a) == "1.0" and s.version_ini(tmp_path / "absent") == ""
     assert s.avertissement_version_ini(a, a) == ""
     assert "1.1" in s.avertissement_version_ini(a, b)
-    assert s.version_ini(INI_LIVRE) == "1.4"
+    assert s.version_ini(INI_LIVRE) == "1.5"
 
 
 def test_reglages_prepomax(tmp_path):

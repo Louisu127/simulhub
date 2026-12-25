@@ -1,13 +1,26 @@
 # Journal de reprise partagé
 
-## 2026-12-25 — Claude — M10, assemblage mécanique : levier sur pivot — en revue
+## 2026-12-25 — Claude — M10, traction jusqu’à rupture — calculée, en revue
+
+- Branche `claude/project-thread-7lm7is` → `main`, base `03a4a5a`. Nouveaux : `exemples/Demonstrations/Traction jusqu a rupture/`, `outils/demonstrations/42CrMo4.json`. Modifiés : creer_etudes 1.8, test_hub_demonstrations 1.8, materiaux_demonstration.json, docs/demonstrations.md 1.9, ROADMAP, docs/etat_versions v3.81. Aucun module de SimulHub modifié.
+- **Louis fournit l’éprouvette et la fiche 42CrMo4, et accepte leur publication (25/12).** La CAO n’est pas dessinée par le script : il reprend celle qui est livrée.
+- Têtes pilotées par /RBE2 en Z seulement : un /RBODY lierait aussi X et Y, déjà bloqués par les symétries.
+- Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits d’essai ; .rad relu par un calcul 3D explicite indépendant (36,5 kN sur le quart, rupture vers 5,2 mm).
+- Non vérifié : Windows, vrai catalogue CFG, Starter, Engine. Première /RBE2 destinée à un vrai Starter.
+- 25/12, essai de Louis : le calcul tourne, mais **pas de rupture** à 6,3 mm. À sa demande : course de 10,9 mm, striction raffinée (0,3 mm), mass scaling admis (essai quasi statique). La CAO est coupée en trois tronçons collés, car un balayage a des couches égales. Contrôle 3D indépendant sur le nouveau .rad : rupture à 5,4 mm, ou 6,0 mm avec un critère 25 % plus tolérant. Écart avec OpenRADIOSS non expliqué. etat_versions v3.83.
+- 25/12, second calcul de Louis (T01 relu par Claude) : **rupture entre 5,5 et 5,7 mm**, 36,5 kN au maximum, conforme aux calculs indépendants (36,5 kN ; 5,4 à 6,0 mm).
+- Même PR, à la demande de Louis : le `.csv` des courbes est rangé dans `resultats/csv` (sortie « voisin », exception A10 dans hub_actions). etat_versions v3.84.
+- Prochaine action : relecture et fusion par Louis.
+
+## 2026-12-25 — Claude — M10, assemblage mécanique : levier sur pivot — calculé, conforme
 
 - Branche `claude/project-thread-7lm7is` → `main`. Nouveau : `exemples/Demonstrations/Levier sur pivot/`. Modifiés : creer_etudes 1.7, test_hub_demonstrations 1.7, docs/demonstrations.md 1.8, ROADMAP, docs/etat_versions v3.79.
 - **Décision de Louis (25/12) : mettre une articulation pivot dans cette démo**, pour essayer les liaisons, jusque-là reportées. Première /PROP/TYPE45 destinée à un vrai Starter ; les autres articulations restent non essayées.
 - 25/12, essai de Louis au Starter : erreur 1768. **Une /PROP/TYPE45 s’attache à un nœud secondaire du /RBODY, jamais au nœud maître.** Corrigé dans l’export (AR6, ER5), avec /IOFLAG pour les historiques de rotation. etat_versions v3.80.
 - Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits d’essai ; .rad relu par un calcul par éléments finis indépendant (1 500 N sur la butée).
 - Non vérifié : Windows, vrai catalogue CFG, Starter, Engine.
-- Prochaine action : calcul par Louis.
+- 25/12, calcul de Louis (T01 relu par Claude) : **conforme**, 1 500 N sur la butée, paliers immobiles, bout à −0,305 mm. La raideur de blocage du pivot était vide : l’Engine l’a acceptée. Les forces du T01 sont des impulsions, à dériver (guide corrigé).
+- Prochaine action : aucune pour cette étude.
 
 ## 2026-12-24 — Claude — M10, compression d’un élastomère — en revue
 

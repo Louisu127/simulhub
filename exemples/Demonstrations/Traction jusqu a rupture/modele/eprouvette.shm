@@ -1,0 +1,501 @@
+{
+  "format": "simulhub-modele",
+  "version_format": 7,
+  "ecrit_par": "SimulHub 8.0-pre1",
+  "date": "2026-12-25T15:23:20",
+  "cao": {
+    "chemin": "../geometrie/eprouvette.step",
+    "taille": 64183,
+    "empreinte": "sha1:4aaf16c559eeb38ba0686c3ee827a5b0ee2867eb"
+  },
+  "selections": [
+    {
+      "nom": "Tete fixe",
+      "faces": [
+        {
+          "face": 2,
+          "genre": "Plane",
+          "point": [
+            7.162496307,
+            -4.648012603,
+            -50.0
+          ],
+          "signature": "occ:c2d16f076303f23ffa0c628c35523b7fda206863c397119605ae61128d11ff5d",
+          "parents": [
+            "9915b3e3-0565-4785-8a49-abdee1792de7"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Tete mobile",
+      "faces": [
+        {
+          "face": 15,
+          "genre": "Plane",
+          "point": [
+            7.162496307,
+            -4.648012603,
+            50.0
+          ],
+          "signature": "occ:b6f16a456d514f70407da891b5e75b62b6ef8e9a84f08eb6a36d9a50d44093bf",
+          "parents": [
+            "cad1afae-facb-442f-8522-5cdef2de8c13"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Symetrie X",
+      "faces": [
+        {
+          "face": 1,
+          "genre": "Plane",
+          "point": [
+            0.0,
+            -1.111130366,
+            -44.277745819
+          ],
+          "signature": "occ:6c8922cd257e1fe351a9f99ed74f6bd49512cd997d58172084fdf2ec54db2c08",
+          "parents": [
+            "9915b3e3-0565-4785-8a49-abdee1792de7"
+          ]
+        },
+        {
+          "face": 8,
+          "genre": "Plane",
+          "point": [
+            0.0,
+            -0.714017905,
+            1.663486834
+          ],
+          "signature": "occ:57fa8da070587b80615f342de2f3c715b2b6c3162fe79dec5a5690643b3e3548",
+          "parents": [
+            "2610239b-ccb2-4ea6-9897-be25796b7c8e"
+          ]
+        },
+        {
+          "face": 17,
+          "genre": "Plane",
+          "point": [
+            0.0,
+            -1.111130366,
+            44.277745819
+          ],
+          "signature": "occ:3b4f62069e7f1c420c7c39659d1569814be7cddbbddb0ebb60a721e31aadca39",
+          "parents": [
+            "cad1afae-facb-442f-8522-5cdef2de8c13"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Symetrie Y",
+      "faces": [
+        {
+          "face": 7,
+          "genre": "Plane",
+          "point": [
+            1.111130366,
+            -0.0,
+            -44.277745819
+          ],
+          "signature": "occ:03a0a51ad7c33b1af2e24d6d5be86f8f57cfb4318739e63ea6c17960ad9596f5",
+          "parents": [
+            "9915b3e3-0565-4785-8a49-abdee1792de7"
+          ]
+        },
+        {
+          "face": 14,
+          "genre": "Plane",
+          "point": [
+            0.733447974,
+            -0.0,
+            -1.64960824
+          ],
+          "signature": "occ:b9074debf29c15b88d7ba08deca729a8fef66fcc9351937f2f7eb6ef70edda30",
+          "parents": [
+            "2610239b-ccb2-4ea6-9897-be25796b7c8e"
+          ]
+        },
+        {
+          "face": 18,
+          "genre": "Plane",
+          "point": [
+            1.111130366,
+            -0.0,
+            44.277745819
+          ],
+          "signature": "occ:8e6f8f58c91b6eb06a2eba562d4780d4e85146df4bab001e4cf9ce3d69bddbcc",
+          "parents": [
+            "cad1afae-facb-442f-8522-5cdef2de8c13"
+          ]
+        }
+      ]
+    }
+  ],
+  "maillage": {
+    "par_piece": {
+      "9915b3e3-0565-4785-8a49-abdee1792de7": {
+        "taille": 0.9,
+        "taille_min": 0.1,
+        "ordre": 1,
+        "finesse": 12
+      },
+      "2610239b-ccb2-4ea6-9897-be25796b7c8e": {
+        "taille": 0.3,
+        "taille_min": 0.1,
+        "ordre": 1,
+        "finesse": 12
+      },
+      "cad1afae-facb-442f-8522-5cdef2de8c13": {
+        "taille": 0.9,
+        "taille_min": 0.1,
+        "ordre": 1,
+        "finesse": 12
+      }
+    },
+    "raffinements": [],
+    "balayages": [
+      {
+        "nom": "Longueur",
+        "genre": "extrusion",
+        "actif": true,
+        "faces": [
+          {
+            "face": 2,
+            "genre": "Plane",
+            "point": [
+              7.162496307,
+              -4.648012603,
+              -50.0
+            ],
+            "signature": "occ:c2d16f076303f23ffa0c628c35523b7fda206863c397119605ae61128d11ff5d",
+            "parents": [
+              "9915b3e3-0565-4785-8a49-abdee1792de7"
+            ]
+          },
+          {
+            "face": 9,
+            "genre": "Plane",
+            "point": [
+              0.503485637,
+              -1.413201981,
+              -7.5
+            ],
+            "signature": "occ:ff460f4798460dc656093b65b0512a1db6a802ef8772813ae6e32516f70b2c16",
+            "parents": [
+              "2610239b-ccb2-4ea6-9897-be25796b7c8e"
+            ]
+          },
+          {
+            "face": 20,
+            "genre": "Plane",
+            "point": [
+              0.503485637,
+              -1.413201981,
+              7.5
+            ],
+            "signature": "occ:e5edc391de5abc4af90937f4dbd9bef31ebb2a31b88da76c1e9f22df869cfeba",
+            "parents": [
+              "cad1afae-facb-442f-8522-5cdef2de8c13"
+            ]
+          }
+        ],
+        "couches": 0,
+        "taille": 0.0,
+        "complet": false,
+        "axe": null
+      }
+    ],
+    "liaisons": [
+      {
+        "genre": "collee",
+        "a": {
+          "face": 6,
+          "genre": "Plane",
+          "point": [
+            0.503485637,
+            -1.413201981,
+            -7.5
+          ],
+          "signature": "occ:ff460f4798460dc656093b65b0512a1db6a802ef8772813ae6e32516f70b2c16",
+          "parents": [
+            "9915b3e3-0565-4785-8a49-abdee1792de7"
+          ]
+        },
+        "b": {
+          "face": 9,
+          "genre": "Plane",
+          "point": [
+            0.503485637,
+            -1.413201981,
+            -7.5
+          ],
+          "signature": "occ:ff460f4798460dc656093b65b0512a1db6a802ef8772813ae6e32516f70b2c16",
+          "parents": [
+            "2610239b-ccb2-4ea6-9897-be25796b7c8e"
+          ]
+        },
+        "actif": true
+      },
+      {
+        "genre": "collee",
+        "a": {
+          "face": 13,
+          "genre": "Plane",
+          "point": [
+            0.503485637,
+            -1.413201981,
+            7.5
+          ],
+          "signature": "occ:e5edc391de5abc4af90937f4dbd9bef31ebb2a31b88da76c1e9f22df869cfeba",
+          "parents": [
+            "2610239b-ccb2-4ea6-9897-be25796b7c8e"
+          ]
+        },
+        "b": {
+          "face": 20,
+          "genre": "Plane",
+          "point": [
+            0.503485637,
+            -1.413201981,
+            7.5
+          ],
+          "signature": "occ:e5edc391de5abc4af90937f4dbd9bef31ebb2a31b88da76c1e9f22df869cfeba",
+          "parents": [
+            "cad1afae-facb-442f-8522-5cdef2de8c13"
+          ]
+        },
+        "actif": true
+      }
+    ]
+  },
+  "definitions": {
+    "materiaux": [
+      {
+        "parametres": {},
+        "exclusions": [],
+        "nom": "Eprouvette",
+        "actif": true,
+        "materiau": "42CrMo4 - trempé et revenu 260 °C (estimation)",
+        "loi": "law36",
+        "viscosite": "",
+        "rupture": "biquad",
+        "pieces": [
+          "9915b3e3-0565-4785-8a49-abdee1792de7",
+          "2610239b-ccb2-4ea6-9897-be25796b7c8e",
+          "cad1afae-facb-442f-8522-5cdef2de8c13"
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "nom": "Symetrie X",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Symetrie X",
+        "ddl": [
+          true,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "nom": "Symetrie Y",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Symetrie Y",
+        "ddl": [
+          false,
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "nom": "Point fixe",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Point fixe",
+        "ddl": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "nom": "Guidage point mobile",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Point mobile",
+        "ddl": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      }
+    ],
+    "contacts": [],
+    "references": [
+      {
+        "nom": "Point fixe",
+        "actif": true,
+        "mode": "coordonnees",
+        "xyz": [
+          "0",
+          "0",
+          "-50"
+        ],
+        "selection": ""
+      },
+      {
+        "nom": "Point mobile",
+        "actif": true,
+        "mode": "coordonnees",
+        "xyz": [
+          "0",
+          "0",
+          "50"
+        ],
+        "selection": ""
+      }
+    ],
+    "rigides": [
+      {
+        "nom": "Tete fixe pilotee",
+        "actif": true,
+        "genre": "RBE2",
+        "reference": "Point fixe",
+        "selections": [
+          "Tete fixe"
+        ],
+        "ddl": [
+          false,
+          false,
+          true,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "nom": "Tete mobile pilotee",
+        "actif": true,
+        "genre": "RBE2",
+        "reference": "Point mobile",
+        "selections": [
+          "Tete mobile"
+        ],
+        "ddl": [
+          false,
+          false,
+          true,
+          false,
+          false,
+          false
+        ]
+      }
+    ],
+    "proprietes": []
+  },
+  "calcul": {
+    "fin": "0.0032",
+    "intervalles": 80,
+    "historique": "5e-6",
+    "sorties": [
+      "VECT/DISP",
+      "VECT/VEL",
+      "BRICK/TENS/STRESS",
+      "ELEM/VONM",
+      "ELEM/EPSP"
+    ],
+    "charges": [
+      {
+        "nom": "Traction",
+        "genre": "IMPDISP",
+        "axe": "Z",
+        "selection": "Point mobile",
+        "courbe": "0 0\n0.0002 0.07387\n0.0004 0.293661\n0.0006 0.653961\n0.0008 1.1459\n0.001 1.75736\n0.0012 2.47329\n0.0014 3.27606\n0.0016 4.1459\n0.0018 5.06139\n0.002 6\n0.0022 6.93861\n0.0024 7.8541\n0.0026 8.72394\n0.0028 9.52671\n0.003 10.2426\n0.0032 10.8541\n0.0034 11.346\n0.0036 11.7063\n0.0038 11.9261\n0.004 12\n0.0044 12"
+      }
+    ],
+    "cartes": [],
+    "provisoire": false,
+    "bilan_pieces": true,
+    "suivis": [
+      {
+        "genre": "REAC",
+        "selection": "Point fixe"
+      },
+      {
+        "genre": "D",
+        "selection": "Point mobile"
+      }
+    ],
+    "nom": "",
+    "reglages_engine": {
+      "mode_dt": "masse",
+      "facteur_dt": "0.9",
+      "minimum_dt": "6e-8"
+    }
+  },
+  "identites_cao": {
+    "pieces": [
+      {
+        "id": "9915b3e3-0565-4785-8a49-abdee1792de7",
+        "tag": 1,
+        "nom": "Corps bas",
+        "signature": "ca122fbc0e0922fd88c8eb1ea692feeeff1ce8ff080cf557f0ab769e399eca31"
+      },
+      {
+        "id": "2610239b-ccb2-4ea6-9897-be25796b7c8e",
+        "tag": 2,
+        "nom": "Zone de striction",
+        "signature": "fc8e2eae5c08b256ae0ca7a0170662946d9e80b2d3fac43af470d5c19167e279"
+      },
+      {
+        "id": "cad1afae-facb-442f-8522-5cdef2de8c13",
+        "tag": 3,
+        "nom": "Corps haut",
+        "signature": "d8113126b0899aaed3c7c9946639915e22c30c74e939a49cabe7b8956280aa00"
+      }
+    ],
+    "empreinte": "sha1:4aaf16c559eeb38ba0686c3ee827a5b0ee2867eb",
+    "version_gmsh": "5.0.0"
+  }
+}

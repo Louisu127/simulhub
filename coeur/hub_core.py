@@ -2,8 +2,15 @@
 """
 ================================================================================
 SimulHub — hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.15
+VERSION : 4.16
 ================================================================================
+
+CE QUI CHANGE EN VERSION 4.16 — SORTIE « VOISIN » (2026-12-25)
+--------------------------------------------------------------
+Quatrième mode de sortie d'un outil (I15). th_to_csv écrit son .csv à côté de
+son entrée, quel que soit le dossier courant (constaté par Louis) : le
+« sous_dossier_sortie » du .ini restait sans effet. sortie_voisine() donne le
+nom du fichier que l'outil écrira ; hub_actions le range ensuite (A10).
 
 CE QUI CHANGE EN VERSION 4.15 — SCAN AUTOMATIQUE (2026-12-24)
 -------------------------------------------------------------
@@ -399,7 +406,7 @@ from typing import Iterable
 from coeur import hub_langue
 from coeur.hub_langue import marquer, tr
 
-__version__ = "4.15"
+__version__ = "4.16"
 
 # Canaux de mise à jour acceptés dans [mise_a_jour] canal (VERSION 4.9).
 CANAUX_MAJ = ("stable", "developpement")
@@ -431,7 +438,8 @@ ENTREES_VALIDES = (ENTREE_FICHIER, ENTREE_GROUPE)
 SORTIE_FICHIER = "fichier"
 SORTIE_FLUX = "flux"
 SORTIE_ARGUMENT = "argument"
-SORTIES_VALIDES = (SORTIE_FICHIER, SORTIE_FLUX, SORTIE_ARGUMENT)
+SORTIE_VOISIN = "voisin"          # (VERSION 4.16)
+SORTIES_VALIDES = (SORTIE_FICHIER, SORTIE_FLUX, SORTIE_ARGUMENT, SORTIE_VOISIN)
 
 # Outils intégrés à SimulHub que l'interface sait ouvrir elle-même (I19).
 # « courbes » : l'assistant de courbes, ouvert dans la page Courbes.
@@ -441,9 +449,9 @@ OUTILS_INTERNES = ("courbes", "vue3d")
 # (VERSION 4.11, I24) Pages de bureau qui proposent des fichiers d'étude.
 PAGES_ETAPE = ("modele", "vue3d", "courbes")
 
-# Sorties pour lesquelles SimulHub nomme lui-même le fichier produit, et pour
+# Sorties pour lesquelles SimulHub connaît d'avance le nom du fichier produit, et pour
 # lesquelles `extension_sortie` est donc obligatoire.
-SORTIES_NOMMEES = (SORTIE_FLUX, SORTIE_ARGUMENT)
+SORTIES_NOMMEES = (SORTIE_FLUX, SORTIE_ARGUMENT, SORTIE_VOISIN)
 
 
 # =============================================================================
@@ -666,8 +674,14 @@ class Outil:
                              à l'outil dans sa ligne de commande, via les
                              variables {sortie}, {dossier_sortie} et
                              {nom_sortie}.
+        « voisin »           (VERSION 4.16) l'outil écrit à côté de son
+                             entrée, sous le nom complet de l'entrée suivi de
+                             `extension_sortie`, sans qu'on puisse choisir le
+                             dossier. SimulHub déplace le fichier dans
+                             `sous_dossier_sortie` après un succès. C'est
+                             th_to_csv.
 
-    `extension_sortie` est OBLIGATOIRE pour « flux » et « argument » : sans
+    `extension_sortie` est OBLIGATOIRE sauf pour « fichier » : sans
     elle, SimulHub ne saurait pas nommer le fichier qu'il demande. Elle n'a
     aucun sens pour « fichier » et y est refusée, pour éviter de croire qu'on
     a réglé quelque chose.
@@ -719,6 +733,17 @@ class Outil:
         générique laissant croire à un diagnostic.
         """
         return self.codes_retour.get(int(code), "")
+
+
+def sortie_voisine(outil: Outil, entree: Path) -> Path | None:
+    """Fichier qu'un outil en mode « voisin » écrira pour cette entrée, ou None.
+
+    Le nom COMPLET de l'entrée est gardé, sans retirer d'extension : pour
+    « essai_v1.2T01 », ce qui suit le point fait partie du nom du calcul.
+    """
+    if outil.sortie != SORTIE_VOISIN:
+        return None
+    return entree.with_name(entree.name + outil.extension_sortie)
 
 
 # =============================================================================

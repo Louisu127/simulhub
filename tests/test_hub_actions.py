@@ -607,3 +607,23 @@ def test_annulation_ne_laisse_pas_de_partiel(contexte):
     assert all(c.exists() for c in chemins)
     assert not list((etude / "_archives").glob("*.partiel"))
     assert not list((etude / "_archives").glob("*.zip"))
+
+
+def test_ranger_sortie(contexte, tmp_path):
+    """A10 : un seul fichier déplacé ; hors racine ou absent, refus sans rien toucher."""
+    from coeur.hub_actions import ranger_sortie
+    racine, config = contexte
+    dossier = racine / "projet_r" / "etude_r"
+    dossier.mkdir(parents=True)
+    source = dossier / "aT01.csv"
+    with pytest.raises(ErreurAction):
+        ranger_sortie(source, dossier / "b.csv", config)
+    source.write_text("x", encoding="utf-8")
+    assert ranger_sortie(source, source, config) == source and source.is_file()
+    with pytest.raises(ErreurAction):
+        ranger_sortie(source, tmp_path.parent / "dehors.csv", config)
+    with pytest.raises(ErreurAction) as erreur:      # dossier cible absent : le fichier reste, le message dit où
+        ranger_sortie(source, dossier / "absent" / "aT01.csv", config)
+    assert source.is_file() and str(source) in str(erreur.value)
+    (dossier / "csv").mkdir()
+    assert ranger_sortie(source, dossier / "csv" / "aT01.csv", config).is_file() and not source.exists()

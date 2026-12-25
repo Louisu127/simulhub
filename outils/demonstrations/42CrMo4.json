@@ -1,0 +1,225 @@
+{
+  "format": 5,
+  "materiaux": [
+    {
+      "nom": "42CrMo4 - trempé et revenu 260 °C (estimation)",
+      "type": "elasto_plastique",
+      "description": "Modèle de démonstration en traction quasi statique à température ambiante. Courbe reconstituée, sans dépendance en vitesse identifiée. BIQUAD non calibré",
+      "source": "ASM Handbook, vol. 4, tableau 5, acier AISI 4140 pris comme analogue, revenu 260 °C. Re 1650 MPa, Rm 1860 MPa, A50 11 %, Z 44 %. https://studylib.net/doc/27418816/asm-handbook-vol-4 . Hypothèses : Re assimilé au seuil initial, contrainte vraie en MPa = 1650 + 337 × (1 − exp(−58 × déformation plastique)). Indice 0,001/s conventionnel. BIQUAD M=3, C3 estimé par −ln(1−Z), approximation locale sans correction de triaxialité. https://help.altair.com/hwsolvers/rad/topics/solvers/rad/fail_biquad_starter_r.htm",
+      "profil": {
+        "loi": "law36",
+        "rupture": "biquad"
+      },
+      "valeurs": {
+        "masse_volumique": {
+          "valeur": 7850.0,
+          "unite": "kg/m3"
+        },
+        "coefficient_poisson": {
+          "valeur": 0.3,
+          "unite": "-"
+        },
+        "module_young": {
+          "valeur": 210.0,
+          "unite": "GPa"
+        },
+        "l36_eps_p_max": {
+          "valeur": 0.0,
+          "unite": "-"
+        },
+        "l36_eps_t": {
+          "valeur": 0.0,
+          "unite": "-"
+        },
+        "l36_eps_m": {
+          "valeur": 0.0,
+          "unite": "-"
+        },
+        "l36_eps_f": {
+          "valeur": 0.0,
+          "unite": "-"
+        },
+        "l36_c_hard": {
+          "valeur": 0.0,
+          "unite": "-"
+        },
+        "l36_vp": {
+          "valeur": 0.0,
+          "unite": "-"
+        },
+        "bq_c1": {
+          "valeur": 0.0,
+          "unite": "-"
+        },
+        "bq_c2": {
+          "valeur": 0.0,
+          "unite": "-"
+        },
+        "bq_c3": {
+          "valeur": 0.58,
+          "unite": "-"
+        },
+        "bq_c4": {
+          "valeur": 0.0,
+          "unite": "-"
+        },
+        "bq_c5": {
+          "valeur": 0.0,
+          "unite": "-"
+        },
+        "bq_m_flag": {
+          "valeur": 3.0,
+          "unite": "-"
+        },
+        "bq_s_flag": {
+          "valeur": 2.0,
+          "unite": "-"
+        },
+        "bq_inst_start": {
+          "valeur": 0.0,
+          "unite": "-"
+        },
+        "bq_icoup": {
+          "valeur": 0.0,
+          "unite": "-"
+        },
+        "bq_dcrit": {
+          "valeur": 0.0,
+          "unite": "-"
+        }
+      },
+      "courbes": {},
+      "faisceaux": {
+        "l36_courbes": [
+          {
+            "indice": {
+              "valeur": 0.001,
+              "unite": "1/s"
+            },
+            "unite_x": "-",
+            "unite_y": "MPa",
+            "points": [
+              [
+                0.0,
+                1650.0
+              ],
+              [
+                0.001,
+                1668.99
+              ],
+              [
+                0.002,
+                1686.91
+              ],
+              [
+                0.003,
+                1703.82
+              ],
+              [
+                0.005,
+                1734.84
+              ],
+              [
+                0.0075,
+                1768.87
+              ],
+              [
+                0.01,
+                1798.31
+              ],
+              [
+                0.015,
+                1845.81
+              ],
+              [
+                0.02,
+                1881.36
+              ],
+              [
+                0.025,
+                1907.95
+              ],
+              [
+                0.03,
+                1927.85
+              ],
+              [
+                0.035,
+                1942.74
+              ],
+              [
+                0.038,
+                1949.81
+              ],
+              [
+                0.04,
+                1953.88
+              ],
+              [
+                0.042,
+                1957.51
+              ],
+              [
+                0.045,
+                1962.22
+              ],
+              [
+                0.05,
+                1968.46
+              ],
+              [
+                0.06,
+                1976.62
+              ],
+              [
+                0.075,
+                1982.65
+              ],
+              [
+                0.1,
+                1985.98
+              ],
+              [
+                0.125,
+                1986.76
+              ],
+              [
+                0.15,
+                1986.94
+              ],
+              [
+                0.2,
+                1987.0
+              ],
+              [
+                0.3,
+                1987.0
+              ],
+              [
+                0.4,
+                1987.0
+              ],
+              [
+                0.5,
+                1987.0
+              ],
+              [
+                0.6,
+                1987.0
+              ],
+              [
+                0.8,
+                1987.0
+              ],
+              [
+                1.0,
+                1987.0
+              ]
+            ]
+          }
+        ]
+      },
+      "series": {}
+    }
+  ]
+}

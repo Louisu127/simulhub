@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_travaux.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0
+VERSION : 1.1 (2026-12-25 : sortie « voisin », th_to_csv)
 ================================================================================
 
 ROLE DU MODULE
@@ -55,7 +55,7 @@ from coeur.hub_travaux import (
     GestionnaireTravaux,
 )
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 DELAI = 20.0   # secondes : plafond d'attente de chaque test
 
@@ -74,7 +74,10 @@ time.sleep(float(consigne.get("dort", 0)))
 code = int(consigne.get("code", 0))
 if code == 0:
     arguments = [a for a in sys.argv[2:] if not a.startswith("--")]
-    if arguments:
+    if "--voisin" in sys.argv:               # comme th_to_csv : ignore le dossier courant
+        if not consigne.get("muet"):
+            pathlib.Path(str(entree) + ".csv").write_text("neuf", encoding="utf-8")
+    elif arguments:
         pathlib.Path(arguments[0]).write_text("{}", encoding="utf-8")
     else:
         base = entree.name.rsplit(".", 1)[0]
@@ -115,6 +118,28 @@ libelle = Lot
 branche = principale
 ordre = 30
 outil = faux_par
+
+[phase:courbes]
+libelle = Courbes
+branche = principale
+ordre = 40
+outil = faux_th
+
+[etape:th]
+libelle = Txx
+motif = (?P<base>.+)T(?P<index>\\d{{2}})
+ordre = 50
+depart = non
+entree_de = courbes
+outil_defaut = systeme
+
+[etape:csv]
+libelle = CSV
+motif = (?P<base>.+)\\.csv
+ordre = 60
+depart = non
+sortie_de = courbes
+outil_defaut = systeme
 
 [etape:entree]
 libelle = Entrée
@@ -161,6 +186,13 @@ commande = "{{python}}" "{{outils}}/faux_outil.py" "{{fichier}}" "{{sortie}}"
 sortie = argument
 extension_sortie = .conv
 option_ecrasement = --ecraser
+
+[outil:faux_th]
+libelle = Faux th_to_csv
+commande = "{{python}}" "{{outils}}/faux_outil.py" "{{fichier}}" --voisin
+sortie = voisin
+extension_sortie = .csv
+sous_dossier_sortie = resultats/csv
 
 [outil:faux_par]
 libelle = Faux outil parallélisable
@@ -565,3 +597,42 @@ def test_le_module_n_importe_pas_qt():
                               capture_output=True, text=True, timeout=60)
     assert resultat.returncode == 0, resultat.stderr
     assert resultat.stdout.strip() == "False"
+
+
+# =============================================================================
+# Sortie « voisin » (1.3) : l'outil écrit à côté de son entrée
+# =============================================================================
+
+def test_sortie_voisine_rangee_dans_son_sous_dossier(config):
+    """Cas de Louis : le .csv finit dans resultats/csv, pas à côté du T01 du dossier modele."""
+    dossier = creer_etude(config)
+    (dossier / "modele").mkdir()
+    (dossier / "modele" / "essai_v1.2T01").write_text("{}", encoding="utf-8")   # point dans le nom
+    g = GestionnaireTravaux(config)
+    lancer(g, config, dossier, "courbes")
+    attendre_statut(g, dossier, TERMINE)
+    assert (dossier / "resultats" / "csv" / "essai_v1.2T01.csv").read_text(encoding="utf-8") == "neuf"
+    assert [p.name for p in (dossier / "modele").iterdir()] == ["essai_v1.2T01"]
+
+
+def test_sortie_voisine_remplace_l_ancienne_apres_accord(config):
+    """Q7 : la conversion précédente est annoncée comme menacée, puis remplacée."""
+    dossier = creer_etude(config, fichiers={"aT01": {}})
+    ancien = dossier / "resultats" / "csv" / "aT01.csv"
+    ancien.parent.mkdir(parents=True)
+    ancien.write_text("ancien", encoding="utf-8")
+    g = GestionnaireTravaux(config)
+    with pytest.raises(ErreurTravaux):
+        lancer(g, config, dossier, "courbes")
+    assert ancien.read_text(encoding="utf-8") == "ancien"
+    lancer(g, config, dossier, "courbes", ecrasement_confirme=True)
+    attendre_statut(g, dossier, TERMINE)
+    assert ancien.read_text(encoding="utf-8") == "neuf" and not (dossier / "aT01.csv").exists()
+
+
+def test_sortie_voisine_absente_est_un_echec_dit(config):
+    """Cas limite : code 0 sans fichier. Jamais un succès silencieux."""
+    dossier = creer_etude(config, fichiers={"aT01": {"muet": 1}})
+    g = GestionnaireTravaux(config)
+    lancer(g, config, dossier, "courbes")
+    assert "introuvable" in attendre_statut(g, dossier, ECHEC).message
