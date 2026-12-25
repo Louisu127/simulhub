@@ -203,6 +203,8 @@ le nombre de cartes peut atteindre le nombre de nœuds ciblés.
    qu’une propriété active. Une copie est donc initialement désactivée.
 2. Choisir la formulation et régler les viscosités et les seuils de suppression.
    Le mode automatique conserve Isolid 24 pour les BRICK et 16 pour les BRIC20.
+   Avec un métal plastique, SimulHub avertit si les BRICK n’ont qu’un point d’intégration :
+   préférer Isolid 17 pour une pièce qui fléchit ou se plisse. L’avertissement ne bloque rien.
    Pour les volumes uniquement tétraédriques, conserver ce mode et utiliser
    Itetra4 ou Itetra10. Inpts s’applique aux formulations 14 et 16.
    Les seuils de volume, d’élancement et de collapse agissent indépendamment

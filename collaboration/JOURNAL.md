@@ -11,6 +11,8 @@
 - 25/12, premier calcul de Louis : **pas d’auto-contact** à 60 mm. À sa demande, course portée à 75 mm (5 ms). Les calculs séparés prévoyaient le contact dès 21 à 28 mm : écart non expliqué, T01 ou capture demandés. etat_versions v3.87.
 - 25/12, capture de Louis : le tube se tasse (rayon et épaisseur en hausse) et ne fait qu’un grand pli. Forme retrouvée par un calcul séparé quand la stabilisation de flexion d’un élément à un point reste élastique. Tube passé en Isolid 17, Icpre 1. **Le choix automatique (Isolid 24) peut donc mal convenir à la flexion plastique** ; à confirmer par le calcul de Louis avant d’en tirer une règle. etat_versions v3.88.
 - 25/12 : **version en Isolid 17 calculée et acceptée par Louis.** Valeurs non transmises. À proposer : avertir quand Isolid 24 est utilisé avec un matériau plastique en flexion. etat_versions v3.89.
+- 25/12, T01 de Louis relu : effort moyen 17,2 kN sur le quart, 1 288 J, pic 25,0 kN (attendu 17,1 kN, 1 280 J, environ 25 kN). **Conforme.**
+- **Décision de Louis (25/12) : avertir quand un métal plastique est sur des éléments à un point.** ER6 dans hub_export_rad 1.18, montré par hub_gui_definitions 1.15. Aucun refus, choix automatique inchangé. etat_versions v3.90.
 - Prochaine action : fusion par Louis.
 
 ## 2026-12-25 — Claude — Page Études en trois colonnes — en revue

@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_demonstrations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.12 (2026-12-25 : tube en Isolid 17) ; 1.11 (2026-12-25 : tube écrasé de 75 mm) ; 1.10 (2026-12-25 : écrasement de tube) ; 1.9 (2026-12-25 : traction, striction raffinée) ; 1.8 (2026-12-25 : traction jusqu'à rupture) ; 1.7 (2026-12-25 : levier sur pivot) ; 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.13 (2026-12-25 : avertissement de la traction) ; 1.12 (2026-12-25 : tube en Isolid 17) ; 1.11 (2026-12-25 : tube écrasé de 75 mm) ; 1.10 (2026-12-25 : écrasement de tube) ; 1.9 (2026-12-25 : traction, striction raffinée) ; 1.8 (2026-12-25 : traction jusqu'à rupture) ; 1.7 (2026-12-25 : levier sur pivot) ; 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -417,7 +417,9 @@ def test_traction_paire_rad(tmp_path):
     texte = r.copie.read_text(encoding="latin-1")
     assert not recalage.perdues and not recalage.renumerotees and not m.avertissements
     assert set(m.elements_types.tolist()) == {8} and m.qualites.min() > .3
-    assert not [l for l in r.lignes if l.startswith("⚠")]             # têtes et symétries compatibles
+    # Traction simple : les éléments à un point suffisent, SimulHub prévient quand même (ER6).
+    alertes = [l for l in r.lignes if l.startswith("⚠")]                # têtes et symétries compatibles
+    assert len(alertes) == 1 and "Isolid 17" in alertes[0]
     # Trois tronçons, nœuds communs : aucun nœud double, donc aucune coupure dans la pièce.
     assert len(set(m.elements_pieces.tolist())) == 3
     assert len(np.unique(np.round(m.noeuds, 6), axis=0)) == len(m.noeuds)

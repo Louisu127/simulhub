@@ -10340,6 +10340,10 @@ msgid "Pièce {tag} : formulation tétraédrique incompatible avec AMS. Choisiss
 msgstr "Part {tag}: tetrahedral formulation incompatible with AMS. Select the standard formulation in properties."
 
 #: mailleur/hub_export_rad.py
+msgid "{ligne} : matériau plastique sur des éléments à un point d'intégration (pièces {pieces}). Si la pièce fléchit ou se plisse, le résultat peut être faux. Choisissez « H8C · 8 points » (Isolid 17) dans sa propriété. Le calcul sera plus long."
+msgstr "{ligne}: plastic material on elements with one integration point (parts {pieces}). If the part bends or folds, the result may be wrong. Choose “H8C · 8 points” (Isolid 17) in its property. The run will take longer."
+
+#: mailleur/hub_export_rad.py
 msgid "Remplacement non confirmé pour {nom}."
 msgstr "Replacement not confirmed for {nom}."
 
