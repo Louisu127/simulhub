@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.17 (2026-12-25 : page Études en trois colonnes, G39) ; 1.16 (2026-12-25 : courbes converties rangées dans resultats/csv) ; 1.15 (2026-12-24 : scan automatique des études, G38) ; 1.14 (2026-12-21 : pipeline natif .shm -> .rad) ; 1.13 (2026-12-19 : la CAO de l'étude proposée sur la page Modèle, .ini 4.18) ; 1.12 (2026-12-17 : passerelle Vue 3D → Courbes, G36) ;
+VERSION : 1.18 (2026-12-25 : listing non ouvert en fin de phase, G40) ; 1.17 (2026-12-25 : page Études en trois colonnes, G39) ; 1.16 (2026-12-25 : courbes converties rangées dans resultats/csv) ; 1.15 (2026-12-24 : scan automatique des études, G38) ; 1.14 (2026-12-21 : pipeline natif .shm -> .rad) ; 1.13 (2026-12-19 : la CAO de l'étude proposée sur la page Modèle, .ini 4.18) ; 1.12 (2026-12-17 : passerelle Vue 3D → Courbes, G36) ;
           1.11 (2026-12-17 : refonte RF1 — rail rangé, barre d'étude, onglets rangés par étude, G35) ;
           1.10 (2026-12-17 : page Modèle séparée de la Vue 3D, G34) ;
           1.9 (2026-12-17 : onglet Mises à jour, G32, G33) ; 1.8 (2026-12-17 : onglet Outils externes, G31) ; 1.7 (2026-12-17 : Réglages écrit dans le fichier local, G30 ; version au titre) ; 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
@@ -647,6 +647,28 @@ def test_boutons_a_icone_decrits(fenetre):
     for bouton in boutons:
         assert bouton.toolTip(), bouton.accessibleName()
         assert bouton.text() == "" or bouton.text().isdigit()
+
+
+def test_listing_non_ouvert_sans_boite_apres_succes(fenetre, installation, sans_dialogue):
+    """G40 : Starter réussi, Notepad++ absent. Le calcul n'a pas échoué, donc
+    pas de boîte d'erreur ; l'ouverture à la main, elle, garde la sienne (G3)."""
+    _, etude = installation
+    listing = etude / "calcul" / "SIR-XT01_0000.out"
+    listing.write_bytes(b"essai")
+    fenetre.rafraichir()
+    _ouvrir_etude(fenetre)
+    phase = next(p for p in fenetre.config.phases if p.identifiant == "starter")
+    travail = hub_gui.TravailEnCours(etude, etude.name, phase.libelle, phase)
+
+    fenetre._lot_termine(travail)
+
+    assert ("warning", "Ouverture impossible") not in sans_dialogue
+    texte = travail.panneau.zone.toPlainText()
+    assert "Phase réussie" in texte and "SIR-XT01_0000.out" in texte
+
+    sorties = fenetre._etude_par_chemin(etude).contenu_par_phase(fenetre.config)["starter"].sorties
+    fenetre.ouvrir(next(f for f in sorties if f.nom == listing.name), None)
+    assert any(titre == "Ouverture impossible" for _, titre in sans_dialogue)
 
 
 def test_bouton_lancer_garde_son_libelle(fenetre):

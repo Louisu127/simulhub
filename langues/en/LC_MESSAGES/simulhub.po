@@ -174,6 +174,10 @@ msgid "Restauration impossible ({erreur})"
 msgstr "Restore failed ({erreur})"
 
 #: coeur/hub_actions.py
+msgid "La première racine est introuvable :\n{racine}\n\nCréez ce dossier, branchez son disque, ou changez la racine dans Réglages → Racines."
+msgstr "The first root folder was not found:\n{racine}\n\nCreate this folder, connect its drive, or change the root in Settings → Roots."
+
+#: coeur/hub_actions.py
 msgid "Sous-dossier de destination inexistant : {dossier_cible}"
 msgstr "Destination subfolder does not exist: {dossier_cible}"
 
@@ -3025,10 +3029,6 @@ msgstr "{n} file(s), {taille}, will be compressed then DELETED from disk:\n\n{ap
 msgid "{supprimes} fichier(s) archivés et supprimés, {taille} libérés. Archive : {taille2}."
 msgstr "{supprimes} file(s) archived and deleted, {taille} freed. Archive: {taille2}."
 
-#: bureau/hub_gui.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Ouverture impossible"
-msgstr "Could not open"
-
 #: bureau/hub_gui.py
 msgid "Ouverture du dossier impossible"
 msgstr "Could not open the folder"
@@ -3137,6 +3137,10 @@ msgstr "Archive created: {chemin}\n{poids}"
 msgid "Archive créée : {chemin}"
 msgstr "Archive created: {chemin}"
 
+#: bureau/hub_gui.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Ouverture impossible"
+msgstr "Could not open"
+
 #: bureau/hub_gui.py
 msgid "{n} traitement(s) en cours : {noms}.\n\nQuitter va les interrompre et laisser des fichiers de sortie incomplets.\n\nQuitter quand même ?"
 msgstr "{n} job(s) running: {noms}.\n\nQuitting will stop them and leave incomplete output files.\n\nQuit anyway?"
@@ -3164,6 +3168,14 @@ msgstr "  • {libelle} ({n} file(s))"
 #: bureau/hub_gui.py
 msgid "(à la racine de l'étude)"
 msgstr "(at the root of the study)"
+
+#: bureau/hub_gui.py
+msgid "\n--- Phase réussie, mais {nom} n'a pas pu être ouvert. ---\n{erreur}"
+msgstr "\n--- Phase completed, but {nom} could not be opened. ---\n{erreur}"
+
+#: bureau/hub_gui.py
+msgid "{nom} n'a pas pu être ouvert : voir la page Calculs."
+msgstr "{nom} could not be opened: see the Runs page."
 
 #: bureau/hub_gui.py
 msgid "{erreur}\n\nUne copie de l'ancien fichier existe en .sauvegarde à côté du .ini."

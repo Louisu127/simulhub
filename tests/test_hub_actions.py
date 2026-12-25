@@ -2,6 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_actions.py — CONTEXTE POUR REPRISE DU CODE
+VERSION : 1.1 (2026-12-25 : première racine absente, A11) ; avant : non numérotée
 ================================================================================
 
 ROLE DU MODULE
@@ -107,6 +108,27 @@ def test_creer_projet_existant_refuse(contexte):
     creer_projet("boitier", config)
     with pytest.raises(ErreurAction):
         creer_projet("boitier", config)
+
+
+def test_creer_projet_premiere_racine_absente(tmp_path):
+    """A11 : pas de repli silencieux sur la racine suivante (exemples)."""
+    absente, exemples = tmp_path / "Simulations", tmp_path / "exemples"
+    exemples.mkdir()
+    chemin_ini = tmp_path / "config.ini"
+    chemin_ini.write_text(
+        INI.format(racine=f"{absente}\nr2 = {exemples}"), encoding="utf-8")
+    config = charger_configuration(chemin_ini)
+
+    with pytest.raises(ErreurAction, match="Simulations"):
+        creer_projet("boitier", config)
+    assert not absente.exists()            # rien n'est créé d'office
+    assert list(exemples.iterdir()) == []
+
+    # Une racine choisie explicitement reste acceptée ; et la première
+    # redevient la destination par défaut dès qu'elle existe.
+    assert creer_projet("a", config, racine=exemples).parent == exemples
+    absente.mkdir()
+    assert creer_projet("b", config).parent == absente
 
 
 def test_creer_etude_avec_squelette(contexte):

@@ -1,6 +1,6 @@
 # Installer SimulHub
 
-Version 0.1, 2026-12-25, pour la version qui suivra SimulHub 8.0-pre1.
+Version 0.2, 2026-12-25, pour la version qui suivra SimulHub 8.0-pre1.
 
 Ce chapitre installe SimulHub et le solveur sur un PC Windows 64 bits, puis déclare le dossier où vous rangerez vos études.
 
@@ -38,8 +38,8 @@ La ligne doit passer de « Absent » à « Installé ». Le nom OpenRADIOSS est 
 
 ## 3. Installer Notepad++
 
-SimulHub ouvre les listings du solveur dans Notepad++. S'il est absent, un message « Ouverture impossible » s'affiche à la fin du
-Starter et du moteur, même quand le calcul a réussi.
+SimulHub ouvre les listings du solveur dans Notepad++. S'il est absent, le calcul fonctionne, mais le listing ne s'ouvre pas à la fin
+du Starter et du moteur. Un message le signale dans la page **Calculs**.
 
 Téléchargez la version portable au format `.zip` depuis le [site de Notepad++](https://notepad-plus-plus.org/downloads/), puis
 installez-la de la même façon, sur la ligne **Notepad++**.
@@ -69,8 +69,8 @@ Simulations\            la racine
 La valeur d'origine, `{disque}\Documents\Simulations`, part de la racine du disque où se trouve SimulHub. Ce n'est pas votre
 dossier Documents. Si SimulHub est sur un disque externe, gardez `{disque}` à la place de la lettre : le chemin restera bon sur un autre PC.
 
-**Vérifiez que Racine 1 existe.** SimulHub crée les nouveaux projets dans la première racine qu'il trouve. Si Racine 1 est
-introuvable, vos projets iront dans la **Racine 2**, le dossier `exemples` de SimulHub. La page **Journal** signale les racines introuvables.
+SimulHub crée les nouveaux projets dans Racine 1. Si ce dossier est introuvable, la création est refusée et un message indique le
+chemin attendu.
 
 Un dossier dont le nom commence par `_` est ignoré. C'est pratique pour ranger des archives.
 
