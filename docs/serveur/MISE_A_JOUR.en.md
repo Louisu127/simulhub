@@ -1,4 +1,4 @@
-<!-- File version: 1.0 (2026-12-16). Translated from MISE_A_JOUR.md version 2.2. When the French guide changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.1 (2026-12-25). Translated from MISE_A_JOUR.md version 2.3. When the French guide changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub server — automatic update
 
 *[Version française](MISE_A_JOUR.md)*

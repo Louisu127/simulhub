@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_actions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 2.10 (2026-12-25 : ranger_sortie, A10) ; 2.9 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 2.8 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 2.7
+VERSION : 2.11 (2026-12-25 : projet refusé si la première racine est absente, A11) ; 2.10 (2026-12-25 : ranger_sortie, A10) ; 2.9 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 2.8 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 2.7
 ================================================================================
 
 ROLE DU MODULE
@@ -47,6 +47,10 @@ INVARIANTS METIER
       le seul endroit de SimulHub où l'utilisateur pourrait perdre du travail,
       donc la règle est stricte. UNE SEULE EXCEPTION, documentée en A9 : la
       réécriture d'un modèle de tracé reconnu par son contenu.
+  A11 (VERSION 2.11) Un nouveau projet va dans la PREMIERE racine déclarée,
+      ou nulle part. Si elle est absente (dossier jamais créé, disque
+      débranché), la création est refusée avec le chemin attendu. Passer en
+      silence à la racine suivante rangeait le projet dans `exemples`.
   A8  (VERSION 2.4) La RESTAURATION est l'inverse exact de l'archivage, et
       obéit à A2 : elle n'écrase jamais un fichier existant. S'il y a le
       moindre conflit, rien n'est extrait — l'archive peut être plus ancienne
@@ -119,7 +123,7 @@ from coeur.hub_core import Configuration, ErreurSimulHub
 
 from coeur.hub_langue import tr
 
-__version__ = "2.10"
+__version__ = "2.11"
 
 # Caractères interdits par Windows dans un nom de fichier ou de dossier. La
 # liste est appliquée sur tous les systèmes : le poste de travail réel est sous
@@ -647,8 +651,8 @@ def creer_projet(nom: str, config: Configuration,
     Args:
         nom     : nom du projet, tel que saisi.
         config  : configuration chargée, pour connaître les racines.
-        racine  : racine visée. Par défaut, la première racine déclarée — cas
-            courant, il n'y en a souvent qu'une.
+        racine  : racine visée. Par défaut, la première racine déclarée, sans
+            repli sur la suivante si elle est absente (A11).
 
     Returns:
         Le chemin du dossier créé.
@@ -659,14 +663,18 @@ def creer_projet(nom: str, config: Configuration,
     propre = valider_nom(nom)
 
     if racine is None:
-        racines_valides = [r.expanduser() for r in config.racines]
-        racines_valides = [r for r in racines_valides if r.is_dir()]
-        if not racines_valides:
+        if not config.racines:
             raise ErreurAction(
                 tr("Aucune racine utilisable dans la configuration : "
                    "vérifiez la section [racines] et que le disque est branché.")
             )
-        racine = racines_valides[0]
+        racine = config.racines[0].expanduser()
+        if not racine.is_dir():  # A11 : jamais de repli silencieux
+            raise ErreurAction(
+                tr("La première racine est introuvable :\n{racine}\n\n"
+                   "Créez ce dossier, branchez son disque, ou changez la racine "
+                   "dans Réglages → Racines.").format(racine=racine)
+            )
 
     racine = racine.expanduser()
     if not racine.is_dir():

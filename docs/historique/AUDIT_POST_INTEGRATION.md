@@ -45,7 +45,7 @@ Les transitions sont testées avec Gmsh réel. Les tests vérifient notamment la
 
 ### 3.2. Réserves sur les tests
 
-Le test `test_paire_rad_complete` dans [tests/test_hub_m8_transitions.py](../tests/test_hub_m8_transitions.py) utilise un modèle provisoire sans matériaux affectés.
+Le test `test_paire_rad_complete` dans [tests/test_hub_m8_transitions.py](../../tests/test_hub_m8_transitions.py) utilise un modèle provisoire sans matériaux affectés.
 
 Il vérifie la composition des cartes de chargement, de liaison rigide et d’historique, ainsi que la relecture des connectivités du Starter. Il ne valide pas cependant l’exécution d’un modèle complet par OpenCourant.
 
@@ -103,7 +103,7 @@ Les mentions « implémenté » ne constituent pas une validation utilisateur ou
 - Courbes de traction LAW70.
 - Définition tabulée des coefficients PRONY.
 - Extension progressive des lois de matériaux et de rupture.
-- Vérification des limitations décrites dans [MATERIAUX.md](MATERIAUX.md).
+- Vérification des limitations décrites dans [MATERIAUX.md](../../collaboration/MATERIAUX.md).
 
 La vérification des 32 combinaisons de loi, viscosité et rupture sur les CFG réels réalisée dans la PR 81 constitue une base satisfaisante. Elle ne remplace pas un essai du Starter.
 
@@ -233,4 +233,4 @@ Ce rapport est un état des lieux et une proposition de priorisation. Il ne cons
 - [PR 85](https://github.com/Louisu127/simulhub/pull/85) : intégration à main.
 - [PR 86](https://github.com/Louisu127/simulhub/pull/86) : nettoyage du dépôt.
 
-Documents de référence : [ROADMAP.md](ROADMAP.md), [ELEMENTS.md](ELEMENTS.md), [MATERIAUX.md](MATERIAUX.md), [CONTACTS.md](CONTACTS.md), [ENGINE.md](ENGINE.md), [ERGONOMIE.md](ERGONOMIE.md) et [JOURNAL.md](JOURNAL.md).
+Documents de référence : [ROADMAP.md](../../collaboration/ROADMAP.md), [ELEMENTS.md](../../collaboration/ELEMENTS.md), [MATERIAUX.md](../../collaboration/MATERIAUX.md), [CONTACTS.md](../../collaboration/CONTACTS.md), [ENGINE.md](../../collaboration/ENGINE.md), [ERGONOMIE.md](../../collaboration/ERGONOMIE.md) et [JOURNAL.md](../../collaboration/JOURNAL.md).

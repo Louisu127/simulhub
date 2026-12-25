@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 7.5 (2026-12-25 : page Études en trois colonnes, G39) ;
+VERSION : 7.6 (2026-12-25 : listing non ouvert signalé sans boîte d'erreur, G40) ; 7.5 (2026-12-25 : page Études en trois colonnes, G39) ;
           7.4 (2026-12-25 : courbes converties rangées après conversion, sortie « voisin ») ;
           7.3 (2026-12-24 : scan automatique des études, G38) ;
           7.2 (2026-12-19 : règle du .inp du mailleur posée sur la page Modèle, G37) ;
@@ -369,6 +369,11 @@ ou, depuis le dossier du projet :
       f. Le délai s'allonge si le parcours est lent (dix fois sa durée), pour
          ne pas occuper en permanence un disque réseau. Pas de scan périodique
          fenêtre minimisée ou en mode réduit.
+  G40 (7.6) Une sortie ouverte AUTOMATIQUEMENT en fin de phase et dont le
+      programme manque (Notepad++ non installé) est signalée dans la console
+      du travail et la barre d'état, sans boîte d'erreur : la phase a réussi,
+      et une boîte ferait croire l'inverse. Une ouverture demandée par
+      l'utilisateur garde sa boîte (G3).
   G39 (7.5) PAGE ÉTUDES EN TROIS COLONNES (choix de Louis, 2026-12-25 : la
       liste unique était illisible avec beaucoup d'études) : projets, études
       du projet choisi, puis l'étude. Les deux premières sont dans
@@ -492,7 +497,7 @@ from coeur import hub_langue
 from coeur.hub_langue import tr
 from coeur.hub_version import lire_version
 
-__version__ = "7.5"
+__version__ = "7.6"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
@@ -2283,7 +2288,8 @@ class FenetreSimulHub(QMainWindow):
             contenu = (etude.contenu_par_phase(self.config).get(phase.identifiant)
                        if etude else None)
             for fichier in (contenu.sorties if contenu else []):
-                self.ouvrir(fichier, None, dossier_etude=travail.chemin_etude)
+                self.ouvrir(fichier, None, dossier_etude=travail.chemin_etude,
+                            panneau=travail.panneau)
 
         if travail.file_enchainement:
             self._lancer_suivante_de_la_file(travail)
@@ -2802,11 +2808,14 @@ class FenetreSimulHub(QMainWindow):
     # --- lancements (délégués à hub_outils, G2) ------------------------------
 
     def ouvrir(self, fichier: Fichier, outil,
-               dossier_etude: Path | None = None) -> None:
+               dossier_etude: Path | None = None,
+               panneau: PanneauTravail | None = None) -> None:
         """Ouvre un fichier avec l'outil demandé, ou celui de son étape.
 
         `dossier_etude` est explicite quand l'appel vient de la fin d'un
         travail : l'étude concernée n'est pas forcément celle qu'on regarde.
+        `panneau` est la console de ce travail : un échec d'ouverture y est
+        écrit, à la place de la boîte d'erreur (G40).
         """
         if outil is None:
             etape = self.config.etape(fichier.etape)
@@ -2827,7 +2836,14 @@ class FenetreSimulHub(QMainWindow):
         try:
             commande = ouvrir_fichier(fichier, outil, dossier_etude, self.config)
         except ErreurSimulHub as erreur:  # G3
-            self._erreur(tr("Ouverture impossible"), str(erreur))
+            if panneau is None:
+                self._erreur(tr("Ouverture impossible"), str(erreur))
+                return
+            panneau.ajouter(  # G40 : la phase, elle, a réussi
+                tr("\n--- Phase réussie, mais {nom} n'a pas pu être ouvert. ---\n{erreur}").format(
+                    nom=fichier.nom, erreur=erreur))
+            self.statusBar().showMessage(
+                tr("{nom} n'a pas pu être ouvert : voir la page Calculs.").format(nom=fichier.nom))
             return
         self.statusBar().showMessage(commande)
 

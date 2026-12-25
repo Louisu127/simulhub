@@ -1,6 +1,6 @@
 ﻿; =============================================================================
 ; SimulHub — installeur Windows (Inno Setup 6 ou 7)
-; version = 1.4 (2026-12-24 : bibliothèques de matériaux et de contacts de départ) ; 1.3 (2026-12-24 : solveur OpenCourant en option) ; 1.2 (2026-12-22 : manifeste standard) ; 1.1 (2026-12-18 : plus d'option RadEdit, il tourne sur le Python de SimulHub) ; 1.0 (2026-12-17)
+; version = 1.5 (2026-12-25 : fichiers de développement laissés dans le dépôt, IS6) ; 1.4 (2026-12-24 : bibliothèques de matériaux et de contacts de départ) ; 1.3 (2026-12-24 : solveur OpenCourant en option) ; 1.2 (2026-12-22 : manifeste standard) ; 1.1 (2026-12-18 : plus d'option RadEdit, il tourne sur le Python de SimulHub) ; 1.0 (2026-12-17)
 ; =============================================================================
 ;
 ; CONTEXTE POUR REPRISE
@@ -56,6 +56,10 @@
 ;      RadEdit les lisent : les études de démonstration se lancent sans import.
 ;      Seulement si l'utilisateur n'en a pas (onlyifdoesntexist) ; ce sont
 ;      ensuite SES données, jamais retirées (uninsneveruninstall).
+;   IS6 (1.5, choix de Louis) Les fichiers qui ne servent qu'au développement
+;      ou au serveur ne sont pas posés sur le poste (environ 11 Mo) : liste
+;      dans Excludes, la même que [mise_a_jour] facultatifs de hub_config.ini
+;      (un test compare les deux).
 ; =============================================================================
 
 #ifndef VersionSimulHub
@@ -119,7 +123,7 @@ Name: "opencourant"; Description: "{cm:OpenCourant}"; GroupDescription: "{cm:Gro
 
 [Files]
 ; Le dépôt. IS1 : exemples\ à part, jamais écrasé.
-Source: "{#Source}\*"; DestDir: "{app}"; Excludes: "\.git\*,\.github\*,\construction\*,\exemples\*,__pycache__,*.pyc"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#Source}\*"; DestDir: "{app}"; Excludes: "\.git\*,\.github\*,\construction\*,\exemples\*,\tests\*,\jeux_essai\*,\serveur\*,\collaboration\*,\Lancer_tests.bat,\outils\VTKHDF\openradioss-to-vtkhdf\testing\*,__pycache__,*.pyc"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#Source}\exemples\*"; DestDir: "{app}\exemples"; Flags: recursesubdirs createallsubdirs onlyifdoesntexist
 ; IS5 : bibliothèques de départ, sous le nom que lit SimulHub.
 Source: "{#Source}\bibliotheques\materiaux_demonstration.json"; DestDir: "{app}\outils\RadEdit"; DestName: "rad_materiaux.json"; Flags: onlyifdoesntexist uninsneveruninstall
