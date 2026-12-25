@@ -3,6 +3,7 @@
 Point d'entrée de la documentation. Pour démarrer : [README du projet](../README.md).
 
 ## Utilisation
+- [Guide de l'utilisateur](utilisateur/README.md), en cours de rédaction : [premier calcul](utilisateur/premier_calcul.md)
 - [Installation et lancement du bureau](../README.md#le-bureau)
 - [Dépendances et outils externes](DEPENDANCES.md)
 - [Étude exemple](etude_exemple.md)

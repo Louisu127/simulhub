@@ -1,5 +1,14 @@
 # Journal de reprise partagé
 
+## 2026-12-25 — Claude — Documentation utilisateur, chapitre pilote — en revue
+
+- Branche `claude/project-thread-gsmtgw` → `main`, base `03a4a5a`. Demande de Louis. Nouveau : [docs/utilisateur/](../docs/utilisateur/README.md). Modifié : docs/README.md. Aucun code.
+- **Décision de Louis (25/12) : la documentation utilisateur est en Markdown dans le dépôt.** Plan en neuf chapitres ; seul « Premier calcul » est écrit.
+- **Pour Codex : un lot qui change un écran décrit dans `docs/utilisateur/` met à jour la page et ses captures.**
+- Vérifié sous Linux, dans la fenêtre : ouverture, maillage et génération de la poutre (gabarits de cartes d’essai) ; pages Vue 3D et Courbes avec d’autres fichiers. Non vérifié : Windows, Starter, Engine, conversions.
+- docs/etat_versions.md non modifié, pour ne pas heurter la PR 101 : à compléter après sa fusion.
+- Prochaine action : relecture par Louis, puis chapitre 1.
+
 ## 2026-12-25 — Claude — M10, assemblage mécanique : levier sur pivot — en revue
 
 - Branche `claude/project-thread-7lm7is` → `main`. Nouveau : `exemples/Demonstrations/Levier sur pivot/`. Modifiés : creer_etudes 1.7, test_hub_demonstrations 1.7, docs/demonstrations.md 1.8, ROADMAP, docs/etat_versions v3.79.
