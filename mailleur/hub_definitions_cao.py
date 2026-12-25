@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_definitions_cao.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-22, articulations, points entraînés, DC17–DC18) ; 1.7 (2026-12-22, contacts sur des sélections nommées, DC16) ; 1.6 (2026-12-22, contrôle préalable des matériaux) ; 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.3 (2026-12-20, contrôle du catalogue avant composition) ; 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
+VERSION : 1.9 (2026-12-25, articulations sur un nœud secondaire, AR6) ; 1.8 (2026-12-22, articulations, points entraînés, DC17–DC18) ; 1.7 (2026-12-22, contacts sur des sélections nommées, DC16) ; 1.6 (2026-12-22, contrôle préalable des matériaux) ; 1.5 (2026-12-21, rotations RBODY) ; 1.4 (2026-12-21, repères cartésiens fixes) ; 1.3 (2026-12-20, contrôle du catalogue avant composition) ; 1.2 (2026-12-20 : propriétés et paramètres locaux) ; 1.1 (2026-12-20 : points de référence et liaisons rigides /RBODY /RBE2 /RBE3, DC10–DC13) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, DC1–DC9)
 ================================================================================
 
@@ -136,7 +136,7 @@ import math
 from mailleur import hub_articulations as ha, hub_reperes as rp
 from coeur.hub_langue import marquer, tr
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 BCS, INIVEL = "BCS", "INIVEL"
 INIROT = "INIROT"
@@ -796,10 +796,12 @@ def composer(modele, definitions: Definitions, noms_inp: dict, ressources, reper
         recit.append(f"{r['nom']} : /{ajout.genre}/{ajout.ids_de(ajout.genre)[0]} ({ajout.cible})")
     noeuds_rp = {k.lower(): v["noeud"] for k, v in noms_inp.get("references", {}).items()}
     for l in (l for l in definitions.articulations if l["actif"]):                 # DC18
+        # AR6 : jamais sur le nœud maître d'un /RBODY, sauf pour un ressort.
+        noeuds = {**noeuds_rp, **(noms_inp.get("articules", {}) if l["genre"] != ha.RESSORT else {})}
         try:
             propriete, lignes = ha.cartes(l, reperes)
             ajout = rad_edition.composer_ressort(
-                modele, attente, l["nom"], (noeuds_rp[l["a"].lower()], noeuds_rp[l["b"].lower()]), propriete, lignes)
+                modele, attente, l["nom"], (noeuds[l["a"].lower()], noeuds[l["b"].lower()]), propriete, lignes)
             attente = modele.ajouter(attente, ajout)
         except KeyError as erreur:
             raise ErreurDefinitions(tr("{nom} : pas de point de référence actif « {ref} ».").format(

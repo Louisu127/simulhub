@@ -194,6 +194,7 @@ le bas avec 500 N. C'est la première étude livrée avec une **articulation** :
 
 - Le pivot relie deux points confondus, au centre de l'alésage. Chacun est le maître d'un corps rigide /RBODY : l'un lie
   l'alésage du levier, l'autre les alésages des deux paliers. L'axe lui-même n'est pas dessiné.
+  SimulHub attache le pivot à un nœud secondaire de chaque corps, posé au même endroit : le Starter refuse le nœud maître.
 - La butée est à 60 mm du pivot, avec un contact TYPE25. La force est à 180 mm, soit trois fois plus loin.
 - Les pieds des paliers et de la butée sont bloqués. Modèle entier, sans symétrie.
 

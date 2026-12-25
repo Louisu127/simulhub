@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
 """SimulHub — calcul explicite — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-22, AMS et historiques M7) ; 1.5 (2026-12-22, réglages Engine M7) ; 1.4 (2026-12-21, rotations RBODY) ; 1.3 (2026-12-21, mouvements imposés) ; 1.2 (2026-12-21, repères cartésiens fixes) ; 1.1 (2026-12-20, force distribuée). Données du .shm et écriture Engine sans Qt.
+VERSION : 1.7 (2026-12-25, /IOFLAG pour les rotations) ; 1.6 (2026-12-22, AMS et historiques M7) ; 1.5 (2026-12-22, réglages Engine M7) ; 1.4 (2026-12-21, rotations RBODY) ; 1.3 (2026-12-21, mouvements imposés) ; 1.2 (2026-12-21, repères cartésiens fixes) ; 1.1 (2026-12-20, force distribuée). Données du .shm et écriture Engine sans Qt.
 Les temps sont exprimés en secondes. Les charges utilisent les noms des
 sélections, jamais les numéros de groupes d'un maillage antérieur.
+(1.7) Sans /IOFLAG avec Idrot = 1, le Starter prévient qu'il ne calcule pas les
+rotations nodales d'un modèle de solides (avertissement 774) : la courbe serait
+vide. La carte est écrite dès qu'un historique de rotation est demandé, sauf si
+l'étude contient déjà un bloc /IOFLAG.
 """
 from __future__ import annotations
 
@@ -16,7 +20,7 @@ from coeur.hub_langue import tr, marquer
 from mailleur.hub_force_distribuee import DISTRIBUEE, coefficients, verifier_repartition
 from radcoeur import rad_edition as ed
 
-__version__ = "1.6"
+__version__ = "1.7"
 
 SORTIES = {
     "VECT/DISP": marquer("Déplacement"), "VECT/VEL": marquer("Vitesse"),
@@ -443,6 +447,10 @@ class Calcul:
                 continue
             compteurs["TH"] += 1
             cle, cible = suivi["genre"], suivi["selection"]
+            if cle in ("DR", "VR", "AR") and "IOFLAG" not in pris:
+                pris["IOFLAG"] = set()
+                lignes += ["/IOFLAG", "#     Ipri                         Ioutp Outyy_FMT   Irootyy     Idrot",
+                           f"{0:10}{'':20}{0:10}{0:10}{0:10}{1:10}"]
             variables = {"REAC": ("REACX", "REACY", "REACZ"), "MOM": ("REACXX", "REACYY", "REACZZ"), "DR": ("DRX", "DRY", "DRZ")}
             lignes += [f"/TH/NODE/{compteurs['TH']}", f"{cle} - {cible}"[:100],
                        "".join(f"{v:<10}" for v in variables.get(cle, (cle,)))]

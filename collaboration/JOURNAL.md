@@ -2,8 +2,9 @@
 
 ## 2026-12-25 — Claude — M10, assemblage mécanique : levier sur pivot — en revue
 
-- Branche `claude/project-thread-7lm7is` → `main`. Nouveau : `exemples/Demonstrations/Levier sur pivot/`. Modifiés : creer_etudes 1.7, test_hub_demonstrations 1.7, docs/demonstrations.md 1.8, ROADMAP, docs/etat_versions v3.79. Aucun module de SimulHub modifié.
+- Branche `claude/project-thread-7lm7is` → `main`. Nouveau : `exemples/Demonstrations/Levier sur pivot/`. Modifiés : creer_etudes 1.7, test_hub_demonstrations 1.7, docs/demonstrations.md 1.8, ROADMAP, docs/etat_versions v3.79.
 - **Décision de Louis (25/12) : mettre une articulation pivot dans cette démo**, pour essayer les liaisons, jusque-là reportées. Première /PROP/TYPE45 destinée à un vrai Starter ; les autres articulations restent non essayées.
+- 25/12, essai de Louis au Starter : erreur 1768. **Une /PROP/TYPE45 s’attache à un nœud secondaire du /RBODY, jamais au nœud maître.** Corrigé dans l’export (AR6, ER5), avec /IOFLAG pour les historiques de rotation. etat_versions v3.80.
 - Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits d’essai ; .rad relu par un calcul par éléments finis indépendant (1 500 N sur la butée).
 - Non vérifié : Windows, vrai catalogue CFG, Starter, Engine.
 - Prochaine action : calcul par Louis.

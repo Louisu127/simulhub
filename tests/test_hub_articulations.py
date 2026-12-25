@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — test_hub_articulations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-22, M6 : articulations, ressorts, jeux et cumuls)
+VERSION : 1.1 (2026-12-25, nœuds secondaires, AR6) ; 1.0 (2026-12-22, M6 : articulations, ressorts, jeux et cumuls)
 
 Cartes relues colonne par colonne, contrôles AR1–AR5, DC17–DC18, LI7–LI8 et
 JX1–JX5, sans Qt ni Gmsh. Les formats viennent de la documentation Radioss :
@@ -17,7 +17,7 @@ from mailleur import hub_articulations as ha, hub_calcul as ca, hub_definitions_
 from mailleur import hub_fichier_modele as fm, hub_jeux as hj, hub_liaisons as hl
 from test_hub_liaisons import Cas, bloc
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 def mecanisme(dossier, genre=ha.PIVOT, b=("1", "0", "0"), points=(), **reglages):
@@ -67,6 +67,42 @@ def test_pivot_complet(tmp_path):
     # /SKEW/FIX : X = Y' × Z' doit être l'axe Y demandé.
     y, z = [np.array([float(v) for v in l.split()]) for l in bloc(texte, "/SKEW/FIX/1")[2:4]]
     assert np.allclose(np.cross(y, z), [0, 1, 0])
+
+
+
+def _corps_et_ressort(texte):
+    """{nœud maître: nœuds secondaires} et les deux nœuds du /SPRING."""
+    groupes = {}
+    for b in texte.split("/GRNOD/NODE/")[1:]:
+        lignes = b.split("\n/")[0].splitlines()
+        groupes[lignes[0]] = {n for l in lignes[2:] for n in l.split()}
+    corps = {}
+    for b in texte.split("/RBODY/")[1:]:
+        ligne = next(l for l in b.splitlines()[2:] if not l.startswith("#"))
+        corps[ligne[:10].strip()] = groupes[ligne[60:70].strip()]
+    return corps, next(l for l in texte.split("/SPRING/")[1].splitlines()[1:] if not l.startswith("#")).split()[1:]
+
+
+def test_articulation_sur_noeuds_secondaires(tmp_path):
+    """AR6 : le Starter refuse un nœud maître (erreur 1768, essai du 2026-12-25)."""
+    cas = mecanisme(tmp_path)
+    texte = cas.generer().copie.read_text(encoding="latin-1")
+    corps, bouts = _corps_et_ressort(texte)
+    assert len(corps) == 2 and not set(bouts) & set(corps)
+    assert [sum(n in g for n in bouts) for g in corps.values()] == [1, 1]            # un bout par corps
+    position = {l.split()[0]: l.split()[1:] for l in bloc(texte, "/NODE") if l.strip()}
+    assert [position[m] for m in corps] == [position[n] for n in bouts]              # au même endroit
+    # Deux articulations sur le même maître partagent son nœud secondaire.
+    cas.defs.articulations.append(ha.articulation("Seconde", ha.ROTULE, "P2", "P1"))
+    texte = cas.generer().copie.read_text(encoding="latin-1")
+    assert len([l for l in bloc(texte, "/NODE") if l.strip()]) == len(position)
+
+
+def test_ressort_reste_sur_le_maitre(tmp_path):
+    """AR6 : /PROP/TYPE4 n'est pas concerné, aucun nœud n'est ajouté."""
+    cas = mecanisme(tmp_path, ha.RESSORT, b=("5", "0", "0"), reglages={"ressort": {"masse": "1e-6", "raideur": "2"}})
+    corps, bouts = _corps_et_ressort(cas.generer().copie.read_text(encoding="latin-1"))
+    assert set(bouts) == set(corps)
 
 
 @pytest.mark.parametrize("genre", [g for g in ha.GENRES if g not in (ha.RESSORT, ha.ELASTIQUE)])

@@ -367,12 +367,13 @@ def test_levier_paire_rad(tmp_path):
     assert not [l for l in r.lignes if l.startswith("⚠")]
     noeuds = {int(l[:10]): [float(l[10 + 20 * i:30 + 20 * i]) for i in range(3)]
               for l in _bloc(texte, "/NODE") if l[:10].strip().isdigit()}
-    # Pivot (Type 2) entre les deux points maîtres, confondus sur l'axe ; X local = Y global.
+    # Pivot (Type 2) entre deux nœuds secondaires, un par corps, confondus sur l'axe : le Starter
+    # refuse les nœuds maîtres (erreur 1768). X local = Y global.
     ressort = [l for l in texte.split("/SPRING/")[1].splitlines()[1:] if not l.startswith("#")][0].split()[1:]
     maitres = [next(l for l in b.splitlines()[2:] if not l.startswith("#")).split()[0]
                for b in texte.split("/RBODY/")[1:]]
-    assert len(set(maitres)) == 2 and set(ressort) == set(maitres)
-    assert all(noeuds[int(n)] == [0, 0, 0] for n in maitres)
+    assert len({*maitres, *ressort}) == 4 and all(noeuds[int(n)] == [0, 0, 0] for n in [*maitres, *ressort])
+    assert texte.count("/IOFLAG\n") == 1 and _bloc(texte, "/IOFLAG")[-1][60:70].strip() == "1"      # rotations calculées
     carte = [l for l in _bloc(texte, "/PROP/TYPE45/") if not l.startswith("#")]
     assert int(carte[0][:10]) == 2 and not any(float(v) for l in carte[1:4] for v in l.split())
     assert carte[0].split()[-1] == carte[0].split()[-2] == "1"

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.16 (2026-12-24, M5 : LPRONY avec LAW70, ER4 corrigé) ; 1.15 (2026-12-22, M5 : /BEGIN à la version du catalogue, ER3) ; 1.14 (M8, pyramide linéaire) ; 1.13 (2026-12-22, M6 : articulations, points entraînés, jeux) ; 1.12 (2026-12-22, M6 : remarques sur les options de contact) ; 1.11 (M7, historiques et sections) ; 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
+VERSION : 1.17 (2026-12-25, articulations sur un nœud secondaire, ER5) ; 1.16 (2026-12-24, M5 : LPRONY avec LAW70, ER4 corrigé) ; 1.15 (2026-12-22, M5 : /BEGIN à la version du catalogue, ER3) ; 1.14 (M8, pyramide linéaire) ; 1.13 (2026-12-22, M6 : articulations, points entraînés, jeux) ; 1.12 (2026-12-22, M6 : remarques sur les options de contact) ; 1.11 (M7, historiques et sections) ; 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
 Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
@@ -16,6 +16,9 @@ propriété qui en donne une autre est signalée, sans bloquer la génération.
 (1.16) LAW70 ne l'accepte dans aucun cas connu : le Starter y remplace Ismstr 10
 par sa valeur par défaut (messages 1092 et 3018, essai de Louis du 2026-12-24).
 La remarque conseille donc /VISC/PRONY, et non plus Ismstr 10.
+ER5 (1.17) Un point maître cité par une articulation reçoit un nœud de plus, au
+même endroit, ajouté au groupe de son /RBODY (AR6 de hub_articulations). Son
+numéro suit ceux des points de référence, il n'est dans aucune sélection.
 """
 from __future__ import annotations
 
@@ -28,7 +31,7 @@ from pathlib import Path
 import numpy as np
 
 from coeur.hub_langue import tr
-from mailleur import hub_definitions_cao as dc, hub_maillage_cao as mc
+from mailleur import hub_articulations as ha, hub_definitions_cao as dc, hub_maillage_cao as mc
 from mailleur.hub_calcul import MOUVEMENTS, ROTATIONS, nombre, reel, racine
 from mailleur import hub_jeux as hj, hub_liaisons as hl
 from mailleur import hub_reperes as rp
@@ -36,7 +39,7 @@ from mailleur.hub_force_distribuee import DISTRIBUEE, aires_nodales, contour
 from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
 
-__version__ = "1.15"
+__version__ = "1.17"
 
 # ER3 : version de /BEGIN quand aucun catalogue n'est chargé.
 VERSION_CARTES = 2025
@@ -214,10 +217,16 @@ def _base_starter(nom, m, pieces, selections, definitions, liaisons, pieces_de_f
     for i, xyz in zip(m.noeuds_ids, m.noeuds):
         lignes.append(f"{i:10}" + "".join(map(reel, xyz)))
     premier = int(m.noeuds_ids.max()) + 1
-    if premier + len(references) > 10**10:
+    articules = ha.maitres_articules(definitions.articulations, definitions.rigides)      # ER5
+    if premier + len(references) + len(articules) > 10**10:
         raise ValueError(tr("Identifiant trop grand pour dix colonnes."))
     for i, (_, xyz) in enumerate(references, premier):
         lignes.append(f"{i:10}" + "".join(map(reel, xyz)))
+    noms["articules"] = {}
+    for n, xyz in references:
+        if n.lower() in articules:
+            noms["articules"][n.lower()] = i = premier + len(references) + len(noms["articules"])
+            lignes.append(f"{i:10}" + "".join(map(reel, xyz)))
     for tag, pid in pids.items():
         dans = m.elements_pieces == tag
         for k in np.unique(m.elements_types[dans]):
@@ -274,7 +283,8 @@ def _base_starter(nom, m, pieces, selections, definitions, liaisons, pieces_de_f
         if points:                                                               # DC17
             par_nom = {nom.lower(): i for i, (nom, _) in enumerate(references, premier)}
             numeros = np.concatenate([numeros, [par_nom[p.lower()] for p in points]])
-        noms["rigides"][n] = groupe(n, numeros)
+        secondaires = [noms["articules"][p] for p, corps in articules.items() if corps == n and p in noms["articules"]]
+        noms["rigides"][n] = groupe(n, np.concatenate([numeros, secondaires]).astype(np.int64))
     for i, (genre, a, b) in enumerate(liaisons, 1):
         if genre == "collee":
             if not len(np.intersect1d(m.noeuds_de_faces([a])[0], m.noeuds_de_faces([b])[0])):
