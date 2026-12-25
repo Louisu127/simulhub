@@ -1,6 +1,11 @@
 # SimulHub — Étude exemple « Etude 1 » (projet « Exemple SimulHub »)
 
-**Version de ce fichier : 2.0 (2026-12-17 : nouvelle étude exemple, bille en caoutchouc, qui remplace « Impact SIR-X » ; 1.2 : racine déclarée, source des courbes corrigée ; 1.1 : animation convertie non distribuée ; 1.0 : création)**
+**Version de ce fichier : 3.0 (2026-12-25 : étude retirée, document d'archive ; 2.0 : 2026-12-17 : nouvelle étude exemple, bille en caoutchouc, qui remplace « Impact SIR-X » ; 1.2 : racine déclarée, source des courbes corrigée ; 1.1 : animation convertie non distribuée ; 1.0 : création)**
+
+> **Étude retirée du dépôt et de l'installeur le 2026-12-25** (choix de Louis) :
+> les études livrées sont celles de [démonstration](../demonstrations.md). Les
+> deux decks utilisés par les tests sont dans `jeux_essai/bille/` ; le reste
+> est dans l'historique git. Le texte ci-dessous est celui de l'époque.
 
 Étude complète et non confidentielle fournie par Louis le 2026-12-17. Elle
 remplace l'étude « Impact SIR-X » (2026-12-16), plus lourde : celle-ci est un

@@ -24,9 +24,9 @@ outils/VTKHDF/openradioss-to-vtkhdf/build/
 outils/VTKHDF/install.out
 # Sauvegardes de RadEdit à côté des decks
 _radedit/
-# Étude exemple : les animations converties (355 Mo pour Etude 1) ne sont
-# pas distribuées, on les régénère par recalcul (limite GitHub de 100 Mo par
-# fichier, et un clone doit rester léger). Voir docs/etude_exemple.md.
+# Études de démonstration : les animations converties ne sont pas
+# distribuées, on les régénère par recalcul (limite GitHub de 100 Mo par
+# fichier, et un clone doit rester léger).
 exemples/**/*.vtkhdf
 exemples/**/*.vtk
 # Mise à jour intégrée (sauvegardes, archive téléchargée) et construction du setup.exe

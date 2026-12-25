@@ -146,7 +146,7 @@ def test_chaque_libelle_a_sa_traduction_anglaise(nom, monkeypatch):
     assert [p.identifiant for p in anglais.phases] == [p.identifiant for p in francais.phases]
 
 
-def test_racine_de_l_etude_exemple(config):
+def test_racine_des_demonstrations(config):
     """VERSION 4.7 du .ini : `exemples/` est déclaré comme racine, relatif à
     SimulHub ({simulhub}) pour rester portable (I17) ; la racine personnelle
     r1 reste en tête."""

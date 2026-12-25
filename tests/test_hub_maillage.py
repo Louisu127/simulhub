@@ -2,11 +2,11 @@
 """
 ================================================================================
 SimulHub — test_hub_maillage.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-22 : délai sur les sous-processus, suite sous Windows) ; 1.2 (2026-12-19 : /BRIC20 dégénéré en penta15, MA9) ; 1.1 (2026-12-19 : /BRIC20 lu, MA8) ; 1.0 (2026-12-17 : lot 5 de la vue 3D)
+VERSION : 1.4 (2026-12-25 : « bille » lue dans jeux_essai/) ; 1.3 (2026-12-22 : délai sur les sous-processus, suite sous Windows) ; 1.2 (2026-12-19 : /BRIC20 dégénéré en penta15, MA9) ; 1.1 (2026-12-19 : /BRIC20 lu, MA8) ; 1.0 (2026-12-17 : lot 5 de la vue 3D)
 ================================================================================
 Tests de vue3d/hub_maillage (MA1–MA7) : lecture de la géométrie d'un .rad et
 d'un .inp. Petits fichiers écrits dans tmp_path pour les cas limites, et
-l'exemple « bille » livré (starter et .inp de la même géométrie) pour les
+le jeu d'essai « bille » (starter et .inp de la même géométrie) pour les
 cas réels. Aucun besoin de VTK.
 ================================================================================
 """
@@ -22,10 +22,10 @@ import pytest
 
 from vue3d import hub_maillage as m
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 RACINE = Path(__file__).resolve().parents[1]
-MODELE = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele"
+MODELE = RACINE / "jeux_essai" / "bille"
 STARTER = MODELE / "bille_0000.rad"
 INP = MODELE / "bille.inp"
 
@@ -208,12 +208,12 @@ def test_inp_element_sur_deux_lignes(tmp_path):
     assert bloc.genre == "hexa20" and bloc.noeuds[0] == tuple(range(1, 21))
 
 
-# --- exemple livré -------------------------------------------------------------------
+# --- jeu d'essai « bille » -----------------------------------------------------------
 
 @pytest.fixture(scope="module")
 def bille():
     if not STARTER.is_file() or not INP.is_file():
-        pytest.skip("exemple absent")
+        pytest.skip("jeu d'essai absent")
     return m.lire_rad(STARTER), m.lire_inp(INP)
 
 
