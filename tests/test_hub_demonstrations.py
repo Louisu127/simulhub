@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_demonstrations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -43,7 +43,7 @@ from radcoeur import rad_cartes as rc, rad_contacts as rk, rad_materiaux as rm
 from tests.test_hub_cas_reference import ressources_d_essai
 from vue3d.hub_maillage import lire_rad
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 DEPOT = Path(__file__).resolve().parents[1]
 MATERIAUX = DEPOT / "bibliotheques" / "materiaux_demonstration.json"
@@ -124,7 +124,7 @@ def test_etude_reconnue_par_le_ini_livre(monkeypatch, base):
     ("poutre", ["Encastrement", "Extremite", "Point de mesure"]),
     ("bille_plaque", ["Zone contact bille", "Zone contact plaque", "Symetrie X", "Symetrie Y",
                       "Dessous plaque", "Haut de bille"]),
-    ("cylindre", ["Dessous cylindre", "Dessus plateau", "Symetrie X", "Symetrie Y",
+    ("cylindre", ["Appui plateau bas", "Dessus plateau haut", "Symetrie X", "Symetrie Y",
                   "Course du plateau", "Bord du cylindre"])])
 def test_modele_livre_intact(base, selections):
     """DT1, DM2 : CAO identique à celle du .shm, aucune référence au maillage."""
@@ -333,10 +333,18 @@ def test_elastomere_paire_rad(tmp_path):
     assert ddl == ["100", "010", "001"]
     # Course : jeu puis écrasement, vitesse presque nulle au départ et à l'arrivée.
     courbe = np.array([[float(l[:20]), float(l[20:40])] for l in _bloc(texte, "/FUNCT/")])
-    assert courbe[-1].tolist() == pytest.approx([ce.FIN_ELASTOMERE, -ce.JEU_PLATEAU - H_E["course"]])
+    assert courbe[-1].tolist() == pytest.approx([ce.FIN_ELASTOMERE, -2 * ce.JEU_PLATEAU - H_E["course"]])
     vitesses = np.abs(np.diff(courbe[:, 1]) / np.diff(courbe[:, 0]))
     assert max(vitesses[0], vitesses[-2]) < .1 * vitesses.max() and vitesses[-1] == 0
-    assert texte.count("/IMPDISP/") == 1 and texte.count("/INTER/TYPE25/") == 1 and texte.count("/TH/INTER/") == 1
+    assert texte.count("/IMPDISP/") == 1 and texte.count("/TH/INTER/") == 2
+    # Le bloc est entier entre deux plateaux : rien ne bloque le cylindre en Z.
+    assert np.unique(m.elements_pieces).size == 3
+    appui = np.unique(m.elements[m.elements_pieces == 2])
+    assert m.noeuds[cylindre, 2].min() - m.noeuds[appui, 2].max() == pytest.approx(ce.JEU_PLATEAU)
+    # Istf = 4 (colonnes 21-30) : avec la raideur de l'acier seule, le contact diverge.
+    contacts = [next(l for l in b.splitlines()[2:] if not l.startswith("#"))
+                for b in texte.split("/INTER/TYPE25/")[1:]]
+    assert len(contacts) == 2 and all(int(c[20:30]) == 4 for c in contacts)
 
 
 def test_ne_remplace_pas_une_etude_modifiee(tmp_path, capsys):
