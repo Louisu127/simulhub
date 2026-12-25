@@ -346,7 +346,7 @@ Valeurs sur le **quart** de modèle, à 75 mm de course.
 - Un petit calcul 3D à un point, qui relit le `.rad`, garde des plis en accordéon sur tout le tour. Son effort varie de 51 à 85 kN (tube entier)
   selon la raideur anti-sablier : même sensibilité. Le calcul axisymétrique, à intégration complète, n'a pas ce réglage.
 - À contrôler dans le listing : énergie cinétique petite devant l'énergie interne.
-- Ces calculs ne disent rien du solveur lui-même. Le solveur, lui, est jugé sur le calcul ci-dessous.
+- Ces calculs ne disent rien du solveur lui-même. La vérification du solveur vient du calcul de Louis, ci-dessus.
 
 ## Bibliothèques
 
