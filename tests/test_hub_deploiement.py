@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_deploiement.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-22 : une préversion ne redéploie pas le serveur) ; 1.2 (2026-12-16 : alignés sur workflow 1.3 et compose 2.1) ; 1.1 (2026-12-14 : quatre images, 7.4)
+VERSION : 1.4 (2026-12-25 : inp2rad.py corrigé gardé dans l'image, K4) ; 1.3 (2026-12-22 : une préversion ne redéploie pas le serveur) ; 1.2 (2026-12-16 : alignés sur workflow 1.3 et compose 2.1) ; 1.1 (2026-12-14 : quatre images, 7.4)
 ================================================================================
 Garde-fous de la mise à jour automatique du serveur (workflow
 .github/workflows/images.yml, invariants G1–G3) : le compose du serveur et le
@@ -20,11 +20,12 @@ import pytest
 
 yaml = pytest.importorskip("yaml")
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 ICI = Path(__file__).resolve().parents[1]
 COMPOSE = ICI / "serveur" / "docker" / "docker-compose.yml"
 WORKFLOW = ICI / ".github" / "workflows" / "images.yml"
+DOCKERFILE_SERVEUR = ICI / "serveur" / "docker" / "simulhub" / "Dockerfile"
 IMAGES = ("simulhub-serveur", "simulhub-prepomax", "simulhub-radedit", "simulhub-proxy")
 
 
@@ -116,3 +117,17 @@ def test_dossier_prepomax_ecrit_par_simulhub_lu_par_prepomax():
     services = _services()
     assert "${DOSSIER:-/srv/simulhub}/prepomax_appli:/prepomax_appli" in services["simulhub"]["volumes"]
     assert "${DOSSIER:-/srv/simulhub}/prepomax_appli:/opt/prepomax" in services["prepomax"]["volumes"]
+
+
+def test_image_garde_l_inp2rad_corrige_de_simulhub():
+    """K4 : le convertisseur du dépôt est copié, et rien ne passe par-dessus.
+
+    De la 7.4 à la 8.0, un « cp » reprenait celui d'OpenCourant : les
+    correctifs C3D20 / C3D15 disparaissaient du serveur sans aucun message.
+    """
+    # Commentaires retirés : ils ont le droit de citer inp2rad.py.
+    lignes = [ligne for ligne in DOCKERFILE_SERVEUR.read_text(encoding="utf-8").splitlines()
+              if "inp2rad" in ligne and not ligne.lstrip().startswith("#")]
+    assert lignes == ["COPY outils/inp2rad ./outils/inp2rad"]
+    livre = (ICI / "outils" / "inp2rad" / "inp2rad.py").read_text(encoding="utf-8")
+    assert "def simulhub_lignes_bric20(" in livre   # cas limite : dépôt lui-même sans correctif

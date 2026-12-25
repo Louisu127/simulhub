@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-25 — Claude — Serveur : inp2rad.py corrigé gardé dans l'image — en revue
+
+- Branche `claude/project-thread-p5nfcf` → `main`, base `1c16a88`. Trouvé pendant la revue de la version serveur demandée par Louis.
+- L'image du serveur remplaçait notre `inp2rad.py` par celui d'OpenCourant ; correctifs C3D20 / C3D15 perdus. Dockerfile 1.5 (K4), test_hub_deploiement 1.4, etat_versions v3.97.
+- Non vérifié : construction de l'image, conversion dans le conteneur. Rien n'est publié : effet à la prochaine étiquette, sur décision de Louis.
+- Suite : le cap de la version serveur attend le choix de Louis.
+
 ## 2026-12-25 — Claude — Ancienne étude exemple retirée — en revue
 
 - Demande de Louis (25/12) : « les études de démo seront celles livrées ». `exemples/Exemple SimulHub` retiré, avant la release 8.0.
