@@ -7,7 +7,8 @@
 - Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre avec des gabarits d’essai ; .rad relu par un calcul explicite indépendant.
 - Non vérifié : Windows, vrai catalogue CFG, Starter, Engine.
 - 25/12, essai de Louis : divergence dès la fermeture du contact. **TYPE25 entre un corps souple et un corps raide : mettre Istf = 4** ; le défaut prend la raideur du côté principal. Étude refaite à sa demande avec deux plateaux (quart de modèle, hauteur entière). etat_versions v3.76.
-- Prochaine action : nouveau calcul par Louis, puis assemblage mécanique (contacts seulement).
+- 25/12 : Louis a recalculé la version à deux plateaux et l’accepte (valeurs non transmises). etat_versions v3.77.
+- Prochaine action : assemblage mécanique (contacts seulement).
 
 ## 2026-12-24 — Claude — M10, bille sur plaque — en revue
 

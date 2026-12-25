@@ -1,6 +1,6 @@
 # Études de démonstration (lot M10)
 
-**Version de ce fichier : 1.5 (2026-12-25 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
+**Version de ce fichier : 1.6 (2026-12-25 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
 
 Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
 courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
@@ -10,7 +10,7 @@ liste des études. Elles montrent le parcours ; elles ne qualifient pas le solve
 | --- | --- |
 | Poutre en flexion | Livrée, acceptée par Louis (24/12). Résultats du calcul non consignés |
 | Bille sur plaque | Livrée, calculée et acceptée par Louis (24/12) |
-| Compression d'un élastomère | Livrée. Génération vérifiée, **calcul OpenRADIOSS pas encore fait** |
+| Compression d'un élastomère | Livrée, calculée et acceptée par Louis (25/12). Force relevée non consignée |
 | Assemblage mécanique | À faire, avec des contacts seulement tant que les liaisons sont reportées |
 
 Aucun `.rad` n'est livré : les générer fait partie de la démonstration.
