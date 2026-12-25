@@ -1,6 +1,7 @@
 # =============================================================================
 # SimulHub serveur — image « simulhub » — serveur/docker/simulhub/Dockerfile
-# Version : 1.4 (2026-12-16) — 1.4 : copie des catalogues de traduction langues/ ;
+# Version : 1.5 (2026-12-25) — 1.5 : inp2rad.py de SimulHub gardé, jamais remplacé (K4) ;
+# 1.4 (2026-12-16) : copie des catalogues de traduction langues/ ;
 # 1.3 : copie du paquet commun vue3d/ (vue 3D partagée avec le bureau) ;
 # 1.2 (2026-12-14) — 1.1 : dépôt rangé en paquets (coeur/, serveur/appli/) ;
 # 1.2 : preparer_dossiers.sh (service « preparation » de la stack, SimulHub 7.4)
@@ -27,6 +28,11 @@
 #       l'usage (« exécutable introuvable », O3) ; il ne bloque pas le reste.
 #   K3. Le .ini en service vit dans /donnees (volume) : il survit aux
 #       reconstructions ; demarrer.sh ne le crée que s'il est absent.
+#   K4. (1.5) inp2rad.py est celui du dépôt, avec les correctifs SimulHub
+#       (IR1–IR5 : C3D20 et C3D15 -> /BRIC20). Celui d'OpenCourant n'est
+#       jamais copié par-dessus : de la 7.4 à la 8.0 il l'était, et le
+#       serveur perdait ces correctifs sans message. Pour reprendre une
+#       version amont, suivre l'en-tête de outils/inp2rad/inp2rad.py.
 # =============================================================================
 
 ARG OPENCOURANT_IMAGE=ghcr.io/opencourant/opencourant:latest
@@ -64,17 +70,13 @@ COPY outils/VTKHDF/AnimToVTKHDF.py ./outils/VTKHDF/AnimToVTKHDF.py
 COPY outils/VTKHDF/openradioss-to-vtkhdf ./outils/VTKHDF/openradioss-to-vtkhdf
 RUN /opt/venv/bin/pip install --no-cache-dir ./outils/VTKHDF/openradioss-to-vtkhdf
 
-# K2 : noms courts des convertisseurs, et inp2rad.py d'OpenCourant s'il est
-# livré dans l'image (sinon celui de SimulHub reste en place).
+# K2 : noms courts des convertisseurs. inp2rad.py n'est pas concerné (K4).
 RUN set -e; cd /opt/OpenCourant/exec; \
     for outil in anim_to_vtk th_to_csv; do \
       cible=$(ls ${outil}_linux64* ${outil}_linuxa64* 2>/dev/null | grep -v '_sp$' | head -n 1 || true); \
       if [ -n "$cible" ]; then ln -sf "$cible" "$outil"; echo "Lien $outil -> $cible"; \
       else echo "AVERTISSEMENT : $outil introuvable dans /opt/OpenCourant/exec"; fi; \
-    done; \
-    if [ -f /opt/OpenCourant/openradioss_gui/inp2rad.py ]; then \
-      cp /opt/OpenCourant/openradioss_gui/inp2rad.py /opt/simulhub/outils/inp2rad/inp2rad.py; \
-      echo "inp2rad.py repris d'OpenCourant"; fi
+    done
 
 COPY serveur/docker/simulhub/demarrer.sh serveur/docker/simulhub/preparer_dossiers.sh /usr/local/bin/
 RUN chmod 755 /usr/local/bin/demarrer.sh /usr/local/bin/preparer_dossiers.sh && chmod -R a+rX /opt/simulhub /opt/venv
