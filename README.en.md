@@ -1,15 +1,15 @@
-<!-- File version: 1.35 (2026-12-24: OpenCourant offered by the installer). Translated from README.md version 1.41. -->
+<!-- File version: 1.36 (2026-12-25: version 8.0, link to the user guide). Translated from README.md version 1.42. -->
 # SimulHub
 
 **From geometry to mechanical simulation results.**
 
-[Version française](README.md) · [Downloads](https://github.com/Louisu127/simulhub/releases) · [Documentation](docs/README.md) · [Report an issue](https://github.com/Louisu127/simulhub/issues)
+[Version française](README.md) · [Downloads](https://github.com/Louisu127/simulhub/releases) · [User guide (in French)](docs/utilisateur/README.md) · [Documentation](docs/README.md) · [Report an issue](https://github.com/Louisu127/simulhub/issues)
 
 SimulHub is an open-source environment for preparing, running and post-processing finite element simulations. It brings 3D preprocessing, study management and results analysis into one application, with a dedicated explicit dynamics workflow for OpenCourant/OpenRADIOSS.
 
 SimulHub does not replace the solver: it builds the model, prepares solver input files, manages execution and helps you interpret the output.
 
-> **Status of the `main` branch** — The native preprocessor is merged and being tested. The features described here are present, but not all have been validated on Windows and with the real solver. Published releases may provide the legacy workflow. Check the [roadmap](collaboration/ROADMAP.md) before choosing a version.
+> **Status of the `main` branch** — The native preprocessor is merged and being tested. The features described here are present, but not all have been validated on Windows and with the real solver. The native preprocessor is available from version 8.0; version 7.5 and earlier provide the legacy workflow. Check the [roadmap](collaboration/ROADMAP.md) before choosing a version.
 
 ## From model to simulation
 
@@ -82,7 +82,7 @@ The two applications share part of their code but do not automatically synchroni
 
 **With the Windows installer**
 
-1. Download `SimulHub-<version>-setup.exe` from [Releases](https://github.com/Louisu127/simulhub/releases), when available.
+1. Download `SimulHub-<version>-setup.exe` from [Releases](https://github.com/Louisu127/simulhub/releases).
 2. Choose the installation folder, including an external drive. The installer does not require administrator privileges.
 3. Let the installer set up Python 3.13 and its dependencies (Internet access is required).
 4. Optionally tick **OpenCourant**: the installer downloads the latest solver version from the project's releases (350 MB, 1 GB on disk). A solver that is already installed is not replaced.

@@ -3,7 +3,7 @@
 Point d'entrée de la documentation. Pour démarrer : [README du projet](../README.md).
 
 ## Utilisation
-- [Guide de l'utilisateur](utilisateur/README.md), en cours de rédaction : [installer SimulHub](utilisateur/installation.md), [premier calcul](utilisateur/premier_calcul.md)
+- [Guide de l'utilisateur](utilisateur/README.md), en neuf chapitres : [installer SimulHub](utilisateur/installation.md), [premier calcul](utilisateur/premier_calcul.md)
 - [Installation et lancement du bureau](../README.md#le-bureau)
 - [Dépendances et outils externes](DEPENDANCES.md)
 - [Étude exemple](etude_exemple.md)

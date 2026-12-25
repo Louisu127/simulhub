@@ -1,12 +1,11 @@
 # Installer SimulHub
 
-Version 0.2, 2026-12-25, pour la version qui suivra SimulHub 8.0-pre1.
+Version 0.3, 2026-12-25, pour SimulHub 8.0.
 
 Ce chapitre installe SimulHub et le solveur sur un PC Windows 64 bits, puis déclare le dossier où vous rangerez vos études.
 
-> **Avec le `setup.exe` de la 8.0-pre1** : il ne propose pas encore OpenCourant et ne contient ni les études de démonstration
-> ni les bibliothèques de départ. Installez le solveur [depuis une archive](#2-installer-le-solveur). Pour les démonstrations, voir
-> [Premier calcul](premier_calcul.md#avant-de-commencer).
+> **Vous avez déjà la 8.0-pre1 ?** Elle ne propose pas la 8.0 dans ses mises à jour. Lancez le nouvel assistant et choisissez le même
+> dossier. Il ajoute les démonstrations, sans remplacer celles qui existent déjà.
 
 ## 1. Lancer l'assistant
 
@@ -90,7 +89,7 @@ passer au [premier calcul](premier_calcul.md), qui vérifie toute la chaîne.
 2. Cliquez sur **Rechercher une mise à jour**, puis sur **Télécharger et installer**.
 
 SimulHub se ferme, se met à jour et redémarre. Vos études, vos réglages et les outils externes ne sont pas touchés. Le dossier
-`exemples` non plus : les nouvelles démonstrations n'arrivent donc pas par ce chemin. L'ancienne version reste disponible par
+`exemples` non plus : pour recevoir les nouvelles démonstrations, relancez l'assistant d'installation dans le même dossier. L'ancienne version reste disponible par
 **Revenir à la version précédente**.
 
 Gardez le canal **Stable**. Le canal **Développement** suit chaque modification, sans attendre une version publiée.

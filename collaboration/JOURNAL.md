@@ -4,17 +4,19 @@
 
 - Dans la PR 102, au choix de Louis (25/12). Deux défauts trouvés en écrivant la documentation utilisateur (PR 102). Fichiers : hub_actions 2.11 (A11), hub_gui 7.6 (G40), catalogue anglais, docs/etat_versions v3.93.
 - La création d'un projet est refusée si la première racine est absente ; plus de repli sur la suivante. Vaut aussi pour le serveur, qui n'a qu'une racine.
-- Vérifié sous Linux : tests des actions, de la fenêtre, du service et de la langue. Suite complète non lancée, Windows non essayé.
+- Vérifié sous Linux : tests des actions, de la fenêtre, du service et de la langue, puis suite complète. Windows non essayé.
 - `docs/utilisateur/installation.md` 0.2 décrit ce nouveau comportement.
 
-## 2026-12-25 — Claude — Documentation utilisateur, deux premiers chapitres — en revue
+## 2026-12-25 — Claude — Documentation utilisateur et préparation de la 8.0 — en revue
 
 - Branche `claude/project-thread-gsmtgw` → `main`, `main` repris à `207e2ea`. Demande de Louis. Nouveau : [docs/utilisateur/](../docs/utilisateur/README.md). Modifié : docs/README.md. Code : voir l’entrée « Racine absente et listing non ouvert ».
-- **Décision de Louis (25/12) : la documentation utilisateur est en Markdown dans le dépôt.** Plan en neuf chapitres ; « Installer SimulHub » et « Premier calcul » sont écrits.
+- **Décision de Louis (25/12) : la documentation utilisateur est en Markdown dans le dépôt.** Les neuf chapitres ont une première version.
 - **Pour Codex : un lot qui change un écran décrit dans `docs/utilisateur/` met à jour la page et ses captures.**
 - Vérifié sous Linux, dans la fenêtre : ouverture, maillage et génération de la poutre (gabarits de cartes d’essai) ; pages Vue 3D et Courbes avec d’autres fichiers. Non vérifié : Windows, Starter, Engine, conversions.
 - Constats en écrivant le chapitre 1, corrigés dans la même PR : sans Notepad++, une boîte « Ouverture impossible » suit un Starter réussi ; si la racine 1 n’existe pas, un nouveau projet va dans `exemples` (hub_actions.creer_projet prend la première racine présente). etat_versions v3.92.
-- Prochaine action : relecture par Louis, puis chapitre 4 (géométrie et maillage).
+- **Louis publiera la 8.0 une fois la documentation rédigée et le dépôt nettoyé.** `VERSION` passe à 8.0 dans cette PR ; étiquette `v8.0`, qui publie aussi le serveur. etat_versions v3.94.
+- Les chapitres 3 à 9 sont écrits d’après les textes de l’interface et les guides de `collaboration/` ; captures prises sous Linux.
+- Prochaine action : relecture et essais Windows par Louis.
 
 ## 2026-12-25 — Claude — M10, écrasement de tube — calculé, conforme
 

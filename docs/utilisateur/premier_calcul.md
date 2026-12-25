@@ -1,6 +1,6 @@
 # Premier calcul : la poutre
 
-Version 0.2, 2026-12-25, pour la version qui suivra SimulHub 8.0-pre1.
+Version 0.3, 2026-12-25, pour SimulHub 8.0.
 
 Ce chapitre mène de la géométrie aux courbes sur une étude livrée avec SimulHub. Le modèle est déjà
 prêt : vous le maillez, vous lancez le calcul et vous comparez la flèche à la théorie.
@@ -17,8 +17,8 @@ Unités de toute l'étude : mm, s, N, MPa, Mg (tonne).
   la génération des fichiers de calcul est refusée.
 - Le projet **Demonstrations** apparaît dans la page **Études**.
 
-Si le projet n'apparaît pas, votre version est antérieure aux démonstrations. La mise à jour intégrée ne modifie jamais le
-dossier `exemples` : copiez-y `exemples/Demonstrations` depuis le [dépôt](https://github.com/Louisu127/simulhub).
+Si le projet n'apparaît pas, vous avez sans doute mis à jour une version plus ancienne : la mise à jour intégrée ne modifie jamais
+le dossier `exemples`. Relancez l'assistant d'installation dans le même dossier, il ajoute les fichiers absents.
 
 ## 1. Ouvrir l'étude
 
@@ -116,5 +116,6 @@ n'a pas de sens, car elle augmente sans fin quand on affine le maillage.
 
 - Doublez la force dans l'onglet **Calcul** : la flèche doit doubler. Donnez d'abord un autre **Nom du calcul** dans
   **Durée et sorties**, pour garder les premiers résultats.
+- Pour partir de votre propre CAO, continuez avec [Organiser ses études](etudes.md).
 - Essayez les autres [études de démonstration](../demonstrations.md) : contact, plasticité, caoutchouc, articulation, rupture et
   écrasement.
