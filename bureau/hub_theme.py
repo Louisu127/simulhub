@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_theme.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.9 (2026-12-22 : actions Qt lues par QWidget.actions, correctif de la PR 56) ; 1.8 (2026-12-22, M9 : rôle « segment », mode de choix de la vue 3D) ; 1.7 (2026-12-18 : bouton « primaire » grisé quand il est désactivé, lot 6a) ; 1.6 (2026-12-17 : refonte RF3 — rôle « barre_outils » déclaré) ; 1.5 (2026-12-17 : refonte RF2 — rôles « section_titre » et « arbre_etabli ») ; 1.4 (2026-12-17 : refonte RF1 — rôles « rail_groupe », « barre_etude », « barre_etude_titre », « barre_etude_fichier ») ; 1.3 (2026-12-16 : libellés des thèmes marqués pour la traduction) ; 1.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.1
+VERSION : 1.10 (2026-12-25 : liste des études en QListView) ; 1.9 (2026-12-22 : actions Qt lues par QWidget.actions, correctif de la PR 56) ; 1.8 (2026-12-22, M9 : rôle « segment », mode de choix de la vue 3D) ; 1.7 (2026-12-18 : bouton « primaire » grisé quand il est désactivé, lot 6a) ; 1.6 (2026-12-17 : refonte RF3 — rôle « barre_outils » déclaré) ; 1.5 (2026-12-17 : refonte RF2 — rôles « section_titre » et « arbre_etabli ») ; 1.4 (2026-12-17 : refonte RF1 — rôles « rail_groupe », « barre_etude », « barre_etude_titre », « barre_etude_fichier ») ; 1.3 (2026-12-16 : libellés des thèmes marqués pour la traduction) ; 1.2 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.1
 ================================================================================
 
 ROLE DU MODULE
@@ -107,7 +107,7 @@ from bureau import hub_icones
 
 from coeur.hub_langue import marquer
 
-__version__ = "1.9"
+__version__ = "1.10"
 
 # Les trois choix offerts à l'utilisateur (préférence « theme » de
 # hub_reglages, qui garde sa propre copie de cette liste pour rester sans Qt ;
@@ -506,12 +506,12 @@ def feuille_de_style(jetons: Jetons) -> str:
         f"border-radius: 8px; font-weight: 700; }}",
         f"QWidget[role=\"liste\"] {{ background: {j.surface2}; }}",
         "QLabel[role=\"titre_liste\"] { font-size: 12pt; font-weight: 600; }",
-        "QTreeView[role=\"liste_etudes\"] { border: none; background: transparent; "
+        "QListView[role=\"liste_etudes\"] { border: none; background: transparent; "
         "show-decoration-selected: 0; }",
         # Le délégué dessine lui-même sélection et survol : la feuille de style
         # générale des listes ne doit rien peindre par-dessous.
-        "QTreeView[role=\"liste_etudes\"]::item, QTreeView[role=\"liste_etudes\"]::item:selected, "
-        "QTreeView[role=\"liste_etudes\"]::item:hover, QTreeView[role=\"liste_etudes\"]::branch "
+        "QListView[role=\"liste_etudes\"]::item, QListView[role=\"liste_etudes\"]::item:selected, "
+        "QListView[role=\"liste_etudes\"]::item:hover "
         "{ background: transparent; border: none; }",
         "QLabel[role=\"titre_etude\"] { font-size: 16pt; font-weight: 600; }",
         "QLabel[role=\"titre_phase\"] { font-size: 12.5pt; font-weight: 600; }",

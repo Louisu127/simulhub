@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_reglages.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.15 (2026-12-24 : préférence « scan_auto_secondes ») ; 1.14 (2026-12-17 : préférence « maj_verifier_au_demarrage ») ; 1.13 (2026-12-17 : réglages personnels dans hub_config_local.ini, R10–R12, migration) ; 1.12 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 1.11 (2026-12-16 : préférence « langue ») ; 1.10 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.9
+VERSION : 1.16 (2026-12-25 : préférence « tri_etudes ») ; 1.15 (2026-12-24 : préférence « scan_auto_secondes ») ; 1.14 (2026-12-17 : préférence « maj_verifier_au_demarrage ») ; 1.13 (2026-12-17 : réglages personnels dans hub_config_local.ini, R10–R12, migration) ; 1.12 (2026-12-16 : messages traduisibles (tr), chantier de traduction) ; 1.11 (2026-12-16 : préférence « langue ») ; 1.10 (2026-12-14 : rangé dans coeur/, imports « from coeur import … ») ; avant : 1.9
 ================================================================================
 
 ROLE DU MODULE
@@ -156,7 +156,7 @@ from coeur.hub_core import ErreurSimulHub
 
 from coeur.hub_langue import tr
 
-__version__ = "1.15"
+__version__ = "1.16"
 
 NOM_PREFERENCES = "hub_preferences.json"
 
@@ -186,6 +186,10 @@ METHODES_DERIVEE = ("milieux", "centrees")
 CHOIX_THEMES = ("systeme", "clair", "sombre")
 
 FORMAT_PREFERENCES = 1
+
+# Ordres possibles des études d'un projet (page Études) : dernière activité,
+# nom, ou état (ce qui demande une action d'abord).
+TRIS_ETUDES = ("recent", "nom", "etat")
 
 # Valeurs par défaut. Une préférence absente du fichier prend celle-ci, ce qui
 # permet d'en ajouter sans invalider les fichiers déjà écrits.
@@ -250,6 +254,8 @@ DEFAUTS = {
     # hub_gui). 0 = pas de scan périodique ; revenir sur la page Études relit
     # le disque dans tous les cas.
     "scan_auto_secondes": 15,
+    # (1.16) Ordre des études dans la page Études : voir TRIS_ETUDES.
+    "tri_etudes": "recent",
     # Garder la fenêtre de suivi du mode réduit au-dessus des autres
     # applications. C'est son seul intérêt quand on travaille dans PrePoMax ou
     # ParaView pendant un calcul ; à désactiver si elle gêne.
@@ -365,6 +371,8 @@ class Preferences:
             # Fichier édité à la main : une méthode inconnue retombe sur le
             # défaut plutôt que de faire échouer l'assistant.
             return DEFAUTS[cle]
+        if cle == "tri_etudes" and valeur not in TRIS_ETUDES:
+            return DEFAUTS[cle]
         if cle == "theme" and valeur not in CHOIX_THEMES:
             # Même règle : un thème inconnu ne doit pas empêcher d'ouvrir
             # SimulHub. On suit alors Windows.
@@ -392,6 +400,10 @@ class Preferences:
         if cle == "courbes_methode_derivee" and valeur not in METHODES_DERIVEE:
             raise ErreurReglages(
                 tr("Préférence « {cle} » : une valeur parmi {liste}.").format(cle=cle, liste=', '.join(METHODES_DERIVEE))
+            )
+        if cle == "tri_etudes" and valeur not in TRIS_ETUDES:
+            raise ErreurReglages(
+                tr("Préférence « {cle} » : une valeur parmi {liste}.").format(cle=cle, liste=', '.join(TRIS_ETUDES))
             )
         if cle == "theme" and valeur not in CHOIX_THEMES:
             raise ErreurReglages(

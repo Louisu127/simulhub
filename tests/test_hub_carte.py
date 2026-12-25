@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_carte.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0
+VERSION : 1.1 (2026-12-25 : la carte tient dans la largeur donnée)
 ================================================================================
 
 CE QUE CES TESTS PROTEGENT EN PRIORITE
@@ -33,7 +33,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from bureau import hub_carte as hc  # noqa: E402
 from bureau import hub_theme  # noqa: E402
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 @pytest.fixture(scope="session")
@@ -111,6 +111,15 @@ def test_largeur_des_blocs_bornee():
     description = _description()
     assert hc.largeur_bloc_pour(description, 100) == hc.LARGEUR_MIN
     assert hc.largeur_bloc_pour(description, 10000) == hc.LARGEUR_MAX
+
+
+@pytest.mark.parametrize("largeur", [560, 700, 900])
+def test_carte_tient_dans_la_largeur(largeur):
+    """Entre les deux bornes, la carte entière, libellés compris, tient."""
+    description = _description()
+    bloc = hc.largeur_bloc_pour(description, largeur)
+    assert bloc > hc.LARGEUR_MIN
+    assert hc.disposer(description, bloc).largeur <= largeur + 0.01
 
 
 def test_libelles_de_groupe():

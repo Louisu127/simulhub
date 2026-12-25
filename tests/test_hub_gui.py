@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.16 (2026-12-25 : courbes converties rangées dans resultats/csv) ; 1.15 (2026-12-24 : scan automatique des études, G38) ; 1.14 (2026-12-21 : pipeline natif .shm -> .rad) ; 1.13 (2026-12-19 : la CAO de l'étude proposée sur la page Modèle, .ini 4.18) ; 1.12 (2026-12-17 : passerelle Vue 3D → Courbes, G36) ;
+VERSION : 1.17 (2026-12-25 : page Études en trois colonnes, G39) ; 1.16 (2026-12-25 : courbes converties rangées dans resultats/csv) ; 1.15 (2026-12-24 : scan automatique des études, G38) ; 1.14 (2026-12-21 : pipeline natif .shm -> .rad) ; 1.13 (2026-12-19 : la CAO de l'étude proposée sur la page Modèle, .ini 4.18) ; 1.12 (2026-12-17 : passerelle Vue 3D → Courbes, G36) ;
           1.11 (2026-12-17 : refonte RF1 — rail rangé, barre d'étude, onglets rangés par étude, G35) ;
           1.10 (2026-12-17 : page Modèle séparée de la Vue 3D, G34) ;
           1.9 (2026-12-17 : onglet Mises à jour, G32, G33) ; 1.8 (2026-12-17 : onglet Outils externes, G31) ; 1.7 (2026-12-17 : Réglages écrit dans le fichier local, G30 ; version au titre) ; 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
@@ -77,7 +77,7 @@ from coeur.hub_core import charger_configuration  # noqa: E402
 from coeur.hub_etat import STATUT_A_REFAIRE, STATUT_FAIT, lire_etat  # noqa: E402
 from coeur.hub_reglages import lire_preferences  # noqa: E402
 
-__version__ = "1.16"
+__version__ = "1.17"
 
 ICI = Path(__file__).resolve().parents[1]
 
@@ -158,21 +158,27 @@ def fenetre(application, installation):
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
-def _element(fenetre, nom):
-    """Élément de l'arbre (projet ou étude) par son nom affiché."""
-    arbre = fenetre.arbre
-    for i in range(arbre.topLevelItemCount()):
-        projet = arbre.topLevelItem(i)
-        if projet.text(0) == nom:
-            return projet
-        for j in range(projet.childCount()):
-            if projet.child(j).text(0) == nom:
-                return projet.child(j)
-    raise AssertionError(f"{nom} absent de l'arbre")
+def _noms_de(liste, visibles=False):
+    """Textes d'une colonne (Projets ou Études), dans l'ordre affiché."""
+    return [liste.item(i).text() for i in range(liste.count())
+            if not (visibles and liste.item(i).isHidden())]
+
+
+def _choisir_projet(fenetre, nom):
+    liste = fenetre.listes.liste_projets
+    liste.setCurrentRow(_noms_de(liste).index(nom))
+
+
+def _ligne_etude(fenetre, nom):
+    """Ligne d'une étude du projet affiché."""
+    liste = fenetre.listes.liste_etudes
+    return liste.item(_noms_de(liste).index(nom))
 
 
 def _ouvrir_etude(fenetre, nom="SIR-XT01"):
-    fenetre.arbre.setCurrentItem(_element(fenetre, nom))
+    projet = next(p for p in fenetre.projets if nom in [e.nom for e in p.etudes])
+    _choisir_projet(fenetre, projet.nom)
+    fenetre.listes.liste_etudes.setCurrentItem(_ligne_etude(fenetre, nom))
     assert fenetre.etude_courante is not None and fenetre.etude_courante.nom == nom
 
 
@@ -180,11 +186,15 @@ def _ouvrir_etude(fenetre, nom="SIR-XT01"):
 # Ouverture, liste, sélection
 # =============================================================================
 
-def test_arbre_des_projets_et_etudes(fenetre):
-    noms = {fenetre.arbre.topLevelItem(i).text(0)
-            for i in range(fenetre.arbre.topLevelItemCount())}
-    assert noms == {"SIR-X", "P205"}
-    assert _element(fenetre, "SIR-XT01").parent().text(0) == "SIR-X"
+def test_colonnes_des_projets_et_etudes(fenetre):
+    """G39 : les études n'apparaissent qu'une fois leur projet choisi."""
+    listes = fenetre.listes
+    assert set(_noms_de(listes.liste_projets)) == {"SIR-X", "P205"}
+    assert _noms_de(listes.liste_etudes) == [] and not listes.vide_etudes.isHidden()
+    _choisir_projet(fenetre, "SIR-X")
+    assert set(_noms_de(listes.liste_etudes)) == {"SIR-XT01", "SIR-XT02_mousse"}
+    assert listes.titre_etudes.text() == "SIR-X" and listes.vide_etudes.isHidden()
+    assert fenetre.etude_courante is None
 
 
 def test_selection_conservee_apres_rescan(fenetre):
@@ -195,18 +205,95 @@ def test_selection_conservee_apres_rescan(fenetre):
     assert fenetre.etude_courante.nom == "SIR-XT01"
 
 
-def test_filtre(fenetre):
-    fenetre.filtre.setText("mousse")
-    assert not _element(fenetre, "SIR-XT02_mousse").isHidden()
-    assert _element(fenetre, "SIR-XT01").isHidden()
-    assert _element(fenetre, "P205").isHidden()
-    fenetre.filtre.setText("")
-    assert not _element(fenetre, "SIR-XT01").isHidden()
+def test_filtre_des_projets_cherche_aussi_les_etudes(fenetre):
+    """LE4 : un nom d'étude retrouve son projet ; la sélection ne bouge pas."""
+    listes = fenetre.listes
+    _ouvrir_etude(fenetre)
+    listes.filtre_projets.setText("mousse")
+    assert _noms_de(listes.liste_projets, visibles=True) == ["SIR-X"]
+    assert _noms_de(listes.liste_etudes, visibles=True) == ["SIR-XT02_mousse"]
+    assert listes.compteur.text() == "1 sur 2"
+    assert fenetre.etude_courante.nom == "SIR-XT01"
+    listes.filtre_projets.setText("sir-x")          # nom du projet : toutes ses études
+    assert len(_noms_de(listes.liste_etudes, visibles=True)) == 2
+    listes.filtre_projets.setText("introuvable")
+    assert _noms_de(listes.liste_projets, visibles=True) == []
+    assert not listes.vide_projets.isHidden()
+    listes.filtre_projets.setText("")
+    assert len(_noms_de(listes.liste_projets, visibles=True)) == 2
+
+
+def test_filtre_des_etudes_oublie_en_changeant_de_projet(fenetre):
+    listes = fenetre.listes
+    _choisir_projet(fenetre, "SIR-X")
+    listes.filtre_etudes.setText("mousse")
+    assert _noms_de(listes.liste_etudes, visibles=True) == ["SIR-XT02_mousse"]
+    _choisir_projet(fenetre, "P205")
+    assert listes.filtre_etudes.text() == ""
+    assert _noms_de(listes.liste_etudes, visibles=True) == ["impact_v1"]
+
+
+def test_clic_sur_le_projet_quitte_l_etude(fenetre):
+    """Le projet reste surligné quand on ouvre une étude : cliquer dessus doit
+    quand même y revenir, bien que la ligne courante ne change pas."""
+    _ouvrir_etude(fenetre)
+    listes = fenetre.listes
+    listes.liste_projets.itemClicked.emit(listes.liste_projets.currentItem())
+    assert fenetre.etude_courante is None
+    assert fenetre.chemin_selectionne.name == "SIR-X"
+
+
+def test_etude_disparue_ramene_au_projet(fenetre, installation):
+    _ouvrir_etude(fenetre, "SIR-XT02_mousse")
+    (installation[1].parent / "SIR-XT02_mousse").rmdir()
+    fenetre.rafraichir()
+    assert fenetre.etude_courante is None
+    assert fenetre.listes.titre_etudes.text() == "SIR-X"
+
+
+def test_tri_des_etudes_retenu(fenetre, installation):
+    """Ordre par nom, puis par état (à refaire d'abord), écrit sur le disque."""
+    from coeur.hub_etat import ecrire_etat
+    ini, etude = installation
+    etat = lire_etat(etude.parent / "SIR-XT02_mousse", fenetre.config)
+    etat.definir("starter", STATUT_A_REFAIRE)
+    ecrire_etat(etat)
+    _ouvrir_etude(fenetre)
+    listes = fenetre.listes
+    listes.choix_tri.setCurrentIndex(listes.choix_tri.findData("nom"))
+    assert _noms_de(listes.liste_etudes) == ["SIR-XT01", "SIR-XT02_mousse"]
+    listes.choix_tri.setCurrentIndex(listes.choix_tri.findData("etat"))
+    assert _noms_de(listes.liste_etudes) == ["SIR-XT02_mousse", "SIR-XT01"]
+    assert fenetre.etude_courante.nom == "SIR-XT01"            # sélection gardée
+    assert lire_preferences(ini).get("tri_etudes") == "etat"
+
+
+def test_liste_peinte(fenetre, installation):
+    """Le dessin des lignes s'exécute sans erreur, étude vide comprise."""
+    _ouvrir_etude(fenetre)
+    fenetre.resize(1360, 860)
+    assert not fenetre.listes.panneau_projets.grab().isNull()
+    assert not fenetre.listes.panneau_etudes.grab().isNull()
+
+
+def test_anciennete():
+    from datetime import datetime
+    from bureau.hub_gui_liste_etudes import format_anciennete
+    t = lambda *a: datetime(*a).timestamp()  # noqa: E731
+    ici = t(2026, 12, 25, 9, 0)
+    assert format_anciennete(0, ici) == ""                       # aucun fichier
+    assert format_anciennete(t(2026, 12, 25, 1, 0), ici) == "auj."
+    assert format_anciennete(t(2026, 12, 26, 1, 0), ici) == "auj."   # horloge en avance
+    assert format_anciennete(t(2026, 12, 24, 23, 0), ici) == "hier"
+    assert format_anciennete(t(2026, 12, 20), ici) == "5 j"
+    assert format_anciennete(t(2026, 11, 25), ici) == "4 sem."
+    assert format_anciennete(t(2026, 7, 25), ici) == "5 mois"
+    assert format_anciennete(t(2024, 1, 1), ici) == "2 ans"
 
 
 def test_liste_montre_avancement_et_prochaine(fenetre, installation):
     """E10, E11 : la ligne d'une étude porte le décompte et la suggestion."""
-    from bureau.hub_gui_etude import ROLE_LIGNE2, ROLE_RESUME
+    from bureau.hub_gui_liste_etudes import ROLE_LIGNE2, ROLE_RESUME
     _, etude = installation
     etat = lire_etat(etude, fenetre.config)
     for phase in ("depart", "modele_simulhub", "rad"):
@@ -214,9 +301,11 @@ def test_liste_montre_avancement_et_prochaine(fenetre, installation):
     from coeur.hub_etat import ecrire_etat
     ecrire_etat(etat)
     fenetre.rafraichir()
-    element = _element(fenetre, "SIR-XT01")
-    assert element.data(0, ROLE_RESUME).faites == 3
-    assert element.data(0, ROLE_LIGNE2).startswith("Prochaine : ")
+    _choisir_projet(fenetre, "SIR-X")
+    element = _ligne_etude(fenetre, "SIR-XT01")
+    assert element.data(ROLE_RESUME).faites == 3
+    assert element.data(ROLE_RESUME).total == 8         # OpenRADIOSS seul (E10)
+    assert element.data(ROLE_LIGNE2).startswith("Prochaine : ")
 
 
 # =============================================================================
@@ -439,7 +528,7 @@ def test_barre_etude_propose_les_fichiers_de_la_page(fenetre):
 
 def test_barre_etude_sans_etude(fenetre):
     """Cas limite : un projet sélectionné, aucune étude."""
-    fenetre.arbre.setCurrentItem(_element(fenetre, "P205"))
+    _choisir_projet(fenetre, "P205")
     fenetre.montrer_page(fenetre.PAGE_MODELE)
     assert fenetre.barre_etude.bouton_etude.text() == "Aucune étude sélectionnée"
     assert fenetre.barre_etude.textes_fichiers() == []
@@ -636,7 +725,9 @@ def test_fenetre_en_anglais(application, installation):
         textes = {b.text().split(" · ")[0] for b in f.boutons_pages.values()}
         assert {"Studies", "Runs", "Curves", "Log", "3D view"} <= textes
         assert f.bouton_etude.text() == "Study"
-        assert _element(f, "SIR-XT01") is not None
+        _choisir_projet(f, "SIR-X")
+        assert _ligne_etude(f, "SIR-XT01") is not None
+        assert f.listes.compteur.text() == "2 studies"
         f.hide()
         f.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
@@ -794,7 +885,7 @@ def test_accueil_sans_selection(fenetre):
     """Sans sélection : message d'accueil, et « Étude » inactif (pas de projet)."""
     assert fenetre.etude_courante is None
     assert not fenetre.bouton_etude.isEnabled()
-    fenetre.arbre.setCurrentItem(_element(fenetre, "SIR-X"))
+    _choisir_projet(fenetre, "SIR-X")
     assert fenetre.bouton_etude.isEnabled()
 
 
