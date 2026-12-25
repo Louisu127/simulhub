@@ -1,6 +1,6 @@
 # Études de démonstration (lot M10)
 
-**Version de ce fichier : 1.3 (2026-12-24 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
+**Version de ce fichier : 1.7 (2026-12-25 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
 
 Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
 courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
@@ -9,8 +9,8 @@ liste des études. Elles montrent le parcours ; elles ne qualifient pas le solve
 | Étude | État |
 | --- | --- |
 | Poutre en flexion | Livrée, acceptée par Louis (24/12). Résultats du calcul non consignés |
-| Bille sur plaque | Livrée. Génération vérifiée, **calcul OpenRADIOSS pas encore fait** |
-| Compression d'un élastomère | À faire |
+| Bille sur plaque | Livrée, calculée et acceptée par Louis (24/12) |
+| Compression d'un élastomère | Livrée, calculée et acceptée par Louis (25/12). Force relevée non consignée |
 | Assemblage mécanique | À faire, avec des contacts seulement tant que les liaisons sont reportées |
 
 Aucun `.rad` n'est livré : les générer fait partie de la démonstration.
@@ -129,11 +129,70 @@ sans frottement. Avec une plaque élastique, il donne 3 181 N, à 5 % de Hertz. 
   rebond, préférer la quantité de mouvement de la pièce.
 - Les paramètres d'écrouissage b et n sont des ordres de grandeur pour la démonstration, **pas des données matière**.
 
+## Compression d'un élastomère
+
+Cylindre de caoutchouc de 29 mm de diamètre et 12,5 mm de haut, écrasé de 25 % (3,125 mm) entre deux
+plateaux d'acier **sans frottement**. Loi de Mooney-Rivlin écrite en LAW42 : C10 = 0,5 MPa, C01 = 0,2 MPa, ν = 0,495.
+Seul un **quart** est modélisé, sur toute la hauteur. Le plateau bas est fixe, le plateau haut descend.
+Chaque plateau a son contact, donc sa courbe d'effort total.
+
+La course dure 20 ms, avec un départ et une arrivée à vitesse nulle, soit une cinquantaine d'allers-retours
+d'onde dans la hauteur. Un essai réel est bien plus lent, mais ce modèle n'a pas de viscosité : seule l'inertie
+compte, et elle reste faible.
+
+### Marche à suivre
+
+1. Étude `Compression elastomere` du projet `Demonstrations`. Ouvrir `geometrie/cylindre.step` dans la page Modèle.
+2. Rien à importer ni à activer après une installation neuve (voir [Bibliothèques](#bibliothèques)).
+3. **Mailler** : environ 1 700 hexaèdres linéaires en trois pièces, 10 couches dans la hauteur du cylindre.
+4. **Calcul → Vérifier et générer → Générer les deux .rad**, puis Starter, Engine et conversions.
+   Compter environ 75 000 cycles (estimation).
+
+### Résultats attendus
+
+Sans frottement, la déformation est uniforme et la solution est exacte. Pour un matériau incompressible,
+avec λ = hauteur / hauteur initiale et A₀ la section initiale :
+
+`F = 2 A₀ (1/λ² − λ) (C10 + C01/λ)`
+
+| Écrasement | λ | Force, **quart** |
+| --- | --- | --- |
+| 5 % | 0,95 | 37,1 N |
+| 10 % | 0,90 | 79,8 N |
+| 15 % | 0,85 | 129,7 N |
+| 20 % | 0,80 | 188,9 N |
+| 25 % | 0,75 | **260,2 N** |
+
+- **Où lire la force** : Courbes, force normale de « Contact plateau haut ». « Contact plateau bas » doit donner la même
+  valeur ; un écart durable montrerait un effet d'inertie. L'écrasement est le déplacement Z de « Course du plateau »,
+  moins 0,02 mm de jeu initial (0,01 mm de chaque côté).
+- **Bilan d'énergie** : la colonne ERROR du listing n'a pas de sens avant le contact (0,5 ms), car les énergies y sont
+  presque nulles. Ensuite l'énergie interne doit suivre le travail extérieur.
+- **Forme** : le cylindre reste un cylindre. Son rayon passe de 14,5 à 16,74 mm (« Bord du cylindre », déplacement X
+  de 2,24 mm). Un tonneau signalerait un frottement ou un appui de trop.
+- **Contrainte de von Mises** : uniforme, 1,18 MPa à la fin.
+- Avec ν = 0,495 au lieu d'un matériau incompressible, la force baisse de 0,3 % seulement.
+- Un petit programme explicite séparé, qui relit le `.rad` généré, suit cette courbe à moins de 2 % de la force finale,
+  et les deux plateaux y donnent la même force à 4 N près. Il confirme les données écrites, pas LAW42 ni le TYPE25 d'OpenRADIOSS.
+  Au-delà de 5 % d'écart moyen sur le palier, conserver les deux `.rad` et les listings.
+- C10 et C01 sont des ordres de grandeur pour la démonstration, **pas des données matière**.
+
+Si les faces étaient collées, le cylindre gonflerait en tonneau et serait plus raide. Il n'existe alors que
+des formules approchées (Gent-Lindley), et cette démonstration ne couvre pas ce cas.
+
+### Raideur du contact
+
+Les deux contacts utilisent « Contact entre deux corps (demonstration) », livré avec **Istf = 4**. La raideur est alors la plus
+petite des deux côtés, celle du caoutchouc. Avec la valeur par défaut, TYPE25 prend la raideur du seul côté principal,
+celle de l'acier : le contact crée de l'énergie dès qu'il se ferme et le calcul s'arrête. C'est arrivé avec la première
+version de cette étude. À retenir pour tout contact entre un matériau souple et un matériau raide.
+
 ## Bibliothèques
 
 Les études citent des matériaux et un contact par leur nom. L'installeur pose les bibliothèques de départ
-qui les contiennent, avec leur loi : S235 (LAW1), « S235 plastique (demonstration) » (LAW2) et les six types
-de contact courants. Il ne le fait que si le poste n'a pas encore de bibliothèque : la vôtre n'est jamais remplacée.
+qui les contiennent, avec leur loi : S235 (LAW1), « S235 plastique (demonstration) » (LAW2),
+« Elastomere (demonstration) » (LAW42), les six types de contact courants et « Contact entre deux corps (demonstration) »
+(Istf = 4). Il ne le fait que si le poste n'a pas encore de bibliothèque : la vôtre n'est jamais remplacée.
 
 Poste qui a déjà une bibliothèque, ou SimulHub copié sans l'installeur : importer une fois ce qui manque depuis
 `bibliotheques/`, `materiaux_demonstration.json` par **Bibliothèques → Matériaux…** et `contacts_courants.json`

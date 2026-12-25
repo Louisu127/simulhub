@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version_fichier": "1.0 (2026-12-22)",
+  "version_fichier": "1.1 (2026-12-25)",
   "contacts": [
     {
       "nom": "Contact entre deux corps",
@@ -2700,6 +2700,343 @@
                 "Iproj"
               ],
               "sources": [
+                "",
+                "",
+                ""
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Contact entre deux corps (demonstration)",
+      "categorie": "contact",
+      "description": "Pour les études de démonstration : contact entre un corps souple et un corps raide (Istf = 4). Surfaces symétriques, sans auto-contact.",
+      "version_radioss": "radioss2026",
+      "avec_commentaires": true,
+      "roles": [
+        {
+          "nom": "corps_a",
+          "libelle": "Corps A",
+          "description": ""
+        },
+        {
+          "nom": "corps_b",
+          "libelle": "Corps B",
+          "description": ""
+        }
+      ],
+      "parametres": [
+        {
+          "nom": "frottement",
+          "libelle": "Coefficient de frottement",
+          "unite": "-",
+          "type": "reel",
+          "defaut": null,
+          "description": "Fric (Coulomb). Vide : sans frottement."
+        },
+        {
+          "nom": "inacti",
+          "libelle": "Pénétrations initiales (Inacti)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "idel",
+          "libelle": "Éléments supprimés (Idel)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": null,
+          "description": ""
+        },
+        {
+          "nom": "istf",
+          "libelle": "Calcul de la raideur (Istf)",
+          "unite": "-",
+          "type": "entier",
+          "defaut": 4,
+          "description": "4 : la plus petite des deux raideurs. Le défaut de RADIOSS prend celle du côté principal et diverge si l'autre corps est souple."
+        },
+        {
+          "nom": "debut",
+          "libelle": "Activation",
+          "unite": "ms",
+          "type": "reel",
+          "defaut": null,
+          "description": "Tstart"
+        },
+        {
+          "nom": "fin",
+          "libelle": "Désactivation",
+          "unite": "ms",
+          "type": "reel",
+          "defaut": null,
+          "description": "Tstop"
+        }
+      ],
+      "groupes": [
+        {
+          "role": "corps_a",
+          "mot_cle": "/SURF/PART/EXT"
+        },
+        {
+          "role": "corps_b",
+          "mot_cle": "/SURF/PART/EXT"
+        }
+      ],
+      "interfaces": [
+        {
+          "nom": "Corps A - corps B",
+          "mot_cle": "/INTER/TYPE25",
+          "lignes": [
+            {
+              "format": "%-100s",
+              "champs": [
+                "TITLE"
+              ],
+              "sources": [
+                "@titre"
+              ]
+            },
+            {
+              "format": "%10d%10d%10d%10d%10d%10d%10s%10d%10d%10d",
+              "champs": [
+                "secondaryentityids",
+                "mainentityids",
+                "Istf",
+                "Ithe",
+                "IGAP",
+                "Irem_i2",
+                "_BLANK_",
+                "TYPE24_Idel",
+                "TYPE24_Iedge",
+                "IPSTIF"
+              ],
+              "sources": [
+                "@groupe:corps_a:/SURF/PART/EXT",
+                "@groupe:corps_b:/SURF/PART/EXT",
+                "@parametre:istf",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:idel",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10s%20lg%20lg%20lg%20lg",
+              "champs": [
+                "GRNOD_ID",
+                "_BLANK_",
+                "Gap_scale",
+                "PrMesh_Size",
+                "GAP1",
+                "GAP2"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%10d%10d%20lg%20lg",
+              "champs": [
+                "STMIN",
+                "STMAX",
+                "Igap",
+                "Ishape",
+                "TYPE24_Edge_Angle",
+                "STFAC_MDT"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "STFAC",
+                "FRIC",
+                "Tpressfit",
+                "TSTART",
+                "TSTOP"
+              ],
+              "sources": [
+                "",
+                "@parametre:frottement",
+                "",
+                "@parametre:debut",
+                "@parametre:fin"
+              ]
+            },
+            {
+              "format": "%7s%1d%1d%1d%10s%10d%10d%20lg%10d%10s%20lg",
+              "champs": [
+                "_BLANK_",
+                "Deactivate_X_BC",
+                "Deactivate_Y_BC",
+                "Deactivate_Z_BC",
+                "_BLANK_",
+                "IVIS2",
+                "INACTIV",
+                "STIFF_DC",
+                "Ithick",
+                "_BLANK_",
+                "Pmax"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "@parametre:inacti",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10d%10d%20lg%10s%10d%20lg%10s%10d",
+              "champs": [
+                "Ifric",
+                "Ifiltr",
+                "Xfreq",
+                "_BLANK_",
+                "ISENSOR",
+                "DTSTIF",
+                "_BLANK_",
+                "Fric_ID"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%20lg",
+              "champs": [
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+                "C5"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg",
+              "champs": [
+                "C6"
+              ],
+              "sources": [
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg",
+              "champs": [
+                "ViscFluid",
+                "SigMaxAdh",
+                "ViscAdhFact"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%10s%10d%20lg%10s%10d%20lg",
+              "champs": [
+                "Kthe",
+                "_BLANK_",
+                "fct_ID_k",
+                "T_Initial",
+                "_BLANK_",
+                "IFORM1",
+                "Crx"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg%10s%10d",
+              "champs": [
+                "F_RAD",
+                "D_RAD",
+                "Fmax",
+                "HEAT_AL",
+                "_BLANK_",
+                "FRIC_FUN"
+              ],
+              "sources": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%10s%10d%20lg",
+              "champs": [
+                "_BLANK_",
+                "F_COND",
+                "D_COND"
+              ],
+              "sources": [
+                "",
+                "",
+                ""
+              ]
+            },
+            {
+              "format": "%20lg%20lg%20lg%20lg",
+              "champs": [
+                "THICK_S",
+                "THICK_S_SCALE",
+                "THICK_M",
+                "THICK_M_SCALE"
+              ],
+              "sources": [
+                "",
                 "",
                 "",
                 ""

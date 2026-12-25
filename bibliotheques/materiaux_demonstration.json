@@ -64,6 +64,36 @@
       "courbes": {},
       "faisceaux": {},
       "series": {}
+    },
+    {
+      "nom": "Elastomere (demonstration)",
+      "type": "elastomere",
+      "description": "Caoutchouc plein de Mooney-Rivlin, module initial 4,2 MPa, pour la démonstration",
+      "source": "C10 et C01 sont des ordres de grandeur choisis pour la démonstration, pas un essai. À ne pas utiliser pour une étude.",
+      "profil": {
+        "loi": "mooney_rivlin"
+      },
+      "valeurs": {
+        "masse_volumique": {
+          "valeur": 1100.0,
+          "unite": "kg/m3"
+        },
+        "coefficient_poisson": {
+          "valeur": 0.495,
+          "unite": "-"
+        },
+        "mr_c10": {
+          "valeur": 0.5,
+          "unite": "MPa"
+        },
+        "mr_c01": {
+          "valeur": 0.2,
+          "unite": "MPa"
+        }
+      },
+      "courbes": {},
+      "faisceaux": {},
+      "series": {}
     }
   ]
 }

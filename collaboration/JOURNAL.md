@@ -1,5 +1,16 @@
 # Journal de reprise partagé
 
+## 2026-12-24 — Claude — M10, compression d’un élastomère — en revue
+
+- Branche `claude/project-thread-7lm7is` → `main`, base `a3a81da`. Nouveau : `exemples/Demonstrations/Compression elastomere/`. Modifiés : creer_etudes 1.4, test_hub_demonstrations 1.4, materiaux_demonstration.json, docs/demonstrations.md 1.4, ROADMAP, docs/etat_versions v3.75. Aucun module de SimulHub modifié.
+- **Décision de Louis : on part de zéro, sans la première campagne.** Son écart hyperélastique reste inexpliqué ; ce cas, qui a une solution exacte, permettra de le voir s’il existe encore.
+- Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre avec des gabarits d’essai ; .rad relu par un calcul explicite indépendant.
+- Non vérifié : Windows, vrai catalogue CFG, Starter, Engine.
+- 25/12, essai de Louis : divergence dès la fermeture du contact. **TYPE25 entre un corps souple et un corps raide : mettre Istf = 4** ; le défaut prend la raideur du côté principal. Étude refaite à sa demande avec deux plateaux (quart de modèle, hauteur entière). etat_versions v3.76.
+- 25/12 : Louis a recalculé la version à deux plateaux et l’accepte (valeurs non transmises). etat_versions v3.77.
+- **Décision de Louis (25/12) : Istf = 4 dans le contact livré, nommé pour la démo.** Contact ajouté à `contacts_courants.json` 1.1, le type générique reste vide. etat_versions v3.78.
+- Prochaine action : assemblage mécanique (contacts seulement).
+
 ## 2026-12-24 — Claude — M10, bille sur plaque — en revue
 
 - Branche `claude/project-thread-7lm7is` → `main`, base `0a47c15`. Nouveau : `exemples/Demonstrations/Bille sur plaque/`. Modifiés : creer_etudes 1.1 (DM6), test_hub_demonstrations 1.1, materiaux_demonstration.json (matériau plastique), docs/demonstrations.md 1.1, ROADMAP, docs/etat_versions v3.72. Aucun module de SimulHub modifié.

@@ -1,0 +1,467 @@
+{
+  "format": "simulhub-modele",
+  "version_format": 7,
+  "ecrit_par": "SimulHub 8.0-pre1",
+  "date": "2026-12-25T10:46:23",
+  "cao": {
+    "chemin": "../geometrie/cylindre.step",
+    "taille": 38892,
+    "empreinte": "sha1:6c1d3ab37b076d6d7a35574187447a59ed398524"
+  },
+  "selections": [
+    {
+      "nom": "Appui plateau bas",
+      "faces": [
+        {
+          "face": 8,
+          "genre": "Plane",
+          "point": [
+            17.590402113,
+            8.386615152,
+            -4.01
+          ],
+          "signature": "occ:36db8a33c416ce27d5f47e417c00c231d01c6179ec8e6cbf9dc0e0c594c4f877",
+          "parents": [
+            "734f5b8f-014d-418e-8d5a-c1b2668fbe5c"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Dessus plateau haut",
+      "faces": [
+        {
+          "face": 12,
+          "genre": "Plane",
+          "point": [
+            17.590402113,
+            8.386615152,
+            16.51
+          ],
+          "signature": "occ:c6b143bd12cd02df6a3cb3fce7c69f02a9f588958715d3b9f0e24ad71b694be7",
+          "parents": [
+            "3b131524-8586-4260-a773-45184299f927"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Symetrie X",
+      "faces": [
+        {
+          "face": 5,
+          "genre": "Plane",
+          "point": [
+            0.0,
+            12.316212883,
+            6.144350352
+          ],
+          "signature": "occ:410785c5be6f27acdb3583154355cce6a3c82a5cb204c2695bfe09d9259583a3",
+          "parents": [
+            "03efe9f2-4a3a-44f0-b4e3-72ceb148fbd6"
+          ]
+        },
+        {
+          "face": 10,
+          "genre": "Plane",
+          "point": [
+            0.0,
+            19.583022181,
+            -2.01
+          ],
+          "signature": "occ:3d970b5ef6640b9069d9d8e105cf4ac3fbe5c32667faabf38f0cf14a73c8d967",
+          "parents": [
+            "734f5b8f-014d-418e-8d5a-c1b2668fbe5c"
+          ]
+        },
+        {
+          "face": 15,
+          "genre": "Plane",
+          "point": [
+            0.0,
+            0.416977819,
+            14.51
+          ],
+          "signature": "occ:984450554c26e1412e898ad02331dd9a280b122aad834f39dd19cb959a05061d",
+          "parents": [
+            "3b131524-8586-4260-a773-45184299f927"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Symetrie Y",
+      "faces": [
+        {
+          "face": 4,
+          "genre": "Plane",
+          "point": [
+            12.316212883,
+            0.0,
+            6.144350352
+          ],
+          "signature": "occ:d9c96d92854a2670a19105a2dc36c786e272df983daf163b1fd38d1f8c2a6f78",
+          "parents": [
+            "03efe9f2-4a3a-44f0-b4e3-72ceb148fbd6"
+          ]
+        },
+        {
+          "face": 9,
+          "genre": "Plane",
+          "point": [
+            19.583022181,
+            0.0,
+            -2.01
+          ],
+          "signature": "occ:4b7d7fa0104c2aa44d0ef104d8182cd29f1262ed287893c67479a68603142fa7",
+          "parents": [
+            "734f5b8f-014d-418e-8d5a-c1b2668fbe5c"
+          ]
+        },
+        {
+          "face": 14,
+          "genre": "Plane",
+          "point": [
+            0.416977819,
+            0.0,
+            14.51
+          ],
+          "signature": "occ:f88aa182ddee89a25ee0b509ec17eac488a2e85fd0cf839b0daf290cf2d706e7",
+          "parents": [
+            "3b131524-8586-4260-a773-45184299f927"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Course du plateau",
+      "faces": [],
+      "points": [
+        {
+          "sommet": 17,
+          "point": [
+            0.0,
+            0.0,
+            16.51
+          ],
+          "signature": "pt:b14ad34399d4a9089d3589174c072be6a72918f9a6889cfc35e8c2bf65d5f707",
+          "parents": [
+            "3b131524-8586-4260-a773-45184299f927"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Bord du cylindre",
+      "faces": [],
+      "points": [
+        {
+          "sommet": 3,
+          "point": [
+            14.5,
+            0.0,
+            0.0
+          ],
+          "signature": "pt:72a5bbd8f07aa1cae5f8a2c93d9bd147e47cef996c1f58dfcee33c1444adbfce",
+          "parents": [
+            "03efe9f2-4a3a-44f0-b4e3-72ceb148fbd6"
+          ]
+        }
+      ]
+    }
+  ],
+  "maillage": {
+    "par_piece": {
+      "03efe9f2-4a3a-44f0-b4e3-72ceb148fbd6": {
+        "taille": 1.25,
+        "taille_min": 0.625,
+        "ordre": 1,
+        "finesse": 12
+      },
+      "734f5b8f-014d-418e-8d5a-c1b2668fbe5c": {
+        "taille": 4.0,
+        "taille_min": 2.0,
+        "ordre": 1,
+        "finesse": 12
+      },
+      "3b131524-8586-4260-a773-45184299f927": {
+        "taille": 4.0,
+        "taille_min": 2.0,
+        "ordre": 1,
+        "finesse": 12
+      }
+    },
+    "raffinements": [],
+    "balayages": [
+      {
+        "nom": "Hauteur cylindre",
+        "genre": "extrusion",
+        "actif": true,
+        "faces": [
+          {
+            "face": 3,
+            "genre": "Plane",
+            "point": [
+              3.195727061,
+              13.630422503,
+              0.0
+            ],
+            "signature": "occ:5be45627a056a28dc6e6ad43d7c6f74713cb42b122fc89fb08059243a5c8daf0",
+            "parents": [
+              "03efe9f2-4a3a-44f0-b4e3-72ceb148fbd6"
+            ]
+          }
+        ],
+        "couches": 10,
+        "taille": 0.0,
+        "complet": false,
+        "axe": null
+      },
+      {
+        "nom": "Epaisseur plateau bas",
+        "genre": "extrusion",
+        "actif": true,
+        "faces": [
+          {
+            "face": 8,
+            "genre": "Plane",
+            "point": [
+              17.590402113,
+              8.386615152,
+              -4.01
+            ],
+            "signature": "occ:36db8a33c416ce27d5f47e417c00c231d01c6179ec8e6cbf9dc0e0c594c4f877",
+            "parents": [
+              "734f5b8f-014d-418e-8d5a-c1b2668fbe5c"
+            ]
+          }
+        ],
+        "couches": 1,
+        "taille": 0.0,
+        "complet": false,
+        "axe": null
+      },
+      {
+        "nom": "Epaisseur plateau haut",
+        "genre": "extrusion",
+        "actif": true,
+        "faces": [
+          {
+            "face": 12,
+            "genre": "Plane",
+            "point": [
+              17.590402113,
+              8.386615152,
+              16.51
+            ],
+            "signature": "occ:c6b143bd12cd02df6a3cb3fce7c69f02a9f588958715d3b9f0e24ad71b694be7",
+            "parents": [
+              "3b131524-8586-4260-a773-45184299f927"
+            ]
+          }
+        ],
+        "couches": 1,
+        "taille": 0.0,
+        "complet": false,
+        "axe": null
+      }
+    ],
+    "liaisons": []
+  },
+  "definitions": {
+    "materiaux": [
+      {
+        "parametres": {},
+        "exclusions": [],
+        "nom": "Elastomere",
+        "actif": true,
+        "materiau": "Elastomere (demonstration)",
+        "loi": "mooney_rivlin",
+        "viscosite": "",
+        "rupture": "",
+        "pieces": [
+          "03efe9f2-4a3a-44f0-b4e3-72ceb148fbd6"
+        ]
+      },
+      {
+        "parametres": {},
+        "exclusions": [],
+        "nom": "Plateaux acier",
+        "actif": true,
+        "materiau": "S235",
+        "loi": "elastique",
+        "viscosite": "",
+        "rupture": "",
+        "pieces": [
+          "734f5b8f-014d-418e-8d5a-c1b2668fbe5c",
+          "3b131524-8586-4260-a773-45184299f927"
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "nom": "Symetrie X",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Symetrie X",
+        "ddl": [
+          true,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "nom": "Symetrie Y",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Symetrie Y",
+        "ddl": [
+          false,
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "nom": "Appui plateau bas",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Appui plateau bas",
+        "ddl": [
+          false,
+          false,
+          true,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      }
+    ],
+    "contacts": [
+      {
+        "parametres": {},
+        "nom": "Contact plateau haut",
+        "actif": true,
+        "recette": "Contact entre deux corps (demonstration)",
+        "roles": {
+          "corps_a": [
+            "03efe9f2-4a3a-44f0-b4e3-72ceb148fbd6"
+          ],
+          "corps_b": [
+            "3b131524-8586-4260-a773-45184299f927"
+          ]
+        }
+      },
+      {
+        "parametres": {},
+        "nom": "Contact plateau bas",
+        "actif": true,
+        "recette": "Contact entre deux corps (demonstration)",
+        "roles": {
+          "corps_a": [
+            "03efe9f2-4a3a-44f0-b4e3-72ceb148fbd6"
+          ],
+          "corps_b": [
+            "734f5b8f-014d-418e-8d5a-c1b2668fbe5c"
+          ]
+        }
+      }
+    ],
+    "references": [],
+    "rigides": [],
+    "proprietes": []
+  },
+  "calcul": {
+    "fin": "0.022",
+    "intervalles": 40,
+    "historique": "4e-5",
+    "sorties": [
+      "VECT/DISP",
+      "VECT/VEL",
+      "VECT/CONT",
+      "VECT/PCONT",
+      "BRICK/TENS/STRESS",
+      "ELEM/VONM"
+    ],
+    "charges": [
+      {
+        "nom": "Descente du plateau",
+        "genre": "IMPDISP",
+        "axe": "Z",
+        "selection": "Dessus plateau haut",
+        "courbe": "0 -0\n0.001 -0.0193601\n0.002 -0.0769636\n0.003 -0.171392\n0.004 -0.300321\n0.005 -0.460575\n0.006 -0.648208\n0.007 -0.8586\n0.008 -1.08657\n0.009 -1.32651\n0.01 -1.5725\n0.011 -1.81849\n0.012 -2.05843\n0.013 -2.2864\n0.014 -2.49679\n0.015 -2.68443\n0.016 -2.84468\n0.017 -2.97361\n0.018 -3.06804\n0.019 -3.12564\n0.02 -3.145\n0.022 -3.145"
+      }
+    ],
+    "cartes": [],
+    "provisoire": false,
+    "bilan_pieces": true,
+    "suivis": [
+      {
+        "famille": "INTER",
+        "genre": "DEF",
+        "selection": "Contact plateau haut"
+      },
+      {
+        "famille": "INTER",
+        "genre": "DEF",
+        "selection": "Contact plateau bas"
+      },
+      {
+        "genre": "D",
+        "selection": "Course du plateau"
+      },
+      {
+        "genre": "D",
+        "selection": "Bord du cylindre"
+      }
+    ],
+    "nom": ""
+  },
+  "identites_cao": {
+    "pieces": [
+      {
+        "id": "03efe9f2-4a3a-44f0-b4e3-72ceb148fbd6",
+        "tag": 1,
+        "nom": "Cylindre",
+        "signature": "ae3a902038a885286ce157c75ddcb1c813b44ad412f465ba99ace6f26af9cf40"
+      },
+      {
+        "id": "734f5b8f-014d-418e-8d5a-c1b2668fbe5c",
+        "tag": 2,
+        "nom": "Plateau bas",
+        "signature": "8384ded69e66a615a80d30e869d66368bf9dd642e1f4247e852321623662b5c2"
+      },
+      {
+        "id": "3b131524-8586-4260-a773-45184299f927",
+        "tag": 3,
+        "nom": "Plateau haut",
+        "signature": "2248ad63ce7be6f9cd4246f2cc2aa3da8733ea4323ac21dfbe5f011fef0551d9"
+      }
+    ],
+    "empreinte": "sha1:6c1d3ab37b076d6d7a35574187447a59ed398524",
+    "version_gmsh": "5.0.0"
+  }
+}
