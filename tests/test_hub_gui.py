@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.15 (2026-12-24 : scan automatique des études, G38) ; 1.14 (2026-12-21 : pipeline natif .shm -> .rad) ; 1.13 (2026-12-19 : la CAO de l'étude proposée sur la page Modèle, .ini 4.18) ; 1.12 (2026-12-17 : passerelle Vue 3D → Courbes, G36) ;
+VERSION : 1.16 (2026-12-25 : courbes converties rangées dans resultats/csv) ; 1.15 (2026-12-24 : scan automatique des études, G38) ; 1.14 (2026-12-21 : pipeline natif .shm -> .rad) ; 1.13 (2026-12-19 : la CAO de l'étude proposée sur la page Modèle, .ini 4.18) ; 1.12 (2026-12-17 : passerelle Vue 3D → Courbes, G36) ;
           1.11 (2026-12-17 : refonte RF1 — rail rangé, barre d'étude, onglets rangés par étude, G35) ;
           1.10 (2026-12-17 : page Modèle séparée de la Vue 3D, G34) ;
           1.9 (2026-12-17 : onglet Mises à jour, G32, G33) ; 1.8 (2026-12-17 : onglet Outils externes, G31) ; 1.7 (2026-12-17 : Réglages écrit dans le fichier local, G30 ; version au titre) ; 1.6 (2026-12-17 : démarrage par principal() testé) ; 1.5 (2026-12-16 : r2 du .ini écrit avec « / », suite lancée sous Linux) ;
@@ -59,6 +59,9 @@ une QMessageBox ouverte sans écran bloque pytest indéfiniment.
 from __future__ import annotations
 
 import os
+import sys
+import time
+from dataclasses import replace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -74,7 +77,7 @@ from coeur.hub_core import charger_configuration  # noqa: E402
 from coeur.hub_etat import STATUT_A_REFAIRE, STATUT_FAIT, lire_etat  # noqa: E402
 from coeur.hub_reglages import lire_preferences  # noqa: E402
 
-__version__ = "1.15"
+__version__ = "1.16"
 
 ICI = Path(__file__).resolve().parents[1]
 
@@ -1065,3 +1068,23 @@ def test_erreur_du_scan_de_fond_sans_boite(fenetre, monkeypatch, sans_dialogue):
     assert sans_dialogue == []
     assert "disque absent" in fenetre.statusBar().currentMessage()
     assert {p.nom for p in fenetre.projets} == {"SIR-X", "P205"}   # rien d'effacé
+
+
+def test_courbes_converties_rangees_dans_resultats(fenetre, installation, tmp_path):
+    """Défaut signalé par Louis : le .csv restait à côté du T01. Pipeline livré, seul l'outil est faux."""
+    _, etude = installation
+    faux = tmp_path / "faux_th.py"            # comme th_to_csv : ignore le dossier courant
+    faux.write_text("import sys; open(sys.argv[1] + '.csv', 'w').write('t')", encoding="utf-8")
+    outil = fenetre.config.outils["th_to_csv"]
+    fenetre.config.outils["th_to_csv"] = replace(
+        outil, commande=f'"{Path(sys.executable).as_posix()}" "{faux.as_posix()}" "{{fichier}}"', environnement="")
+    _ouvrir_etude(fenetre)
+    phase = fenetre.config.phase("conversion_courbes")
+    fenetre.lancer_phase(phase, fenetre.etude_courante.contenu_par_phase(fenetre.config)[phase.identifiant])
+    limite = time.monotonic() + 20
+    while fenetre.travaux_actifs() and time.monotonic() < limite:
+        QApplication.processEvents()
+        time.sleep(.01)
+    assert not fenetre.travaux_actifs()
+    assert (etude / "resultats" / "csv" / "SIR-XT01T01.csv").is_file()
+    assert not list((etude / "calcul").glob("*.csv"))

@@ -1,6 +1,6 @@
 # Journal de reprise partagé
 
-## 2026-12-25 — Claude — M10, traction jusqu’à rupture — en revue
+## 2026-12-25 — Claude — M10, traction jusqu’à rupture — calculée, en revue
 
 - Branche `claude/project-thread-7lm7is` → `main`, base `03a4a5a`. Nouveaux : `exemples/Demonstrations/Traction jusqu a rupture/`, `outils/demonstrations/42CrMo4.json`. Modifiés : creer_etudes 1.8, test_hub_demonstrations 1.8, materiaux_demonstration.json, docs/demonstrations.md 1.9, ROADMAP, docs/etat_versions v3.81. Aucun module de SimulHub modifié.
 - **Louis fournit l’éprouvette et la fiche 42CrMo4, et accepte leur publication (25/12).** La CAO n’est pas dessinée par le script : il reprend celle qui est livrée.
@@ -8,7 +8,9 @@
 - Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits d’essai ; .rad relu par un calcul 3D explicite indépendant (36,5 kN sur le quart, rupture vers 5,2 mm).
 - Non vérifié : Windows, vrai catalogue CFG, Starter, Engine. Première /RBE2 destinée à un vrai Starter.
 - 25/12, essai de Louis : le calcul tourne, mais **pas de rupture** à 6,3 mm. À sa demande : course de 10,9 mm, striction raffinée (0,3 mm), mass scaling admis (essai quasi statique). La CAO est coupée en trois tronçons collés, car un balayage a des couches égales. Contrôle 3D indépendant sur le nouveau .rad : rupture à 5,4 mm, ou 6,0 mm avec un critère 25 % plus tolérant. Écart avec OpenRADIOSS non expliqué. etat_versions v3.83.
-- Prochaine action : nouveau calcul par Louis.
+- 25/12, second calcul de Louis (T01 relu par Claude) : **rupture entre 5,5 et 5,7 mm**, 36,5 kN au maximum, conforme aux calculs indépendants (36,5 kN ; 5,4 à 6,0 mm).
+- Même PR, à la demande de Louis : le `.csv` des courbes est rangé dans `resultats/csv` (sortie « voisin », exception A10 dans hub_actions). etat_versions v3.84.
+- Prochaine action : relecture et fusion par Louis.
 
 ## 2026-12-25 — Claude — M10, assemblage mécanique : levier sur pivot — calculé, conforme
 

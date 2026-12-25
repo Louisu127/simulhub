@@ -66,6 +66,10 @@ msgid "« {nom} » est un nom réservé par Windows."
 msgstr "\"{nom}\" is a name reserved by Windows."
 
 #: coeur/hub_actions.py
+msgid "L'outil s'est terminé sans erreur, mais son fichier est introuvable : {source}"
+msgstr "The tool finished without error, but its file cannot be found: {source}"
+
+#: coeur/hub_actions.py
 msgid "Étude introuvable : {dossier_etude}"
 msgstr "Study not found: {dossier_etude}"
 
@@ -140,6 +144,10 @@ msgstr "Cannot create: {chemin} ({erreur})"
 #: coeur/hub_actions.py
 msgid "Un fichier porte déjà ce nom, impossible d'en faire un dossier : {courant}"
 msgstr "A file already has this name, it cannot become a folder: {courant}"
+
+#: coeur/hub_actions.py
+msgid "La conversion a réussi, mais le fichier n'a pas pu être rangé dans {dossier}. Il est peut-être ouvert dans un autre programme. Il reste ici : {source}\n{erreur}"
+msgstr "The conversion succeeded, but the file could not be moved to {dossier}. It may be open in another program. It remains here: {source}\n{erreur}"
 
 #: coeur/hub_actions.py
 msgid "Export impossible ({erreur})"

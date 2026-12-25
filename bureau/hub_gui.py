@@ -2,7 +2,8 @@
 """
 ================================================================================
 SimulHub — hub_gui.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 7.3 (2026-12-24 : scan automatique des études, G38) ;
+VERSION : 7.4 (2026-12-25 : courbes converties rangées après conversion, sortie « voisin ») ;
+          7.3 (2026-12-24 : scan automatique des études, G38) ;
           7.2 (2026-12-19 : règle du .inp du mailleur posée sur la page Modèle, G37) ;
           7.1 (2026-12-19 : fichier modèle SimulHub de la page Modèle, règle du .ini
           posée sur la page, onglets CAO modifiés consultés avant de quitter, G37) ;
@@ -438,11 +439,13 @@ from coeur.hub_actions import (
     creer_etude,
     creer_projet,
     importer_fichier,
+    ranger_sortie,
 )
 from coeur.hub_core import (
     SORTIE_ARGUMENT,
     SORTIE_FICHIER,
     SORTIE_FLUX,
+    SORTIE_VOISIN,
     Configuration,
     ContenuPhase,
     ErreurSimulHub,
@@ -455,6 +458,7 @@ from coeur.hub_core import (
     constituer_unites,
     empreinte_scan,
     scanner,
+    sortie_voisine,
 )
 from coeur.hub_etat import (
     STATUT_A_REFAIRE,
@@ -491,7 +495,7 @@ from coeur import hub_langue
 from coeur.hub_langue import tr
 from coeur.hub_version import lire_version
 
-__version__ = "7.3"
+__version__ = "7.4"
 
 # Nom du fichier de configuration, cherché à côté de ce module. Un seul endroit
 # où ce nom apparaît.
@@ -519,6 +523,8 @@ class Travail:
     dossier_travail: Path
     libelle: str
     fichier_sortie: Path | None = None
+    # (7.4) Sortie « voisin » : (fichier écrit par l'outil, place voulue).
+    a_ranger: tuple[Path, Path] | None = None
     # Numéro dans le lot COMPLET, attribué avant tout découpage. En parallèle,
     # chaque fil ne traite qu'une part de la liste : sans ce numéro global, les
     # lignes afficheraient quatre décomptes concurrents repartant de 1.
@@ -697,9 +703,11 @@ class TacheOutil(QThread):
     progression = Signal(int, int)  # travail terminé, total
     terminee = Signal(int, str)     # code de retour, message d'erreur éventuel
 
-    def __init__(self, travaux: list[Travail], environnement: dict | None) -> None:
+    def __init__(self, travaux: list[Travail], environnement: dict | None,
+                 config: Configuration | None = None) -> None:
         super().__init__()
         self.travaux = travaux
+        self.config = config            # pour ranger_sortie, seul usage
         self.environnement = environnement
         self.execution = Execution()
 
@@ -721,6 +729,8 @@ class TacheOutil(QThread):
                     execution=self.execution,
                     fichier_sortie=travail.fichier_sortie,
                 )
+                if code == 0 and travail.a_ranger and not self.execution.arret_demande:
+                    ranger_sortie(*travail.a_ranger, self.config)   # A10 de hub_actions
             except ErreurSimulHub as erreur:
                 self.terminee.emit(-1, str(erreur))
                 return
@@ -1826,9 +1836,12 @@ class FenetreSimulHub(QMainWindow):
         premier pas de temps — sans quoi le VTKHDF d'un calcul « chute_1m »
         s'appellerait « chute_1mA001.vtkhdf ».
         """
-        if outil.sortie not in (SORTIE_FLUX, SORTIE_ARGUMENT):
+        if outil.sortie not in (SORTIE_FLUX, SORTIE_ARGUMENT, SORTIE_VOISIN):
             return None
         dossier = self._dossier_sortie(etude, outil) or unite.dossier
+        voisine = sortie_voisine(outil, unite.principal.chemin)
+        if voisine is not None:              # nom choisi par l'outil, gardé tel quel
+            return dossier / voisine.name
         # Mode fichier : on garde le nom complet de l'entrée, sans quoi 300
         # animations produiraient 300 fois le même nom de sortie.
         nom = unite.base if len(unite.fichiers) > 1 else unite.principal.chemin.stem
@@ -1841,7 +1854,7 @@ class FenetreSimulHub(QMainWindow):
         qui range ses sorties à part SANS que SimulHub nomme le fichier — donc
         sortie = fichier — est exécuté directement dans le dossier cible, seul
         moyen d'y faire atterrir le résultat sans déplacer un fichier après
-        coup. C'est le cas de th_to_csv.
+        coup. th_to_csv ignore le dossier courant : il est en sortie « voisin ».
 
         Dans tous les autres cas on tourne dans le dossier des ENTREES : le
         chemin de sortie est alors explicite, et rester près des entrées
@@ -2165,6 +2178,8 @@ class FenetreSimulHub(QMainWindow):
                 dossier_travail=self._dossier_execution(etude, outil, unite),
                 libelle=unite.libelle,
                 fichier_sortie=destination if outil.sortie == SORTIE_FLUX else None,
+                a_ranger=((sortie_voisine(outil, unite.principal.chemin), destination)
+                          if outil.sortie == SORTIE_VOISIN else None),
             ))
         return travaux
 
@@ -2226,7 +2241,7 @@ class FenetreSimulHub(QMainWindow):
         for paquet in paquets:
             if not paquet:
                 continue
-            tache = TacheOutil(paquet, environnement)
+            tache = TacheOutil(paquet, environnement, self.config)
             tache.ligne_recue.connect(
                 lambda ligne, trav=travail: self._ligne_recue(trav, ligne)
             )

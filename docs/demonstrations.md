@@ -1,6 +1,6 @@
 # Études de démonstration (lot M10)
 
-**Version de ce fichier : 1.11 (2026-12-25 : traction, striction raffinée et course plus longue ; 1.10 : résultats du levier, forces à dériver ; 1.9 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
+**Version de ce fichier : 1.12 (2026-12-25 : traction calculée jusqu'à la rupture ; 1.11 : traction, striction raffinée et course plus longue ; 1.10 : résultats du levier, forces à dériver ; 1.9 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
 
 Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
 courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
@@ -12,7 +12,7 @@ liste des études. Elles montrent le parcours ; elles ne qualifient pas le solve
 | Bille sur plaque | Livrée, calculée et acceptée par Louis (24/12) |
 | Compression d'un élastomère | Livrée, calculée et acceptée par Louis (25/12). Force relevée non consignée |
 | Assemblage mécanique (levier sur pivot) | Livré et calculé par Louis (25/12) : 1 500 N sur la butée, pivot conforme |
-| Traction jusqu'à rupture | Refaite après un premier calcul de Louis (25/12), arrêté avant la rupture. **Nouveau calcul attendu** |
+| Traction jusqu'à rupture | Livrée et calculée par Louis (25/12) : 36,5 kN au maximum, rupture entre 5,5 et 5,7 mm |
 
 Aucun `.rad` n'est livré : les générer fait partie de la démonstration.
 
@@ -253,7 +253,7 @@ avec une loi tabulée (LAW36) et un **critère de rupture** (/FAIL/BIQUAD).
 - Le point mobile vise 12 mm en 4 ms, en partant du repos. Le calcul s'arrête à 3,2 ms, soit 10,9 mm de course. La loi ne
   dépend pas de la vitesse, et l'essai reste assez lent pour que l'inertie compte peu.
 - **Mass scaling** (/DT/NODA/CST) : l'essai est quasi statique, donc le pas de temps est tenu à 6 × 10⁻⁸ s en alourdissant
-  les nœuds des plus petites mailles. La masse ajoutée peut approcher 80 % (estimation haute) : c'est voulu ici.
+  les nœuds des plus petites mailles. La masse ajoutée atteint 36 % dans le calcul de Louis : c'est voulu ici.
   À contrôler dans le listing : l'énergie cinétique doit rester petite devant l'énergie interne.
 
 ### Marche à suivre
@@ -277,9 +277,12 @@ la striction commence là. Forces lues sur le **quart** de modèle.
 | Allongement à la rupture | — | 5,2 à 5,5 mm, ou plus (voir ci-dessous) | Chute brutale de la force |
 | Lieu de la rupture | Section de l'amorce | Au milieu, en partant de l'intérieur | Vue 3D, éléments supprimés |
 
+- **Calcul de Louis avec OpenRADIOSS (25/12)** : 36,5 kN à 2,6 mm. Première maille supprimée à 5,48 mm, force retombée à zéro
+  vers 5,7 mm, 528 mailles supprimées. Avant la rupture, l'énergie cinétique reste sous 0,3 % de l'énergie interne.
+  Après, la force oscille autour de zéro : les deux moitiés vibrent, il n'y a plus de liaison entre elles.
 - **L'allongement à la rupture est la valeur la moins sûre.** Si le métal tolérait 25 % de déformation de plus que dans ces
-  calculs, la rupture passerait vers 6,0 à 6,3 mm ; avec 50 % de plus, entre 6,4 et 7,6 mm. Le premier modèle s'arrêtait à 6,3 mm,
-  et Louis n'y a pas vu de rupture. La cause exacte de cet écart avec OpenRADIOSS n'est pas établie.
+  calculs, la rupture passerait vers 6,0 à 6,3 mm ; avec 50 % de plus, entre 6,4 et 7,6 mm. Le premier modèle, plus
+  grossier, s'arrêtait à 6,3 mm, et Louis n'y a pas vu de rupture. La cause n'est pas établie ; la taille des mailles est une piste.
 - BIQUAD devient très tolérant quand la triaxialité dépasse 0,6, ce qui arrive sur l'axe d'une striction avancée. La
   rupture part donc un peu à côté de l'axe, et non sur l'axe comme dans un essai réel.
 - L'amorce gêne un peu la contraction du métal, d'où environ 2 % de force en plus que la formule.

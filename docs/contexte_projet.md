@@ -734,9 +734,8 @@ format `.vtu` compressé.
 - **Chemins et exécutables OpenRADIOSS réels**, et liste exacte des variables
   d'environnement. Le mode SMP (`engine_win64.exe`) est retenu ; `OMP_NUM_THREADS`
   est à ajuster au nombre de cœurs physiques.
-- **`th_to_csv`** : il a `sous_dossier_sortie = resultats/csv` avec
-  `sortie = fichier`, donc on l'exécute dans le dossier cible. Si l'outil écrit
-  à côté de son entrée, cette ligne est à retirer. À vérifier sur un vrai `Txx`.
+- **`th_to_csv`** : tranché le 2026-12-25. L'outil écrit à côté de son entrée ;
+  `sortie = voisin` fait déplacer le `.csv` dans `resultats/csv` par SimulHub.
 - **Formats d'import PrePoMax** à confirmer : OBJ, `.unv`, `.vol`, `.msh` non
   confirmés. Le `.ini` est optimiste, retirer ce que PrePoMax n'ouvre pas.
 - **Où PrePoMax écrit ses fichiers de travail CalculiX** (dossier temporaire ?),
