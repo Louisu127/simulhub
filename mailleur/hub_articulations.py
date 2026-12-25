@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_articulations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.0 (2026-12-22, M6 : articulations et ressorts entre corps rigides)
+VERSION : 1.1 (2026-12-25, nœud secondaire pour un point maître, AR6, après un essai au Starter) ; 1.0 (2026-12-22, M6 : articulations et ressorts entre corps rigides)
 ================================================================================
 
 ROLE DU MODULE
@@ -45,7 +45,15 @@ AR4 RIEN D'ACTIVÉ EN SILENCE : un degré libre sans valeur est écrit à zéro.
     exigée dès qu'un point entraîné est cité : ce nœud n'a pas de masse propre
     et la documentation ne dit pas ce que vaut alors le calcul automatique.
 AR5 SOURCE : documentation Radioss de /PROP/TYPE45, /PROP/TYPE4, /SPRING et /PART.
-    Formats NON contrôlés sur un .cfg réel, ni dans un Starter.
+    Formats NON contrôlés sur un .cfg réel. Starter (essai de Louis du
+    2026-12-25) : le pivot de /PROP/TYPE45 est lu sans erreur de syntaxe ;
+    les autres genres n'ont pas été essayés.
+AR6 (1.1) UNE ARTICULATION NE TOUCHE JAMAIS UN NŒUD MAÎTRE : le Starter refuse
+    alors /PROP/TYPE45 (erreur 1768) et exige un nœud secondaire du /RBODY.
+    L'utilisateur peut quand même citer le point maître : l'export pose un
+    nœud secondaire au même endroit (`maitres_articules`) et y attache
+    l'articulation. Un point entraîné (DC17) est déjà un nœud secondaire. Le
+    ressort /PROP/TYPE4 n'est pas concerné : il reste sur le point cité.
 ================================================================================
 """
 from __future__ import annotations
@@ -59,7 +67,7 @@ from coeur.hub_langue import marquer, tr
 from mailleur import hub_reperes as rp
 from mailleur.hub_calcul import nombre, reel
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 ROTULE, PIVOT, CYLINDRIQUE, PLAN, CARDAN, GLISSIERE, OLDHAM, FIXE, ELASTIQUE, RESSORT = (
     "ROTULE", "PIVOT", "CYLINDRIQUE", "PLAN", "CARDAN", "GLISSIERE", "OLDHAM", "FIXE", "ELASTIQUE", "RESSORT")
@@ -180,6 +188,13 @@ def problemes(lignes, corps: dict[str, str], bloques=(), entraines=()) -> list[s
             dits.append(str(erreur))
         motifs += [f"{l['nom']} : {d}" for d in dits]
     return motifs
+
+
+def maitres_articules(lignes, rigides) -> dict[str, str]:
+    """AR6. {point maître en minuscules: nom de son /RBODY} des points cités par une articulation active."""
+    maitres = {r["reference"].lower(): r["nom"] for r in rigides if r["actif"] and r["genre"] == "RBODY"}
+    cites = {l[c].lower() for l in lignes if l["actif"] and l["genre"] != RESSORT for c in ("a", "b")}
+    return {n: corps for n, corps in maitres.items() if n in cites}
 
 
 def axes_locaux(ligne: dict) -> np.ndarray:

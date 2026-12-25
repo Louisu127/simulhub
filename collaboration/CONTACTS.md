@@ -1,6 +1,6 @@
 # Contacts et liaisons (M6)
 
-Version 3.0, 2026-12-22. Ce document dit ce que SimulHub écrit dans le Starter,
+Version 3.1, 2026-12-25. Ce document dit ce que SimulHub écrit dans le Starter,
 ce qu’il contrôle, et ce qui n’a pas été vérifié. La finalisation de M6 s’est
 faite en deux PR : les contacts (PR 70, intégrée), puis les articulations, les
 ressorts et les contrôles de cumul et de jeu.
@@ -158,6 +158,10 @@ du repère global. Il devient l’axe local X de /PROP/TYPE45.
   entraîné est employé, car ce point n’a pas de masse propre.
 - Pour articuler sur le bâti, bloquer les degrés voulus du point maître d’un
   corps rigide. Un ressort accepte aussi directement un point bloqué.
+
+**Nœuds employés** : le Starter refuse une articulation TYPE45 sur le nœud maître d’un
+/RBODY (erreur 1768, essai du 25/12). On peut citer le point maître : SimulHub ajoute au
+corps un nœud secondaire au même endroit et y attache l’articulation.
 
 **Point entraîné** : un corps rigide peut porter d’autres points de référence
 que son point maître. SimulHub pose le centre de gravité au point maître

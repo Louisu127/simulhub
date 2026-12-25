@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — creer_etudes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-25 : contact de démonstration, Istf 4 dans la bibliothèque) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.7 (2026-12-25 : levier sur pivot et butée) ; 1.6 (2026-12-25 : contact de démonstration, Istf 4 dans la bibliothèque) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -58,17 +58,18 @@ if str(RACINE) not in sys.path:                     # lancé comme script
 
 import numpy as np
 
-from mailleur import hub_calcul as ca, hub_definitions_cao as dc, hub_fichier_modele as fm
+from mailleur import hub_articulations as ha, hub_calcul as ca, hub_definitions_cao as dc, hub_fichier_modele as fm
 from mailleur import hub_identite_cao as ic, hub_lanceur as hl, hub_maillage_cao as mc
 from mailleur.hub_force_distribuee import DISTRIBUEE
 from radcoeur import rad_materiaux as rm
 
-__version__ = "1.5"
+__version__ = "1.7"
 
 PROJET = "Demonstrations"        # sans accent : le chemin est donné au solveur
 POUTRE = "Poutre en flexion"
 BILLE = "Bille sur plaque"
 ELASTOMERE = "Compression elastomere"
+LEVIER = "Levier sur pivot"
 
 # Poutre console : axe X, largeur Y, hauteur Z. Unités Mg, mm, s, N, MPa.
 LONGUEUR, LARGEUR, HAUTEUR = 200.0, 20.0, 10.0
@@ -97,6 +98,17 @@ JEU_PLATEAU = 0.01                                 # de chaque côté, rattrapé
 TAILLE_CYLINDRE, TAILLE_PLATEAU = 1.25, 4.0
 MONTEE_PLATEAU, FIN_ELASTOMERE = 0.020, 0.022      # s, voir theorie_elastomere
 MATERIAU_ELASTOMERE = "Elastomere (demonstration)"
+
+# Levier : pivot en x = 0 (axe Y), butée dessous à BRAS_BUTEE, force au bout à BRAS_FORCE.
+BRAS_BUTEE, BRAS_FORCE = 60.0, 180.0
+LARGEUR_LEVIER, HAUTEUR_LEVIER, TALON_LEVIER = 20.0, 16.0, 12.0
+RAYON_ALESAGE = 4.0
+EPAISSEUR_PALIER, HAUT_PALIER, JEU_PALIER = 8.0, 12.0, 1.0      # un palier de chaque côté, sans contact avec le levier
+DEMI_LARGEUR_PALIER, SOL = 20.0, -25.0             # pieds des paliers et de la butée en z = SOL
+RAYON_BUTEE, JEU_BUTEE = 15.0, 0.001               # dessus arrondi : la ligne de contact reste à BRAS_BUTEE
+FORCE_LEVIER = 500.0                               # résultante au bout du levier, suivant -Z
+TAILLE_LEVIER = 2.5
+MONTEE_LEVIER, FIN_LEVIER = 0.005, 0.008
 
 
 def theorie_poutre() -> dict[str, float]:
@@ -196,6 +208,28 @@ def theorie_elastomere() -> dict[str, float]:
         "contrainte": force_elastomere(allongement) * allongement  # MPa, vraie, = von Mises
         / (math.pi * RAYON_CYLINDRE**2),
         "periode": 2 * HAUTEUR_CYLINDRE / celerite,                # s
+    }
+
+
+def theorie_levier() -> dict[str, float]:
+    """Équilibre du levier (exact) et flexion d'une poutre sur deux appuis (DM5).
+
+    Un pivot parfait ne transmet aucun moment autour de son axe : l'équilibre
+    donne alors les deux réactions, quelles que soient la maille et les raideurs.
+    `butee_bloquee` est la force qu'on lirait si la rotation était bloquée
+    (poutre encastrée au pivot) : l'écart révèle un pivot mal écrit.
+    La flèche néglige le cisaillement et la souplesse des appuis : le calcul
+    doit donner un peu plus.
+    """
+    a, porte = BRAS_BUTEE, BRAS_FORCE - BRAS_BUTEE
+    inertie = LARGEUR_LEVIER * HAUTEUR_LEVIER**3 / 12
+    return {
+        "butee": FORCE_LEVIER * BRAS_FORCE / a,                                # N, contact, vers le haut
+        "pivot": FORCE_LEVIER * porte / a,                                     # N, le levier tire les paliers vers le haut
+        "butee_bloquee": FORCE_LEVIER * (1 + 1.5 * porte / a),                 # N, rotation bloquée par erreur
+        "contrainte": FORCE_LEVIER * porte * HAUTEUR_LEVIER / 2 / inertie,     # MPa, peau, au droit de la butée
+        "fleche": FORCE_LEVIER * porte**2 * BRAS_FORCE / (3 * YOUNG * inertie),       # mm, au bout
+        "rotation": math.degrees(FORCE_LEVIER * porte * a / (6 * YOUNG * inertie)),   # degrés, au pivot
     }
 
 
@@ -493,7 +527,108 @@ def creer_elastomere(dossier: Path) -> Path:
     return modele.chemin
 
 
-ETUDES = {POUTRE: creer_poutre, BILLE: creer_bille, ELASTOMERE: creer_elastomere}
+def tracer_levier(occ) -> None:
+    """Levier, deux paliers et butée ; tout est prismatique suivant Y, donc balayable."""
+    def perce(x, y, z, dx, dy, dz):
+        plaque = occ.addBox(x, y, z, dx, dy, dz)
+        occ.cut([(3, plaque)], [(3, occ.addCylinder(0, y, 0, 0, dy, 0, RAYON_ALESAGE))])
+
+    demi = LARGEUR_LEVIER / 2
+    perce(-TALON_LEVIER, -demi, -HAUTEUR_LEVIER / 2, TALON_LEVIER + BRAS_FORCE, LARGEUR_LEVIER, HAUTEUR_LEVIER)
+    for y in (-demi - JEU_PALIER - EPAISSEUR_PALIER, demi + JEU_PALIER):
+        perce(-DEMI_LARGEUR_PALIER, y, SOL, 2 * DEMI_LARGEUR_PALIER, EPAISSEUR_PALIER, HAUT_PALIER - SOL)
+    # Arc coupé au sommet : une rangée de nœuds y est posée, le jeu maillé est le jeu dessiné.
+    haut = -HAUTEUR_LEVIER / 2 - JEU_BUTEE
+    centre = occ.addPoint(BRAS_BUTEE, -demi, haut - RAYON_BUTEE)
+    droite, sommet, gauche = (occ.addPoint(BRAS_BUTEE + x, -demi, z) for x, z in (
+        (RAYON_BUTEE, haut - RAYON_BUTEE), (0, haut), (-RAYON_BUTEE, haut - RAYON_BUTEE)))
+    pied_gauche, pied_droit = (occ.addPoint(BRAS_BUTEE + x, -demi, SOL) for x in (-RAYON_BUTEE, RAYON_BUTEE))
+    profil = occ.addPlaneSurface([occ.addCurveLoop([
+        occ.addCircleArc(droite, centre, sommet), occ.addCircleArc(sommet, centre, gauche),
+        occ.addLine(gauche, pied_gauche), occ.addLine(pied_gauche, pied_droit), occ.addLine(pied_droit, droite)])])
+    occ.extrude([(2, profil)], 0, LARGEUR_LEVIER, 0)
+    occ.synchronize()
+    occ.remove([(0, centre)])
+
+
+def montee_douce(montee: float, fin: float, valeur: float, points: int = 20) -> str:
+    """Courbe temps / valeur : montée en cosinus, tangente nulle aux deux bouts, puis palier."""
+    lignes = [f"{montee * i / points:.6g} {valeur * (1 - math.cos(math.pi * i / points)) / 2:.6g}"
+              for i in range(points + 1)]
+    return "\n".join([*lignes, f"{fin:g} {valeur:g}"])
+
+
+def creer_levier(dossier: Path) -> Path:
+    """Levier articulé sur deux paliers, en appui sur une butée ; rend le chemin du .shm.
+
+    Le pivot (/PROP/TYPE45) relie deux corps rigides : l'alésage du levier d'une
+    part, ceux des deux paliers de l'autre. Leurs points maîtres sont confondus,
+    sur l'axe et à mi-largeur, donc au centre des nœuds liés (ICOG = 3 les y laisse).
+    Modèle entier : un plan de symétrie passerait par ces points maîtres.
+    """
+    (dossier / "geometrie").mkdir(parents=True, exist_ok=True)
+    noms = ["Levier", "Palier avant", "Palier arriere", "Butee"]
+    cao = dessiner(dossier / "geometrie" / "levier.step", tracer_levier, noms)
+    g = hl.lire_geometrie(cao, utiliser_cache=False)
+    par_nom = {p.nom: tag for tag, p in g.pieces.items()}
+    pieces = levier, avant, arriere, butee = [par_nom[n] for n in noms]
+    modele = fm.nouveau(dossier / "modele" / "levier.shm", cao)
+    fm.recaler(modele, g)                                # identités des pièces
+
+    def plan(piece, axe, cote):
+        return faces_dans(g, piece, lambda q: np.abs(q[:, axe] - cote) < 1e-6)
+
+    def alesage(piece):
+        return faces_dans(g, piece, lambda q: np.hypot(q[:, 0], q[:, 2]) < RAYON_ALESAGE + 1e-3)
+
+    choix = {"Alesage levier": alesage(levier), "Alesages paliers": alesage(avant) + alesage(arriere),
+             "Pieds paliers": plan(avant, 2, SOL) + plan(arriere, 2, SOL), "Pied butee": plan(butee, 2, SOL),
+             "Bout du levier": plan(levier, 0, BRAS_FORCE)}
+    for nom, faces in choix.items():
+        if len(faces) != (2 if nom.endswith("paliers") else 1):
+            raise ValueError(f"faces inattendues : {nom} {faces}")
+        modele.ajouter_selection(nom, [retenir_face(g, f) for f in faces])
+    modele.ajouter_selection("Point de mesure", [], points=[
+        retenir_sommet(g, (BRAS_FORCE, LARGEUR_LEVIER / 2, HAUTEUR_LEVIER / 2))])
+
+    def largeur(piece, nom):                             # face avant de la pièce, balayée suivant Y
+        cote = g.points[g.triangles[np.isin(g.faces_triangles, g.pieces[piece].faces)]][..., 1]
+        base, = plan(piece, 1, cote.min())
+        return mc.balayage("extrusion", [{
+            "face": base, "genre": g.faces[base].genre, "signature": ic.signature_face(g, base),
+            "point": [float(v) for v in g.point_de_face(base)]}], nom,
+            couches=round((cote.max() - cote.min()) / TAILLE_LEVIER))
+
+    modele.maillage = mc.ReglagesMaillage(
+        par_piece={p: dict(taille=TAILLE_LEVIER, taille_min=TAILLE_LEVIER / 2, ordre=1, finesse=16) for p in pieces},
+        balayages=[largeur(p, f"Largeur {nom.lower()}") for p, nom in zip(pieces, noms)]).en_dict()
+
+    def encastrement(nom):
+        return dc.condition(dc.BCS, nom, selection=nom, ddl=[True] * 3 + [False] * 3)
+
+    modele.definitions = dc.Definitions(
+        materiaux=[dc.materiau("Acier", "S235", "elastique", pieces)],
+        references=[dc.reference("Pivot cote levier"), dc.reference("Pivot cote paliers")],
+        rigides=[dc.rigide("Alesage levier rigide", dc.RBODY, "Pivot cote levier", ["Alesage levier"]),
+                 dc.rigide("Alesages paliers rigides", dc.RBODY, "Pivot cote paliers", ["Alesages paliers"])],
+        articulations=[ha.articulation("Pivot du levier", ha.PIVOT, "Pivot cote paliers", "Pivot cote levier", "Y")],
+        conditions=[encastrement("Pieds paliers"), encastrement("Pied butee")],
+        contacts=[dc.contact("Levier contre butee", RECETTE, {"corps_a": [levier], "corps_b": [butee]})]).en_dict()
+
+    modele.calcul = ca.Calcul(
+        fin=f"{FIN_LEVIER:g}", intervalles=30, historique="1e-5", bilan_pieces=True,
+        sorties=["VECT/DISP", "VECT/VEL", "VECT/CONT", "VECT/PCONT", "VECT/FREAC", "BRICK/TENS/STRESS", "ELEM/VONM"],
+        charges=[dict(nom="Force au bout", genre=DISTRIBUEE, axe="Z", selection="Bout du levier", repartition="aire",
+                      courbe=montee_douce(MONTEE_LEVIER, FIN_LEVIER, -FORCE_LEVIER))],
+        suivis=[dict(famille="INTER", genre="DEF", selection="Levier contre butee"),
+                dict(genre="D", selection="Point de mesure"),
+                dict(genre="DR", selection="Pivot cote levier"), dict(genre="DR", selection="Pivot cote paliers")])
+    fm.recaler(modele, g)                                # signatures des faces et du sommet
+    fm.ecrire(modele)
+    return modele.chemin
+
+
+ETUDES = {POUTRE: creer_poutre, BILLE: creer_bille, ELASTOMERE: creer_elastomere, LEVIER: creer_levier}
 
 
 def main(arguments=None) -> int:
