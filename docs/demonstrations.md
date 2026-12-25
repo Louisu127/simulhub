@@ -1,6 +1,6 @@
 # Études de démonstration (lot M10)
 
-**Version de ce fichier : 1.9 (2026-12-25 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
+**Version de ce fichier : 1.10 (2026-12-25 : résultats du levier, forces à dériver ; 1.9 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
 
 Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
 courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
@@ -11,10 +11,14 @@ liste des études. Elles montrent le parcours ; elles ne qualifient pas le solve
 | Poutre en flexion | Livrée, acceptée par Louis (24/12). Résultats du calcul non consignés |
 | Bille sur plaque | Livrée, calculée et acceptée par Louis (24/12) |
 | Compression d'un élastomère | Livrée, calculée et acceptée par Louis (25/12). Force relevée non consignée |
-| Assemblage mécanique (levier sur pivot) | Livré. Génération vérifiée, **calcul OpenRADIOSS pas encore fait** |
+| Assemblage mécanique (levier sur pivot) | Livré et calculé par Louis (25/12) : 1 500 N sur la butée, pivot conforme |
 | Traction jusqu'à rupture | Livrée. Génération vérifiée, **calcul OpenRADIOSS pas encore fait** |
 
 Aucun `.rad` n'est livré : les générer fait partie de la démonstration.
+
+**Lire une force dans Courbes.** Le fichier T01 ne contient pas la force d'un contact (FNX, FNY, FNZ) ni d'une réaction
+(REACX, REACY, REACZ), mais son **impulsion**, c'est-à-dire la force cumulée dans le temps, en N·s.
+Choisir l'opération « dérivée par rapport à X » dans le traitement de la courbe pour obtenir des newtons.
 
 ## Poutre en flexion
 
@@ -112,7 +116,7 @@ repère : la force doit rester nettement en dessous.
 
 | Grandeur | Calcul indépendant | Hertz (élastique) | Où la lire |
 | --- | --- | --- | --- |
-| Force de contact maximale, **quart** | 1 950 N | 3 019 N | Courbes, force normale du contact |
+| Force de contact maximale, **quart** | 1 950 N | 3 019 N | Courbes, **dérivée** de FNZ du contact |
 | Durée du contact | 53 µs | 50 µs | Même courbe, début vers 10 µs |
 | Vitesse de rebond | 2,3 m/s | 5 m/s | Quantité de mouvement Z de la bille / sa masse |
 | Énergie cinétique au départ, **quart** | 102,1 mJ | 102,8 mJ | Bilan de la pièce Bille |
@@ -164,7 +168,7 @@ avec λ = hauteur / hauteur initiale et A₀ la section initiale :
 | 20 % | 0,80 | 188,9 N |
 | 25 % | 0,75 | **260,2 N** |
 
-- **Où lire la force** : Courbes, force normale de « Contact plateau haut ». « Contact plateau bas » doit donner la même
+- **Où lire la force** : Courbes, **dérivée** de FNZ de « Contact plateau haut ». « Contact plateau bas » doit donner la même
   valeur ; un écart durable montrerait un effet d'inertie. L'écrasement est le déplacement Z de « Course du plateau »,
   moins 0,02 mm de jeu initial (0,01 mm de chaque côté).
 - **Bilan d'énergie** : la colonne ERROR du listing n'a pas de sens avant le contact (0,5 ms), car les énergies y sont
@@ -215,7 +219,7 @@ sur les raideurs : butée = 500 × 180 / 60, paliers = butée − 500. Lire les 
 
 | Grandeur | Théorie | Calcul indépendant | Où la lire |
 | --- | --- | --- | --- |
-| Force sur la butée | **1 500 N** | 1 478 à 1 522 N | Courbes, force normale de « Levier contre butee » |
+| Force sur la butée | **1 500 N** | 1 478 à 1 522 N | Courbes, **dérivée** de FNZ de « Levier contre butee » |
 | Force sur les paliers | **1 000 N** vers le haut | 1 000 N (statique) | Équilibre : force sur la butée − 500 N |
 | Déplacement Z du bout | −0,301 mm (poutre) | −0,308 mm | Courbes, DZ de « Point de mesure » |
 | Rotation du levier au pivot | 0,024° (appuis rigides) | 0,019° | Courbes, DRY de « Pivot cote levier », en radians : −3,3 × 10⁻⁴ |
@@ -230,6 +234,9 @@ correct sont donc : 1 500 N sur la butée, et des paliers qui ne tournent pas.
 - La formule de poutre néglige le cisaillement et la souplesse des appuis, d'où les petits écarts sur le déplacement et la rotation.
 - Le calcul indépendant est un petit programme d'éléments finis séparé, qui relit le `.rad` généré. Il impose un pivot
   parfait : il confirme la géométrie, les corps rigides, l'axe et la charge, **pas l'élément TYPE45 d'OpenRADIOSS**.
+- **Calcul de Louis avec OpenRADIOSS (25/12)**, moyennes après 5 ms : 1 500 N sur la butée, bout à −0,305 mm, levier
+  tourné de −3,3 × 10⁻⁴ rad, paliers immobiles (moins de 10⁻⁷ rad). Énergie totale à 0,03 % du travail extérieur,
+  aucune masse ajoutée. La force oscille de ±5 % environ. La contrainte n'est pas dans ces courbes.
 - La raideur de blocage du pivot est vide : RADIOSS la calcule ([documentation](https://help.altair.com/hwsolvers/rad/topics/solvers/rad/prop_type45_kjoint2_starter_r.htm)).
 
 ## Traction jusqu'à rupture
@@ -260,7 +267,7 @@ la striction commence là. Forces lues sur le **quart** de modèle.
 
 | Grandeur | Théorie | Calculs indépendants | Où la lire |
 | --- | --- | --- | --- |
-| Force maximale | **35,7 kN** (143 kN entière) | 36,5 kN | Courbes, REACZ de « Point fixe », en valeur absolue |
+| Force maximale | **35,7 kN** (143 kN entière) | 36,5 kN | Courbes, **dérivée** de REACZ de « Point fixe », en valeur absolue |
 | Contrainte conventionnelle maximale | 1 877 MPa (1 860 dans la source) | 1 920 MPa | Force maximale / 19,0 mm² (quart de la section à l'amorce) |
 | Allongement à la force maximale | — | 2,4 à 2,6 mm | Courbes, DZ de « Point mobile » |
 | Allongement à la rupture | — | 5,2 à 5,4 mm, vers 2 ms | Chute brutale de la force |
