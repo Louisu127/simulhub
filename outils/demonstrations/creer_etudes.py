@@ -49,6 +49,7 @@ from __future__ import annotations
 import argparse
 import math
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -70,6 +71,7 @@ POUTRE = "Poutre en flexion"
 BILLE = "Bille sur plaque"
 ELASTOMERE = "Compression elastomere"
 LEVIER = "Levier sur pivot"
+TRACTION = "Traction jusqu a rupture"
 
 # Poutre console : axe X, largeur Y, hauteur Z. Unités Mg, mm, s, N, MPa.
 LONGUEUR, LARGEUR, HAUTEUR = 200.0, 20.0, 10.0
@@ -109,6 +111,15 @@ RAYON_BUTEE, JEU_BUTEE = 15.0, 0.001               # dessus arrondi : la ligne d
 FORCE_LEVIER = 500.0                               # résultante au bout du levier, suivant -Z
 TAILLE_LEVIER = 2.5
 MONTEE_LEVIER, FIN_LEVIER = 0.005, 0.008
+
+# Traction : quart d'éprouvette ronde dessinée par Louis, axe Z, amorce de striction en z = 0.
+CAO_TRACTION = Path("geometrie") / "eprouvette.step"
+DEMI_HAUTEUR_EPROUVETTE = 50.0
+RAYON_UTILE, RAYON_AMORCE = 5.0, 4.92              # partie utile, fond de l'amorce
+TAILLE_EPROUVETTE, COUCHES_EPROUVETTE = 1.25, 160  # maille des têtes ; moitié moins dans la partie utile
+MATERIAU_TRACTION = "42CrMo4"
+ALLONGEMENT = 8.0                                  # mm ; à fixer d'après la fiche matériau
+MONTEE_TRACTION, FIN_TRACTION = 0.005, 0.0051
 
 
 def theorie_poutre() -> dict[str, float]:
@@ -628,7 +639,60 @@ def creer_levier(dossier: Path) -> Path:
     return modele.chemin
 
 
-ETUDES = {POUTRE: creer_poutre, BILLE: creer_bille, ELASTOMERE: creer_elastomere, LEVIER: creer_levier}
+def creer_traction(dossier: Path) -> Path:
+    """Éprouvette ronde tirée jusqu'à rupture ; quart de modèle ; rend le chemin du .shm.
+
+    La CAO n'est pas dessinée ici : elle est livrée avec l'étude, le script la reprend.
+    Chaque face d'extrémité est rigide et pilotée par un point sur l'axe : la force se
+    lit alors sur UNE courbe (réaction du point fixe) au lieu d'une par nœud.
+    """
+    cao = dossier / CAO_TRACTION
+    if not cao.is_file():
+        cao.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(RACINE / "exemples" / PROJET / TRACTION / CAO_TRACTION, cao)
+    g = hl.lire_geometrie(cao, utiliser_cache=False)
+    piece, = g.pieces
+    modele = fm.nouveau(dossier / "modele" / "eprouvette.shm", cao)
+    fm.recaler(modele, g)                                # identité de la pièce
+
+    bas, haut = (face_plane(g, 2, z) for z in (-DEMI_HAUTEUR_EPROUVETTE, DEMI_HAUTEUR_EPROUVETTE))
+    for nom, face in (("Tete fixe", bas), ("Tete mobile", haut),
+                      ("Symetrie X", face_plane(g, 0, 0.0)), ("Symetrie Y", face_plane(g, 1, 0.0))):
+        modele.ajouter_selection(nom, [retenir_face(g, face)])
+
+    # Section balayée suivant l'axe : hexaèdres seuls. Une révolution mettrait des prismes
+    # très fins sur l'axe, là où la rupture commence.
+    depart = {"face": bas, "genre": g.faces[bas].genre, "point": [float(v) for v in g.point_de_face(bas)]}
+    modele.maillage = mc.ReglagesMaillage(
+        par_piece={piece: dict(taille=TAILLE_EPROUVETTE, taille_min=TAILLE_EPROUVETTE / 3, ordre=1, finesse=12)},
+        balayages=[mc.balayage("extrusion", [depart], "Longueur", couches=COUCHES_EPROUVETTE)]).en_dict()
+
+    def blocage(nom, *axes):
+        return dc.condition(dc.BCS, nom, selection=nom, ddl=[a in axes for a in "XYZ"] + [False] * 3)
+
+    axe = [("Point fixe", "Tete fixe", -DEMI_HAUTEUR_EPROUVETTE), ("Point mobile", "Tete mobile", DEMI_HAUTEUR_EPROUVETTE)]
+    modele.definitions = dc.Definitions(
+        materiaux=[dc.materiau("Eprouvette", MATERIAU_TRACTION, "johnson_cook", [piece], rupture="biquad")],
+        references=[dc.reference(point, xyz=("0", "0", f"{z:g}")) for point, _, z in axe],
+        rigides=[dc.rigide(f"{face} rigide", dc.RBODY, point, [face]) for point, face, _ in axe],
+        conditions=[blocage("Symetrie X", "X"), blocage("Symetrie Y", "Y"),
+                    dc.condition(dc.BCS, "Point fixe", selection="Point fixe", ddl=[True] * 6),
+                    dc.condition(dc.BCS, "Guidage point mobile", selection="Point mobile",
+                                 ddl=[True, True, False, True, True, True])]).en_dict()
+
+    modele.calcul = ca.Calcul(
+        fin=f"{FIN_TRACTION:g}", intervalles=60, historique="1e-5", bilan_pieces=True,
+        sorties=["VECT/DISP", "VECT/VEL", "BRICK/TENS/STRESS", "ELEM/VONM", "ELEM/EPSP"],
+        charges=[dict(nom="Traction", genre="IMPDISP", axe="Z", selection="Point mobile",
+                      courbe=montee_douce(MONTEE_TRACTION, FIN_TRACTION, ALLONGEMENT))],
+        suivis=[dict(genre="REAC", selection="Point fixe"), dict(genre="D", selection="Point mobile")])
+    fm.recaler(modele, g)                                # signatures des faces
+    fm.ecrire(modele)
+    return modele.chemin
+
+
+ETUDES = {POUTRE: creer_poutre, BILLE: creer_bille, ELASTOMERE: creer_elastomere, LEVIER: creer_levier,
+          TRACTION: creer_traction}
 
 
 def main(arguments=None) -> int:
