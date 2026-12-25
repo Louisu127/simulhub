@@ -1,7 +1,7 @@
 # Jeux d'essai des listings OpenRADIOSS — version 1.0 (2026-12-16)
 
 Listings réels de l'ancienne étude exemple « Impact SIR-X », retirée du dépôt le
-2026-12-17 (voir docs/etude_exemple.md),
+2026-12-17 (voir docs/historique/etude_exemple.md),
 OpenRadioss Windows 64 bits, double précision, millésime 2026.
 
 - `SIR-X_0000.out` : starter, 0 erreur, 5 avertissements (ID 1721, 1157, 1559).

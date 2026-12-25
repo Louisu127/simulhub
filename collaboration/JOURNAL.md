@@ -1,5 +1,11 @@
 # Journal de reprise partagé
 
+## 2026-12-25 — Claude — Ancienne étude exemple retirée — en revue
+
+- Demande de Louis (25/12) : « les études de démo seront celles livrées ». `exemples/Exemple SimulHub` retiré, avant la release 8.0.
+- Les tests lisaient deux de ses decks : ils sont dans `jeux_essai/bille/`. test_hub_etude_exemple.py devient test_hub_jeux_essai.py. Documentation archivée dans docs/historique/etude_exemple.md.
+- Un poste qui a déjà l'ancien exemple le garde : ni le setup ni la mise à jour ne suppriment rien dans exemples/. etat_versions v3.96.
+
 ## 2026-12-25 — Claude — Nettoyage du dépôt avant la 8.0 — en revue
 
 - Dans la PR 102, choix de Louis (25/12) sur une liste de quatre points ; il a retenu 1, 2 et 4.

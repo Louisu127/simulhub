@@ -1,4 +1,4 @@
-<!-- File version: 1.36 (2026-12-25: version 8.0, link to the user guide). Translated from README.md version 1.42. -->
+<!-- File version: 1.37 (2026-12-25: former example study removed). Translated from README.md version 1.43. -->
 # SimulHub
 
 **From geometry to mechanical simulation results.**
@@ -105,7 +105,7 @@ The desktop Python manifest is [requirements.txt](requirements.txt). Apart from 
 4. Save the study and generate both RAD files after the preflight checks.
 5. Run the Starter, then the Engine after reviewing the listing. Convert and analyze the results.
 
-An [example study](docs/etude_exemple.md) is provided for exploring the workflow and curves. It uses legacy decks; the full animation is not distributed and must be regenerated.
+Six [demonstration studies](docs/demonstrations.md) are provided in the “Demonstrations” project. They go from CAD to curves, with the expected values; results are obtained by running the simulation.
 
 ### Configuration and updates
 
@@ -152,7 +152,6 @@ Before contributing, read the [architecture map](docs/ARCHITECTURE.md), [convent
 
 - [Documentation index](docs/README.md)
 - [Dependencies and external tools](docs/DEPENDANCES.md)
-- [Example study](docs/etude_exemple.md)
 - [Demonstration studies](docs/demonstrations.md) (French)
 - [Repository architecture](docs/ARCHITECTURE.md)
 - [Development roadmap](collaboration/ROADMAP.md)

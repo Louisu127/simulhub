@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_modele.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-19 : lot M0 du chantier mailleur, face entière, MO11, GM17) ;
+VERSION : 1.9 (2026-12-25 : « bille » lue dans jeux_essai/) ; 1.8 (2026-12-19 : lot M0 du chantier mailleur, face entière, MO11, GM17) ;
           1.7 (2026-12-19 : lot 7, sélection à la souris, GM16, MO7–MO10) ;
           1.6 (2026-12-19 : lot 7, conditions GM15, BD1–BD3) ;
           1.5 (2026-12-19 : agencement par type, GM14) ;
@@ -34,10 +34,10 @@ from vue3d import hub_modele as hm  # noqa: E402
 from vue3d.hub_maillage import ErreurMaillage  # noqa: E402
 from vue3d.hub_vue3d import ID_ELEMENT, ID_NOEUD, ErreurVue3D  # noqa: E402
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 RACINE = Path(__file__).resolve().parents[1]
-STARTER = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele" / "bille_0000.rad"
+STARTER = RACINE / "jeux_essai" / "bille" / "bille_0000.rad"
 
 
 def _i(*valeurs) -> str:
@@ -292,7 +292,7 @@ def test_onglet_capture_png_jamais_par_dessus(page, cube, tmp_path, monkeypatch)
     assert "écrase jamais" in page.messages[-1][1]
 
 
-@pytest.mark.skipif(not STARTER.is_file(), reason="exemple absent")
+@pytest.mark.skipif(not STARTER.is_file(), reason="jeu d'essai absent")
 def test_bille_s_ouvre(page):
     onglet = page.ouvrir(STARTER)
     resume = onglet.vue.resume()
@@ -306,10 +306,10 @@ def test_bille_s_ouvre(page):
 
 @pytest.fixture
 def bille(tmp_path):
-    """Copie du starter exemple : l'exemple livré n'est jamais modifié."""
+    """Copie du starter « bille » : le jeu d'essai n'est jamais modifié."""
     import shutil
     if not STARTER.is_file():
-        pytest.skip("exemple absent")
+        pytest.skip("jeu d'essai absent")
     chemin = tmp_path / "bille_0000.rad"
     shutil.copy2(STARTER, chemin)
     return chemin

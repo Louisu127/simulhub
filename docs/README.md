@@ -6,7 +6,6 @@ Point d'entrée de la documentation. Pour démarrer : [README du projet](../READ
 - [Guide de l'utilisateur](utilisateur/README.md), en neuf chapitres : [installer SimulHub](utilisateur/installation.md), [premier calcul](utilisateur/premier_calcul.md)
 - [Installation et lancement du bureau](../README.md#le-bureau)
 - [Dépendances et outils externes](DEPENDANCES.md)
-- [Étude exemple](etude_exemple.md)
 - [Études de démonstration](demonstrations.md)
 - [RadEdit Legacy](../outils/RadEdit/README.md)
 - [Conversion ANIM vers VTKHDF](../outils/VTKHDF/readme.md)

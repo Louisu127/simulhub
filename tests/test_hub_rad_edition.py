@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — tests/test_hub_rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-20 : liaisons rigides /RBODY /RBE2 /RBE3, ED20) ;
+VERSION : 1.9 (2026-12-25 : « bille » lue dans jeux_essai/) ; 1.8 (2026-12-20 : liaisons rigides /RBODY /RBE2 /RBE3, ED20) ;
           1.7 (2026-12-19 : /BRIC20 hors arbre) ;
           1.6 (2026-12-19 : lot 7, groupes et surfaces d'une sélection,
           ED17–ED19) ;
@@ -16,8 +16,8 @@ VERSION : 1.8 (2026-12-20 : liaisons rigides /RBODY /RBE2 /RBE3, ED20) ;
 
 Tests de radcoeur/rad_edition.py (ED1–ED7) : changer le matériau ou la
 propriété d'une pièce dans un starter .rad, aperçu, enregistrement protégé,
-original dans `_inp2rad/`. Le starter de l'étude exemple (bille, 2 pièces,
-2 /MAT, 2 /PROP) est copié dans un dossier temporaire : l'exemple livré
+original dans `_inp2rad/`. Le starter du jeu d'essai (bille, 2 pièces,
+2 /MAT, 2 /PROP) est copié dans un dossier temporaire : le jeu d'essai
 n'est jamais modifié.
 ================================================================================
 """
@@ -34,10 +34,10 @@ import pytest
 from radcoeur import rad_edition as ed
 from radcoeur import rad_fichier
 
-__version__ = "1.5"
+__version__ = "1.9"
 
 RACINE = Path(__file__).resolve().parents[1]
-BILLE = RACINE / "exemples" / "Exemple SimulHub" / "Etude 1" / "modele" / "bille_0000.rad"
+BILLE = RACINE / "jeux_essai" / "bille" / "bille_0000.rad"
 
 PETIT = """#RADIOSS STARTER
 /BEGIN
