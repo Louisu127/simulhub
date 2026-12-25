@@ -17,6 +17,7 @@
 | M9 | Ergonomie et performances 3D | [PR 75 intégrée](https://github.com/Louisu127/simulhub/pull/75). [Changements, mesures, limites et essais manuels](ERGONOMIE.md), [mission et contrats M8/M9](../docs/historique/M9_M8.md). Validé par Louis sous Windows (24/12). Annuler / rétablir non couvert. |
 | M10 | Études de démonstration modifiables | En cours, demandé par Louis le 24/12. [Poutre en flexion](../docs/demonstrations.md) livrée, acceptée par Louis (24/12). Bille sur plaque acceptée par Louis (24/12). Les études se lancent sans import après une installation neuve. Suivront la compression d’un élastomère, puis l’assemblage mécanique (contacts seulement tant que les liaisons sont reportées). |
 | M11 | Essais de Louis et intégration | Intégration à `main` faite avant les essais, à la demande de Louis (22/12). Essais Windows de Louis faits le 24/12 pour M2, M4, M5 (Starter), M6 (contacts), M8, M9 et le mailleur. Restent les calculs de M7, un calcul Engine de M5, et les liaisons avec leurs rotations (reportées). |
+| Axisymétrique | Modèles 2D de révolution | Demandé par Louis le 24/12, **pas commencé**. Date et numéro de lot à fixer avec Louis ; proposition : après la fiabilisation, comme les coques. [Périmètre et points à vérifier](#modélisation-axisymétrique-à-planifier). |
 
 ## Avancement M5
 
@@ -27,6 +28,34 @@ Contrôles automatisés sur les champs du Starter pour LAW2 en traction, LAW36,
 LAW42 Mooney-Rivlin, BIQUAD et LAW70 avec Prony. Les 32 combinaisons de loi, viscosité
 et rupture sont relues sur les CFG réels, unités comprises : [détails](MATERIAUX.md).
 Starter réel : 0 erreur, 9 avertissements expliqués (24/12). Restent un calcul Engine et la validation de Louis.
+
+## Modélisation axisymétrique (à planifier)
+
+But : calculer une pièce de révolution, chargée dans l’axe, sur sa seule demi-section.
+Aujourd’hui SimulHub ne produit que des solides 3D ; une telle pièce se traite par un secteur avec des plans de symétrie.
+
+Ce que demande Radioss, d’après l’aide Altair ([/ANALY](https://2021.help.altair.com/2021.2/hwsolvers/rad/topics/solvers/rad/analy_starter_r.htm), [/QUAD](https://help.altair.com/hwsolvers/rad/topics/solvers/rad/quad_starter_r.htm)) :
+
+- `N2D3D = 1` dans /ANALY, pour tout le modèle : pas de mélange avec des solides 3D.
+- Des /QUAD (ou /TRIA) dans le plan YZ, normale vers +X. Y est le rayon, Z l’axe de révolution ; le maillage ne traverse jamais Y = 0.
+
+Travaux à prévoir :
+
+1. Géométrie : obtenir la demi-section (surface plane du STEP ou coupe du solide) et la placer dans le plan YZ.
+2. Maillage : mailler des surfaces planes, avec l’orientation imposée. Le mailleur ne garde aujourd’hui que des volumes.
+3. Modèle : sélections sur des arêtes, conditions et chargements limités à Y et Z, enregistrement dans le .shm.
+4. Export : /ANALY, /QUAD, /TRIA et une propriété solide compatible ; refus clair des fonctions 3D.
+5. Résultats : affichage de la section, puis éventuellement de sa révolution.
+
+À vérifier avant de coder, sur les CFG réels et par un petit calcul :
+
+- **Contacts, principal risque.** Les recettes 3D (TYPE7, TYPE25) ne semblent pas réutilisables : un [échange du forum Altair](https://community.altair.com/discussion/64011/whats-the-equivalent-general-type-of-contact-for-axis-symmetric-analysis-in-radioss) signale TYPE7 refusé en 2D et conseille TYPE5. Le cas de TYPE25 n’est pas documenté dans les pages lues.
+- Lois de matériaux et critères de rupture acceptés en 2D.
+- Lecture des forces et des masses : révolution complète ou par radian.
+- Conversion des résultats 2D en VTKHDF.
+
+Limites de la méthode : ni flexion, ni chargement hors de l’axe, ni flambement ou fissuration non axisymétriques.
+Cas d’essai proposé : la bille sur plaque de M10, comparée au quart de modèle 3D et à la théorie de Hertz.
 
 ## Décisions de Louis en vigueur
 

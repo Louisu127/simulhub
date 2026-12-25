@@ -19,6 +19,12 @@
 - Tests Linux hors écran, `tests/` un processus par fichier : seul échec, le guide anglais MISE_A_JOUR, déjà présent sur `main`. Windows non essayé.
 - Prochaine action : essai par Louis sous Windows.
 
+## 2026-12-24 — Claude — Feuille de route : modélisation axisymétrique — en revue
+
+- Branche `claude/project-thread-oq6q4t` → `main`, base `0a47c15`. Demande de Louis. Documents seulement : ROADMAP et ce journal. Aucun code, aucun test lancé.
+- Lot inscrit, **pas commencé** ; date et priorité à fixer avec Louis. Exigences de Radioss lues dans l’aide Altair, rien n’a été essayé au solveur.
+- Prochaine action : quand Louis ouvrira le lot, vérifier d’abord les contacts possibles en 2D.
+
 ## 2026-12-24 — Claude — M10, poutre en flexion — en revue
 
 - Branche `claude/project-thread-7lm7is` → `main`, base `17cde64`. Nouveaux : `exemples/Demonstrations/Poutre en flexion/`, `bibliotheques/materiaux_demonstration.json`, `outils/demonstrations/creer_etudes.py`, `tests/test_hub_demonstrations.py`, [docs/demonstrations.md](../docs/demonstrations.md). Documents : ROADMAP, README, docs/etat_versions v3.70. Aucun module de SimulHub ni format modifié.
