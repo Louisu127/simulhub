@@ -1,6 +1,6 @@
 # Études de démonstration (lot M10)
 
-**Version de ce fichier : 1.7 (2026-12-25 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
+**Version de ce fichier : 1.8 (2026-12-25 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
 
 Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
 courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
@@ -11,7 +11,7 @@ liste des études. Elles montrent le parcours ; elles ne qualifient pas le solve
 | Poutre en flexion | Livrée, acceptée par Louis (24/12). Résultats du calcul non consignés |
 | Bille sur plaque | Livrée, calculée et acceptée par Louis (24/12) |
 | Compression d'un élastomère | Livrée, calculée et acceptée par Louis (25/12). Force relevée non consignée |
-| Assemblage mécanique | À faire, avec des contacts seulement tant que les liaisons sont reportées |
+| Assemblage mécanique (levier sur pivot) | Livré. Génération vérifiée, **calcul OpenRADIOSS pas encore fait** |
 
 Aucun `.rad` n'est livré : les générer fait partie de la démonstration.
 
@@ -186,6 +186,49 @@ Les deux contacts utilisent « Contact entre deux corps (demonstration) », livr
 petite des deux côtés, celle du caoutchouc. Avec la valeur par défaut, TYPE25 prend la raideur du seul côté principal,
 celle de l'acier : le contact crée de l'énergie dès qu'il se ferme et le calcul s'arrête. C'est arrivé avec la première
 version de cette étude. À retenir pour tout contact entre un matériau souple et un matériau raide.
+
+## Levier sur pivot
+
+Levier d'acier de 20 × 16 mm, articulé sur deux paliers et posé sur une butée arrondie. On pousse son bout vers
+le bas avec 500 N. C'est la première étude livrée avec une **articulation** : un pivot /PROP/TYPE45, d'axe Y.
+
+- Le pivot relie deux points confondus, au centre de l'alésage. Chacun est le maître d'un corps rigide /RBODY : l'un lie
+  l'alésage du levier, l'autre les alésages des deux paliers. L'axe lui-même n'est pas dessiné.
+- La butée est à 60 mm du pivot, avec un contact TYPE25. La force est à 180 mm, soit trois fois plus loin.
+- Les pieds des paliers et de la butée sont bloqués. Modèle entier, sans symétrie.
+
+### Marche à suivre
+
+1. Étude `Levier sur pivot` du projet `Demonstrations`. Ouvrir `geometrie/levier.step` dans la page Modèle.
+2. Rien à importer ni à activer après une installation neuve (voir [Bibliothèques](#bibliothèques)).
+3. Dans l'arbre du modèle, regarder « Pivot du levier » : genre Pivot, axe Y, entre les deux points de référence.
+4. **Mailler** : environ 10 000 hexaèdres linéaires en quatre pièces.
+5. **Calcul → Vérifier et générer → Générer les deux .rad**, puis Starter, Engine et conversions.
+   Compter environ 75 000 cycles (estimation).
+
+### Résultats attendus
+
+Un pivot parfait ne transmet aucun moment autour de son axe. L'équilibre donne donc les forces, sans hypothèse
+sur les raideurs : butée = 500 × 180 / 60, paliers = butée − 500. Lire les valeurs sur le palier de force, après 5 ms.
+
+| Grandeur | Théorie | Calcul indépendant | Où la lire |
+| --- | --- | --- | --- |
+| Force sur la butée | **1 500 N** | 1 478 à 1 522 N | Courbes, force normale de « Levier contre butee » |
+| Force sur les paliers | **1 000 N** vers le haut | 1 000 N (statique) | Équilibre : force sur la butée − 500 N |
+| Déplacement Z du bout | −0,301 mm (poutre) | −0,308 mm | Courbes, DZ de « Point de mesure » |
+| Rotation du levier au pivot | 0,024° (appuis rigides) | 0,019° | Courbes, DRY de « Pivot cote levier », en radians : −3,3 × 10⁻⁴ |
+| Rotation des paliers | 0 | 0 | Courbes, DRY de « Pivot cote paliers » |
+| Contrainte de flexion en peau, au droit de la butée | 70 MPa | 61 MPa au centre des mailles | Vue 3D, von Mises sur le dessus du levier |
+
+**Vérifier le pivot.** Si la rotation était bloquée, les deux points de référence tourneraient ensemble et la butée porterait
+environ 1 770 N d'après le calcul indépendant (2 000 N avec des appuis parfaitement rigides). Les deux signes d'un pivot
+correct sont donc : 1 500 N sur la butée, et des paliers qui ne tournent pas.
+
+- La force oscille un peu sur le palier (±1,5 % sans amortissement dans le calcul indépendant).
+- La formule de poutre néglige le cisaillement et la souplesse des appuis, d'où les petits écarts sur le déplacement et la rotation.
+- Le calcul indépendant est un petit programme d'éléments finis séparé, qui relit le `.rad` généré. Il impose un pivot
+  parfait : il confirme la géométrie, les corps rigides, l'axe et la charge, **pas l'élément TYPE45 d'OpenRADIOSS**.
+- La raideur de blocage du pivot est vide : RADIOSS la calcule ([documentation](https://help.altair.com/hwsolvers/rad/topics/solvers/rad/prop_type45_kjoint2_starter_r.htm)).
 
 ## Bibliothèques
 

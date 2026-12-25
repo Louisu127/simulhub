@@ -1,5 +1,13 @@
 # Journal de reprise partagé
 
+## 2026-12-25 — Claude — M10, assemblage mécanique : levier sur pivot — en revue
+
+- Branche `claude/project-thread-7lm7is` → `main`. Nouveau : `exemples/Demonstrations/Levier sur pivot/`. Modifiés : creer_etudes 1.7, test_hub_demonstrations 1.7, docs/demonstrations.md 1.8, ROADMAP, docs/etat_versions v3.79. Aucun module de SimulHub modifié.
+- **Décision de Louis (25/12) : mettre une articulation pivot dans cette démo**, pour essayer les liaisons, jusque-là reportées. Première /PROP/TYPE45 destinée à un vrai Starter ; les autres articulations restent non essayées.
+- Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits d’essai ; .rad relu par un calcul par éléments finis indépendant (1 500 N sur la butée).
+- Non vérifié : Windows, vrai catalogue CFG, Starter, Engine.
+- Prochaine action : calcul par Louis.
+
 ## 2026-12-24 — Claude — M10, compression d’un élastomère — en revue
 
 - Branche `claude/project-thread-7lm7is` → `main`, base `a3a81da`. Nouveau : `exemples/Demonstrations/Compression elastomere/`. Modifiés : creer_etudes 1.4, test_hub_demonstrations 1.4, materiaux_demonstration.json, docs/demonstrations.md 1.4, ROADMAP, docs/etat_versions v3.75. Aucun module de SimulHub modifié.

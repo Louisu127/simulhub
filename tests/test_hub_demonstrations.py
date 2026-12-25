@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_demonstrations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.7 (2026-12-25 : levier sur pivot) ; 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -61,7 +61,8 @@ ce = _script()
 POUTRE = DEPOT / "exemples" / ce.PROJET / ce.POUTRE
 BILLE = DEPOT / "exemples" / ce.PROJET / ce.BILLE
 MODELES = {"poutre": POUTRE / "modele" / "poutre.shm", "bille_plaque": BILLE / "modele" / "bille_plaque.shm",
-           "cylindre": DEPOT / "exemples" / ce.PROJET / ce.ELASTOMERE / "modele" / "cylindre.shm"}
+           "cylindre": DEPOT / "exemples" / ce.PROJET / ce.ELASTOMERE / "modele" / "cylindre.shm",
+           "levier": DEPOT / "exemples" / ce.PROJET / ce.LEVIER / "modele" / "levier.shm"}
 CONTACTS = DEPOT / "bibliotheques" / "contacts_courants.json"
 T = ce.theorie_poutre()
 H = ce.theorie_bille()
@@ -346,6 +347,54 @@ def test_elastomere_paire_rad(tmp_path):
     contacts = [next(l for l in b.splitlines()[2:] if not l.startswith("#"))
                 for b in texte.split("/INTER/TYPE25/")[1:]]
     assert len(contacts) == 2 and all(int(c[20:30]) == 4 for c in contacts)
+
+
+
+def test_levier_theorie():
+    """DT3 : équilibre du levier, et écart visible si le pivot bloquait la rotation."""
+    h = ce.theorie_levier()
+    assert h["butee"] == 1500 and h["pivot"] == 1000 and h["butee"] == h["pivot"] + ce.FORCE_LEVIER
+    assert h["butee_bloquee"] == 2000 and h["contrainte"] == pytest.approx(70.3, abs=.1)
+    assert h["fleche"] == pytest.approx(.301, abs=.001) and h["rotation"] == pytest.approx(.024, abs=.001)
+
+
+def test_levier_paire_rad(tmp_path):
+    """DT1, DT2 : pivot entre deux corps rigides, contact, charge et historiques."""
+    recalage, m, r = _ouvrir_et_generer("levier", tmp_path)
+    texte = r.copie.read_text(encoding="latin-1")
+    assert not recalage.perdues and not recalage.renumerotees and not m.avertissements
+    assert set(m.elements_types.tolist()) == {8} and m.qualites.min() > mc.SEUIL_QUALITE
+    assert not [l for l in r.lignes if l.startswith("⚠")]
+    noeuds = {int(l[:10]): [float(l[10 + 20 * i:30 + 20 * i]) for i in range(3)]
+              for l in _bloc(texte, "/NODE") if l[:10].strip().isdigit()}
+    # Pivot (Type 2) entre les deux points maîtres, confondus sur l'axe ; X local = Y global.
+    ressort = [l for l in texte.split("/SPRING/")[1].splitlines()[1:] if not l.startswith("#")][0].split()[1:]
+    maitres = [next(l for l in b.splitlines()[2:] if not l.startswith("#")).split()[0]
+               for b in texte.split("/RBODY/")[1:]]
+    assert len(set(maitres)) == 2 and set(ressort) == set(maitres)
+    assert all(noeuds[int(n)] == [0, 0, 0] for n in maitres)
+    carte = [l for l in _bloc(texte, "/PROP/TYPE45/") if not l.startswith("#")]
+    assert int(carte[0][:10]) == 2 and not any(float(v) for l in carte[1:4] for v in l.split())
+    assert carte[0].split()[-1] == carte[0].split()[-2] == "1"
+    y, z = [[float(v) for v in l.split()] for l in _bloc(texte, "/SKEW/FIX/1") if not l.startswith("#")][1:3]
+    assert np.cross(y, z).tolist() == [0, 1, 0]
+    # Force : résultante vers le bas au bout du levier, donc moment connu autour du pivot.
+    force, moment = 0.0, 0.0
+    groupes = {b.split("\n", 1)[0]: [int(v) for l in b.splitlines()[2:] if not l.startswith("/") for v in l.split()]
+               for b in re.split(r"\n/(?!GRNOD/NODE/)", texte) for b in b.split("/GRNOD/NODE/")[1:]}
+    fin = float(_bloc(texte, "/FUNCT/")[-1][20:40])
+    for b in texte.split("/CLOAD/")[1:]:
+        ligne = b.splitlines()[2]
+        for n in groupes[ligne[40:50].strip()]:
+            force += fin * float(ligne[80:100])
+            moment += fin * float(ligne[80:100]) * noeuds[n][0]
+    assert force == pytest.approx(-ce.FORCE_LEVIER) and moment == pytest.approx(force * ce.BRAS_FORCE)
+    # Une rangée de nœuds au sommet de la butée : le contact est à BRAS_BUTEE, au jeu dessiné.
+    butee = m.noeuds[np.unique(m.elements[m.elements_pieces == 4])]
+    sommet = butee[butee[:, 2] > butee[:, 2].max() - 1e-9]
+    assert len(sommet) > 5 and np.allclose(sommet[:, 0], ce.BRAS_BUTEE)
+    assert sommet[0, 2] == pytest.approx(-ce.HAUTEUR_LEVIER / 2 - ce.JEU_BUTEE)
+    assert texte.count("/INTER/TYPE25/") == 1 and texte.count("/TH/INTER/") == 1 and texte.count("/BCS/") == 2
 
 
 def test_ne_remplace_pas_une_etude_modifiee(tmp_path, capsys):

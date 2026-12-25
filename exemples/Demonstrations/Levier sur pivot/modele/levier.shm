@@ -1,0 +1,503 @@
+{
+  "format": "simulhub-modele",
+  "version_format": 8,
+  "ecrit_par": "SimulHub 8.0-pre1",
+  "date": "2026-12-25T12:47:23",
+  "cao": {
+    "chemin": "../geometrie/levier.step",
+    "taille": 80285,
+    "empreinte": "sha1:d16877341804db8804df1e47666951e2e75235cd"
+  },
+  "selections": [
+    {
+      "nom": "Alesage levier",
+      "faces": [
+        {
+          "face": 7,
+          "genre": "Cylinder",
+          "point": [
+            3.363824394,
+            -6.288851731,
+            -2.061756596
+          ],
+          "signature": "occ:9be1afb52537456b3ead8edff044020eefaa924c3a39248e4b210b8f5a0a7913",
+          "parents": [
+            "a66df21f-4605-43f7-84d8-cba7735d65a5"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Alesages paliers",
+      "faces": [
+        {
+          "face": 14,
+          "genre": "Cylinder",
+          "point": [
+            -2.787001097,
+            -16.99781051,
+            2.783958315
+          ],
+          "signature": "occ:b2f2e8c595ae1c35a16ea742226e92ae0bb2993a407906d7ed4eb505f50a9774",
+          "parents": [
+            "a63b21e1-4ca5-42b5-a392-1d6b6dee59b7"
+          ]
+        },
+        {
+          "face": 21,
+          "genre": "Cylinder",
+          "point": [
+            2.219647355,
+            18.525699213,
+            3.265570881
+          ],
+          "signature": "occ:2a68334921244a69d32983d3cff9f347e6d56ef339a225d40fbb0cd269e7bb0f",
+          "parents": [
+            "4e04ebf6-b877-4a28-bf08-877a7320b99a"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Pieds paliers",
+      "faces": [
+        {
+          "face": 12,
+          "genre": "Plane",
+          "point": [
+            18.666666667,
+            -15.0,
+            -25.0
+          ],
+          "signature": "occ:f2e51b20e204d223740714587c82383df22708ca599056100be62ab8db1cba22",
+          "parents": [
+            "a63b21e1-4ca5-42b5-a392-1d6b6dee59b7"
+          ]
+        },
+        {
+          "face": 19,
+          "genre": "Plane",
+          "point": [
+            18.666666667,
+            15.0,
+            -25.0
+          ],
+          "signature": "occ:89cd032ac10c2b919e959b04c4cbb8767ed2ffc52b39a86f9ce5f34ef17d4444",
+          "parents": [
+            "4e04ebf6-b877-4a28-bf08-877a7320b99a"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Pied butee",
+      "faces": [
+        {
+          "face": 25,
+          "genre": "Plane",
+          "point": [
+            58.652099766,
+            -1.182856119,
+            -25.0
+          ],
+          "signature": "occ:9e7b427c48069ecb37b9f6af017cc8fab1cd59ac5293226b35b551b8e2da5453",
+          "parents": [
+            "840f5bb4-7206-4023-8ced-5f7c5ea21d99"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Bout du levier",
+      "faces": [
+        {
+          "face": 6,
+          "genre": "Plane",
+          "point": [
+            180.0,
+            8.263489233,
+            -3.47880578
+          ],
+          "signature": "occ:dd3c9868f3b1203712a003464f843451582001709cdb0f1f4d728ead03ace3c3",
+          "parents": [
+            "a66df21f-4605-43f7-84d8-cba7735d65a5"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Point de mesure",
+      "faces": [],
+      "points": [
+        {
+          "sommet": 8,
+          "point": [
+            180.0,
+            10.0,
+            8.0
+          ],
+          "signature": "pt:fe76768055567fdbb012eb33a2b9b499338838268e8b5188177f5e777243c74d",
+          "parents": [
+            "a66df21f-4605-43f7-84d8-cba7735d65a5"
+          ]
+        }
+      ]
+    }
+  ],
+  "maillage": {
+    "par_piece": {
+      "a66df21f-4605-43f7-84d8-cba7735d65a5": {
+        "taille": 2.5,
+        "taille_min": 1.25,
+        "ordre": 1,
+        "finesse": 16
+      },
+      "a63b21e1-4ca5-42b5-a392-1d6b6dee59b7": {
+        "taille": 2.5,
+        "taille_min": 1.25,
+        "ordre": 1,
+        "finesse": 16
+      },
+      "4e04ebf6-b877-4a28-bf08-877a7320b99a": {
+        "taille": 2.5,
+        "taille_min": 1.25,
+        "ordre": 1,
+        "finesse": 16
+      },
+      "840f5bb4-7206-4023-8ced-5f7c5ea21d99": {
+        "taille": 2.5,
+        "taille_min": 1.25,
+        "ordre": 1,
+        "finesse": 16
+      }
+    },
+    "raffinements": [],
+    "balayages": [
+      {
+        "nom": "Largeur levier",
+        "genre": "extrusion",
+        "actif": true,
+        "faces": [
+          {
+            "face": 2,
+            "genre": "Plane",
+            "point": [
+              168.0,
+              -10.0,
+              -4.976067743
+            ],
+            "signature": "occ:c0b9d9f06c52fc8aeb36d56b997d4601294eb847e6e35bcdd07fee5da332bc6e",
+            "parents": [
+              "a66df21f-4605-43f7-84d8-cba7735d65a5"
+            ]
+          }
+        ],
+        "couches": 8,
+        "taille": 0.0,
+        "complet": false,
+        "axe": null
+      },
+      {
+        "nom": "Largeur palier avant",
+        "genre": "extrusion",
+        "actif": true,
+        "faces": [
+          {
+            "face": 9,
+            "genre": "Plane",
+            "point": [
+              7.580808931,
+              -19.0,
+              -23.018995702
+            ],
+            "signature": "occ:b0dd6360c98da0ad185351b885f1ec1270c17ea8defa3534f4f202cef1584f39",
+            "parents": [
+              "a63b21e1-4ca5-42b5-a392-1d6b6dee59b7"
+            ]
+          }
+        ],
+        "couches": 3,
+        "taille": 0.0,
+        "complet": false,
+        "axe": null
+      },
+      {
+        "nom": "Largeur palier arriere",
+        "genre": "extrusion",
+        "actif": true,
+        "faces": [
+          {
+            "face": 16,
+            "genre": "Plane",
+            "point": [
+              7.580808931,
+              11.0,
+              -23.018995702
+            ],
+            "signature": "occ:e68f8f0b011a4fbfc0513994e2fb77829502c65f1b4ed92dc649c3a586f94307",
+            "parents": [
+              "4e04ebf6-b877-4a28-bf08-877a7320b99a"
+            ]
+          }
+        ],
+        "couches": 3,
+        "taille": 0.0,
+        "complet": false,
+        "axe": null
+      },
+      {
+        "nom": "Largeur butee",
+        "genre": "extrusion",
+        "actif": true,
+        "faces": [
+          {
+            "face": 27,
+            "genre": "Plane",
+            "point": [
+              63.220362379,
+              -10.0,
+              -22.854530844
+            ],
+            "signature": "occ:edd1166dc053c478e60c9d5b4418455677268639b85038e2de9f9b38f8f1b50e",
+            "parents": [
+              "840f5bb4-7206-4023-8ced-5f7c5ea21d99"
+            ]
+          }
+        ],
+        "couches": 8,
+        "taille": 0.0,
+        "complet": false,
+        "axe": null
+      }
+    ],
+    "liaisons": []
+  },
+  "definitions": {
+    "materiaux": [
+      {
+        "parametres": {},
+        "exclusions": [],
+        "nom": "Acier",
+        "actif": true,
+        "materiau": "S235",
+        "loi": "elastique",
+        "viscosite": "",
+        "rupture": "",
+        "pieces": [
+          "a66df21f-4605-43f7-84d8-cba7735d65a5",
+          "a63b21e1-4ca5-42b5-a392-1d6b6dee59b7",
+          "4e04ebf6-b877-4a28-bf08-877a7320b99a",
+          "840f5bb4-7206-4023-8ced-5f7c5ea21d99"
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "nom": "Pieds paliers",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Pieds paliers",
+        "ddl": [
+          true,
+          true,
+          true,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "nom": "Pied butee",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Pied butee",
+        "ddl": [
+          true,
+          true,
+          true,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      }
+    ],
+    "contacts": [
+      {
+        "parametres": {},
+        "nom": "Levier contre butee",
+        "actif": true,
+        "recette": "Contact entre deux corps",
+        "roles": {
+          "corps_a": [
+            "a66df21f-4605-43f7-84d8-cba7735d65a5"
+          ],
+          "corps_b": [
+            "840f5bb4-7206-4023-8ced-5f7c5ea21d99"
+          ]
+        }
+      }
+    ],
+    "references": [
+      {
+        "nom": "Pivot cote levier",
+        "actif": true,
+        "mode": "coordonnees",
+        "xyz": [
+          "0",
+          "0",
+          "0"
+        ],
+        "selection": ""
+      },
+      {
+        "nom": "Pivot cote paliers",
+        "actif": true,
+        "mode": "coordonnees",
+        "xyz": [
+          "0",
+          "0",
+          "0"
+        ],
+        "selection": ""
+      }
+    ],
+    "rigides": [
+      {
+        "nom": "Alesage levier rigide",
+        "actif": true,
+        "genre": "RBODY",
+        "reference": "Pivot cote levier",
+        "selections": [
+          "Alesage levier"
+        ],
+        "ddl": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "nom": "Alesages paliers rigides",
+        "actif": true,
+        "genre": "RBODY",
+        "reference": "Pivot cote paliers",
+        "selections": [
+          "Alesages paliers"
+        ],
+        "ddl": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    ],
+    "proprietes": [],
+    "articulations": [
+      {
+        "nom": "Pivot du levier",
+        "actif": true,
+        "genre": "PIVOT",
+        "a": "Pivot cote paliers",
+        "b": "Pivot cote levier",
+        "axe": "Y",
+        "blocage": "",
+        "reglages": {}
+      }
+    ]
+  },
+  "calcul": {
+    "fin": "0.008",
+    "intervalles": 30,
+    "historique": "1e-5",
+    "sorties": [
+      "VECT/DISP",
+      "VECT/VEL",
+      "VECT/CONT",
+      "VECT/PCONT",
+      "VECT/FREAC",
+      "BRICK/TENS/STRESS",
+      "ELEM/VONM"
+    ],
+    "charges": [
+      {
+        "nom": "Force au bout",
+        "genre": "FORCE_DISTRIBUEE",
+        "axe": "Z",
+        "selection": "Bout du levier",
+        "repartition": "aire",
+        "courbe": "0 -0\n0.00025 -3.07791\n0.0005 -12.2359\n0.00075 -27.2484\n0.001 -47.7458\n0.00125 -73.2233\n0.0015 -103.054\n0.00175 -136.502\n0.002 -172.746\n0.00225 -210.891\n0.0025 -250\n0.00275 -289.109\n0.003 -327.254\n0.00325 -363.498\n0.0035 -396.946\n0.00375 -426.777\n0.004 -452.254\n0.00425 -472.752\n0.0045 -487.764\n0.00475 -496.922\n0.005 -500\n0.008 -500"
+      }
+    ],
+    "cartes": [],
+    "provisoire": false,
+    "bilan_pieces": true,
+    "suivis": [
+      {
+        "famille": "INTER",
+        "genre": "DEF",
+        "selection": "Levier contre butee"
+      },
+      {
+        "genre": "D",
+        "selection": "Point de mesure"
+      },
+      {
+        "genre": "DR",
+        "selection": "Pivot cote levier"
+      },
+      {
+        "genre": "DR",
+        "selection": "Pivot cote paliers"
+      }
+    ],
+    "nom": ""
+  },
+  "identites_cao": {
+    "pieces": [
+      {
+        "id": "a66df21f-4605-43f7-84d8-cba7735d65a5",
+        "tag": 1,
+        "nom": "Levier",
+        "signature": "7b7ee88e588c10b3a8bb85283e93d8b92d433d2813717799e21afdc042ff3a9f"
+      },
+      {
+        "id": "a63b21e1-4ca5-42b5-a392-1d6b6dee59b7",
+        "tag": 2,
+        "nom": "Palier avant",
+        "signature": "ff59d4f189776e54dd3b45a17a5dfc2c0c38970214e00acf82ecaceff5ca0cda"
+      },
+      {
+        "id": "4e04ebf6-b877-4a28-bf08-877a7320b99a",
+        "tag": 3,
+        "nom": "Palier arriere",
+        "signature": "6b573e2c10e931c304a0d45c9fe74c628c9fe6eb2bccb82cd0bd78a04efef56d"
+      },
+      {
+        "id": "840f5bb4-7206-4023-8ced-5f7c5ea21d99",
+        "tag": 4,
+        "nom": "Butee",
+        "signature": "26647928dbfeb92e7879ce2b6cb174127b6ace6e1299d8ec0388eb85abc40148"
+      }
+    ],
+    "empreinte": "sha1:d16877341804db8804df1e47666951e2e75235cd",
+    "version_gmsh": "5.0.0"
+  }
+}
