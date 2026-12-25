@@ -7,7 +7,8 @@
 - Têtes pilotées par /RBE2 en Z seulement : un /RBODY lierait aussi X et Y, déjà bloqués par les symétries.
 - Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits d’essai ; .rad relu par un calcul 3D explicite indépendant (36,5 kN sur le quart, rupture vers 5,2 mm).
 - Non vérifié : Windows, vrai catalogue CFG, Starter, Engine. Première /RBE2 destinée à un vrai Starter.
-- Prochaine action : calcul par Louis.
+- 25/12, essai de Louis : le calcul tourne, mais **pas de rupture** à 6,3 mm. À sa demande : course de 10,9 mm, striction raffinée (0,3 mm), mass scaling admis (essai quasi statique). La CAO est coupée en trois tronçons collés, car un balayage a des couches égales. Contrôle 3D indépendant sur le nouveau .rad : rupture à 5,4 mm, ou 6,0 mm avec un critère 25 % plus tolérant. Écart avec OpenRADIOSS non expliqué. etat_versions v3.83.
+- Prochaine action : nouveau calcul par Louis.
 
 ## 2026-12-25 — Claude — M10, assemblage mécanique : levier sur pivot — calculé, conforme
 

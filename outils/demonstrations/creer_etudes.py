@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — creer_etudes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-25 : traction jusqu'à rupture, éprouvette et 42CrMo4 de Louis) ; 1.7 (2026-12-25 : levier sur pivot et butée) ; 1.6 (2026-12-25 : contact de démonstration, Istf 4 dans la bibliothèque) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.9 (2026-12-25 : traction, striction raffinée, course plus longue, mass scaling) ; 1.8 (2026-12-25 : traction jusqu'à rupture, éprouvette et 42CrMo4 de Louis) ; 1.7 (2026-12-25 : levier sur pivot et butée) ; 1.6 (2026-12-25 : contact de démonstration, Istf 4 dans la bibliothèque) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -64,7 +64,7 @@ from mailleur import hub_identite_cao as ic, hub_lanceur as hl, hub_maillage_cao
 from mailleur.hub_force_distribuee import DISTRIBUEE
 from radcoeur import rad_materiaux as rm
 
-__version__ = "1.8"
+__version__ = "1.9"
 
 PROJET = "Demonstrations"        # sans accent : le chemin est donné au solveur
 POUTRE = "Poutre en flexion"
@@ -116,11 +116,18 @@ MONTEE_LEVIER, FIN_LEVIER = 0.005, 0.008
 CAO_TRACTION = Path("geometrie") / "eprouvette.step"
 DEMI_HAUTEUR_EPROUVETTE = 50.0
 RAYON_AMORCE = 4.92                                # fond de l'amorce ; partie utile : 5 mm
-TAILLE_EPROUVETTE, COUCHES_EPROUVETTE = 1.25, 160  # maille des têtes ; moitié moins dans la partie utile
+CAO_ORIGINALE = Path(__file__).with_name("eprouvette_louis.step")   # pièce d'un seul tenant, fournie par Louis
+DEMI_ZONE_FINE = 7.5                               # tronçon central : environ un diamètre et demi de long
+TRONCONS = ("Corps bas", "Zone de striction", "Corps haut")
+# Maille des têtes (deux fois moins dans la partie utile) et couches le long de l'axe au centre.
+TAILLE_EPROUVETTE, TAILLE_STRICTION = 0.9, 0.3
+PAS_TRACTION = "6e-8"                              # s ; pas cible du mass scaling (essai quasi statique)
 FICHE_TRACTION = Path(__file__).with_name("42CrMo4.json")          # export de la bibliothèque de Louis
 MATERIAU_TRACTION = "42CrMo4 - trempé et revenu 260 °C (estimation)"
-ALLONGEMENT, MONTEE_TRACTION = 7.0, 0.003          # course complète ; la rupture vient avant, vers 5,2 mm
-FIN_TRACTION = 0.0024                              # le calcul s'arrête après la rupture, avant la fin de course
+# Rupture attendue vers 5,3 mm, vers 7,6 mm si le métal tolérait 50 % de déformation de plus :
+# la course atteinte à la fin du calcul (10,9 mm) garde une marge au-delà.
+ALLONGEMENT, MONTEE_TRACTION = 12.0, 0.004
+FIN_TRACTION = 0.0032
 
 
 def theorie_poutre() -> dict[str, float]:
@@ -672,41 +679,70 @@ def creer_levier(dossier: Path) -> Path:
     return modele.chemin
 
 
+def tracer_traction(occ) -> None:
+    """L'éprouvette de Louis, coupée en trois tronçons par les plans z = ±DEMI_ZONE_FINE.
+
+    La matière est la même. Un balayage Gmsh répartit ses couches également sur toute la
+    pièce : seul un tronçon séparé permet des couches plus fines dans la striction.
+    """
+    piece, = occ.importShapes(str(CAO_ORIGINALE))
+    grand, fin = 4 * DEMI_HAUTEUR_EPROUVETTE, DEMI_ZONE_FINE
+    for bas, haut in ((-grand, -fin), (-fin, fin), (fin, grand)):
+        outil = occ.addBox(-grand, -grand, bas, 2 * grand, 2 * grand, haut - bas)
+        occ.intersect([piece], [(3, outil)], removeObject=False, removeTool=True)
+    occ.remove([piece], recursive=True)
+
+
 def creer_traction(dossier: Path) -> Path:
     """Éprouvette ronde tirée jusqu'à rupture ; quart de modèle ; rend le chemin du .shm.
 
-    La CAO n'est pas dessinée ici : elle est livrée avec l'étude, le script la reprend.
-    Chaque face d'extrémité suit, en Z seulement, un point placé sur l'axe (/RBE2) : la
-    force se lit alors sur UNE courbe (réaction du point fixe) au lieu d'une par nœud. Un
-    /RBODY lierait aussi X et Y, que les plans de symétrie bloquent déjà sur ces nœuds.
+    La forme n'est pas dessinée ici : c'est la CAO de Louis, seulement coupée en trois
+    tronçons collés (nœuds communs, même matériau). Chaque face d'extrémité suit, en Z
+    seulement, un point placé sur l'axe (/RBE2) : la force se lit alors sur UNE courbe
+    (réaction du point fixe) au lieu d'une par nœud. Un /RBODY lierait aussi X et Y, que
+    les plans de symétrie bloquent déjà sur ces nœuds.
     """
     cao = dossier / CAO_TRACTION
-    if not cao.is_file():
-        cao.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(RACINE / "exemples" / PROJET / TRACTION / CAO_TRACTION, cao)
+    cao.parent.mkdir(parents=True, exist_ok=True)
+    dessiner(cao, tracer_traction, list(TRONCONS))
     g = hl.lire_geometrie(cao, utiliser_cache=False)
-    piece, = g.pieces
+    pieces = [next(t for t, p in g.pieces.items() if p.nom == nom) for nom in TRONCONS]
     modele = fm.nouveau(dossier / "modele" / "eprouvette.shm", cao)
-    fm.recaler(modele, g)                                # identité de la pièce
+    fm.recaler(modele, g)                                # identité des pièces
 
-    bas, haut = (face_plane(g, 2, z) for z in (-DEMI_HAUTEUR_EPROUVETTE, DEMI_HAUTEUR_EPROUVETTE))
-    for nom, face in (("Tete fixe", bas), ("Tete mobile", haut),
-                      ("Symetrie X", face_plane(g, 0, 0.0)), ("Symetrie Y", face_plane(g, 1, 0.0))):
-        modele.ajouter_selection(nom, [retenir_face(g, face)])
+    def faces(axe, valeur, piece=None):
+        """Faces planes à la coordonnée donnée, toutes pièces ou une seule."""
+        return [t for t, f in g.faces.items() if (piece is None or piece in f.pieces)
+                and np.allclose(g.points[g.triangles[g.faces_triangles == t]][..., axe], valeur, atol=1e-6)]
+
+    haut_piece = DEMI_HAUTEUR_EPROUVETTE
+    for nom, retenues in (("Tete fixe", faces(2, -haut_piece)), ("Tete mobile", faces(2, haut_piece)),
+                          ("Symetrie X", faces(0, 0.0)), ("Symetrie Y", faces(1, 0.0))):
+        modele.ajouter_selection(nom, [retenir_face(g, face) for face in retenues])
+
+    def reperee(face):
+        """Repère complet : deux tronçons collés ont une face au même endroit, la pièce les distingue."""
+        return fm._en_dict(fm.face_retenue(g, face, modele))
 
     # Section balayée suivant l'axe : hexaèdres seuls. Une révolution mettrait des prismes
-    # très fins sur l'axe, là où la rupture commence.
-    depart = {"face": bas, "genre": g.faces[bas].genre, "point": [float(v) for v in g.point_de_face(bas)]}
+    # très fins sur l'axe, là où la rupture commence. Une seule ligne de balayage, sans
+    # nombre de couches : chaque tronçon prend alors sa propre taille le long de l'axe.
+    bas, centre, haut = pieces
+    fin = DEMI_ZONE_FINE
+    departs = [faces(2, -haut_piece, bas), faces(2, -fin, centre), faces(2, fin, haut)]
+    collages = [(faces(2, -fin, bas), faces(2, -fin, centre)), (faces(2, fin, centre), faces(2, fin, haut))]
     modele.maillage = mc.ReglagesMaillage(
-        par_piece={piece: dict(taille=TAILLE_EPROUVETTE, taille_min=TAILLE_EPROUVETTE / 3, ordre=1, finesse=12)},
-        balayages=[mc.balayage("extrusion", [depart], "Longueur", couches=COUCHES_EPROUVETTE)]).en_dict()
+        par_piece={piece: dict(taille=TAILLE_STRICTION if piece == centre else TAILLE_EPROUVETTE,
+                               taille_min=0.1, ordre=1, finesse=12) for piece in pieces},
+        balayages=[mc.balayage("extrusion", [reperee(f) for (f,) in departs], "Longueur")],
+        liaisons=[dict(genre="collee", a=reperee(a), b=reperee(b)) for (a,), (b,) in collages]).en_dict()
 
     def blocage(nom, *axes):
         return dc.condition(dc.BCS, nom, selection=nom, ddl=[a in axes for a in "XYZ"] + [False] * 3)
 
     axe = [("Point fixe", "Tete fixe", -DEMI_HAUTEUR_EPROUVETTE), ("Point mobile", "Tete mobile", DEMI_HAUTEUR_EPROUVETTE)]
     modele.definitions = dc.Definitions(
-        materiaux=[dc.materiau("Eprouvette", MATERIAU_TRACTION, "law36", [piece], rupture="biquad")],
+        materiaux=[dc.materiau("Eprouvette", MATERIAU_TRACTION, "law36", pieces, rupture="biquad")],
         references=[dc.reference(point, xyz=("0", "0", f"{z:g}")) for point, _, z in axe],
         rigides=[dc.rigide(f"{face} pilotee", dc.RBE2, point, [face], ddl=[False, False, True] + [False] * 3)
                  for point, face, _ in axe],
@@ -716,11 +752,13 @@ def creer_traction(dossier: Path) -> Path:
                                  ddl=[True, True, False, True, True, True])]).en_dict()
 
     modele.calcul = ca.Calcul(
-        fin=f"{FIN_TRACTION:g}", intervalles=60, historique="5e-6", bilan_pieces=True,
+        fin=f"{FIN_TRACTION:g}", intervalles=80, historique="5e-6", bilan_pieces=True,
         sorties=["VECT/DISP", "VECT/VEL", "BRICK/TENS/STRESS", "ELEM/VONM", "ELEM/EPSP"],
         charges=[dict(nom="Traction", genre="IMPDISP", axe="Z", selection="Point mobile",
                       courbe=montee_douce(MONTEE_TRACTION, 1.1 * MONTEE_TRACTION, ALLONGEMENT))],
-        suivis=[dict(genre="REAC", selection="Point fixe"), dict(genre="D", selection="Point mobile")])
+        suivis=[dict(genre="REAC", selection="Point fixe"), dict(genre="D", selection="Point mobile")],
+        # Le pas ne descend pas sous cette valeur : RADIOSS alourdit les nœuds des plus petites mailles.
+        reglages_engine=dict(mode_dt="masse", facteur_dt="0.9", minimum_dt=PAS_TRACTION))
     fm.recaler(modele, g)                                # signatures des faces
     fm.ecrire(modele)
     return modele.chemin

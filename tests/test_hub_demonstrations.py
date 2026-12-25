@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_demonstrations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.8 (2026-12-25 : traction jusqu'à rupture) ; 1.7 (2026-12-25 : levier sur pivot) ; 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.9 (2026-12-25 : traction, striction raffinée) ; 1.8 (2026-12-25 : traction jusqu'à rupture) ; 1.7 (2026-12-25 : levier sur pivot) ; 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -407,7 +407,7 @@ def test_traction_theorie():
     # Cohérent avec la source de la fiche, à 1 % près : Rm = 1860 MPa.
     assert t["resistance"] == pytest.approx(1860, rel=.01)
     course = ce.ALLONGEMENT * (1 - np.cos(np.pi * ce.FIN_TRACTION / ce.MONTEE_TRACTION)) / 2
-    assert 5.2 * 1.15 < course < ce.ALLONGEMENT
+    assert 7.6 * 1.15 < course < ce.ALLONGEMENT          # 7,6 mm : critère 50 % plus tolérant
 
 
 def test_traction_paire_rad(tmp_path):
@@ -415,8 +415,18 @@ def test_traction_paire_rad(tmp_path):
     recalage, m, r = _ouvrir_et_generer("eprouvette", tmp_path)
     texte = r.copie.read_text(encoding="latin-1")
     assert not recalage.perdues and not recalage.renumerotees and not m.avertissements
-    assert set(m.elements_types.tolist()) == {8} and m.qualites.min() > .5
+    assert set(m.elements_types.tolist()) == {8} and m.qualites.min() > .3
     assert not [l for l in r.lignes if l.startswith("⚠")]             # têtes et symétries compatibles
+    # Trois tronçons, nœuds communs : aucun nœud double, donc aucune coupure dans la pièce.
+    assert len(set(m.elements_pieces.tolist())) == 3
+    assert len(np.unique(np.round(m.noeuds, 6), axis=0)) == len(m.noeuds)
+    # Couches fines dans la striction seulement.
+    hauteurs = np.array([np.ptp(m.noeuds[e, 2]) for e in m.elements])
+    au_centre = np.array([abs(m.noeuds[e, 2].mean()) < 3 for e in m.elements])
+    assert hauteurs[au_centre].max() < .35 and np.median(hauteurs[~au_centre]) > .5
+    # Mass scaling demandé à l'Engine, au pas documenté.
+    moteur = r.moteur.read_text(encoding="latin-1").splitlines()
+    assert [float(v) for v in moteur[moteur.index("/DT/NODA/CST/0") + 1].split()] == [.9, float(ce.PAS_TRACTION)]
     # La section la plus faible est bien maillée au centre, au rayon de l'amorce.
     rayons = np.hypot(m.noeuds[:, 0], m.noeuds[:, 1])
     centre = np.abs(m.noeuds[:, 2]) < .5
@@ -439,6 +449,25 @@ def test_traction_paire_rad(tmp_path):
     assert course[0].tolist() == [0, 0] and course[-1, 1] == ce.ALLONGEMENT and course[1, 1] < .01 * ce.ALLONGEMENT
     reaction = next(b for b in texte.split("/TH/NODE/")[1:] if "REACZ" in b).splitlines()
     assert [l.split()[0] for l in reaction[3:] if not l.startswith("/")] == [liaisons[0][0]]
+
+
+def test_traction_forme_de_louis_conservee():
+    """La découpe en tronçons ne change pas la pièce fournie : même volume, même encombrement."""
+    gmsh = pytest.importorskip("gmsh")
+
+    def volume(chemin):
+        gmsh.initialize(readConfigFiles=False)
+        try:
+            gmsh.option.setNumber("General.Terminal", 0)
+            return sum(gmsh.model.occ.getMass(*s) for s in gmsh.model.occ.importShapes(str(chemin)) if s[0] == 3)
+        finally:
+            gmsh.finalize()
+
+    livree = hl.lire_geometrie(MODELES["eprouvette"].parents[1] / ce.CAO_TRACTION, utiliser_cache=False)
+    origine = hl.lire_geometrie(ce.CAO_ORIGINALE, utiliser_cache=False)
+    assert sorted(p.nom for p in livree.pieces.values()) == sorted(ce.TRONCONS)
+    assert volume(MODELES["eprouvette"].parents[1] / ce.CAO_TRACTION) == pytest.approx(volume(ce.CAO_ORIGINALE), rel=1e-6)
+    assert np.allclose(livree.boite(), origine.boite(), atol=1e-3)
 
 
 def test_ne_remplace_pas_une_etude_modifiee(tmp_path, capsys):

@@ -1,6 +1,6 @@
 # Études de démonstration (lot M10)
 
-**Version de ce fichier : 1.10 (2026-12-25 : résultats du levier, forces à dériver ; 1.9 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
+**Version de ce fichier : 1.11 (2026-12-25 : traction, striction raffinée et course plus longue ; 1.10 : résultats du levier, forces à dériver ; 1.9 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
 
 Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
 courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
@@ -12,7 +12,7 @@ liste des études. Elles montrent le parcours ; elles ne qualifient pas le solve
 | Bille sur plaque | Livrée, calculée et acceptée par Louis (24/12) |
 | Compression d'un élastomère | Livrée, calculée et acceptée par Louis (25/12). Force relevée non consignée |
 | Assemblage mécanique (levier sur pivot) | Livré et calculé par Louis (25/12) : 1 500 N sur la butée, pivot conforme |
-| Traction jusqu'à rupture | Livrée. Génération vérifiée, **calcul OpenRADIOSS pas encore fait** |
+| Traction jusqu'à rupture | Refaite après un premier calcul de Louis (25/12), arrêté avant la rupture. **Nouveau calcul attendu** |
 
 Aucun `.rad` n'est livré : les générer fait partie de la démonstration.
 
@@ -247,18 +247,22 @@ avec une loi tabulée (LAW36) et un **critère de rupture** (/FAIL/BIQUAD).
 
 - Quart de modèle : les plans x = 0 et y = 0 sont des symétries. **Multiplier les forces lues par 4** pour l'éprouvette entière.
 - Chaque face d'extrémité suit, en Z seulement, un point placé sur l'axe (/RBE2). Un point est fixe, l'autre
-  s'éloigne. La force est la réaction du point fixe : une seule courbe à lire. Aucune /RBE2 écrite par
-  SimulHub n'a encore été essayée au solveur.
-- Le point mobile vise 7 mm en 3 ms, en partant du repos. Le calcul s'arrête à 2,4 ms, après la rupture. La loi ne
+  s'éloigne. La force est la réaction du point fixe : une seule courbe à lire.
+- La pièce est coupée en trois tronçons collés (nœuds communs, même matériau), car un balayage donne la même hauteur
+  à toutes ses couches. Au centre, sur 15 mm, les couches font 0,3 mm ; ailleurs, 1 mm environ. La forme est inchangée.
+- Le point mobile vise 12 mm en 4 ms, en partant du repos. Le calcul s'arrête à 3,2 ms, soit 10,9 mm de course. La loi ne
   dépend pas de la vitesse, et l'essai reste assez lent pour que l'inertie compte peu.
+- **Mass scaling** (/DT/NODA/CST) : l'essai est quasi statique, donc le pas de temps est tenu à 6 × 10⁻⁸ s en alourdissant
+  les nœuds des plus petites mailles. La masse ajoutée peut approcher 80 % (estimation haute) : c'est voulu ici.
+  À contrôler dans le listing : l'énergie cinétique doit rester petite devant l'énergie interne.
 
 ### Marche à suivre
 
 1. Étude `Traction jusqu a rupture` du projet `Demonstrations`. Ouvrir `geometrie/eprouvette.step` dans la page Modèle.
 2. Rien à importer ni à activer après une installation neuve (voir [Bibliothèques](#bibliothèques)).
-3. **Mailler** : environ 12 400 hexaèdres linéaires, balayés d'une tête à l'autre.
+3. **Mailler** : environ 23 000 hexaèdres linéaires, balayés d'une tête à l'autre.
 4. **Calcul → Vérifier et générer → Générer les deux .rad**, puis Starter, Engine et conversions.
-   Compter environ 65 000 cycles (estimation).
+   Compter environ 53 000 cycles (estimation). L'avertissement sur le mass scaling est normal.
 
 ### Résultats attendus
 
@@ -267,12 +271,17 @@ la striction commence là. Forces lues sur le **quart** de modèle.
 
 | Grandeur | Théorie | Calculs indépendants | Où la lire |
 | --- | --- | --- | --- |
-| Force maximale | **35,7 kN** (143 kN entière) | 36,5 kN | Courbes, **dérivée** de REACZ de « Point fixe », en valeur absolue |
-| Contrainte conventionnelle maximale | 1 877 MPa (1 860 dans la source) | 1 920 MPa | Force maximale / 19,0 mm² (quart de la section à l'amorce) |
-| Allongement à la force maximale | — | 2,4 à 2,6 mm | Courbes, DZ de « Point mobile » |
-| Allongement à la rupture | — | 5,2 à 5,4 mm, vers 2 ms | Chute brutale de la force |
+| Force maximale | **35,7 kN** (143 kN entière) | 36,5 à 36,6 kN | Courbes, **dérivée** de REACZ de « Point fixe », en valeur absolue |
+| Contrainte conventionnelle maximale | 1 877 MPa (1 860 dans la source) | 1 925 MPa | Force maximale / 19,0 mm² (quart de la section à l'amorce) |
+| Allongement à la force maximale | — | 2,4 à 2,7 mm | Courbes, DZ de « Point mobile » |
+| Allongement à la rupture | — | 5,2 à 5,5 mm, ou plus (voir ci-dessous) | Chute brutale de la force |
 | Lieu de la rupture | Section de l'amorce | Au milieu, en partant de l'intérieur | Vue 3D, éléments supprimés |
 
+- **L'allongement à la rupture est la valeur la moins sûre.** Si le métal tolérait 25 % de déformation de plus que dans ces
+  calculs, la rupture passerait vers 6,0 à 6,3 mm ; avec 50 % de plus, entre 6,4 et 7,6 mm. Le premier modèle s'arrêtait à 6,3 mm,
+  et Louis n'y a pas vu de rupture. La cause exacte de cet écart avec OpenRADIOSS n'est pas établie.
+- BIQUAD devient très tolérant quand la triaxialité dépasse 0,6, ce qui arrive sur l'axe d'une striction avancée. La
+  rupture part donc un peu à côté de l'axe, et non sur l'axe comme dans un essai réel.
 - L'amorce gêne un peu la contraction du métal, d'où environ 2 % de force en plus que la formule.
 - **Après la force maximale, rien n'est exact.** La striction et la rupture dépendent de la taille des mailles. Changer le
   maillage peut déplacer l'allongement à la rupture : c'est un bon essai à faire.
