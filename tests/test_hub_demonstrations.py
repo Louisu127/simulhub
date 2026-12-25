@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_demonstrations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-25 : levier sur pivot) ; 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.8 (2026-12-25 : traction jusqu'à rupture) ; 1.7 (2026-12-25 : levier sur pivot) ; 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -62,7 +62,8 @@ POUTRE = DEPOT / "exemples" / ce.PROJET / ce.POUTRE
 BILLE = DEPOT / "exemples" / ce.PROJET / ce.BILLE
 MODELES = {"poutre": POUTRE / "modele" / "poutre.shm", "bille_plaque": BILLE / "modele" / "bille_plaque.shm",
            "cylindre": DEPOT / "exemples" / ce.PROJET / ce.ELASTOMERE / "modele" / "cylindre.shm",
-           "levier": DEPOT / "exemples" / ce.PROJET / ce.LEVIER / "modele" / "levier.shm"}
+           "levier": DEPOT / "exemples" / ce.PROJET / ce.LEVIER / "modele" / "levier.shm",
+           "eprouvette": DEPOT / "exemples" / ce.PROJET / ce.TRACTION / "modele" / "eprouvette.shm"}
 CONTACTS = DEPOT / "bibliotheques" / "contacts_courants.json"
 T = ce.theorie_poutre()
 H = ce.theorie_bille()
@@ -396,6 +397,48 @@ def test_levier_paire_rad(tmp_path):
     assert len(sommet) > 5 and np.allclose(sommet[:, 0], ce.BRAS_BUTEE)
     assert sommet[0, 2] == pytest.approx(-ce.HAUTEUR_LEVIER / 2 - ce.JEU_BUTEE)
     assert texte.count("/INTER/TYPE25/") == 1 and texte.count("/TH/INTER/") == 1 and texte.count("/BCS/") == 2
+
+
+def test_traction_theorie():
+    """DT3 : critère de Considère sur la courbe livrée ; rupture atteinte avant la fin du calcul."""
+    t = ce.theorie_traction()
+    assert t["deformation"] == pytest.approx(.040, abs=.001) and t["resistance"] == pytest.approx(1877, abs=1)
+    assert t["force_quart"] == pytest.approx(35690, abs=5) and t["limite_quart"] == pytest.approx(31370, abs=5)
+    # Cohérent avec la source de la fiche, à 1 % près : Rm = 1860 MPa.
+    assert t["resistance"] == pytest.approx(1860, rel=.01)
+    course = ce.ALLONGEMENT * (1 - np.cos(np.pi * ce.FIN_TRACTION / ce.MONTEE_TRACTION)) / 2
+    assert 5.2 * 1.15 < course < ce.ALLONGEMENT
+
+
+def test_traction_paire_rad(tmp_path):
+    """DT1, DT2 : hexaèdres seuls, loi et rupture de la fiche, têtes pilotées, force sur une courbe."""
+    recalage, m, r = _ouvrir_et_generer("eprouvette", tmp_path)
+    texte = r.copie.read_text(encoding="latin-1")
+    assert not recalage.perdues and not recalage.renumerotees and not m.avertissements
+    assert set(m.elements_types.tolist()) == {8} and m.qualites.min() > .5
+    assert not [l for l in r.lignes if l.startswith("⚠")]             # têtes et symétries compatibles
+    # La section la plus faible est bien maillée au centre, au rayon de l'amorce.
+    rayons = np.hypot(m.noeuds[:, 0], m.noeuds[:, 1])
+    centre = np.abs(m.noeuds[:, 2]) < .5
+    assert ce.RAYON_AMORCE <= rayons[centre].max() < ce.RAYON_AMORCE + .01
+    # LAW36 et BIQUAD : ceux de la fiche.
+    fiche = ce.fiche_traction()
+    points = fiche.faisceaux["l36_courbes"][0].points
+    ecrite = [[float(l[:20]), float(l[20:40])] for l in _bloc(texte, "/FUNCT/") if not l.startswith("#")]
+    assert np.allclose(ecrite, points) and texte.count("/MAT/PLAS_TAB/") == 1
+    rupture = [l for l in texte.split("/FAIL/BIQUAD/")[1].splitlines()[1:] if not l.startswith("#")]
+    assert float(rupture[0][40:60]) == .58 and rupture[1][20:40].split() == ["3", "2"]
+    # Chaque tête suit son point en Z seulement ; X et Y restent aux plans de symétrie.
+    liaisons = [next(l for l in b.splitlines()[2:] if not l.startswith("#")).split() for b in texte.split("/RBE2/")[1:]]
+    assert [l[1:3] for l in liaisons] == [["001", "000"]] * 2
+    noeuds = {int(l[:10]): [float(l[10 + 20 * i:30 + 20 * i]) for i in range(3)]
+              for l in _bloc(texte, "/NODE") if l[:10].strip().isdigit()}
+    assert [noeuds[int(l[0])] for l in liaisons] == [[0, 0, -50], [0, 0, 50]]
+    # La course part du repos et tire vers +Z ; la réaction est demandée au point fixe seul.
+    course = np.array([[float(l[:20]), float(l[20:40])] for l in _bloc("/FUNCT/" + texte.split("/FUNCT/")[2], "/FUNCT/")])
+    assert course[0].tolist() == [0, 0] and course[-1, 1] == ce.ALLONGEMENT and course[1, 1] < .01 * ce.ALLONGEMENT
+    reaction = next(b for b in texte.split("/TH/NODE/")[1:] if "REACZ" in b).splitlines()
+    assert [l.split()[0] for l in reaction[3:] if not l.startswith("/")] == [liaisons[0][0]]
 
 
 def test_ne_remplace_pas_une_etude_modifiee(tmp_path, capsys):

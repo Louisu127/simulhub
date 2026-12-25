@@ -1,5 +1,14 @@
 # Journal de reprise partagé
 
+## 2026-12-25 — Claude — M10, traction jusqu’à rupture — en revue
+
+- Branche `claude/project-thread-7lm7is` → `main`, base `03a4a5a`. Nouveaux : `exemples/Demonstrations/Traction jusqu a rupture/`, `outils/demonstrations/42CrMo4.json`. Modifiés : creer_etudes 1.8, test_hub_demonstrations 1.8, materiaux_demonstration.json, docs/demonstrations.md 1.9, ROADMAP, docs/etat_versions v3.81. Aucun module de SimulHub modifié.
+- **Louis fournit l’éprouvette et la fiche 42CrMo4, et accepte leur publication (25/12).** La CAO n’est pas dessinée par le script : il reprend celle qui est livrée.
+- Têtes pilotées par /RBE2 en Z seulement : un /RBODY lierait aussi X et Y, déjà bloqués par les symétries.
+- Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits d’essai ; .rad relu par un calcul 3D explicite indépendant (36,5 kN sur le quart, rupture vers 5,2 mm).
+- Non vérifié : Windows, vrai catalogue CFG, Starter, Engine. Première /RBE2 destinée à un vrai Starter.
+- Prochaine action : calcul par Louis.
+
 ## 2026-12-25 — Claude — M10, assemblage mécanique : levier sur pivot — en revue
 
 - Branche `claude/project-thread-7lm7is` → `main`. Nouveau : `exemples/Demonstrations/Levier sur pivot/`. Modifiés : creer_etudes 1.7, test_hub_demonstrations 1.7, docs/demonstrations.md 1.8, ROADMAP, docs/etat_versions v3.79.

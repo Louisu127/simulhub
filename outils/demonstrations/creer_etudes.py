@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — creer_etudes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.7 (2026-12-25 : levier sur pivot et butée) ; 1.6 (2026-12-25 : contact de démonstration, Istf 4 dans la bibliothèque) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.8 (2026-12-25 : traction jusqu'à rupture, éprouvette et 42CrMo4 de Louis) ; 1.7 (2026-12-25 : levier sur pivot et butée) ; 1.6 (2026-12-25 : contact de démonstration, Istf 4 dans la bibliothèque) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -64,7 +64,7 @@ from mailleur import hub_identite_cao as ic, hub_lanceur as hl, hub_maillage_cao
 from mailleur.hub_force_distribuee import DISTRIBUEE
 from radcoeur import rad_materiaux as rm
 
-__version__ = "1.7"
+__version__ = "1.8"
 
 PROJET = "Demonstrations"        # sans accent : le chemin est donné au solveur
 POUTRE = "Poutre en flexion"
@@ -115,11 +115,12 @@ MONTEE_LEVIER, FIN_LEVIER = 0.005, 0.008
 # Traction : quart d'éprouvette ronde dessinée par Louis, axe Z, amorce de striction en z = 0.
 CAO_TRACTION = Path("geometrie") / "eprouvette.step"
 DEMI_HAUTEUR_EPROUVETTE = 50.0
-RAYON_UTILE, RAYON_AMORCE = 5.0, 4.92              # partie utile, fond de l'amorce
+RAYON_AMORCE = 4.92                                # fond de l'amorce ; partie utile : 5 mm
 TAILLE_EPROUVETTE, COUCHES_EPROUVETTE = 1.25, 160  # maille des têtes ; moitié moins dans la partie utile
-MATERIAU_TRACTION = "42CrMo4"
-ALLONGEMENT = 8.0                                  # mm ; à fixer d'après la fiche matériau
-MONTEE_TRACTION, FIN_TRACTION = 0.005, 0.0051
+FICHE_TRACTION = Path(__file__).with_name("42CrMo4.json")          # export de la bibliothèque de Louis
+MATERIAU_TRACTION = "42CrMo4 - trempé et revenu 260 °C (estimation)"
+ALLONGEMENT, MONTEE_TRACTION = 7.0, 0.003          # course complète ; la rupture vient avant, vers 5,2 mm
+FIN_TRACTION = 0.0024                              # le calcul s'arrête après la rupture, avant la fin de course
 
 
 def theorie_poutre() -> dict[str, float]:
@@ -244,6 +245,38 @@ def theorie_levier() -> dict[str, float]:
     }
 
 
+def fiche_traction() -> rm.Materiau:
+    """Le 42CrMo4 de Louis, tel qu'exporté de sa bibliothèque (loi LAW36, rupture BIQUAD)."""
+    materiaux, avertissement = rm.charger_bibliotheque(rm.charger_schema(), FICHE_TRACTION)
+    if avertissement:
+        raise ValueError(avertissement)
+    return next(m for m in materiaux if m.nom == MATERIAU_TRACTION)
+
+
+def theorie_traction() -> dict[str, float]:
+    """Force maximale de l'éprouvette, critère de Considère (DM5).
+
+    Tant que la section est uniforme, F = S0 s(e) exp(-e) (volume plastique constant,
+    élasticité négligée). F culmine quand ds/de = s : la striction commence là. La
+    section la plus faible est le fond de l'amorce. L'amorce gêne un peu la
+    contraction : le calcul doit donner une force légèrement plus grande. Après la
+    striction, la force et la rupture dépendent du maillage : pas de valeur exacte.
+    """
+    courbe = np.array(fiche_traction().faisceaux["l36_courbes"][0].points)
+    e = np.linspace(0, courbe[-1, 0], 1_000_001)
+    s = np.interp(e, courbe[:, 0], courbe[:, 1])
+    nominale = s * np.exp(-e)
+    i = int(nominale.argmax())
+    force = nominale[i] * math.pi * RAYON_AMORCE**2
+    return {
+        "deformation": e[i],                                       # vraie, au début de la striction
+        "contrainte_vraie": s[i],                                  # MPa
+        "resistance": nominale[i],                                 # MPa, contrainte conventionnelle (Rm)
+        "force": force, "force_quart": force / 4,                  # N
+        "limite_quart": courbe[0, 1] * math.pi * RAYON_AMORCE**2 / 4,        # N, début de plasticité
+    }
+
+
 def materiaux_demonstration() -> list[rm.Materiau]:
     """Matériaux cités par les études, à importer s'ils manquent sur le poste.
 
@@ -269,7 +302,7 @@ def materiaux_demonstration() -> list[rm.Materiau]:
         valeurs={"masse_volumique": rm.Valeur(1100.0, "kg/m3"),
                  "coefficient_poisson": rm.Valeur(POISSON_ELASTOMERE, "-"),
                  "mr_c10": rm.Valeur(C10, "MPa"), "mr_c01": rm.Valeur(C01, "MPa")},
-        profil={"loi": "mooney_rivlin"})]
+        profil={"loi": "mooney_rivlin"}), fiche_traction()]
 
 
 def dessiner(chemin: Path, tracer, noms: list[str]) -> Path:
@@ -643,8 +676,9 @@ def creer_traction(dossier: Path) -> Path:
     """Éprouvette ronde tirée jusqu'à rupture ; quart de modèle ; rend le chemin du .shm.
 
     La CAO n'est pas dessinée ici : elle est livrée avec l'étude, le script la reprend.
-    Chaque face d'extrémité est rigide et pilotée par un point sur l'axe : la force se
-    lit alors sur UNE courbe (réaction du point fixe) au lieu d'une par nœud.
+    Chaque face d'extrémité suit, en Z seulement, un point placé sur l'axe (/RBE2) : la
+    force se lit alors sur UNE courbe (réaction du point fixe) au lieu d'une par nœud. Un
+    /RBODY lierait aussi X et Y, que les plans de symétrie bloquent déjà sur ces nœuds.
     """
     cao = dossier / CAO_TRACTION
     if not cao.is_file():
@@ -672,19 +706,20 @@ def creer_traction(dossier: Path) -> Path:
 
     axe = [("Point fixe", "Tete fixe", -DEMI_HAUTEUR_EPROUVETTE), ("Point mobile", "Tete mobile", DEMI_HAUTEUR_EPROUVETTE)]
     modele.definitions = dc.Definitions(
-        materiaux=[dc.materiau("Eprouvette", MATERIAU_TRACTION, "johnson_cook", [piece], rupture="biquad")],
+        materiaux=[dc.materiau("Eprouvette", MATERIAU_TRACTION, "law36", [piece], rupture="biquad")],
         references=[dc.reference(point, xyz=("0", "0", f"{z:g}")) for point, _, z in axe],
-        rigides=[dc.rigide(f"{face} rigide", dc.RBODY, point, [face]) for point, face, _ in axe],
+        rigides=[dc.rigide(f"{face} pilotee", dc.RBE2, point, [face], ddl=[False, False, True] + [False] * 3)
+                 for point, face, _ in axe],
         conditions=[blocage("Symetrie X", "X"), blocage("Symetrie Y", "Y"),
                     dc.condition(dc.BCS, "Point fixe", selection="Point fixe", ddl=[True] * 6),
                     dc.condition(dc.BCS, "Guidage point mobile", selection="Point mobile",
                                  ddl=[True, True, False, True, True, True])]).en_dict()
 
     modele.calcul = ca.Calcul(
-        fin=f"{FIN_TRACTION:g}", intervalles=60, historique="1e-5", bilan_pieces=True,
+        fin=f"{FIN_TRACTION:g}", intervalles=60, historique="5e-6", bilan_pieces=True,
         sorties=["VECT/DISP", "VECT/VEL", "BRICK/TENS/STRESS", "ELEM/VONM", "ELEM/EPSP"],
         charges=[dict(nom="Traction", genre="IMPDISP", axe="Z", selection="Point mobile",
-                      courbe=montee_douce(MONTEE_TRACTION, FIN_TRACTION, ALLONGEMENT))],
+                      courbe=montee_douce(MONTEE_TRACTION, 1.1 * MONTEE_TRACTION, ALLONGEMENT))],
         suivis=[dict(genre="REAC", selection="Point fixe"), dict(genre="D", selection="Point mobile")])
     fm.recaler(modele, g)                                # signatures des faces
     fm.ecrire(modele)

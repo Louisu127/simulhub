@@ -1,6 +1,6 @@
 # Études de démonstration (lot M10)
 
-**Version de ce fichier : 1.8 (2026-12-25 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
+**Version de ce fichier : 1.9 (2026-12-25 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
 
 Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
 courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
@@ -12,6 +12,7 @@ liste des études. Elles montrent le parcours ; elles ne qualifient pas le solve
 | Bille sur plaque | Livrée, calculée et acceptée par Louis (24/12) |
 | Compression d'un élastomère | Livrée, calculée et acceptée par Louis (25/12). Force relevée non consignée |
 | Assemblage mécanique (levier sur pivot) | Livré. Génération vérifiée, **calcul OpenRADIOSS pas encore fait** |
+| Traction jusqu'à rupture | Livrée. Génération vérifiée, **calcul OpenRADIOSS pas encore fait** |
 
 Aucun `.rad` n'est livré : les générer fait partie de la démonstration.
 
@@ -231,11 +232,55 @@ correct sont donc : 1 500 N sur la butée, et des paliers qui ne tournent pas.
   parfait : il confirme la géométrie, les corps rigides, l'axe et la charge, **pas l'élément TYPE45 d'OpenRADIOSS**.
 - La raideur de blocage du pivot est vide : RADIOSS la calcule ([documentation](https://help.altair.com/hwsolvers/rad/topics/solvers/rad/prop_type45_kjoint2_starter_r.htm)).
 
+## Traction jusqu'à rupture
+
+Éprouvette ronde de Louis, en 42CrMo4 trempé et revenu, tirée jusqu'à la casse. Longueur 100 mm, têtes de Ø20,
+partie utile de Ø10. Une légère amorce (Ø9,84) fixe l'endroit de la striction, au milieu. Première étude livrée
+avec une loi tabulée (LAW36) et un **critère de rupture** (/FAIL/BIQUAD).
+
+- Quart de modèle : les plans x = 0 et y = 0 sont des symétries. **Multiplier les forces lues par 4** pour l'éprouvette entière.
+- Chaque face d'extrémité suit, en Z seulement, un point placé sur l'axe (/RBE2). Un point est fixe, l'autre
+  s'éloigne. La force est la réaction du point fixe : une seule courbe à lire. Aucune /RBE2 écrite par
+  SimulHub n'a encore été essayée au solveur.
+- Le point mobile vise 7 mm en 3 ms, en partant du repos. Le calcul s'arrête à 2,4 ms, après la rupture. La loi ne
+  dépend pas de la vitesse, et l'essai reste assez lent pour que l'inertie compte peu.
+
+### Marche à suivre
+
+1. Étude `Traction jusqu a rupture` du projet `Demonstrations`. Ouvrir `geometrie/eprouvette.step` dans la page Modèle.
+2. Rien à importer ni à activer après une installation neuve (voir [Bibliothèques](#bibliothèques)).
+3. **Mailler** : environ 12 400 hexaèdres linéaires, balayés d'une tête à l'autre.
+4. **Calcul → Vérifier et générer → Générer les deux .rad**, puis Starter, Engine et conversions.
+   Compter environ 65 000 cycles (estimation).
+
+### Résultats attendus
+
+Tant que la section reste uniforme, F = S₀ σ(ε) exp(−ε). La force culmine quand dσ/dε = σ (critère de Considère) :
+la striction commence là. Forces lues sur le **quart** de modèle.
+
+| Grandeur | Théorie | Calculs indépendants | Où la lire |
+| --- | --- | --- | --- |
+| Force maximale | **35,7 kN** (143 kN entière) | 36,5 kN | Courbes, REACZ de « Point fixe », en valeur absolue |
+| Contrainte conventionnelle maximale | 1 877 MPa (1 860 dans la source) | 1 920 MPa | Force maximale / 19,0 mm² (quart de la section à l'amorce) |
+| Allongement à la force maximale | — | 2,4 à 2,6 mm | Courbes, DZ de « Point mobile » |
+| Allongement à la rupture | — | 5,2 à 5,4 mm, vers 2 ms | Chute brutale de la force |
+| Lieu de la rupture | Section de l'amorce | Au milieu, en partant de l'intérieur | Vue 3D, éléments supprimés |
+
+- L'amorce gêne un peu la contraction du métal, d'où environ 2 % de force en plus que la formule.
+- **Après la force maximale, rien n'est exact.** La striction et la rupture dépendent de la taille des mailles. Changer le
+  maillage peut déplacer l'allongement à la rupture : c'est un bon essai à faire.
+- Les calculs indépendants sont deux petits programmes séparés : l'un axisymétrique, l'autre en 3D, qui relit le `.rad`
+  généré. Ils prennent les rapports BIQUAD publiés par Altair pour M_FLAG = 3
+  ([documentation](https://help.altair.com/hwsolvers/rad/topics/solvers/rad/fail_biquad_starter_r.htm)). Ils ne disent rien du solveur lui-même.
+
+**Limite du matériau.** La courbe est reconstituée à partir de valeurs de manuel (AISI 4140 pris comme analogue) et
+BIQUAD n'est pas calibré sur un essai : c3 = 0,58 vient de la striction à rupture. À ne pas utiliser pour une étude.
+
 ## Bibliothèques
 
 Les études citent des matériaux et un contact par leur nom. L'installeur pose les bibliothèques de départ
 qui les contiennent, avec leur loi : S235 (LAW1), « S235 plastique (demonstration) » (LAW2),
-« Elastomere (demonstration) » (LAW42), les six types de contact courants et « Contact entre deux corps (demonstration) »
+« Elastomere (demonstration) » (LAW42), « 42CrMo4 - trempé et revenu 260 °C (estimation) » (LAW36 et BIQUAD), les six types de contact courants et « Contact entre deux corps (demonstration) »
 (Istf = 4). Il ne le fait que si le poste n'a pas encore de bibliothèque : la vôtre n'est jamais remplacée.
 
 Poste qui a déjà une bibliothèque, ou SimulHub copié sans l'installeur : importer une fois ce qui manque depuis
