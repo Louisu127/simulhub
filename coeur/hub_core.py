@@ -2,8 +2,13 @@
 """
 ================================================================================
 SimulHub — hub_core.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 4.16
+VERSION : 4.17
 ================================================================================
+
+CE QUI CHANGE EN VERSION 4.17 — FICHIERS FACULTATIFS (2026-12-25)
+-----------------------------------------------------------------
+[mise_a_jour] facultatifs : fichiers de développement que ni l'installeur ni
+une mise à jour n'ajoutent sur un poste. Lu ici, utilisé par hub_maj (MJ7).
 
 CE QUI CHANGE EN VERSION 4.16 — SORTIE « VOISIN » (2026-12-25)
 --------------------------------------------------------------
@@ -406,7 +411,7 @@ from typing import Iterable
 from coeur import hub_langue
 from coeur.hub_langue import marquer, tr
 
-__version__ = "4.16"
+__version__ = "4.17"
 
 # Canaux de mise à jour acceptés dans [mise_a_jour] canal (VERSION 4.9).
 CANAUX_MAJ = ("stable", "developpement")
@@ -1131,6 +1136,8 @@ class Configuration:
     maj_depot: str = ""
     maj_canal: str = "stable"
     maj_proteges: list[str] = field(default_factory=list)
+    # (VERSION 4.17) Fichiers non ajoutés s'ils sont absents (MJ7 de hub_maj).
+    maj_facultatifs: list[str] = field(default_factory=list)
     # (VERSION 4.14, I26) Programmes à télécharger, par dossier en minuscules.
     telechargements: dict[str, Telechargement] = field(default_factory=dict)
     # (VERSION 4.12, I25) Section [modele_simulhub].
@@ -1913,6 +1920,7 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
         raise ErreurConfiguration(
             tr("[mise_a_jour] canal = « {canal} » : valeurs acceptées : {liste}.").format(canal=maj_canal, liste=", ".join(CANAUX_MAJ)))
     maj_proteges = _en_liste(maj.get("proteges", "").replace("\n", ","))
+    maj_facultatifs = _en_liste(maj.get("facultatifs", "").replace("\n", ","))
 
     # --- sections [telechargement:<dossier>] (VERSION 4.14, I26) --------------
     telechargements: dict[str, Telechargement] = {}
@@ -2222,6 +2230,7 @@ def charger_configuration(chemin_ini: str | Path, langue: str | None = None,
         maj_depot=maj_depot,
         maj_canal=maj_canal,
         maj_proteges=maj_proteges,
+        maj_facultatifs=maj_facultatifs,
         telechargements=telechargements,
         modele_extension=modele_extension,
         modele_dossier_cao=modele_dossier_cao,

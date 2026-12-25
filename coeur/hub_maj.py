@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_maj.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-22 : manifeste requirements.txt, compatibilité ancienne version) ; 1.0 (2026-12-17)
+VERSION : 1.2 (2026-12-25 : fichiers facultatifs, MJ7) ; 1.1 (2026-12-22 : manifeste requirements.txt, compatibilité ancienne version) ; 1.0 (2026-12-17)
 ================================================================================
 
 ROLE DU MODULE
@@ -58,6 +58,10 @@ INVARIANTS
       User-Agent générique). Aucune donnée personnelle n'est envoyée. Les
       tests remplacent cette fonction.
   MJ6 Ni Qt, ni processus : maj_simulhub.py lance pip et relance SimulHub.
+  MJ7 (1.2) [mise_a_jour] facultatifs : un dossier de développement ABSENT du
+      poste (l'installeur ne le pose pas) n'est pas ajouté ; PRÉSENT, il est
+      tenu à jour comme le reste. Rien n'est supprimé pour autant. Un dossier
+      sans aucun fichier compte comme absent.
 ================================================================================
 """
 
@@ -81,7 +85,7 @@ from coeur.hub_installation import _entree_sure, _long
 from coeur.hub_langue import tr
 from coeur.hub_version import est_plus_recente, lire_version
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 DOSSIER_MAJ = "_maj"
 FICHIER_INSTALLEE = "installee.json"
@@ -315,7 +319,8 @@ def est_protege(relatif: str, motifs: list[str]) -> bool:
 
 
 def motifs_proteges(config) -> list[str]:
-    """Motifs du .ini, plus les dossiers des outils externes (MJ1)."""
+    """Motifs du .ini, plus les dossiers des outils externes (MJ1) et les
+    fichiers facultatifs absents du poste (MJ7)."""
     from coeur.hub_installation import outils_installables
     motifs = list(config.maj_proteges)
     try:
@@ -327,7 +332,15 @@ def motifs_proteges(config) -> list[str]:
                 pass                    # dossier des outils hors de SimulHub
     except ErreurSimulHub:
         pass
+    # MJ7 : hors du bloc ci-dessus, pour ne pas dépendre des outils externes.
+    poste = Path(config.chemin_ini).parent
+    motifs += [f for f in config.maj_facultatifs if not _contient_un_fichier(poste / f)]
     return motifs
+
+
+def _contient_un_fichier(chemin: Path) -> bool:
+    """Vrai pour un fichier, ou un dossier qui en contient au moins un."""
+    return chemin.is_file() or any(p.is_file() for p in chemin.rglob("*"))
 
 
 def lister_fichiers(dossier: Path) -> list[str]:

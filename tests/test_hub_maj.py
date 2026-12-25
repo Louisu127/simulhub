@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_maj.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-17) — 1.1 : cohérence de l'installeur
+VERSION : 1.2 (2026-12-25 : fichiers facultatifs, MJ7 et IS6) ; 1.1 (2026-12-17) — 1.1 : cohérence de l'installeur
 ================================================================================
 
 Tests de coeur/hub_maj.py (MJ1 à MJ6) et de maj_simulhub.py (MS1 à MS3).
@@ -34,7 +34,7 @@ from coeur.hub_maj import (
     sauvegardes,
 )
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 MOTIFS = ["hub_config_local.ini", "_maj", "python", "WPy64-*", "exemples", "*.sauvegarde"]
 
@@ -169,6 +169,31 @@ def test_premiere_maj_ne_supprime_rien_puis_manifeste(tmp_path):
     assert (racine / "mon_script.py").is_file()                      # jamais installé par nous
 
 
+def test_facultatifs_absents_non_ajoutes(tmp_path):
+    """MJ7 : un poste installé sans tests/ n'en reçoit pas ; une copie du
+    dépôt garde les siens à jour. Un dossier vide compte comme absent."""
+    from types import SimpleNamespace
+    from coeur.hub_maj import motifs_proteges
+    source = version_de_simulhub(tmp_path / "v81", "8.1", {
+        "tests/test_a.py": "neuf", "Lancer_tests.bat": "neuf", "coeur/neuf.py": "#"})
+
+    def motifs(racine):
+        return motifs_proteges(SimpleNamespace(
+            maj_proteges=MOTIFS, maj_facultatifs=["tests", "Lancer_tests.bat"], outils={},
+            chemin_ini=racine / "hub_config.ini", dossiers_livres=[], dossier_outils=racine / "outils"))
+
+    poste = version_de_simulhub(tmp_path / "poste", "8.0")
+    (poste / "tests").mkdir()
+    appliquer(source, poste, motifs(poste), Installee())
+    assert (poste / "coeur/neuf.py").is_file()
+    assert not (poste / "tests/test_a.py").exists() and not (poste / "Lancer_tests.bat").exists()
+
+    depot = version_de_simulhub(tmp_path / "depot", "8.0", {"tests/test_a.py": "vieux",
+                                                           "Lancer_tests.bat": "vieux"})
+    appliquer(source, depot, motifs(depot), Installee())
+    assert (depot / "tests/test_a.py").read_text() == "neuf"
+
+
 def test_retour_arriere_par_la_sauvegarde(tmp_path):
     racine = version_de_simulhub(tmp_path / "SimulHub", "7.5")
     appliquer(version_de_simulhub(tmp_path / "v76", "7.6", {"coeur/neuf.py": "#"}),
@@ -270,6 +295,13 @@ def test_installeur_coherent_avec_le_depot():
     lecteur.read(RACINE_DEPOT / "hub_config.ini", encoding="utf-8")
     proteges = lecteur["mise_a_jour"]["proteges"]
     assert "python" in [m.strip() for m in proteges.replace(",", "\n").splitlines()]
+    # IS6 et MJ7 : l'installeur et la mise à jour laissent de côté la même
+    # liste, et chaque entrée existe (un renommage passerait inaperçu).
+    exclus = {e.removesuffix("\\*").lstrip("\\").replace("\\", "/")
+              for e in iss.split('Excludes: "')[1].split('"')[0].split(",")}
+    facultatifs = {m.strip() for m in lecteur["mise_a_jour"]["facultatifs"].replace(",", "\n").splitlines() if m.strip()}
+    assert facultatifs == exclus - {".git", ".github", "construction", "exemples", "__pycache__", "*.pyc"}
+    assert all((RACINE_DEPOT / f).exists() for f in facultatifs)
 
 
 def test_workflow_installeur_fige_python_et_verifie_version():
