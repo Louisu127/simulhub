@@ -2,37 +2,31 @@
 """
 ================================================================================
 SimulHub — hub_gui_etude.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-24 : listes dépliées gardées après un scan automatique, G38 de hub_gui) ; 1.2 (2026-12-16 : interface traduisible (G29 de hub_gui) ; tailles et statuts dans la langue en service) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
+VERSION : 1.5 (2026-12-25 : liste des études sortie dans hub_gui_liste_etudes) ; 1.4 (2026-12-24 : listes dépliées gardées après un scan automatique, G38 de hub_gui) ; 1.2 (2026-12-16 : interface traduisible (G29 de hub_gui) ; tailles et statuts dans la langue en service) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
 ================================================================================
 
 ROLE DU MODULE
 --------------
-Ce que la page « Études » de SimulHub affiche (disposition de la piste D des
-maquettes, SimulHub 7.0) :
+La partie droite de la page « Études » de SimulHub (disposition de la piste D
+des maquettes, SimulHub 7.0). Les colonnes Projets et Études, à gauche, sont
+construites par hub_gui_liste_etudes depuis la 1.5 :
 
-    ┌───────────┬────────────────────────────────────────────────────────┐
-    │ ÉTUDES    │ SIR-X                                                  │
-    │ [filtre]  │ SIR-XT01_Recale1                  [✎2][⇩][📁][zip][⋯] │
-    │           │ 214 fichiers · 18,6 Go · 6 phases faites sur 11        │
-    │ SIR-X     │ Note : …                                               │
-    │  XT01 6/11│ ┌ Pipeline ─────────────────── légende ─────────────┐  │
-    │  ▬▬▬▬▭▭▭  │ │            [Calcul CalculiX]                       │  │
-    │  Proch. : │ │ [Géom]─[Modèle]─[Export]─[.rad]─[Starter]─[Moteur]…│  │
-    │  XT02 2/11│ └────────────────────────────────────────────────────┘  │
-    │           │ ┌ PROCHAINE ÉTAPE ───────────────────────────────────┐  │
-    │           │ │ Conversion des animations  [À faire ▾]  [▶ Lancer] │  │
-    │           │ │ Entrées : 31          Sorties : —                  │  │
-    │           │ └────────────────────────────────────────────────────┘  │
-    │           │ ● 308-30deg · Moteur — 41 / 120          [Voir]        │
-    └───────────┴────────────────────────────────────────────────────────┘
+    ┌──────────┬────────────┬──────────────────────────────────────────┐
+    │ Projets  │ SIR-X      │ SIR-X                                    │
+    │ [filtre] │ [filtre]   │ SIR-XT01_Recale1      [✎2][⇩][📁][zip][⋯]│
+    │          │ ● XT01 ▮▮▯ │ 214 fichiers · 18,6 Go · 6 faites sur 8  │
+    │ SIR-X 14 │ ● XT02 ▮▯▯ │ ┌ Pipeline ───────────────── légende ──┐ │
+    │ P205   3 │            │ └──────────────────────────────────────┘ │
+    │          │            │ ┌ PROCHAINE ÉTAPE ─────────────────────┐ │
+    │          │            │ └──────────────────────────────────────┘ │
+    │          │            │ ● 308-30deg · Moteur — 41 / 120   [Voir] │
+    └──────────┴────────────┴──────────────────────────────────────────┘
 
 Contenu :
   - VueEtude : la colonne de droite (projet, étude ou message d'accueil) ;
   - DetailPhase : le détail de la phase choisie sur la carte ;
   - PuceStatut : étiquette de statut cliquable, qui ouvre un menu ;
   - ZoneFichiers : une liste de fichiers repliable (G6, G7) ;
-  - DelegueEtude : dessin d'une étude dans la liste de gauche (nom,
-    avancement, prochaine étape) ;
   - BandeauTravaux : les traitements en cours, sous la vue d'étude ;
   - decrire_carte : traduit configuration + état en DescriptionCarte.
 
@@ -65,8 +59,7 @@ INVARIANTS
   V4  Le détail d'une phase montre TOUJOURS deux zones, ce qu'elle lit et ce
       qu'elle produit (G7), même vides ; une longue liste n'est construite
       qu'au premier dépliage (G6).
-  V5  Aucune couleur écrite ici (H1). Le dessin de la liste des études lit
-      les jetons du thème courant au moment de peindre.
+  V5  Aucune couleur écrite ici (H1).
   V6  La phase choisie sur la carte est retenue PAR ÉTUDE pendant la session
       (dictionnaire indexé par chemin) : revenir sur une étude retrouve la
       phase qu'on regardait. Par défaut : la phase suggérée, sinon la
@@ -78,8 +71,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QRectF, QSize, Qt
-from PySide6.QtGui import QAction, QColor, QFont, QFontMetricsF, QPainter
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QAction, QPainter
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QFrame,
@@ -94,8 +87,6 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QPushButton,
     QSizePolicy,
-    QStyle,
-    QStyledItemDelegate,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -108,16 +99,7 @@ from coeur.hub_etat import LIBELLES_STATUTS, Commentaire, EtatEtude, Resume, lib
 
 from coeur.hub_langue import tr, trc, trn
 
-__version__ = "1.4"
-
-# Rôles de données posés sur les éléments de la liste des études (arbre).
-# « type » vaut "projet" ou "etude" ; « chemin » sert à retrouver la sélection
-# après un rescan (G4). Les trois suivants nourrissent DelegueEtude.
-ROLE_TYPE = Qt.UserRole
-ROLE_CHEMIN = Qt.UserRole + 1
-ROLE_RESUME = Qt.UserRole + 2       # Resume de hub_etat, ou None
-ROLE_LIGNE2 = Qt.UserRole + 3       # texte sous le nom : prochaine étape…
-ROLE_EN_COURS = Qt.UserRole + 4     # vrai si un traitement occupe l'étude
+__version__ = "1.5"
 
 # Longueur maximale d'un aperçu de commentaire.
 LONGUEUR_APERCU_NOTE = 300
@@ -171,6 +153,32 @@ def _etiquette(texte: str = "", role: str = "", retour_ligne: bool = False) -> Q
     if retour_ligne:
         etiquette.setWordWrap(True)
     return etiquette
+
+
+class EtiquetteCoupee(QLabel):
+    """QLabel d'une ligne, coupé au milieu par « … » si la place manque.
+
+    Un nom d'étude long imposait sinon sa largeur à toute la vue et poussait
+    les boutons hors de l'écran. Le nom entier reste dans text() et au survol.
+    """
+
+    def __init__(self, texte: str = "", role: str = "") -> None:
+        super().__init__(texte)
+        self.setTextFormat(Qt.PlainText)
+        if role:
+            self.setProperty("role", role)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        return QSize(40, super().minimumSizeHint().height())
+
+    def paintEvent(self, _evenement) -> None:  # noqa: N802
+        peintre = QPainter(self)
+        zone = self.contentsRect()
+        texte = self.fontMetrics().elidedText(self.text(), Qt.ElideMiddle, zone.width())
+        self.style().drawItemText(peintre, zone, int(Qt.AlignLeft | Qt.AlignVCenter),
+                                  self.palette(), self.isEnabled(), texte, self.foregroundRole())
+        if not self.toolTip() and texte != self.text():
+            self.setToolTip(self.text())
 
 
 def _bouton_icone(nom_icone: str, aide: str, action, texte: str = "") -> QToolButton:
@@ -692,8 +700,8 @@ class VueEtude(QWidget):
             tr("{n} étude(s) · {nombre_fichiers} fichier(s) partagé(s) "
                "· {taille}").format(n=len(projet.etudes), nombre_fichiers=projet.nombre_fichiers, taille=format_taille(projet.taille)), "secondaire"))
         aide = _etiquette(
-            tr("Pour créer une étude dans ce projet : bouton « Étude » au-dessus de la "
-               "liste. Les fichiers posés à la racine du projet sont partagés entre "
+            tr("Pour créer une étude dans ce projet : bouton « Étude » au-dessus de ses "
+               "études. Les fichiers posés à la racine du projet sont partagés entre "
                "ses études."), "secondaire", retour_ligne=True)
         self.colonne.addWidget(aide)
         if projet.fichiers:
@@ -722,7 +730,7 @@ class VueEtude(QWidget):
         bloc_titre = QVBoxLayout()
         bloc_titre.setSpacing(2)
         bloc_titre.addWidget(_etiquette(etude.nom_projet, "secondaire"))
-        bloc_titre.addWidget(_etiquette(etude.nom, "titre_etude"))
+        bloc_titre.addWidget(EtiquetteCoupee(etude.nom, "titre_etude"))
         meta = _etiquette(
             tr("{nombre_fichiers} fichier(s) · {taille} · "
                "{libelle_resume}").format(nombre_fichiers=etude.nombre_fichiers, taille=format_taille(etude.taille), libelle_resume=libelle_resume(resume)), "secondaire", retour_ligne=True)
@@ -932,98 +940,6 @@ def _vider_disposition(disposition) -> None:
             widget.deleteLater()
         elif element.layout() is not None:
             _vider_disposition(element.layout())
-
-
-# =============================================================================
-# Liste des études : dessin d'un élément (V5)
-# =============================================================================
-
-class DelegueEtude(QStyledItemDelegate):
-    """Dessine les projets et les études de la liste de gauche.
-
-    Projet : nom en petites capitales, gris. Étude : nom, « 6 / 11 », barre
-    d'avancement des phases faites (E10), puis une ligne d'état (prochaine
-    étape, traitement en cours, phases à refaire). Les données sont posées sur
-    l'élément par la fenêtre (ROLE_RESUME, ROLE_LIGNE2, ROLE_EN_COURS).
-    """
-
-    HAUTEUR_ETUDE = 56
-    HAUTEUR_PROJET = 30
-
-    def sizeHint(self, option, index) -> QSize:  # noqa: N802
-        base = super().sizeHint(option, index)
-        etude = index.data(ROLE_TYPE) == "etude"
-        return QSize(base.width(), self.HAUTEUR_ETUDE if etude else self.HAUTEUR_PROJET)
-
-    def paint(self, peintre: QPainter, option, index) -> None:
-        j = hub_theme.courant()
-        peintre.save()
-        peintre.setRenderHint(QPainter.Antialiasing)
-        rect = QRectF(option.rect).adjusted(2, 2, -4, -2)
-        selectionne = bool(option.state & QStyle.State_Selected)
-        survole = bool(option.state & QStyle.State_MouseOver)
-        if selectionne or survole:
-            peintre.setPen(Qt.NoPen)
-            peintre.setBrush(QColor(j.accent_doux if selectionne else j.survol))
-            peintre.drawRoundedRect(rect, 6, 6)
-
-        police = QFont(option.font)
-        texte = index.data(Qt.DisplayRole) or ""
-        if index.data(ROLE_TYPE) != "etude":
-            police.setBold(True)
-            police.setCapitalization(QFont.AllUppercase)
-            police.setPointSizeF(max(police.pointSizeF() - 1, 7.0))
-            peintre.setFont(police)
-            peintre.setPen(QColor(j.texte2))
-            peintre.drawText(rect.adjusted(6, 0, -6, 0), Qt.AlignLeft | Qt.AlignVCenter,
-                             QFontMetricsF(police).elidedText(texte, Qt.ElideRight,
-                                                              rect.width() - 12))
-            peintre.restore()
-            return
-
-        interieur = rect.adjusted(8, 5, -8, -5)
-        resume: Resume | None = index.data(ROLE_RESUME)
-        # Ligne 1 : nom et décompte.
-        police.setBold(True)
-        if index.data(Qt.FontRole) is not None and index.data(Qt.FontRole).italic():
-            police.setItalic(True)   # étude sans fichier de départ
-        peintre.setFont(police)
-        metriques = QFontMetricsF(police)
-        compte = f"{resume.faites} / {resume.total}" if resume else ""
-        normale = QFont(option.font)
-        normale.setPointSizeF(max(normale.pointSizeF() - 0.5, 7.0))
-        largeur_compte = QFontMetricsF(normale).horizontalAdvance(compte) + 6
-        peintre.setPen(QColor(j.texte))
-        peintre.drawText(QRectF(interieur.left(), interieur.top(),
-                                interieur.width() - largeur_compte, metriques.height()),
-                         Qt.AlignLeft | Qt.AlignVCenter,
-                         metriques.elidedText(texte, Qt.ElideRight,
-                                              interieur.width() - largeur_compte))
-        peintre.setFont(normale)
-        peintre.setPen(QColor(j.texte2))
-        peintre.drawText(QRectF(interieur.right() - largeur_compte, interieur.top(),
-                                largeur_compte, metriques.height()),
-                         Qt.AlignRight | Qt.AlignVCenter, compte)
-        # Barre d'avancement.
-        y_barre = interieur.top() + metriques.height() + 4
-        barre = QRectF(interieur.left(), y_barre, interieur.width(), 4)
-        peintre.setPen(Qt.NoPen)
-        peintre.setBrush(QColor(j.bordure))
-        peintre.drawRoundedRect(barre, 2, 2)
-        if resume and resume.total:
-            remplie = QRectF(barre.left(), barre.top(), barre.width() * resume.fraction, 4)
-            peintre.setBrush(QColor(j.fait_point))
-            peintre.drawRoundedRect(remplie, 2, 2)
-        # Ligne d'état.
-        ligne2 = index.data(ROLE_LIGNE2) or ""
-        en_cours = bool(index.data(ROLE_EN_COURS))
-        peintre.setPen(QColor(j.en_cours_texte if en_cours else j.texte2))
-        metriques2 = QFontMetricsF(normale)
-        peintre.drawText(QRectF(interieur.left(), y_barre + 7, interieur.width(),
-                                metriques2.height()),
-                         Qt.AlignLeft | Qt.AlignVCenter,
-                         metriques2.elidedText(ligne2, Qt.ElideRight, interieur.width()))
-        peintre.restore()
 
 
 # =============================================================================

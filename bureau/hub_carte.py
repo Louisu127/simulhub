@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_carte.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-16 : interface traduisible, textes par tr()) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
+VERSION : 1.3 (2026-12-25 : blocs plus étroits si la place manque, page Études en trois colonnes) ; 1.2 (2026-12-16 : interface traduisible, textes par tr()) ; 1.1 (2026-12-14 : rangé dans bureau/, imports « from coeur import … ») ; avant : 1.0
 ================================================================================
 
 ROLE DU MODULE
@@ -67,7 +67,7 @@ from bureau import hub_theme
 
 from coeur.hub_langue import tr
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 
 # =============================================================================
@@ -138,10 +138,10 @@ class DescriptionCarte:
 # s'adapte à la place disponible entre LARGEUR_MIN et LARGEUR_MAX.
 MARGE = 6
 HAUTEUR_BLOC = 62
-ECART = 12            # entre deux blocs d'une même rangée (trait de liaison)
+ECART = 8             # entre deux blocs d'une même rangée (trait de liaison)
 ECART_RANGEES = 18    # entre deux rangées (passage du trait de raccord)
 HAUTEUR_ACCOLADE = 24  # sous la ligne principale : libellés des groupes
-LARGEUR_MIN = 86
+LARGEUR_MIN = 70      # le nom coupé reste entier dans l'infobulle
 LARGEUR_MAX = 132
 LARGEUR_LIBELLE_BRANCHE = 150  # libellé à droite d'une autre branche
 
@@ -182,11 +182,16 @@ def _colonnes(description: DescriptionCarte) -> int:
 def largeur_bloc_pour(description: DescriptionCarte, largeur_disponible: float) -> float:
     """Largeur de bloc qui fait tenir la carte dans la largeur donnée,
     bornée entre LARGEUR_MIN et LARGEUR_MAX."""
-    colonnes = _colonnes(description)
-    place = largeur_disponible - 2 * MARGE - (colonnes - 1) * ECART
-    if description.autres:
-        place -= LARGEUR_LIBELLE_BRANCHE
-    return max(LARGEUR_MIN, min(LARGEUR_MAX, place / colonnes))
+    def largeur(colonnes: int, reserve: float = 0) -> float:
+        return (largeur_disponible - reserve - 2 * MARGE - (colonnes - 1) * ECART) / colonnes
+
+    n_tronc = len(description.tronc.noeuds) if description.tronc else 0
+    # Le libellé d'une autre branche est à droite de SA rangée : il ne prend de
+    # la place que là, pas sur la ligne principale, en général plus longue.
+    voulue = min([largeur(_colonnes(description))]
+                 + [largeur(max(n_tronc + len(r.noeuds), 1), LARGEUR_LIBELLE_BRANCHE)
+                    for r in description.autres])
+    return max(LARGEUR_MIN, min(LARGEUR_MAX, voulue))
 
 
 def disposer(description: DescriptionCarte, largeur_bloc: float = LARGEUR_MIN) -> Disposition:
@@ -458,7 +463,7 @@ class CartePipeline(QWidget):
         peintre.drawRoundedRect(rect.adjusted(1, 1, -1, -1), 8, 8)
 
         # Nom de la phase : deux lignes au plus, coupées proprement.
-        interieur = rect.adjusted(9, 7, -9, -7)
+        interieur = rect.adjusted(6, 7, -5, -7)
         police = QFont(self.font())
         police.setBold(True)
         peintre.setFont(police)

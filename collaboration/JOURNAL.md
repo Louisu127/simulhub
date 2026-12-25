@@ -1,5 +1,14 @@
 # Journal de reprise partagé
 
+## 2026-12-25 — Claude — Page Études en trois colonnes — en revue
+
+- Branche `claude/project-thread-a7vjw8` → `main`, base `a6e6715`. Demande de Louis. Nouveau : `bureau/hub_gui_liste_etudes.py`. Fichiers partagés : hub_gui 7.5 (G39), hub_gui_etude 1.5, hub_carte 1.3, hub_theme 1.10, hub_etat 1.7 (E10, E11), hub_reglages 1.16, catalogue anglais, docs/etat_versions v3.85.
+- **Décision de Louis (25/12) : projets, études du projet, étude, sur trois colonnes.** La taille de la carte du pipeline importe peu : ses blocs descendent à 70 px.
+- **E10 réécrit : l'avancement ne compte que le tronc et les branches utilisées.** Une étude terminée ne suggère plus de phase (E11).
+- **Pour Codex : `fenetre.arbre` n'existe plus.** Lire `fenetre.listes` (chemin(), choisir(), actualiser()).
+- Tests Linux hors écran, `tests/` un processus par fichier : seul échec, le guide anglais MISE_A_JOUR, déjà présent sur `main`. Essayé avec 14 projets et 117 études fictives. Windows non essayé.
+- Prochaine action : essai par Louis sous Windows.
+
 ## 2026-12-25 — Claude — M10, traction jusqu’à rupture — calculée, en revue
 
 - Branche `claude/project-thread-7lm7is` → `main`, base `03a4a5a`. Nouveaux : `exemples/Demonstrations/Traction jusqu a rupture/`, `outils/demonstrations/42CrMo4.json`. Modifiés : creer_etudes 1.8, test_hub_demonstrations 1.8, materiaux_demonstration.json, docs/demonstrations.md 1.9, ROADMAP, docs/etat_versions v3.81. Aucun module de SimulHub modifié.

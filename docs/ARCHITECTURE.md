@@ -9,7 +9,7 @@ sont des points d'entrée et non une liste exhaustive des modules.
 
 | Responsabilité | Dossier / point d'entrée |
 |---|---|
-| Fenêtre de bureau, pages et navigation | [bureau/hub_gui.py](../bureau/hub_gui.py), [hub_gui_contexte.py](../bureau/hub_gui_contexte.py), [hub_carte.py](../bureau/hub_carte.py) |
+| Fenêtre de bureau, pages et navigation | [bureau/hub_gui.py](../bureau/hub_gui.py), [hub_gui_liste_etudes.py](../bureau/hub_gui_liste_etudes.py), [hub_gui_contexte.py](../bureau/hub_gui_contexte.py), [hub_carte.py](../bureau/hub_carte.py) |
 | Modèle CAO : arbre, fiches, bibliothèques et calcul | [hub_gui_geometrie.py](../bureau/hub_gui_geometrie.py), [hub_gui_definitions.py](../bureau/hub_gui_definitions.py), [hub_gui_calcul.py](../bureau/hub_gui_calcul.py) |
 | Import CAO et maillage | [mailleur/ouvrier_gmsh.py](../mailleur/ouvrier_gmsh.py), [hub_maillage_cao.py](../mailleur/hub_maillage_cao.py), [hub_maillage_pieces.py](../mailleur/hub_maillage_pieces.py), [hub_lanceur.py](../mailleur/hub_lanceur.py) |
 | Persistance et identité | [hub_fichier_modele.py](../mailleur/hub_fichier_modele.py), [hub_identite_cao.py](../mailleur/hub_identite_cao.py) |
