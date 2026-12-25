@@ -1,6 +1,6 @@
 # Études de démonstration (lot M10)
 
-**Version de ce fichier : 1.13 (2026-12-25 : écrasement de tube ; 1.12 : traction calculée jusqu'à la rupture ; 1.11 : traction, striction raffinée et course plus longue ; 1.10 : résultats du levier, forces à dériver ; 1.9 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
+**Version de ce fichier : 1.14 (2026-12-25 : tube écrasé de 75 mm ; 1.13 : écrasement de tube ; 1.12 : traction calculée jusqu'à la rupture ; 1.11 : traction, striction raffinée et course plus longue ; 1.10 : résultats du levier, forces à dériver ; 1.9 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
 
 Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
 courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
@@ -302,7 +302,7 @@ Tube en acier S235 plastique (diamètre moyen 40 mm, épaisseur 2 mm, hauteur 10
 deux plateaux. Il se plisse en accordéon. L'étude montre l'**auto-contact**, les plis et l'**énergie absorbée**.
 
 - Quart de modèle : les plans x = 0 et y = 0 sont des symétries. **Multiplier efforts et énergies par 4** pour le tube entier.
-- La base du tube est encastrée. Le plateau haut descend de 60 mm en 4 ms, en partant du repos. Le plateau bas,
+- La base du tube est encastrée. Le plateau haut descend de 75 mm en 5 ms, en partant du repos. Le plateau bas,
   fixe, retient le premier pli, qui descend sous la base.
 - Trois contacts : « Plis du tube » (le tube sur lui-même) et un contact par plateau.
 - Éléments solides : 3 à 4 mailles dans l'épaisseur. Un tube plus mince demanderait des coques, que SimulHub ne traite pas encore.
@@ -315,23 +315,26 @@ deux plateaux. Il se plisse en accordéon. L'étude montre l'**auto-contact**, l
 2. Rien à importer ni à activer après une installation neuve (voir [Bibliothèques](#bibliothèques)).
 3. **Mailler** : environ 24 000 hexaèdres linéaires, balayés suivant la hauteur.
 4. **Calcul → Vérifier et générer → Générer les deux .rad**, puis Starter, Engine et conversions.
-   Compter environ 67 000 cycles (estimation). Le message sur le mass scaling est normal.
+   Compter environ 83 000 cycles (estimation). Le message sur le mass scaling est normal.
 
 ### Résultats attendus
 
-Valeurs sur le **quart** de modèle, à 60 mm de course.
+Valeurs sur le **quart** de modèle, à 75 mm de course.
 
 | Grandeur | Théorie | Calcul axisymétrique séparé | Où la lire |
 | --- | --- | --- | --- |
-| Effort moyen | **12,1 à 19,1 kN** (48 à 76 kN entier) | 17,3 kN (69 kN entier) | Énergie interne du tube / course |
-| Énergie absorbée | 730 à 1 140 J | 1 040 J | Courbes, énergie interne du tube (en mJ : diviser par 1 000) |
+| Effort moyen | **12,1 à 19,1 kN** (48 à 76 kN entier) | 17,1 kN (68 kN entier) | Énergie interne du tube / course |
+| Énergie absorbée | 910 à 1 430 J | 1 280 J | Courbes, énergie interne du tube (en mJ : diviser par 1 000) |
 | Premier pic d'effort | — | environ 25 kN, vers 6 mm | Courbes, **dérivée** de FNZ de « Contact plateau haut » |
+| Premier contact du tube sur lui-même | — | vers 21 mm | Vue 3D, vecteurs de force de contact (CONT) |
 | Rayon extérieur des plis | — | environ 29 mm | Vue 3D |
 
 - **La théorie donne une fourchette, pas une valeur.** Borne basse : Alexander, `P = 6 σ₀ t √(D t)`. Borne haute :
   Abramowicz et Jones, `P = M₀ (20,79 √(D/t) + 11,90) / k`, avec `M₀ = σ₀ t² / (2√3)` et `k = 0,86 − 0,568 √(t/D)`
   ([source](https://journals.utm.my/aej/article/download/15458/6967/47239)). Elles supposent un métal sans écrouissage. σ₀ est ici
   la contrainte moyenne de la loi jusqu'à la déformation moyenne des plis, soit 452 à 461 MPa : c'est un choix, qui pèse sur le résultat.
+- **Course de 75 mm** : au premier modèle (60 mm), Louis n'a pas vu d'auto-contact, alors que les calculs séparés le prévoient dès 21 à 28 mm.
+  L'écart n'est pas expliqué. Ne pas dépasser 80 mm environ : tous les plis sont alors tassés et l'effort monte très vite.
 - L'effort oscille à chaque pli. Comparer l'effort **moyen**, pas une valeur instantanée.
 - Un petit calcul 3D, qui relit le `.rad` généré, garde des plis en accordéon sur tout le tour. Son effort dépend beaucoup de la raideur
   donnée à ses éléments à un seul point d'intégration contre le « sablier » : 51 kN si elle est faible, 85 kN si elle est forte (tube entier,

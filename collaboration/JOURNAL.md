@@ -8,7 +8,8 @@
 - Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits d’essai ; calcul axisymétrique séparé (69 kN pour le tube entier, théorie 48 à 76 kN).
 - Réserve : le contrôle 3D qui relit le .rad donne 51 ou 85 kN selon la raideur anti-sablier choisie. Il confirme les plis, pas l’effort.
 - Non vérifié : Windows, vrai catalogue CFG, Starter, Engine.
-- Prochaine action : calcul par Louis, puis relecture et fusion.
+- 25/12, premier calcul de Louis : **pas d’auto-contact** à 60 mm. À sa demande, course portée à 75 mm (5 ms). Les calculs séparés prévoyaient le contact dès 21 à 28 mm : écart non expliqué, T01 ou capture demandés. etat_versions v3.86.
+- Prochaine action : nouveau calcul par Louis, puis relecture et fusion.
 
 ## 2026-12-25 — Claude — M10, traction jusqu’à rupture — calculée, en revue
 

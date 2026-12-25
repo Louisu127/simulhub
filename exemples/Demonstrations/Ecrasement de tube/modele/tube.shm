@@ -2,7 +2,7 @@
   "format": "simulhub-modele",
   "version_format": 7,
   "ecrit_par": "SimulHub 8.0-pre1",
-  "date": "2026-12-25T17:44:48",
+  "date": "2026-12-25T19:32:07",
   "cao": {
     "chemin": "../geometrie/tube.step",
     "taille": 42877,
@@ -22,7 +22,7 @@
           ],
           "signature": "occ:e43ed241c8aff700a1b246a6afec7743efacbd0934630769f06395e5efb435c7",
           "parents": [
-            "35084fc4-2d2f-4513-ac01-186e110cab88"
+            "370f86a4-2344-4b7a-aa02-3a1da99c3e72"
           ]
         }
       ]
@@ -40,7 +40,7 @@
           ],
           "signature": "occ:e6f79fca8f52000e9107a04a90b0d4badac49f51752cba41fdba4ec869648cff",
           "parents": [
-            "0289b189-9571-4689-9f8a-ccf1a1d73613"
+            "3b704f84-e15c-4328-8c4e-10536ed4636f"
           ]
         }
       ]
@@ -58,7 +58,7 @@
           ],
           "signature": "occ:572efcee647ac418c14715c83aa6020d56e73a35fe9e2f181987b57f7e7188f3",
           "parents": [
-            "9130f485-1e24-461a-b326-fca0eb706edd"
+            "cc12fe87-b674-46ab-a665-8762c31cf760"
           ]
         }
       ]
@@ -76,7 +76,7 @@
           ],
           "signature": "occ:099e88dd435bb42f31e09c04b7b0db49222fe18639c49e80fe47ad29361adb17",
           "parents": [
-            "35084fc4-2d2f-4513-ac01-186e110cab88"
+            "370f86a4-2344-4b7a-aa02-3a1da99c3e72"
           ]
         },
         {
@@ -89,7 +89,7 @@
           ],
           "signature": "occ:b23790ee281275c635d7e214d57af0c6b45debc805733a786208e5222269a937",
           "parents": [
-            "0289b189-9571-4689-9f8a-ccf1a1d73613"
+            "3b704f84-e15c-4328-8c4e-10536ed4636f"
           ]
         },
         {
@@ -102,7 +102,7 @@
           ],
           "signature": "occ:29ac1876198dc592bac32b0fba6014ca9f7a9025738faf23cfd7ee55c904cb09",
           "parents": [
-            "9130f485-1e24-461a-b326-fca0eb706edd"
+            "cc12fe87-b674-46ab-a665-8762c31cf760"
           ]
         }
       ]
@@ -120,7 +120,7 @@
           ],
           "signature": "occ:bb95da5d4a4a62ad79611d3716b0bb2dd9121aa402658bf0607b5fecde2611d9",
           "parents": [
-            "35084fc4-2d2f-4513-ac01-186e110cab88"
+            "370f86a4-2344-4b7a-aa02-3a1da99c3e72"
           ]
         },
         {
@@ -133,7 +133,7 @@
           ],
           "signature": "occ:7a30c1b42bf618da1e6dd05181d49436b0ae5ab849e5f6de5019b94e2c736c5b",
           "parents": [
-            "0289b189-9571-4689-9f8a-ccf1a1d73613"
+            "3b704f84-e15c-4328-8c4e-10536ed4636f"
           ]
         },
         {
@@ -146,7 +146,7 @@
           ],
           "signature": "occ:3899007c224773712282d7c61d79a0c21ebb2eb20c4fe0da03d019b3ea5dc199",
           "parents": [
-            "9130f485-1e24-461a-b326-fca0eb706edd"
+            "cc12fe87-b674-46ab-a665-8762c31cf760"
           ]
         }
       ]
@@ -164,7 +164,7 @@
           ],
           "signature": "pt:35e33f5e1f5cc226ce022f84a655f59d6b112b6dfa3df47a6cec05575f926446",
           "parents": [
-            "9130f485-1e24-461a-b326-fca0eb706edd"
+            "cc12fe87-b674-46ab-a665-8762c31cf760"
           ]
         }
       ]
@@ -172,19 +172,19 @@
   ],
   "maillage": {
     "par_piece": {
-      "35084fc4-2d2f-4513-ac01-186e110cab88": {
+      "370f86a4-2344-4b7a-aa02-3a1da99c3e72": {
         "taille": 0.8,
         "taille_min": 0.4,
         "ordre": 1,
         "finesse": 12
       },
-      "0289b189-9571-4689-9f8a-ccf1a1d73613": {
+      "3b704f84-e15c-4328-8c4e-10536ed4636f": {
         "taille": 4.0,
         "taille_min": 2.0,
         "ordre": 1,
         "finesse": 12
       },
-      "9130f485-1e24-461a-b326-fca0eb706edd": {
+      "cc12fe87-b674-46ab-a665-8762c31cf760": {
         "taille": 4.0,
         "taille_min": 2.0,
         "ordre": 1,
@@ -208,7 +208,7 @@
             ],
             "signature": "occ:e43ed241c8aff700a1b246a6afec7743efacbd0934630769f06395e5efb435c7",
             "parents": [
-              "35084fc4-2d2f-4513-ac01-186e110cab88"
+              "370f86a4-2344-4b7a-aa02-3a1da99c3e72"
             ]
           }
         ],
@@ -232,7 +232,7 @@
             ],
             "signature": "occ:e6f79fca8f52000e9107a04a90b0d4badac49f51752cba41fdba4ec869648cff",
             "parents": [
-              "0289b189-9571-4689-9f8a-ccf1a1d73613"
+              "3b704f84-e15c-4328-8c4e-10536ed4636f"
             ]
           }
         ],
@@ -256,7 +256,7 @@
             ],
             "signature": "occ:572efcee647ac418c14715c83aa6020d56e73a35fe9e2f181987b57f7e7188f3",
             "parents": [
-              "9130f485-1e24-461a-b326-fca0eb706edd"
+              "cc12fe87-b674-46ab-a665-8762c31cf760"
             ]
           }
         ],
@@ -280,7 +280,7 @@
         "viscosite": "",
         "rupture": "",
         "pieces": [
-          "35084fc4-2d2f-4513-ac01-186e110cab88"
+          "370f86a4-2344-4b7a-aa02-3a1da99c3e72"
         ]
       },
       {
@@ -293,8 +293,8 @@
         "viscosite": "",
         "rupture": "",
         "pieces": [
-          "0289b189-9571-4689-9f8a-ccf1a1d73613",
-          "9130f485-1e24-461a-b326-fca0eb706edd"
+          "3b704f84-e15c-4328-8c4e-10536ed4636f",
+          "cc12fe87-b674-46ab-a665-8762c31cf760"
         ]
       }
     ],
@@ -388,7 +388,7 @@
         "recette": "Auto-contact d'un corps",
         "roles": {
           "corps": [
-            "35084fc4-2d2f-4513-ac01-186e110cab88"
+            "370f86a4-2344-4b7a-aa02-3a1da99c3e72"
           ]
         }
       },
@@ -399,10 +399,10 @@
         "recette": "Contact entre deux corps",
         "roles": {
           "corps_a": [
-            "35084fc4-2d2f-4513-ac01-186e110cab88"
+            "370f86a4-2344-4b7a-aa02-3a1da99c3e72"
           ],
           "corps_b": [
-            "9130f485-1e24-461a-b326-fca0eb706edd"
+            "cc12fe87-b674-46ab-a665-8762c31cf760"
           ]
         }
       },
@@ -413,10 +413,10 @@
         "recette": "Contact entre deux corps",
         "roles": {
           "corps_a": [
-            "35084fc4-2d2f-4513-ac01-186e110cab88"
+            "370f86a4-2344-4b7a-aa02-3a1da99c3e72"
           ],
           "corps_b": [
-            "0289b189-9571-4689-9f8a-ccf1a1d73613"
+            "3b704f84-e15c-4328-8c4e-10536ed4636f"
           ]
         }
       }
@@ -426,7 +426,7 @@
     "proprietes": []
   },
   "calcul": {
-    "fin": "0.004",
+    "fin": "0.005",
     "intervalles": 60,
     "historique": "1e-5",
     "sorties": [
@@ -443,7 +443,7 @@
         "genre": "IMPDISP",
         "axe": "Z",
         "selection": "Dessus plateau haut",
-        "courbe": "0 -0\n0.0002 -0.36935\n0.0004 -1.4683\n0.0006 -3.2698\n0.0008 -5.72949\n0.001 -8.7868\n0.0012 -12.3664\n0.0014 -16.3803\n0.0016 -20.7295\n0.0018 -25.307\n0.002 -30\n0.0022 -34.693\n0.0024 -39.2705\n0.0026 -43.6197\n0.0028 -47.6336\n0.003 -51.2132\n0.0032 -54.2705\n0.0034 -56.7302\n0.0036 -58.5317\n0.0038 -59.6307\n0.004 -60\n0.0044 -60"
+        "courbe": "0 -0\n0.00025 -0.461687\n0.0005 -1.83538\n0.00075 -4.08726\n0.001 -7.16186\n0.00125 -10.9835\n0.0015 -15.4581\n0.00175 -20.4754\n0.002 -25.9119\n0.00225 -31.6337\n0.0025 -37.5\n0.00275 -43.3663\n0.003 -49.0881\n0.00325 -54.5246\n0.0035 -59.5419\n0.00375 -64.0165\n0.004 -67.8381\n0.00425 -70.9127\n0.0045 -73.1646\n0.00475 -74.5383\n0.005 -75\n0.0055 -75"
       }
     ],
     "cartes": [],
@@ -475,19 +475,19 @@
   "identites_cao": {
     "pieces": [
       {
-        "id": "35084fc4-2d2f-4513-ac01-186e110cab88",
+        "id": "370f86a4-2344-4b7a-aa02-3a1da99c3e72",
         "tag": 1,
         "nom": "Tube",
         "signature": "f409a9d6cf0c7d9a5932fdeb5b4e0b6fb336be55d027e42738d041e897a9a54b"
       },
       {
-        "id": "0289b189-9571-4689-9f8a-ccf1a1d73613",
+        "id": "3b704f84-e15c-4328-8c4e-10536ed4636f",
         "tag": 2,
         "nom": "Plateau bas",
         "signature": "c2343572a6208edd916545bfec3066a7ef21eaf4ac50aec00fdd54606edfc811"
       },
       {
-        "id": "9130f485-1e24-461a-b326-fca0eb706edd",
+        "id": "cc12fe87-b674-46ab-a665-8762c31cf760",
         "tag": 3,
         "nom": "Plateau haut",
         "signature": "d8031d6c4e310e24a9e76b22474d89b3e746eeeb9d70a4e17950b45b0e3c7464"

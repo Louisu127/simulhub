@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_demonstrations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.10 (2026-12-25 : écrasement de tube) ; 1.9 (2026-12-25 : traction, striction raffinée) ; 1.8 (2026-12-25 : traction jusqu'à rupture) ; 1.7 (2026-12-25 : levier sur pivot) ; 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.11 (2026-12-25 : tube écrasé de 75 mm) ; 1.10 (2026-12-25 : écrasement de tube) ; 1.9 (2026-12-25 : traction, striction raffinée) ; 1.8 (2026-12-25 : traction jusqu'à rupture) ; 1.7 (2026-12-25 : levier sur pivot) ; 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -478,8 +478,8 @@ def test_tube_theorie():
     # Énergie fournie = énergie plastique du métal plissé, à la déformation retenue.
     aire = np.pi * 2 * ce.RAYON_TUBE * ce.EPAISSEUR_TUBE
     assert t["force_alexander"] == pytest.approx(t["contrainte_alexander"] * t["deformation_alexander"] * aire)
-    # Domaine de l'accordéon : tube épais et court ; il reste du tube à la fin de la course.
-    assert 2 * ce.RAYON_TUBE / ce.EPAISSEUR_TUBE < 50 and ce.COURSE_TUBE < .7 * ce.HAUTEUR_TUBE
+    # Domaine de l'accordéon : tube épais et court ; arrêt avant le tassement complet (vers 80 mm).
+    assert 2 * ce.RAYON_TUBE / ce.EPAISSEUR_TUBE < 50 and ce.COURSE_TUBE < .78 * ce.HAUTEUR_TUBE
 
 
 def test_tube_paire_rad(tmp_path):

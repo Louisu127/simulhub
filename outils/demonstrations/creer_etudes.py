@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — creer_etudes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.10 (2026-12-25 : écrasement axial d'un tube) ; 1.9 (2026-12-25 : traction, striction raffinée, course plus longue, mass scaling) ; 1.8 (2026-12-25 : traction jusqu'à rupture, éprouvette et 42CrMo4 de Louis) ; 1.7 (2026-12-25 : levier sur pivot et butée) ; 1.6 (2026-12-25 : contact de démonstration, Istf 4 dans la bibliothèque) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.11 (2026-12-25 : tube écrasé de 75 mm) ; 1.10 (2026-12-25 : écrasement axial d'un tube) ; 1.9 (2026-12-25 : traction, striction raffinée, course plus longue, mass scaling) ; 1.8 (2026-12-25 : traction jusqu'à rupture, éprouvette et 42CrMo4 de Louis) ; 1.7 (2026-12-25 : levier sur pivot et butée) ; 1.6 (2026-12-25 : contact de démonstration, Istf 4 dans la bibliothèque) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque, option --etude) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -64,7 +64,7 @@ from mailleur import hub_identite_cao as ic, hub_lanceur as hl, hub_maillage_cao
 from mailleur.hub_force_distribuee import DISTRIBUEE
 from radcoeur import rad_materiaux as rm
 
-__version__ = "1.10"
+__version__ = "1.11"
 
 PROJET = "Demonstrations"        # sans accent : le chemin est donné au solveur
 POUTRE = "Poutre en flexion"
@@ -136,7 +136,7 @@ FIN_TRACTION = 0.0032
 RAYON_TUBE, EPAISSEUR_TUBE, HAUTEUR_TUBE = 20.0, 2.0, 100.0      # rayon moyen
 RAYON_PRESSE, EPAISSEUR_PRESSE, JEU_PRESSE = 35.0, 5.0, 0.01     # plateaux ; les plis vont à 29 mm
 TAILLE_TUBE, COUCHES_TUBE, TAILLE_PRESSE = 0.8, 125, 4.0         # 3 à 4 mailles dans l'épaisseur
-COURSE_TUBE, FIN_TUBE = 60.0, 0.004                              # mm, s ; trois plis environ
+COURSE_TUBE, FIN_TUBE = 75.0, 0.005                              # mm, s ; quatre plis, tassement complet vers 80 mm
 PAS_TUBE = "6e-8"                                                # s ; pas cible du mass scaling
 MATERIAU_TUBE = "S235 plastique (demonstration)"
 RECETTE_AUTO = "Auto-contact d'un corps"                         # bibliotheques/contacts_courants.json
