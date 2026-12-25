@@ -1,6 +1,6 @@
 # Études de démonstration (lot M10)
 
-**Version de ce fichier : 1.12 (2026-12-25 : traction calculée jusqu'à la rupture ; 1.11 : traction, striction raffinée et course plus longue ; 1.10 : résultats du levier, forces à dériver ; 1.9 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
+**Version de ce fichier : 1.13 (2026-12-25 : écrasement de tube ; 1.12 : traction calculée jusqu'à la rupture ; 1.11 : traction, striction raffinée et course plus longue ; 1.10 : résultats du levier, forces à dériver ; 1.9 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
 
 Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
 courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
@@ -13,6 +13,7 @@ liste des études. Elles montrent le parcours ; elles ne qualifient pas le solve
 | Compression d'un élastomère | Livrée, calculée et acceptée par Louis (25/12). Force relevée non consignée |
 | Assemblage mécanique (levier sur pivot) | Livré et calculé par Louis (25/12) : 1 500 N sur la butée, pivot conforme |
 | Traction jusqu'à rupture | Livrée et calculée par Louis (25/12) : 36,5 kN au maximum, rupture entre 5,5 et 5,7 mm |
+| Écrasement de tube | Livré (25/12). À calculer par Louis |
 
 Aucun `.rad` n'est livré : les générer fait partie de la démonstration.
 
@@ -294,6 +295,49 @@ la striction commence là. Forces lues sur le **quart** de modèle.
 
 **Limite du matériau.** La courbe est reconstituée à partir de valeurs de manuel (AISI 4140 pris comme analogue) et
 BIQUAD n'est pas calibré sur un essai : c3 = 0,58 vient de la striction à rupture. À ne pas utiliser pour une étude.
+
+## Écrasement de tube
+
+Tube en acier S235 plastique (diamètre moyen 40 mm, épaisseur 2 mm, hauteur 100 mm), écrasé suivant son axe entre
+deux plateaux. Il se plisse en accordéon. L'étude montre l'**auto-contact**, les plis et l'**énergie absorbée**.
+
+- Quart de modèle : les plans x = 0 et y = 0 sont des symétries. **Multiplier efforts et énergies par 4** pour le tube entier.
+- La base du tube est encastrée. Le plateau haut descend de 60 mm en 4 ms, en partant du repos. Le plateau bas,
+  fixe, retient le premier pli, qui descend sous la base.
+- Trois contacts : « Plis du tube » (le tube sur lui-même) et un contact par plateau.
+- Éléments solides : 3 à 4 mailles dans l'épaisseur. Un tube plus mince demanderait des coques, que SimulHub ne traite pas encore.
+- **Mass scaling** (/DT/NODA/CST) : pas de temps tenu à 6 × 10⁻⁸ s. Masse ajoutée attendue : 30 à 37 %.
+- La loi ne dépend pas de la vitesse. Un écrasement deux fois plus lent baisse l'effort moyen de 3 % seulement (calcul axisymétrique).
+
+### Marche à suivre
+
+1. Étude `Ecrasement de tube` du projet `Demonstrations`. Ouvrir `geometrie/tube.step` dans la page Modèle.
+2. Rien à importer ni à activer après une installation neuve (voir [Bibliothèques](#bibliothèques)).
+3. **Mailler** : environ 24 000 hexaèdres linéaires, balayés suivant la hauteur.
+4. **Calcul → Vérifier et générer → Générer les deux .rad**, puis Starter, Engine et conversions.
+   Compter environ 67 000 cycles (estimation). Le message sur le mass scaling est normal.
+
+### Résultats attendus
+
+Valeurs sur le **quart** de modèle, à 60 mm de course.
+
+| Grandeur | Théorie | Calcul axisymétrique séparé | Où la lire |
+| --- | --- | --- | --- |
+| Effort moyen | **12,1 à 19,1 kN** (48 à 76 kN entier) | 17,3 kN (69 kN entier) | Énergie interne du tube / course |
+| Énergie absorbée | 730 à 1 140 J | 1 040 J | Courbes, énergie interne du tube (en mJ : diviser par 1 000) |
+| Premier pic d'effort | — | environ 25 kN, vers 6 mm | Courbes, **dérivée** de FNZ de « Contact plateau haut » |
+| Rayon extérieur des plis | — | environ 29 mm | Vue 3D |
+
+- **La théorie donne une fourchette, pas une valeur.** Borne basse : Alexander, `P = 6 σ₀ t √(D t)`. Borne haute :
+  Abramowicz et Jones, `P = M₀ (20,79 √(D/t) + 11,90) / k`, avec `M₀ = σ₀ t² / (2√3)` et `k = 0,86 − 0,568 √(t/D)`
+  ([source](https://journals.utm.my/aej/article/download/15458/6967/47239)). Elles supposent un métal sans écrouissage. σ₀ est ici
+  la contrainte moyenne de la loi jusqu'à la déformation moyenne des plis, soit 452 à 461 MPa : c'est un choix, qui pèse sur le résultat.
+- L'effort oscille à chaque pli. Comparer l'effort **moyen**, pas une valeur instantanée.
+- Un petit calcul 3D, qui relit le `.rad` généré, garde des plis en accordéon sur tout le tour. Son effort dépend beaucoup de la raideur
+  donnée à ses éléments à un seul point d'intégration contre le « sablier » : 51 kN si elle est faible, 85 kN si elle est forte (tube entier,
+  relevés vers 42 et 57 mm de course). Il ne départage donc pas la théorie. Dans OpenRADIOSS, l'étude laisse la formulation automatique.
+- À contrôler dans le listing : énergie de sablier et énergie cinétique petites devant l'énergie interne.
+- Ces calculs ne disent rien du solveur lui-même. Calcul OpenRADIOSS **pas encore fait**.
 
 ## Bibliothèques
 

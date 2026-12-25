@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_demonstrations.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.9 (2026-12-25 : traction, striction raffinée) ; 1.8 (2026-12-25 : traction jusqu'à rupture) ; 1.7 (2026-12-25 : levier sur pivot) ; 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
+VERSION : 1.10 (2026-12-25 : écrasement de tube) ; 1.9 (2026-12-25 : traction, striction raffinée) ; 1.8 (2026-12-25 : traction jusqu'à rupture) ; 1.7 (2026-12-25 : levier sur pivot) ; 1.6 (2026-12-25 : contact de démonstration) ; 1.5 (2026-12-25 : élastomère entre deux plateaux, Istf 4) ; 1.4 (2026-12-24 : compression d'un élastomère) ; 1.3 (2026-12-24 : bibliothèques de départ, plaque plastique seule) ; 1.2 (2026-12-24 : loi des matériaux livrés) ; 1.1 (2026-12-24 : bille sur plaque) ; 1.0 (2026-12-24 : lot M10, poutre en flexion)
 ================================================================================
 
 ROLE DU MODULE
@@ -63,7 +63,8 @@ BILLE = DEPOT / "exemples" / ce.PROJET / ce.BILLE
 MODELES = {"poutre": POUTRE / "modele" / "poutre.shm", "bille_plaque": BILLE / "modele" / "bille_plaque.shm",
            "cylindre": DEPOT / "exemples" / ce.PROJET / ce.ELASTOMERE / "modele" / "cylindre.shm",
            "levier": DEPOT / "exemples" / ce.PROJET / ce.LEVIER / "modele" / "levier.shm",
-           "eprouvette": DEPOT / "exemples" / ce.PROJET / ce.TRACTION / "modele" / "eprouvette.shm"}
+           "eprouvette": DEPOT / "exemples" / ce.PROJET / ce.TRACTION / "modele" / "eprouvette.shm",
+           "tube": DEPOT / "exemples" / ce.PROJET / ce.TUBE / "modele" / "tube.shm"}
 CONTACTS = DEPOT / "bibliotheques" / "contacts_courants.json"
 T = ce.theorie_poutre()
 H = ce.theorie_bille()
@@ -468,6 +469,40 @@ def test_traction_forme_de_louis_conservee():
     assert sorted(p.nom for p in livree.pieces.values()) == sorted(ce.TRONCONS)
     assert volume(MODELES["eprouvette"].parents[1] / ce.CAO_TRACTION) == pytest.approx(volume(ce.CAO_ORIGINALE), rel=1e-6)
     assert np.allclose(livree.boite(), origine.boite(), atol=1e-3)
+
+
+def test_tube_theorie():
+    """DT3 : les deux formules publiées, et leur bilan d'énergie."""
+    t = ce.theorie_tube()
+    assert t["force_alexander"] == pytest.approx(48460, abs=10) and t["force_abramowicz"] == pytest.approx(76190, abs=10)
+    # Énergie fournie = énergie plastique du métal plissé, à la déformation retenue.
+    aire = np.pi * 2 * ce.RAYON_TUBE * ce.EPAISSEUR_TUBE
+    assert t["force_alexander"] == pytest.approx(t["contrainte_alexander"] * t["deformation_alexander"] * aire)
+    # Domaine de l'accordéon : tube épais et court ; il reste du tube à la fin de la course.
+    assert 2 * ce.RAYON_TUBE / ce.EPAISSEUR_TUBE < 50 and ce.COURSE_TUBE < .7 * ce.HAUTEUR_TUBE
+
+
+def test_tube_paire_rad(tmp_path):
+    """DT1, DT2 : hexaèdres seuls, auto-contact et deux contacts, plateau qui descend, mass scaling."""
+    recalage, m, r = _ouvrir_et_generer("tube", tmp_path)
+    texte = r.copie.read_text(encoding="latin-1")
+    assert not recalage.perdues and not recalage.renumerotees and not m.avertissements
+    assert not [l for l in r.lignes if l.startswith("⚠")]
+    assert set(m.elements_types.tolist()) == {8} and m.qualites.min() > .4
+    assert len(m.elements_ids) < 30000                                # reste calculable en une fois
+    assert texte.count("/INTER/TYPE25/") == 3 and texte.count("/MAT/PLAS_JOHNS/") == 1
+    assert sum("Auto-contact" in l for l in r.lignes) == 1
+    # Les plateaux ne touchent pas le tube au départ : JEU_PRESSE de chaque côté.
+    tube = np.bincount(m.elements_pieces).argmax()                    # la pièce la plus maillée
+    z = m.noeuds[np.unique(m.elements[m.elements_pieces == tube]), 2]
+    autres = m.noeuds[np.unique(m.elements[m.elements_pieces != tube]), 2]
+    assert (z.min(), z.max()) == pytest.approx((0, ce.HAUTEUR_TUBE))
+    assert autres[autres < 0].max() == pytest.approx(-ce.JEU_PRESSE)
+    assert autres[autres > 50].min() == pytest.approx(ce.HAUTEUR_TUBE + ce.JEU_PRESSE)
+    course = np.array([[float(l[:20]), float(l[20:40])] for l in _bloc(texte, "/FUNCT/") if not l.startswith("#")])
+    assert course[0].tolist() == [0, 0] and course[-1, 1] == -ce.COURSE_TUBE
+    moteur = r.moteur.read_text(encoding="latin-1").splitlines()
+    assert [float(v) for v in moteur[moteur.index("/DT/NODA/CST/0") + 1].split()] == [.9, float(ce.PAS_TUBE)]
 
 
 def test_ne_remplace_pas_une_etude_modifiee(tmp_path, capsys):

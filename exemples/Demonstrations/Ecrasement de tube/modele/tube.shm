@@ -1,0 +1,499 @@
+{
+  "format": "simulhub-modele",
+  "version_format": 7,
+  "ecrit_par": "SimulHub 8.0-pre1",
+  "date": "2026-12-25T17:44:48",
+  "cao": {
+    "chemin": "../geometrie/tube.step",
+    "taille": 42877,
+    "empreinte": "sha1:cec1b8d212633106b195572f5b3486cfd71c44b4"
+  },
+  "selections": [
+    {
+      "nom": "Base du tube",
+      "faces": [
+        {
+          "face": 1,
+          "genre": "Plane",
+          "point": [
+            18.837413624,
+            7.342763059,
+            0.0
+          ],
+          "signature": "occ:e43ed241c8aff700a1b246a6afec7743efacbd0934630769f06395e5efb435c7",
+          "parents": [
+            "35084fc4-2d2f-4513-ac01-186e110cab88"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Appui plateau bas",
+      "faces": [
+        {
+          "face": 9,
+          "genre": "Plane",
+          "point": [
+            14.068024592,
+            19.923571623,
+            -5.01
+          ],
+          "signature": "occ:e6f79fca8f52000e9107a04a90b0d4badac49f51752cba41fdba4ec869648cff",
+          "parents": [
+            "0289b189-9571-4689-9f8a-ccf1a1d73613"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Dessus plateau haut",
+      "faces": [
+        {
+          "face": 13,
+          "genre": "Plane",
+          "point": [
+            18.608347477,
+            21.761496527,
+            105.01
+          ],
+          "signature": "occ:572efcee647ac418c14715c83aa6020d56e73a35fe9e2f181987b57f7e7188f3",
+          "parents": [
+            "9130f485-1e24-461a-b326-fca0eb706edd"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Symetrie X",
+      "faces": [
+        {
+          "face": 6,
+          "genre": "Plane",
+          "point": [
+            -0.0,
+            20.0,
+            61.111111111
+          ],
+          "signature": "occ:099e88dd435bb42f31e09c04b7b0db49222fe18639c49e80fe47ad29361adb17",
+          "parents": [
+            "35084fc4-2d2f-4513-ac01-186e110cab88"
+          ]
+        },
+        {
+          "face": 11,
+          "genre": "Plane",
+          "point": [
+            0.0,
+            24.0625,
+            -0.843333333
+          ],
+          "signature": "occ:b23790ee281275c635d7e214d57af0c6b45debc805733a786208e5222269a937",
+          "parents": [
+            "0289b189-9571-4689-9f8a-ccf1a1d73613"
+          ]
+        },
+        {
+          "face": 16,
+          "genre": "Plane",
+          "point": [
+            0.0,
+            24.0625,
+            104.176666667
+          ],
+          "signature": "occ:29ac1876198dc592bac32b0fba6014ca9f7a9025738faf23cfd7ee55c904cb09",
+          "parents": [
+            "9130f485-1e24-461a-b326-fca0eb706edd"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Symetrie Y",
+      "faces": [
+        {
+          "face": 5,
+          "genre": "Plane",
+          "point": [
+            20.0,
+            0.0,
+            61.111111111
+          ],
+          "signature": "occ:bb95da5d4a4a62ad79611d3716b0bb2dd9121aa402658bf0607b5fecde2611d9",
+          "parents": [
+            "35084fc4-2d2f-4513-ac01-186e110cab88"
+          ]
+        },
+        {
+          "face": 10,
+          "genre": "Plane",
+          "point": [
+            24.0625,
+            0.0,
+            -0.843333333
+          ],
+          "signature": "occ:7a30c1b42bf618da1e6dd05181d49436b0ae5ab849e5f6de5019b94e2c736c5b",
+          "parents": [
+            "0289b189-9571-4689-9f8a-ccf1a1d73613"
+          ]
+        },
+        {
+          "face": 15,
+          "genre": "Plane",
+          "point": [
+            24.0625,
+            0.0,
+            104.176666667
+          ],
+          "signature": "occ:3899007c224773712282d7c61d79a0c21ebb2eb20c4fe0da03d019b3ea5dc199",
+          "parents": [
+            "9130f485-1e24-461a-b326-fca0eb706edd"
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Course du plateau",
+      "faces": [],
+      "points": [
+        {
+          "sommet": 19,
+          "point": [
+            0.0,
+            0.0,
+            105.01
+          ],
+          "signature": "pt:35e33f5e1f5cc226ce022f84a655f59d6b112b6dfa3df47a6cec05575f926446",
+          "parents": [
+            "9130f485-1e24-461a-b326-fca0eb706edd"
+          ]
+        }
+      ]
+    }
+  ],
+  "maillage": {
+    "par_piece": {
+      "35084fc4-2d2f-4513-ac01-186e110cab88": {
+        "taille": 0.8,
+        "taille_min": 0.4,
+        "ordre": 1,
+        "finesse": 12
+      },
+      "0289b189-9571-4689-9f8a-ccf1a1d73613": {
+        "taille": 4.0,
+        "taille_min": 2.0,
+        "ordre": 1,
+        "finesse": 12
+      },
+      "9130f485-1e24-461a-b326-fca0eb706edd": {
+        "taille": 4.0,
+        "taille_min": 2.0,
+        "ordre": 1,
+        "finesse": 12
+      }
+    },
+    "raffinements": [],
+    "balayages": [
+      {
+        "nom": "Hauteur du tube",
+        "genre": "extrusion",
+        "actif": true,
+        "faces": [
+          {
+            "face": 1,
+            "genre": "Plane",
+            "point": [
+              18.837413624,
+              7.342763059,
+              0.0
+            ],
+            "signature": "occ:e43ed241c8aff700a1b246a6afec7743efacbd0934630769f06395e5efb435c7",
+            "parents": [
+              "35084fc4-2d2f-4513-ac01-186e110cab88"
+            ]
+          }
+        ],
+        "couches": 125,
+        "taille": 0.0,
+        "complet": false,
+        "axe": null
+      },
+      {
+        "nom": "Epaisseur plateau bas",
+        "genre": "extrusion",
+        "actif": true,
+        "faces": [
+          {
+            "face": 9,
+            "genre": "Plane",
+            "point": [
+              14.068024592,
+              19.923571623,
+              -5.01
+            ],
+            "signature": "occ:e6f79fca8f52000e9107a04a90b0d4badac49f51752cba41fdba4ec869648cff",
+            "parents": [
+              "0289b189-9571-4689-9f8a-ccf1a1d73613"
+            ]
+          }
+        ],
+        "couches": 1,
+        "taille": 0.0,
+        "complet": false,
+        "axe": null
+      },
+      {
+        "nom": "Epaisseur plateau haut",
+        "genre": "extrusion",
+        "actif": true,
+        "faces": [
+          {
+            "face": 13,
+            "genre": "Plane",
+            "point": [
+              18.608347477,
+              21.761496527,
+              105.01
+            ],
+            "signature": "occ:572efcee647ac418c14715c83aa6020d56e73a35fe9e2f181987b57f7e7188f3",
+            "parents": [
+              "9130f485-1e24-461a-b326-fca0eb706edd"
+            ]
+          }
+        ],
+        "couches": 1,
+        "taille": 0.0,
+        "complet": false,
+        "axe": null
+      }
+    ],
+    "liaisons": []
+  },
+  "definitions": {
+    "materiaux": [
+      {
+        "parametres": {},
+        "exclusions": [],
+        "nom": "Tube",
+        "actif": true,
+        "materiau": "S235 plastique (demonstration)",
+        "loi": "johnson_cook",
+        "viscosite": "",
+        "rupture": "",
+        "pieces": [
+          "35084fc4-2d2f-4513-ac01-186e110cab88"
+        ]
+      },
+      {
+        "parametres": {},
+        "exclusions": [],
+        "nom": "Plateaux acier",
+        "actif": true,
+        "materiau": "S235",
+        "loi": "elastique",
+        "viscosite": "",
+        "rupture": "",
+        "pieces": [
+          "0289b189-9571-4689-9f8a-ccf1a1d73613",
+          "9130f485-1e24-461a-b326-fca0eb706edd"
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "nom": "Symetrie X",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Symetrie X",
+        "ddl": [
+          true,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "nom": "Symetrie Y",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Symetrie Y",
+        "ddl": [
+          false,
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "nom": "Base du tube",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Base du tube",
+        "ddl": [
+          true,
+          true,
+          true,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "nom": "Appui plateau bas",
+        "actif": true,
+        "genre": "BCS",
+        "pieces": [],
+        "selection": "Appui plateau bas",
+        "ddl": [
+          true,
+          true,
+          true,
+          false,
+          false,
+          false
+        ],
+        "vitesse": [
+          "",
+          "",
+          ""
+        ]
+      }
+    ],
+    "contacts": [
+      {
+        "parametres": {},
+        "nom": "Plis du tube",
+        "actif": true,
+        "recette": "Auto-contact d'un corps",
+        "roles": {
+          "corps": [
+            "35084fc4-2d2f-4513-ac01-186e110cab88"
+          ]
+        }
+      },
+      {
+        "parametres": {},
+        "nom": "Contact plateau haut",
+        "actif": true,
+        "recette": "Contact entre deux corps",
+        "roles": {
+          "corps_a": [
+            "35084fc4-2d2f-4513-ac01-186e110cab88"
+          ],
+          "corps_b": [
+            "9130f485-1e24-461a-b326-fca0eb706edd"
+          ]
+        }
+      },
+      {
+        "parametres": {},
+        "nom": "Contact plateau bas",
+        "actif": true,
+        "recette": "Contact entre deux corps",
+        "roles": {
+          "corps_a": [
+            "35084fc4-2d2f-4513-ac01-186e110cab88"
+          ],
+          "corps_b": [
+            "0289b189-9571-4689-9f8a-ccf1a1d73613"
+          ]
+        }
+      }
+    ],
+    "references": [],
+    "rigides": [],
+    "proprietes": []
+  },
+  "calcul": {
+    "fin": "0.004",
+    "intervalles": 60,
+    "historique": "1e-5",
+    "sorties": [
+      "VECT/DISP",
+      "VECT/VEL",
+      "VECT/CONT",
+      "BRICK/TENS/STRESS",
+      "ELEM/VONM",
+      "ELEM/EPSP"
+    ],
+    "charges": [
+      {
+        "nom": "Descente du plateau",
+        "genre": "IMPDISP",
+        "axe": "Z",
+        "selection": "Dessus plateau haut",
+        "courbe": "0 -0\n0.0002 -0.36935\n0.0004 -1.4683\n0.0006 -3.2698\n0.0008 -5.72949\n0.001 -8.7868\n0.0012 -12.3664\n0.0014 -16.3803\n0.0016 -20.7295\n0.0018 -25.307\n0.002 -30\n0.0022 -34.693\n0.0024 -39.2705\n0.0026 -43.6197\n0.0028 -47.6336\n0.003 -51.2132\n0.0032 -54.2705\n0.0034 -56.7302\n0.0036 -58.5317\n0.0038 -59.6307\n0.004 -60\n0.0044 -60"
+      }
+    ],
+    "cartes": [],
+    "provisoire": false,
+    "bilan_pieces": true,
+    "suivis": [
+      {
+        "famille": "INTER",
+        "genre": "DEF",
+        "selection": "Contact plateau haut"
+      },
+      {
+        "famille": "INTER",
+        "genre": "DEF",
+        "selection": "Contact plateau bas"
+      },
+      {
+        "genre": "D",
+        "selection": "Course du plateau"
+      }
+    ],
+    "nom": "",
+    "reglages_engine": {
+      "mode_dt": "masse",
+      "facteur_dt": "0.9",
+      "minimum_dt": "6e-8"
+    }
+  },
+  "identites_cao": {
+    "pieces": [
+      {
+        "id": "35084fc4-2d2f-4513-ac01-186e110cab88",
+        "tag": 1,
+        "nom": "Tube",
+        "signature": "f409a9d6cf0c7d9a5932fdeb5b4e0b6fb336be55d027e42738d041e897a9a54b"
+      },
+      {
+        "id": "0289b189-9571-4689-9f8a-ccf1a1d73613",
+        "tag": 2,
+        "nom": "Plateau bas",
+        "signature": "c2343572a6208edd916545bfec3066a7ef21eaf4ac50aec00fdd54606edfc811"
+      },
+      {
+        "id": "9130f485-1e24-461a-b326-fca0eb706edd",
+        "tag": 3,
+        "nom": "Plateau haut",
+        "signature": "d8031d6c4e310e24a9e76b22474d89b3e746eeeb9d70a4e17950b45b0e3c7464"
+      }
+    ],
+    "empreinte": "sha1:cec1b8d212633106b195572f5b3486cfd71c44b4",
+    "version_gmsh": "5.0.0"
+  }
+}

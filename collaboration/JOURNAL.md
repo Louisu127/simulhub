@@ -1,5 +1,15 @@
 # Journal de reprise partagé
 
+## 2026-12-25 — Claude — M10, écrasement de tube — en revue
+
+- Branche `claude/project-thread-7lm7is` → `main`, base `a6e6715`. Nouveau : `exemples/Demonstrations/Ecrasement de tube/`. Modifiés : creer_etudes 1.10, test_hub_demonstrations 1.10, docs/demonstrations.md 1.13, ROADMAP, docs/etat_versions v3.85. Aucun module de SimulHub modifié.
+- Écrasement axial choisi : une théorie existe (Alexander, Abramowicz-Jones). Solides, car les coques ne sont pas commencées.
+- Tube balayé suivant son axe : en révolution, le profil est découpé en quadrangles trop irréguliers.
+- Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits d’essai ; calcul axisymétrique séparé (69 kN pour le tube entier, théorie 48 à 76 kN).
+- Réserve : le contrôle 3D qui relit le .rad donne 51 ou 85 kN selon la raideur anti-sablier choisie. Il confirme les plis, pas l’effort.
+- Non vérifié : Windows, vrai catalogue CFG, Starter, Engine.
+- Prochaine action : calcul par Louis, puis relecture et fusion.
+
 ## 2026-12-25 — Claude — M10, traction jusqu’à rupture — calculée, en revue
 
 - Branche `claude/project-thread-7lm7is` → `main`, base `03a4a5a`. Nouveaux : `exemples/Demonstrations/Traction jusqu a rupture/`, `outils/demonstrations/42CrMo4.json`. Modifiés : creer_etudes 1.8, test_hub_demonstrations 1.8, materiaux_demonstration.json, docs/demonstrations.md 1.9, ROADMAP, docs/etat_versions v3.81. Aucun module de SimulHub modifié.
