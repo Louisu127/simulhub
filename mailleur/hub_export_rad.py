@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — export natif — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.17 (2026-12-25, articulations sur un nœud secondaire, ER5) ; 1.16 (2026-12-24, M5 : LPRONY avec LAW70, ER4 corrigé) ; 1.15 (2026-12-22, M5 : /BEGIN à la version du catalogue, ER3) ; 1.14 (M8, pyramide linéaire) ; 1.13 (2026-12-22, M6 : articulations, points entraînés, jeux) ; 1.12 (2026-12-22, M6 : remarques sur les options de contact) ; 1.11 (M7, historiques et sections) ; 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
+VERSION : 1.18 (2026-12-25, avertissement formulation à un point et plasticité, ER6) ; 1.17 (2026-12-25, articulations sur un nœud secondaire, ER5) ; 1.16 (2026-12-24, M5 : LPRONY avec LAW70, ER4 corrigé) ; 1.15 (2026-12-22, M5 : /BEGIN à la version du catalogue, ER3) ; 1.14 (M8, pyramide linéaire) ; 1.13 (2026-12-22, M6 : articulations, points entraînés, jeux) ; 1.12 (2026-12-22, M6 : remarques sur les options de contact) ; 1.11 (M7, historiques et sections) ; 1.10 (2026-12-22, M6 : contacts sur des sélections, contrôles des liaisons) ; 1.9 (M5, contrôle préalable des matériaux) ; 1.8 (M8, prismes quadratiques) ; 1.7 (2026-12-21, mouvements imposés) ; 1.6 (2026-12-21, repères cartésiens fixes) ; 1.4 (2026-12-21 : contrôle préalable du maillage et des affectations) ; 1.3 (2026-12-20, force distribuée). ER1 Les propriétés sont résolues par pièce avant publication.
 Groupes de solides et de nœuds. Maillage Gmsh en mémoire -> Starter et Engine.
 Les deux documents sont construits hors des cibles. Publication avec contrôle
 des versions et restauration en cas d'erreur d'écriture. L'original de base
@@ -19,6 +19,10 @@ La remarque conseille donc /VISC/PRONY, et non plus Ismstr 10.
 ER5 (1.17) Un point maître cité par une articulation reçoit un nœud de plus, au
 même endroit, ajouté au groupe de son /RBODY (AR6 de hub_articulations). Son
 numéro suit ceux des points de référence, il n'est dans aucune sélection.
+ER6 (1.18) Métal plastique sur des hexaèdres, prismes ou pyramides à un point
+d'intégration : remarque, jamais un refus. Avec Isolid 24, le tube de Louis
+(2026-12-25) se tassait au lieu de plisser ; avec Isolid 17, il plisse. La même
+remarque est montrée au bilan avant export et dans le compte rendu.
 """
 from __future__ import annotations
 
@@ -39,7 +43,7 @@ from mailleur.hub_force_distribuee import DISTRIBUEE, aires_nodales, contour
 from mailleur import hub_proprietes as hp
 from radcoeur import rad_edition as ed
 
-__version__ = "1.17"
+__version__ = "1.18"
 
 # ER3 : version de /BEGIN quand aucun catalogue n'est chargé.
 VERSION_CARTES = 2025
@@ -416,6 +420,39 @@ def remarques_viscosite(definitions, types, ressources):
     return messages
 
 
+# Formulations à un point d'intégration : la plasticité y est évaluée au centre seul (ER6).
+ISOLID_UN_POINT = frozenset((1, 2, 24))
+SOLIDES_LINEAIRES = frozenset((5, 6, 8))                 # Isolid ne concerne ni les tétraèdres ni les BRIC20
+
+
+def remarques_formulation(definitions, types, ressources):
+    """ER6. Pièces en métal plastique dont les éléments n'ont qu'un point d'intégration.
+
+    Une remarque par ligne de matériau. Le modèle peut être correct (traction simple) :
+    SimulHub ne sait pas si la pièce fléchit, il ne fait donc que prévenir.
+    """
+    schema = getattr(ressources, "schema", None)
+    bibliotheque = {x.nom: x for x in (getattr(ressources, "materiaux", None) or ())}
+    reglages = {tag: p["reglages"] for p in definitions.proprietes if p["actif"] for tag in p["pieces"]}
+    messages = []
+    for ligne in definitions.materiaux if schema else ():
+        if not ligne["actif"]:
+            continue
+        bib = bibliotheque.get(ligne["materiau"])
+        loi = schema.modeles.get(ligne["loi"] or (dc.loi_par_defaut(schema, bib) if bib else ""))
+        if loi is None or "elasto_plastique" not in loi.types or loi.alias == "ELAST":
+            continue                                     # le type couvre aussi l'acier purement élastique
+        pieces = [tag for tag in sorted(set(ligne["pieces"]) & set(types))
+                  if SOLIDES_LINEAIRES.intersection(types[tag])
+                  and (hp.propriete("", reglages=reglages.get(tag))["reglages"]["Isolid"] or 24) in ISOLID_UN_POINT]
+        if pieces:
+            messages.append(tr("{ligne} : matériau plastique sur des éléments à un point d'intégration (pièces {pieces}). "
+                               "Si la pièce fléchit ou se plisse, le résultat peut être faux. Choisissez « H8C · 8 points » "
+                               "(Isolid 17) dans sa propriété. Le calcul sera plus long.").format(
+                                   ligne=ligne["nom"], pieces=", ".join(map(str, pieces))))
+    return messages
+
+
 def generer(projet, m, pieces, selections, definitions, ressources, calcul, attendus,
             liaisons=(), pieces_de_face=None, verifier_source=None, autoriser=()):
     """Génère les deux .rad depuis le même instantané. Aucun .inp nécessaire."""
@@ -444,6 +481,7 @@ def generer(projet, m, pieces, selections, definitions, ressources, calcul, atte
     remarques += hl.remarques_options(definitions, biblio.contacts if biblio else (),
                                       getattr(ressources, "catalogue", None))
     remarques += remarques_viscosite(definitions, types, ressources)
+    remarques += remarques_formulation(definitions, types, ressources)
     erreurs += refus
     erreurs += problemes_ams(calcul, definitions, types)
     sans = set(types) - {p for mat in definitions.materiaux if mat["actif"] for p in mat["pieces"]}

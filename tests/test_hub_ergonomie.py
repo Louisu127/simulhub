@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-VERSION : 1.1 (2026-12-22)
+VERSION : 1.2 (2026-12-25 : éléments à un point signalés au bilan) ; 1.1 (2026-12-22)
 M9, ergonomie du pré-processeur : un test par invariant (GG23–GG28, GD15–GD18, EC3–EC4, BL1–BL3, RG1–RG3).
 
 Tout se fait hors écran, sur deux cubes et un petit maillage mixte (C3D8, C3D6,
@@ -357,6 +357,19 @@ def test_avertissement_ne_bloque_pas(onglet):
     onglet.modele.calcul.provisoire = True
     a.actualiser()
     assert a.generer.isEnabled() and [m.refus for m in a.liste.motifs] == [False]
+
+
+def test_plasticite_a_un_point_au_bilan(onglet, monkeypatch):
+    """ER6 : la remarque de l'export est montrée avant la génération, rattachée à sa ligne, sans bloquer."""
+    from mailleur import hub_export_rad
+    etude_complete(onglet)
+    b, a = onglet.branche_modele, onglet.atelier_calcul
+    nom = b.definitions.materiaux[0]["nom"]
+    monkeypatch.setattr(hub_export_rad, "remarques_formulation", lambda *_: [f"{nom} : un point"])
+    for _ in range(2):                                   # le cache des interactions ne doit pas l'accumuler
+        b._bilan()
+        assert [m.texte for m in b.remarques] == [f"{nom} : un point"] and not b.motifs
+    assert ("m_materiau", 0) in b.remarques[0].cles and a.generer.isEnabled()
 
 
 def test_un_geste_un_bilan_un_rendu(onglet, monkeypatch):

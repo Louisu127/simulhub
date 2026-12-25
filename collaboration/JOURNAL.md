@@ -1,5 +1,20 @@
 # Journal de reprise partagé
 
+## 2026-12-25 — Claude — M10, écrasement de tube — en revue
+
+- Branche `claude/project-thread-7lm7is` → `main`, base `a6e6715`. Nouveau : `exemples/Demonstrations/Ecrasement de tube/`. Modifiés : creer_etudes 1.10, test_hub_demonstrations 1.10, docs/demonstrations.md 1.13, ROADMAP, docs/etat_versions v3.86. Aucun module de SimulHub modifié.
+- Écrasement axial choisi : une théorie existe (Alexander, Abramowicz-Jones). Solides, car les coques ne sont pas commencées.
+- Tube balayé suivant son axe : en révolution, le profil est découpé en quadrangles trop irréguliers.
+- Vérifié sous Linux : étude ouverte, maillée et générée dans la fenêtre, avec des gabarits d’essai ; calcul axisymétrique séparé (69 kN pour le tube entier, théorie 48 à 76 kN).
+- Réserve : le contrôle 3D qui relit le .rad donne 51 ou 85 kN selon la raideur anti-sablier choisie. Il confirme les plis, pas l’effort.
+- Non vérifié : Windows, vrai catalogue CFG, Starter, Engine.
+- 25/12, premier calcul de Louis : **pas d’auto-contact** à 60 mm. À sa demande, course portée à 75 mm (5 ms). Les calculs séparés prévoyaient le contact dès 21 à 28 mm : écart non expliqué, T01 ou capture demandés. etat_versions v3.87.
+- 25/12, capture de Louis : le tube se tasse (rayon et épaisseur en hausse) et ne fait qu’un grand pli. Forme retrouvée par un calcul séparé quand la stabilisation de flexion d’un élément à un point reste élastique. Tube passé en Isolid 17, Icpre 1. **Le choix automatique (Isolid 24) peut donc mal convenir à la flexion plastique** ; à confirmer par le calcul de Louis avant d’en tirer une règle. etat_versions v3.88.
+- 25/12 : **version en Isolid 17 calculée et acceptée par Louis.** Valeurs non transmises. À proposer : avertir quand Isolid 24 est utilisé avec un matériau plastique en flexion. etat_versions v3.89.
+- 25/12, T01 de Louis relu : effort moyen 17,2 kN sur le quart, 1 288 J, pic 25,0 kN (attendu 17,1 kN, 1 280 J, environ 25 kN). **Conforme.**
+- **Décision de Louis (25/12) : avertir quand un métal plastique est sur des éléments à un point.** ER6 dans hub_export_rad 1.18, montré par hub_gui_definitions 1.15. Aucun refus, choix automatique inchangé. etat_versions v3.90.
+- Prochaine action : fusion par Louis.
+
 ## 2026-12-25 — Claude — Page Études en trois colonnes — en revue
 
 - Branche `claude/project-thread-a7vjw8` → `main`, base `a6e6715`. Demande de Louis. Nouveau : `bureau/hub_gui_liste_etudes.py`. Fichiers partagés : hub_gui 7.5 (G39), hub_gui_etude 1.5, hub_carte 1.3, hub_theme 1.10, hub_etat 1.7 (E10, E11), hub_reglages 1.16, catalogue anglais, docs/etat_versions v3.85.

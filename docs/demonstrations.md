@@ -1,6 +1,6 @@
 # Études de démonstration (lot M10)
 
-**Version de ce fichier : 1.12 (2026-12-25 : traction calculée jusqu'à la rupture ; 1.11 : traction, striction raffinée et course plus longue ; 1.10 : résultats du levier, forces à dériver ; 1.9 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
+**Version de ce fichier : 1.17 (2026-12-25 : résultats du tube, avertissement sur les éléments à un point ; 1.16 : tube accepté par Louis ; 1.15 : tube en éléments à intégration complète ; 1.14 : tube écrasé de 75 mm ; 1.13 : écrasement de tube ; 1.12 : traction calculée jusqu'à la rupture ; 1.11 : traction, striction raffinée et course plus longue ; 1.10 : résultats du levier, forces à dériver ; 1.9 : traction jusqu'à rupture ; 1.8 : levier sur pivot ; 1.7 : contact de démonstration ; 1.6 : élastomère accepté ; 1.5 : élastomère entre deux plateaux, raideur du contact ; 1.4 : compression d'un élastomère ; 1.3 : études prêtes à lancer, plaque plastique seule ; 1.2 : loi des matériaux ; 1.1 : bille sur plaque ; 1.0 : poutre en flexion)**
 
 Études complètes à ouvrir, modifier et calculer dans SimulHub, du `.step` aux
 courbes. Elles sont dans `exemples/Demonstrations/`, visibles d'office dans la
@@ -13,6 +13,7 @@ liste des études. Elles montrent le parcours ; elles ne qualifient pas le solve
 | Compression d'un élastomère | Livrée, calculée et acceptée par Louis (25/12). Force relevée non consignée |
 | Assemblage mécanique (levier sur pivot) | Livré et calculé par Louis (25/12) : 1 500 N sur la butée, pivot conforme |
 | Traction jusqu'à rupture | Livrée et calculée par Louis (25/12) : 36,5 kN au maximum, rupture entre 5,5 et 5,7 mm |
+| Écrasement de tube | Livré, calculé et accepté par Louis (25/12). Effort moyen 17,2 kN, conforme |
 
 Aucun `.rad` n'est livré : les générer fait partie de la démonstration.
 
@@ -263,6 +264,7 @@ avec une loi tabulée (LAW36) et un **critère de rupture** (/FAIL/BIQUAD).
 3. **Mailler** : environ 23 000 hexaèdres linéaires, balayés d'une tête à l'autre.
 4. **Calcul → Vérifier et générer → Générer les deux .rad**, puis Starter, Engine et conversions.
    Compter environ 53 000 cycles (estimation). L'avertissement sur le mass scaling est normal.
+   Celui sur les éléments à un point d'intégration aussi : l'éprouvette est tirée sans fléchir, et le calcul de Louis est conforme.
 
 ### Résultats attendus
 
@@ -294,6 +296,57 @@ la striction commence là. Forces lues sur le **quart** de modèle.
 
 **Limite du matériau.** La courbe est reconstituée à partir de valeurs de manuel (AISI 4140 pris comme analogue) et
 BIQUAD n'est pas calibré sur un essai : c3 = 0,58 vient de la striction à rupture. À ne pas utiliser pour une étude.
+
+## Écrasement de tube
+
+Tube en acier S235 plastique (diamètre moyen 40 mm, épaisseur 2 mm, hauteur 100 mm), écrasé suivant son axe entre
+deux plateaux. Il se plisse en accordéon. L'étude montre l'**auto-contact**, les plis et l'**énergie absorbée**.
+
+- Quart de modèle : les plans x = 0 et y = 0 sont des symétries. **Multiplier efforts et énergies par 4** pour le tube entier.
+- La base du tube est encastrée. Le plateau haut descend de 75 mm en 5 ms, en partant du repos. Le plateau bas,
+  fixe, retient le premier pli, qui descend sous la base.
+- Trois contacts : « Plis du tube » (le tube sur lui-même) et un contact par plateau.
+- Tube en éléments à **intégration complète** (Isolid 17, 8 points), réglés dans la propriété « Tube integration complete ».
+  Le calcul est plus long qu'avec un point par élément. Les plateaux gardent le choix automatique.
+- Éléments solides : 3 à 4 mailles dans l'épaisseur. Un tube plus mince demanderait des coques, que SimulHub ne traite pas encore.
+- **Mass scaling** (/DT/NODA/CST) : pas de temps tenu à 6 × 10⁻⁸ s. Masse ajoutée attendue : 30 à 37 %.
+- La loi ne dépend pas de la vitesse. Un écrasement deux fois plus lent baisse l'effort moyen de 3 % seulement (calcul axisymétrique).
+
+### Marche à suivre
+
+1. Étude `Ecrasement de tube` du projet `Demonstrations`. Ouvrir `geometrie/tube.step` dans la page Modèle.
+2. Rien à importer ni à activer après une installation neuve (voir [Bibliothèques](#bibliothèques)).
+3. **Mailler** : environ 24 000 hexaèdres linéaires, balayés suivant la hauteur.
+4. **Calcul → Vérifier et générer → Générer les deux .rad**, puis Starter, Engine et conversions.
+   Compter environ 83 000 cycles (estimation). Le message sur le mass scaling est normal.
+
+### Résultats attendus
+
+Valeurs sur le **quart** de modèle, à 75 mm de course.
+
+| Grandeur | Théorie | Calcul axisymétrique séparé | Où la lire |
+| --- | --- | --- | --- |
+| Effort moyen | **12,1 à 19,1 kN** (48 à 76 kN entier) | 17,1 kN (68 kN entier) | Énergie interne du tube / course |
+| Énergie absorbée | 910 à 1 430 J | 1 280 J | Courbes, énergie interne du tube (en mJ : diviser par 1 000) |
+| Premier pic d'effort | — | environ 25 kN, vers 6 mm | Courbes, **dérivée** de FNZ de « Contact plateau haut » |
+| Premier contact du tube sur lui-même | — | vers 21 mm | Vue 3D, vecteurs de force de contact (CONT) |
+| Rayon extérieur des plis | — | environ 29 mm | Vue 3D |
+
+- **Calcul de Louis avec OpenRADIOSS (25/12)**, sur le quart à 75 mm : effort moyen 17,2 kN, énergie absorbée 1 288 J, premier pic de 25,0 kN
+  à 4,1 mm. L'énergie de contact monte vers 25 mm : les plis commencent à se toucher un peu avant. L'énergie cinétique est négligeable à la fin.
+- **La théorie donne une fourchette, pas une valeur.** Borne basse : Alexander, `P = 6 σ₀ t √(D t)`. Borne haute :
+  Abramowicz et Jones, `P = M₀ (20,79 √(D/t) + 11,90) / k`, avec `M₀ = σ₀ t² / (2√3)` et `k = 0,86 − 0,568 √(t/D)`
+  ([source](https://journals.utm.my/aej/article/download/15458/6967/47239)). Elles supposent un métal sans écrouissage. σ₀ est ici
+  la contrainte moyenne de la loi jusqu'à la déformation moyenne des plis, soit 452 à 461 MPa : c'est un choix, qui pèse sur le résultat.
+- **Pourquoi l'intégration complète.** Avec Isolid 24 (un point, choix automatique de SimulHub), Louis a obtenu un tube qui se tasse et
+  s'élargit, avec un seul grand pli à 60 mm. Un calcul séparé retrouve cette forme quand la raideur de flexion interne des éléments
+  reste élastique pendant que le métal plastifie. Passé en Isolid 17, avec une course de 75 mm, le modèle fonctionne chez Louis. SimulHub avertit désormais avant la génération. Comparer les deux formulations est un bon essai.
+- **Course de 75 mm** : ne pas dépasser 80 mm environ. Tous les plis sont alors tassés et l'effort monte très vite.
+- L'effort oscille à chaque pli. Comparer l'effort **moyen**, pas une valeur instantanée.
+- Un petit calcul 3D à un point, qui relit le `.rad`, garde des plis en accordéon sur tout le tour. Son effort varie de 51 à 85 kN (tube entier)
+  selon la raideur anti-sablier : même sensibilité. Le calcul axisymétrique, à intégration complète, n'a pas ce réglage.
+- À contrôler dans le listing : énergie cinétique petite devant l'énergie interne.
+- Ces calculs ne disent rien du solveur lui-même. La vérification du solveur vient du calcul de Louis, ci-dessus.
 
 ## Bibliothèques
 

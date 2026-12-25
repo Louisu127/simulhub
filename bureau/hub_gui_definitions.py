@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — hub_gui_definitions.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.14 (2026-12-22, M9 : bilan cliquable, états dans l'arbre, fiches de branche et de pièce, GD15–GD18) ; 1.13 (2026-12-22, M6 : articulations, points entraînés, contrôle des jeux, GD14) ; 1.12 (2026-12-22, M6 : choix d'un type de contact, GD13) ; 1.11 (2026-12-22, M6 : rôles de contact sur des sélections, GD12) ; 1.10 (2026-12-21, rotations RBODY) ; 1.9 (2026-12-21, repères cartésiens fixes) ; 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
+VERSION : 1.15 (2026-12-25 : formulation à un point signalée au bilan, ER6) ; 1.14 (2026-12-22, M9 : bilan cliquable, états dans l'arbre, fiches de branche et de pièce, GD15–GD18) ; 1.13 (2026-12-22, M6 : articulations, points entraînés, contrôle des jeux, GD14) ; 1.12 (2026-12-22, M6 : choix d'un type de contact, GD13) ; 1.11 (2026-12-22, M6 : rôles de contact sur des sélections, GD12) ; 1.10 (2026-12-21, rotations RBODY) ; 1.9 (2026-12-21, repères cartésiens fixes) ; 1.7 (2026-12-21 : contrôles communs au bilan CAO et à l’export natif) ; 1.6 (2026-12-20, import depuis les fiches CAO) ; 1.5 (2026-12-20, propriétés solides et paramètres d'étude) ; 1.4 (rôles de contact et symboles en 3D) ; 1.3 (export natif Starter et Engine) ; 1.2 (affectations orphelines) ; 1.1 (2026-12-20 : points de référence et liaisons rigides, GD9–GD10) ;
           1.0 (2026-12-19 : onglet Modèle de l'onglet CAO, GD1–GD8)
 ================================================================================
 
@@ -124,7 +124,7 @@ from coeur.hub_langue import marquer, tr
 from mailleur import hub_articulations as ha, hub_jeux as hj
 from mailleur import hub_definitions_cao as dc, hub_export_rad as export, hub_liaisons as hl
 
-__version__ = "1.14"
+__version__ = "1.15"
 
 ROLE = Qt.UserRole
 # Clés des lignes de l'arbre : (genre, rang) ; branches : (BRANCHE, nom).
@@ -1649,6 +1649,9 @@ class BrancheModele(QObject):
                     self.definitions, types, self.ressources() if actifs else None, o.modele.calcul.provisoire,
                     selections=o.modele.selections)
                 problemes += self._interactions()
+                if actifs:                               # nouvelle liste : `_rendu_interactions` est gardé en cache
+                    self.definitions.remarques = self.definitions.remarques + export.remarques_formulation(
+                        self.definitions, types, self.ressources())
         elif any(ligne["actif"] for ligne in self.definitions.materiaux + self.definitions.contacts):
             motif = getattr(self.ressources(), "motif_catalogue", "")
             if motif:
