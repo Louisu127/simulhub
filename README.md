@@ -1,81 +1,67 @@
-<!-- Version de ce fichier : 1.44 (2026-12-26 : page d'accueil courte et illustrée, détail déplacé dans docs/PRESENTATION.md). Versions précédentes : docs/etat_versions.md et historique Git. Images : .github/accueil/ -->
+<!-- Version de ce fichier : 1.45 (2026-12-26 : page d'accueil épurée). Détail : docs/PRESENTATION.md. Versions précédentes : docs/etat_versions.md. Images : .github/accueil/ -->
+<p align="center">
+  <img src=".github/accueil/logo.png" alt="" width="96">
+</p>
+
 <h1 align="center">SimulHub</h1>
 
-<p align="center"><b>De la CAO aux courbes de résultats, pour vos calculs de dynamique explicite.</b></p>
-
 <p align="center">
-  <a href="https://github.com/Louisu127/simulhub/releases/latest"><img src="https://img.shields.io/github/v/release/Louisu127/simulhub?label=version&color=2563eb" alt="Dernière version"></a>
-  <img src="https://img.shields.io/badge/Windows-64%20bits-2563eb" alt="Windows 64 bits">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-2563eb" alt="licence MIT"></a>
+  <b>La simulation mécanique, de la CAO aux résultats.</b><br>
+  Préparez, lancez et exploitez vos calculs OpenRADIOSS dans une seule application.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Louisu127/simulhub/releases/latest"><b>Télécharger pour Windows</b></a> ·
-  <a href="docs/utilisateur/README.md">Guide de l'utilisateur</a> ·
-  <a href="README.en.md">English</a>
+  <a href="https://github.com/Louisu127/simulhub/releases/latest"><b>Télécharger</b></a>
+  &nbsp;·&nbsp; <a href="docs/README.md">Documentation</a>
+  &nbsp;·&nbsp; <a href="docs/demonstrations.md">Démonstrations</a>
+  &nbsp;·&nbsp; <a href="README.en.md">English</a>
 </p>
 
-<img src=".github/accueil/impact.fr.gif" alt="Une bille en caoutchouc s'écrase sur un mur puis rebondit, contrainte de von Mises dans la vue 3D de SimulHub" width="100%">
+<p align="center">
+  <a href="https://github.com/Louisu127/simulhub/releases/latest"><img src="https://img.shields.io/github/v/release/Louisu127/simulhub?style=flat-square&label=version&color=2563eb" alt="Dernière version"></a>
+  <img src="https://img.shields.io/badge/Windows-64_bits-2563eb?style=flat-square" alt="Windows 64 bits">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-2563eb?style=flat-square" alt="licence MIT"></a>
+</p>
 
-<p align="center"><i>Bille en caoutchouc contre un mur : calcul OpenRADIOSS relu dans la vue 3D.</i></p>
+<p align="center">
+  <img src=".github/accueil/impact.fr.webp" alt="Vue 3D de SimulHub : une bille en caoutchouc s'écrase sur un mur puis rebondit, colorée par la contrainte de von Mises" width="100%">
+</p>
 
-SimulHub prépare le modèle, lance le solveur [OpenCourant / OpenRADIOSS](docs/DEPENDANCES.md) et affiche les résultats, dans une seule application. Libre, en français et en anglais.
+## Fonctionnalités
 
-## Du fichier STEP au calcul
+- **Préparer** : import STEP, IGES et BREP, maillage en tétraèdres ou hexaèdres, matériaux, contacts, liaisons et chargements.
+- **Calculer** : génération des fichiers `.rad`, lancement du solveur et suivi des calculs.
+- **Exploiter** : vue 3D animée, coupes et sondes, courbes dérivées, filtrées et comparées.
+- **Organiser** : projets, études et avancement de chaque étape, lus directement dans vos dossiers.
 
-<img src=".github/accueil/modele.fr.gif" alt="Les étapes dans SimulHub : ouvrir la CAO, mailler, matériaux, contacts, liaisons, réglages du calcul" width="100%">
+[Toutes les fonctionnalités](docs/PRESENTATION.md)
 
-## Suivre et exploiter
+<p align="center">
+  <img src=".github/accueil/modele.fr.webp" alt="Les six étapes de préparation d'un calcul, de l'ouverture de la CAO à la génération" width="100%">
+</p>
 
-<table>
-  <tr>
-    <td width="50%"><img src=".github/accueil/etudes.fr.png" alt="Page Études : avancement de chaque phase d'une étude" width="100%"></td>
-    <td width="50%"><img src=".github/accueil/courbes.fr.png" alt="Page Courbes : force de réaction et énergie cinétique" width="100%"></td>
-  </tr>
-  <tr>
-    <td align="center">Chaque étude montre où elle en est.</td>
-    <td align="center">Dériver, filtrer et comparer les courbes.</td>
-  </tr>
-</table>
+## Installation
 
-## Six études prêtes à lancer
+1. Téléchargez l'assistant `setup.exe` de la [dernière version](https://github.com/Louisu127/simulhub/releases/latest).
+2. Lancez-le et cochez **OpenCourant** pour installer aussi le solveur. Aucun droit administrateur n'est demandé.
+3. Suivez le [premier calcul](docs/utilisateur/premier_calcul.md).
 
-Livrées avec SimulHub, avec les [résultats attendus](docs/demonstrations.md).
+> [!NOTE]
+> Le préprocesseur est récent. Toutes ses fonctions ne sont pas encore validées avec le solveur réel : voir l'[avancement](collaboration/ROADMAP.md).
 
-<table>
-  <tr>
-    <td align="center" width="33%"><img src=".github/accueil/demo_poutre.png" alt="Poutre en flexion"><br>Poutre en flexion</td>
-    <td align="center" width="33%"><img src=".github/accueil/demo_bille.png" alt="Bille sur plaque"><br>Bille sur plaque</td>
-    <td align="center" width="33%"><img src=".github/accueil/demo_elastomere.png" alt="Compression d'un élastomère"><br>Compression d'un élastomère</td>
-  </tr>
-  <tr>
-    <td align="center" width="33%"><img src=".github/accueil/demo_levier.png" alt="Levier sur pivot"><br>Levier sur pivot</td>
-    <td align="center" width="33%"><img src=".github/accueil/demo_traction.png" alt="Traction jusqu'à rupture"><br>Traction jusqu'à rupture</td>
-    <td align="center" width="33%"><img src=".github/accueil/demo_tube.png" alt="Écrasement de tube"><br>Écrasement de tube</td>
-  </tr>
-</table>
+## Documentation
 
-## Installer
+| | |
+|---|---|
+| [Guide de l'utilisateur](docs/utilisateur/README.md) | Installer, modéliser, calculer, exploiter |
+| [Études de démonstration](docs/demonstrations.md) | Six études livrées, avec les résultats attendus |
+| [RadEdit](outils/RadEdit/README.md) | L'éditeur de fichiers `.rad` |
+| [Version serveur](docs/serveur/INSTALLATION_SERVEUR.md) | Calculer sur une machine distante, depuis un navigateur |
 
-1. Télécharger `SimulHub-<version>-setup.exe` depuis la [dernière version](https://github.com/Louisu127/simulhub/releases/latest).
-2. Le lancer, sans droits administrateur, et cocher **OpenCourant** pour installer aussi le solveur.
-3. Suivre le [premier calcul](docs/utilisateur/premier_calcul.md).
+## Contribuer
 
-> Le préprocesseur est récent : toutes ses fonctions ne sont pas encore validées sous Windows avec le solveur réel. Voir l'[avancement](collaboration/ROADMAP.md).
-
-## En savoir plus
-
-- [Fonctionnalités en détail, version serveur, développement](docs/PRESENTATION.md)
-- [Toute la documentation](docs/README.md)
-- [RadEdit](outils/RadEdit/README.md), l'éditeur de fichiers `.rad`
-- [Signaler un problème](https://github.com/Louisu127/simulhub/issues)
+Un défaut ou une idée ? Ouvrez une [issue](https://github.com/Louisu127/simulhub/issues). Pour proposer du code, commencez par l'[architecture](docs/ARCHITECTURE.md) et les [conventions](collaboration/CONVENTIONS.md).
 
 ## Licences
 
-SimulHub et RadEdit sont distribués sous [licence MIT](LICENSE). Les composants tiers restent soumis à leur propre licence :
-
-- Icônes Lucide / Feather : ISC / MIT, notices dans [hub_icones.py](bureau/hub_icones.py).
-- INP2RAD (Altair Engineering) : MIT, notice dans [inp2rad.py](outils/inp2rad/inp2rad.py).
-- Convertisseur ANIM/VTKHDF (Kitware) : [Apache 2.0](outils/VTKHDF/openradioss-to-vtkhdf/LICENSE).
-
-OpenRADIOSS/OpenCourant et Gmsh (AGPL) sont utilisés comme programmes ou processus séparés. Les bibliothèques installées et les logiciels externes conservent leurs licences respectives.
+SimulHub et RadEdit sont sous [licence MIT](LICENSE). Les composants tiers gardent la leur : [inp2rad](outils/inp2rad/inp2rad.py) (Altair, MIT), [convertisseur VTKHDF](outils/VTKHDF/openradioss-to-vtkhdf/LICENSE) (Kitware, Apache 2.0), [icônes](bureau/hub_icones.py) Lucide et Feather (ISC, MIT). OpenRADIOSS, OpenCourant et Gmsh (AGPL) sont utilisés comme programmes séparés.

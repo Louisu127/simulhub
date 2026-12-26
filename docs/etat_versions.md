@@ -11,7 +11,7 @@ Depuis la v7.5, le setup.exe pose un Python embeddable dans `SimulHub\python\` ;
 
 ### Après la v8.0, non publié — page d'accueil du dépôt (2026-12-26)
 
-- `README.md` 1.44, `README.en.md` 1.38 : page courte et illustrée. Le détail passe sans changement dans `docs/PRESENTATION.md` 1.0 et `docs/PRESENTATION.en.md` 1.0.
+- `README.md` 1.45, `README.en.md` 1.39 : page courte et illustrée, puis épurée à la demande de Louis (logo, deux animations WebP). Le détail passe sans changement dans `docs/PRESENTATION.md` 1.0 et `docs/PRESENTATION.en.md` 1.0.
 - Images et animations de l'interface 8.0 dans `.github/accueil/`, que l'installeur n'embarque pas. Aucun code modifié.
 
 ### Après la v8.0, non publié — serveur : inp2rad.py corrigé gardé (2026-12-25)
