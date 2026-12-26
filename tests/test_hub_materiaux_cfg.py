@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SimulHub — test_hub_materiaux_cfg.py — VERSION : 1.2 (2026-12-25 : plasticité et éléments à un point) ; 1.1 (2026-12-24 : LPRONY avec LAW70) ; 1.0 (2026-12-22, M5)
+"""SimulHub — test_hub_materiaux_cfg.py — VERSION : 1.3 (2026-12-26 : LAW34) ; 1.2 (2026-12-25 : plasticité et éléments à un point) ; 1.1 (2026-12-24 : LPRONY avec LAW70) ; 1.0 (2026-12-22, M5)
 
 CONTEXTE POUR REPRISE DU CODE
 Matériaux, viscosités et rupture relus comme le ferait le Starter.
@@ -33,6 +33,7 @@ BRUT = tomllib.loads(rm.chemin_schema_par_defaut().read_text(encoding="utf-8"))
 SYSTEMES = [("Mg", "mm", "s"), ("kg", "m", "s"), ("g", "mm", "ms")]
 SI = {"Mg": 1e3, "kg": 1.0, "g": 1e-3, "m": 1.0, "mm": 1e-3, "s": 1.0, "ms": 1e-3}
 PARTICULIERES = {
+    "l34_g0": 4., "l34_gi": 2.,
     "coefficient_poisson": .3, "jc_n": .4, "l36_c_hard": .2, "l36_eps_t": .3, "l36_eps_m": .6,
     "og_mu1": 1.5, "og_alpha1": 2.5, "og_mu2": -.4, "og_alpha2": -3.5, "og_mu3": .2, "og_alpha3": 7.5,
     "jct_limite_elastique": 250, "jct_resistance": 410, "bq_m_flag": 0, "l88_traction": -1,

@@ -1,6 +1,6 @@
 # ==============================================================================
 # RadEdit — schéma de la bibliothèque de matériaux
-# version = 0.10
+# version = 0.11
 # ==============================================================================
 #
 # CONTEXTE POUR REPRISE
@@ -48,6 +48,7 @@
 #
 # HISTORIQUE
 # ----------
+#   0.11 (2026-12-26, M16.3) : LAW34 (Boltzmann), élastomères compacts.
 #   0.10 (2026-12-26, M16.2) : données thermiques documentaires.
 #   0.9 (2026-12-26, M16.1) : capacités documentaires des lois et unités
 #       multiphysiques ; aucune nouvelle carte ni modification de /BEGIN.
@@ -66,7 +67,7 @@
 # ==============================================================================
 
 [general]
-version = "0.10"
+version = "0.11"
 
 
 # ==============================================================================
@@ -89,7 +90,7 @@ description = "Matériau à seuil d'élasticité : aciers, alliages d'aluminium,
 
 [types.elastomere]
 libelle = "Élastomère"
-description = "Caoutchouc et élastomères pleins : lois hyperélastiques Mooney-Rivlin, Néo-Hooke, Ogden, Arruda-Boyce, ajustement sur une courbe d'essai, ou visco-hyperélastique LAW62."
+description = "Caoutchouc et élastomères pleins : lois hyperélastiques Mooney-Rivlin, Néo-Hooke, Ogden, Arruda-Boyce, ajustement sur une courbe d'essai, viscoélastique LAW34, ou visco-hyperélastique LAW62."
 
 [types.mousse]
 libelle = "Mousse"
@@ -869,6 +870,28 @@ description = "EI_REF : taille d'élément pour laquelle c1 à c5 ont été cali
 unite = "mm"
 
 
+# --- Viscoélasticité linéaire (LAW34, élastomère compact) ----------------------
+
+[parametres.l34_bulk]
+libelle = "Module de compressibilité K"
+description = "Module volumique élastique, strictement positif."
+unite = "MPa"
+
+[parametres.l34_g0]
+libelle = "Module de cisaillement initial G0"
+description = "Module à court terme, strictement positif et supérieur ou égal à Gl."
+unite = "MPa"
+
+[parametres.l34_gi]
+libelle = "Module de cisaillement relaxé Gl"
+description = "Module à long terme, strictement positif."
+unite = "MPa"
+
+[parametres.l34_beta]
+libelle = "Constante de relaxation beta"
+description = "Taux de décroissance exponentielle, en inverse de seconde (Hz). Strictement positif."
+unite = "Hz"
+
 # ==============================================================================
 # COURBES
 # ==============================================================================
@@ -1122,6 +1145,12 @@ libelle = "LAW62 (visco-hyperélastique)"
 types = ["mousse", "elastomere"]
 parametres = ["l62_mu_max", "l62_vflag", "l62_rflag"]
 series = ["l62_ogden", "l62_prony"]
+
+[[groupes]]
+nom = "law34"
+libelle = "LAW34 (Boltzmann)"
+types = ["elastomere"]
+parametres = ["l34_bulk", "l34_g0", "l34_gi", "l34_beta"]
 
 [[groupes]]
 nom = "elastomere"
@@ -1746,7 +1775,80 @@ valeurs.MAT_ALPHA33 = "og_alpha3"
 reperes = ["MAT_ALPHA6"]
 facultative = true
 
-# --- Élastomères, Arruda-Boyce (LAW92) --------------------------------------
+# --- Viscoélasticité linéaire — LAW34 (élastomères compacts) ------------------
+# OpenCourant b86362f, matl34_boltzman.cfg (FORMAT radioss51) et hm_read_mat34.F.
+# La branche matériau compact ne configure pas les paramètres de mousse.
+
+[modeles.law34]
+genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "OpenCourant b86362f : hm_read_mat34.F, SOLID_ISOTROPIC ; format radioss51 dans matl34_boltzman.cfg" }
+type = "elastomere"
+libelle = "Boltzmann viscoélastique — LAW34"
+famille = "MAT"
+alias = "LAW34"
+entete = "/MAT/LAW34/{id}"
+obligatoires = ["masse_volumique", "l34_bulk", "l34_g0", "l34_gi", "l34_beta"]
+
+[[modeles.law34.controles]]
+motif = "La masse volumique doit être strictement positive"
+element = "masse_volumique"
+min = 0
+exclues = ["min"]
+
+[[modeles.law34.controles]]
+motif = "Le module de compressibilité K doit être strictement positif"
+element = "l34_bulk"
+min = 0
+exclues = ["min"]
+
+[[modeles.law34.controles]]
+motif = "Le module de cisaillement initial G0 doit être strictement positif"
+element = "l34_g0"
+min = 0
+exclues = ["min"]
+
+[[modeles.law34.controles]]
+motif = "Le module de cisaillement relaxé Gl doit être strictement positif"
+element = "l34_gi"
+min = 0
+exclues = ["min"]
+
+[[modeles.law34.controles]]
+motif = "La constante de relaxation beta doit être strictement positive"
+element = "l34_beta"
+min = 0
+exclues = ["min"]
+
+[[modeles.law34.controles]]
+motif = "Le module Gl ne doit pas dépasser G0"
+element = "l34_gi"
+au_plus = "l34_g0"
+
+[[modeles.law34.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.law34.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.law34.lignes]]
+reperes = ["MAT_BULK"]
+valeurs.MAT_BULK = "l34_bulk"
+
+[[modeles.law34.lignes]]
+reperes = ["MAT_G0", "MAT_GI", "MAT_DECAY"]
+valeurs.MAT_G0 = "l34_g0"
+valeurs.MAT_GI = "l34_gi"
+valeurs.MAT_DECAY = "l34_beta"
+
+[[modeles.law34.lignes]]
+reperes = ["MAT_P0", "MAT_PHI", "MAT_GAMA0"]
+valeurs.MAT_P0 = "=0"
+valeurs.MAT_PHI = "=0"
+valeurs.MAT_GAMA0 = "=0"
+
+# --- Hyperélasticité Arruda-Boyce (LAW92) -------------------------------------
 
 [modeles.arruda_boyce]
 genre = "loi"

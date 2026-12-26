@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""SimulHub — M16.1–2 — VERSION : 1.1 (2026-12-26).
+"""SimulHub — M16.1–3 — VERSION : 1.2 (2026-12-26).
 
 M14 : capacité inconnue par défaut, schémas anciens et fichiers RAD
 inchangés ; unités à dimensions distinctes. Aucun solveur nécessaire.
 """
 import copy
+import os
 from dataclasses import replace
 from pathlib import Path
 import tempfile
@@ -12,10 +13,11 @@ import tomllib
 import unittest
 
 from radcoeur import rad_materiaux as rm
-from radcoeur.rad_cartes import Carte, Catalogue, Gabarit, analyser_format, nommer_champs
+from radcoeur.rad_cartes import (Carte, Catalogue, Gabarit, analyser_format, nommer_champs,
+                                 charger_catalogue)
 from radcoeur.rad_unites import convertir, systeme
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 
 def _catalogue_elastique():
@@ -38,7 +40,7 @@ class CapacitesMateriaux(unittest.TestCase):
 
     def test_lois_historiques_et_filtre_explicite(self):
         lois = self.schema.modeles_du_genre("loi")
-        self.assertEqual(len(lois), 16)
+        self.assertEqual(len(lois), 17)
         self.assertEqual(lois, self.schema.modeles_du_genre("loi", formulation="lagrangienne"))
         for formulation in ("ale", "eulerienne", "sph"):
             self.assertEqual([], self.schema.modeles_du_genre("loi", formulation=formulation))
@@ -237,6 +239,105 @@ class DonneesThermiques(unittest.TestCase):
             a = rm.composer_insertion(self.schema, _catalogue_elastique(), m, "elastique", unites, 1)
             b = rm.composer_insertion(self.schema, _catalogue_elastique(), lu, "elastique", unites, 1)
             self.assertEqual(a, b)
+
+
+def _catalogue_law34():
+    def g(fmt, noms):
+        return Gabarit(format=fmt, commentaire="", champs=nommer_champs(analyser_format(fmt), noms, ""))
+    cat = Catalogue(version="radioss2026", racine=None)
+    carte = Carte(cle="MAT_VISCO_ELASTIC_BOLTZMAN", alias=("BOLTZMAN", "LAW34"), famille="MAT",
+                  gabarits=(g("%-100s", ["TITLE"]), g("%20lg", ["MAT_RHO"]),
+                            g("%20lg%20lg", ["MAT_RHO", "Refer_Rho"]),
+                            g("%20lg", ["MAT_BULK"]),
+                            g("%20lg%20lg%20lg", ["MAT_G0", "MAT_GI", "MAT_DECAY"]),
+                            g("%20lg%20lg%20lg", ["MAT_P0", "MAT_PHI", "MAT_GAMA0"])))
+    cat.cartes[carte.cle] = carte
+    for alias in carte.alias:
+        cat._par_alias[alias] = carte
+    return cat
+
+
+class Loi34(unittest.TestCase):
+    def setUp(self):
+        self.schema = rm.charger_schema()
+        self.m = rm.Materiau("Elastomere test", type="elastomere", profil={"loi": "law34"},
+                             valeurs={"masse_volumique": rm.Valeur(1100., "kg/m3"),
+                                      "l34_bulk": rm.Valeur(100., "MPa"),
+                                      "l34_g0": rm.Valeur(4., "MPa"),
+                                      "l34_gi": rm.Valeur(2., "MPa"),
+                                      "l34_beta": rm.Valeur(50., "Hz")})
+
+    def test_profil_et_onglet(self):
+        self.assertTrue(rm.profil_compatible(self.schema, self.m.type, self.m.profil))
+        self.assertFalse(rm.profil_compatible(self.schema, "mousse", self.m.profil))
+        self.assertIn(self.schema.modeles["law34"], self.schema.modeles_du_genre("loi", "elastomere"))
+        self.assertTrue(any(g.nom == "law34" for g in self.schema.groupes_du_type("elastomere")))
+        self.assertFalse(any(g.nom == "law34" for g in self.schema.groupes_du_type("mousse")))
+
+    def _verifier_carte(self, catalogue):
+        # Valeurs d'essai synthétiques ; aucune donnée matériau livrée.
+        for unites, attendu in (
+            (("kg", "m", "s"), (1100., 1e8, 4e6, 2e6, 50.)),
+            (("Mg", "mm", "s"), (1.1e-9, 100., 4., 2., 50.)),
+            (("g", "mm", "ms"), (.0011, 100., 4., 2., .05)),
+        ):
+            with self.subTest(unites=unites, version=catalogue.version):
+                ins = rm.composer_insertion(self.schema, catalogue, self.m, "law34",
+                                            systeme(*unites), 7)
+                lignes = [l for l in ins.texte.splitlines() if not l.startswith("#")]
+                self.assertEqual(len(lignes), 6)
+                self.assertEqual(lignes[0], "/MAT/LAW34/7")
+                self.assertEqual(lignes[1].strip(), self.m.nom)
+                self.assertEqual(len(lignes[2]), 40)
+                self.assertEqual(lignes[2][20:].strip(), "")  # densité de référence facultative
+                self.assertEqual(len(lignes[3]), 20)
+                self.assertEqual(len(lignes[4]), 60)
+                self.assertEqual(len(lignes[5]), 60)
+                lus = (float(lignes[2][:20]), float(lignes[3]),
+                       *(float(lignes[4][i:i+20]) for i in range(0, 60, 20)))
+                for a, b in zip(lus, attendu, strict=True):
+                    self.assertAlmostEqual(a/b, 1., places=10)
+                self.assertEqual([float(lignes[5][i:i+20]) for i in range(0, 60, 20)], [0., 0., 0.])
+                self.assertFalse(ins.ids_courbes)
+
+    def test_composition_dans_trois_systemes(self):
+        self._verifier_carte(_catalogue_law34())
+
+    def test_catalogue_reel_si_disponible(self):
+        racine = os.environ.get("SIMULHUB_CFG_RADIOSS")
+        if not racine or not Path(racine).is_dir():
+            self.skipTest("SIMULHUB_CFG_RADIOSS non donné")
+        # Même chaîne chronologique que RadEdit (jusqu'à 2026).
+        chaine = ["radioss41", "radioss51", "radioss90", "radioss100", "radioss110",
+                  "radioss120", "radioss130", "radioss140"] + [
+                      f"radioss{annee}" for annee in range(2017, 2027)]
+        for version in ("radioss2025", "radioss2026"):
+            cat = charger_catalogue(Path(racine), version, chaine)
+            self._verifier_carte(cat)
+
+    def test_refus_et_champs_manquants(self):
+        for nom, nombre in (("masse_volumique", 0), ("l34_bulk", -1),
+                            ("l34_g0", 0), ("l34_gi", 5), ("l34_beta", 0)):
+            with self.subTest(nom=nom):
+                m = copy.deepcopy(self.m)
+                m.valeurs[nom].valeur = nombre
+                with self.assertRaises(rm.ErreurMateriaux):
+                    rm.composer_insertion(self.schema, _catalogue_law34(), m, "law34",
+                                          systeme("kg", "m", "s"), 7)
+        m = copy.deepcopy(self.m)
+        del m.valeurs["l34_beta"]
+        with self.assertRaisesRegex(rm.ErreurMateriaux, "obligatoires"):
+            rm.composer_insertion(self.schema, _catalogue_law34(), m, "law34",
+                                  systeme("kg", "m", "s"), 7)
+
+    def test_echange_profil_sans_nouveau_format(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            f = Path(dossier) / "law34.json"
+            rm.exporter([self.m], f)
+            e = rm.lire_echange(self.schema, f)
+            self.assertFalse(e.avertissement)
+            self.assertEqual(e.materiaux, [self.m])
+            self.assertIn('"format": 5', f.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

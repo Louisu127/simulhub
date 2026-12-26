@@ -1,9 +1,10 @@
 # Journal de reprise partagé
 
-## 2026-12-26 — Codex — M16.3, LAW34 viscoélasticité des élastomères compacts — en cours
+## 2026-12-26 — Codex — M16.3, LAW34 viscoélasticité des élastomères compacts — en revue
 
 - Branche `gpt6/m16-lois-viscoelastiques` → `gpt6/chantier-multiphysique`, base `853499b` (PR 108 intégrée). Schéma matériaux, tests métier et relecture CFG, documentation. Pas de modification des formats ni du mailleur. PR 109 serveur indépendante.
-- Source : catalogue OpenCourant et lecteur Starter ; vérifier la composition et les unités, documenter les limites. Aucun calcul physique validé à ce stade.
+- Livré : schéma 0.11, profil `law34` et onglet élastomère compact, contrôles et génération native. Les formats existants et les cartes des autres lois sont conservés. Sources : OpenCourant b86362f, CFG et lecteur Starter.
+- Python 3.12 et 3.13 : 18 tests réussis, 1 Qt ignoré, dont composition sur CFG LAW34 authentique avec index 2025/2026, trois systèmes d’unités. Compilation réussie ; pytest complet, GUI et calcul Starter/Engine non exécutés. [Contrat M16](M16_MATERIAUX.md).
 
 ## 2026-12-26 — Codex — Organisation du chantier multiphysique — actée
 
