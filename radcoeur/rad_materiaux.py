@@ -212,7 +212,7 @@ from .rad_cartes import (
 from .rad_insertion import LigneProposee, composer
 from .rad_unites import SystemeUnites, convertir, formater_nombre
 
-__version__ = "0.11"  # 2026-12-26 (M16.1) : capacités déclaratives (M14) ; 0.10, 2026-12-22 (M5) : contrôles déclarés par les modèles (M13) ; 0.9, 2026-12-22 : 2026-12-22 : contrôle des nombres non finis
+__version__ = "0.12"  # 2026-12-26 (M16.2) : données documentaires ; 0.11, 2026-12-26 (M16.1) : capacités déclaratives (M14) ; 0.10, 2026-12-22 (M5) : contrôles déclarés par les modèles (M13) ; 0.9, 2026-12-22 : 2026-12-22 : contrôle des nombres non finis
 # 0.7 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 NOM_SCHEMA = "rad_materiaux_lois.toml"
@@ -268,6 +268,8 @@ class Parametre:
     unite: str                        # symbole, clé de Schema.unites
     type: str = "reel"                # « reel » ou « entier »
     valeurs_admises: tuple[int, ...] = ()
+    minimum: float | None = None
+    minimum_exclu: bool = False
 
 
 @dataclass(frozen=True)
@@ -360,6 +362,7 @@ class Groupe:
     faisceaux: tuple[str, ...] = ()
     types: tuple[str, ...] = ()
     series: tuple[str, ...] = ()
+    documentaire: bool = False  # visible indépendamment du profil, non exporté en RAD
 
     def visible_pour(self, type_materiau: str) -> bool:
         """Vrai si ce groupe s'affiche pour un matériau de ce type.
@@ -621,6 +624,11 @@ class Schema:
         """Onglets à afficher pour un matériau de ce type."""
         return [g for g in self.groupes if g.visible_pour(type_materiau)]
 
+    def elements_documentaires(self) -> set[str]:
+        """Éléments stockés dans la fiche, hors composition RAD."""
+        return {nom for groupe in self.groupes if groupe.documentaire
+                for nom in groupe.elements}
+
     def libelle(self, element: str) -> str:
         """Libellé d'un paramètre, d'une courbe, d'un faisceau ou d'une série."""
         for table in (self.parametres, self.courbes, self.faisceaux, self.series):
@@ -855,6 +863,13 @@ def valider_schema(brut: dict, nom: str = NOM_SCHEMA) -> Schema:
         admises = desc.get("valeurs_admises", [])
         if not all(isinstance(v, int) for v in admises):
             raise refus(f"paramètre « {cle} » : valeurs_admises doit lister des entiers.")
+        minimum = desc.get("minimum")
+        minimum_exclu = desc.get("minimum_exclu", False)
+        if minimum is not None and (type(minimum) not in (int, float)
+                                    or not math.isfinite(minimum)):
+            raise refus(f"paramètre « {cle} » : minimum doit être un nombre fini.")
+        if type(minimum_exclu) is not bool or (minimum_exclu and minimum is None):
+            raise refus(f"paramètre « {cle} » : minimum_exclu invalide.")
         parametres[cle] = Parametre(
             nom=cle,
             libelle=str(desc.get("libelle", cle)),
@@ -862,6 +877,8 @@ def valider_schema(brut: dict, nom: str = NOM_SCHEMA) -> Schema:
             unite=unite,
             type=type_,
             valeurs_admises=tuple(admises),
+            minimum=minimum,
+            minimum_exclu=minimum_exclu,
         )
 
     courbes: dict[str, SpecCourbe] = {}
@@ -956,6 +973,8 @@ def valider_schema(brut: dict, nom: str = NOM_SCHEMA) -> Schema:
     groupes: list[Groupe] = []
     places: dict[str, str] = {}
     for desc in brut.get("groupes", []):
+        if type(desc.get("documentaire", False)) is not bool:
+            raise refus(f"groupe « {desc.get('nom', '')} » : documentaire doit être un booléen.")
         groupe = Groupe(
             nom=str(desc.get("nom", "")),
             libelle=str(desc.get("libelle", desc.get("nom", ""))),
@@ -964,6 +983,7 @@ def valider_schema(brut: dict, nom: str = NOM_SCHEMA) -> Schema:
             faisceaux=tuple(desc.get("faisceaux", [])),
             types=tuple(desc.get("types", [])),
             series=tuple(desc.get("series", [])),
+            documentaire=desc.get("documentaire", False),
         )
         for type_groupe in groupe.types:
             if type_groupe not in types:
@@ -1019,7 +1039,12 @@ def valider_schema(brut: dict, nom: str = NOM_SCHEMA) -> Schema:
         modeles[cle] = _valider_modele(cle, desc, parametres, courbes, faisceaux,
                                        series, types, refus)
 
+    documentaires = {nom for g in groupes if g.documentaire for nom in g.elements}
     for modele in modeles.values():
+        utilises = modele.elements() & documentaires
+        if utilises:
+            raise refus(f"modèle « {modele.nom} » : éléments documentaires non exportables : "
+                        + ", ".join(sorted(utilises)))
         for loi in modele.lois_compatibles:
             if loi not in modeles or modeles[loi].genre != "loi":
                 raise refus(
@@ -1339,14 +1364,17 @@ def valeur_dans_unite(schema: Schema, valeur: Valeur, unite: str, quoi: str = ""
 def controler_valeur(schema: Schema, parametre: str, nombre: float) -> str:
     """Contrôle une valeur saisie. Retourne un motif de refus, vide si correcte.
 
-    Vérifie le type entier et la liste des valeurs admises. Les bornes
-    physiques (coefficient de Poisson < 0,5…) ne sont pas vérifiées ici : ce
-    serait une règle de plus à maintenir, pour un cas que le starter signale
-    lui-même. Les plages usuelles sont dans les descriptions du schéma.
+    Vérifie le type entier, la liste des valeurs admises et le minimum
+    facultatif déclaré (dans l’unité du schéma). Les contrôles spécifiques
+    aux lois restent dans les modèles et les descriptions.
     """
     spec = schema.parametres[parametre]
     if not math.isfinite(nombre):
         return f"« {spec.libelle} » : valeur non finie ({nombre})."
+    if spec.minimum is not None and (nombre < spec.minimum or
+                                     (spec.minimum_exclu and nombre == spec.minimum)):
+        signe = ">" if spec.minimum_exclu else "≥"
+        return f"« {spec.libelle} » : valeur attendue {signe} {spec.minimum:g}."
     if spec.type == "entier" and float(nombre) != int(float(nombre)):
         return f"« {spec.libelle} » attend un entier."
     if spec.valeurs_admises and int(float(nombre)) not in spec.valeurs_admises:

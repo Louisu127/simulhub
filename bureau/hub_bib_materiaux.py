@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — bureau/hub_bib_materiaux.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.1 (2026-12-21, profils et saisie guidée) ; 1.0 (2026-12-19 : éditeur de la bibliothèque de matériaux sorti de
+VERSION : 1.2 (2026-12-26, données documentaires visibles) ; 1.1 (2026-12-21, profils et saisie guidée) ; 1.0 (2026-12-19 : éditeur de la bibliothèque de matériaux sorti de
           RadEdit (rad_gui 0.21), partagé par SimulHub et RadEdit Legacy)
 ================================================================================
 
@@ -70,7 +70,7 @@ from coeur.hub_langue import marquer, tr
 from radcoeur import rad_materiaux, rad_ressources
 from radcoeur.rad_cartes import ErreurRadEdit
 
-__version__ = "1.1"
+__version__ = "1.2"
 
 # Rouge lisible sur fond clair comme sur fond sombre.
 COULEUR_PROBLEME = "#D32F2F"
@@ -437,6 +437,7 @@ class BoiteBibliotheque(QDialog):
         self.guide.setEnabled(bool(modeles))
         filtre = bool(modeles) and self.guide.isChecked()
         elements = set().union(*(m.elements() for m in modeles))
+        elements.update(self.schema.elements_documentaires())
         self.requis = list(dict.fromkeys(n for m in modeles for n in m.obligatoires))
         for nom, (grille, etiquette, titre) in self.lignes_parametres.items():
             grille.setRowVisible(self.saisies[nom], not filtre or nom in elements)

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SimulHub — M16.1 — VERSION : 1.0 (2026-12-26).
+"""SimulHub — M16.1–2 — VERSION : 1.1 (2026-12-26).
 
 M14 : capacité inconnue par défaut, schémas anciens et fichiers RAD
 inchangés ; unités à dimensions distinctes. Aucun solveur nécessaire.
@@ -15,7 +15,7 @@ from radcoeur import rad_materiaux as rm
 from radcoeur.rad_cartes import Carte, Catalogue, Gabarit, analyser_format, nommer_champs
 from radcoeur.rad_unites import convertir, systeme
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 def _catalogue_elastique():
@@ -131,6 +131,111 @@ class CapacitesMateriaux(unittest.TestCase):
         for unites in (systeme("kg", "m", "s"), systeme("Mg", "mm", "s")):
             a = rm.composer_insertion(precedent, _catalogue_elastique(), m, "elastique", unites, 1)
             b = rm.composer_insertion(self.schema, _catalogue_elastique(), m, "elastique", unites, 1)
+            self.assertEqual(a, b)
+
+
+class DonneesThermiques(unittest.TestCase):
+    def setUp(self):
+        self.brut = tomllib.loads(rm.chemin_schema_par_defaut().read_text(encoding="utf-8"))
+        self.schema = rm.valider_schema(self.brut)
+        self.noms = {"capacite_thermique_massique", "conductivite_thermique",
+                     "dilatation_thermique"}
+
+    def test_groupe_commun_hors_profil(self):
+        self.assertEqual(self.noms, self.schema.elements_documentaires())
+        for type_ in ("", *self.schema.types):
+            groupes = self.schema.groupes_du_type(type_)
+            self.assertTrue(any(g.documentaire and set(g.elements) == self.noms
+                                for g in groupes))
+        for modele in self.schema.modeles.values():
+            self.assertFalse(modele.elements() & self.noms)
+
+    def test_schema_refuse_composition_documentaire(self):
+        self.brut["modeles"]["elastique"]["lignes"].append(
+            {"reperes": ["CHAMP_TEST"], "valeurs": {"CHAMP_TEST": "conductivite_thermique"}})
+        with self.assertRaisesRegex(rm.ErreurMateriaux, "documentaires"):
+            rm.valider_schema(self.brut)
+
+    def test_minimums(self):
+        for nom, nombre, valide in (
+            ("capacite_thermique_massique", 0., False),
+            ("capacite_thermique_massique", 1., True),
+            ("conductivite_thermique", -1., False),
+            ("conductivite_thermique", 0., True),
+            ("dilatation_thermique", -1e-6, True),
+            ("dilatation_thermique", float("inf"), False),
+        ):
+            with self.subTest(nom=nom, nombre=nombre):
+                self.assertEqual(not rm.controler_valeur(self.schema, nom, nombre), valide)
+
+    def test_minimum_schema_invalide(self):
+        for modifications in ({"minimum": True}, {"minimum": float("inf")},
+                              {"minimum_exclu": "oui"}, {"minimum": None, "minimum_exclu": True}):
+            with self.subTest(modifications=modifications):
+                brut = copy.deepcopy(self.brut)
+                brut["parametres"]["capacite_thermique_massique"].update(modifications)
+                with self.assertRaises(rm.ErreurMateriaux):
+                    rm.valider_schema(brut)
+
+    def test_edition_qt(self):
+        import os
+        from types import SimpleNamespace
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        try:
+            from PySide6.QtWidgets import QApplication
+        except ImportError:
+            self.skipTest("PySide6 indisponible")
+        from bureau.hub_bib_materiaux import BoiteBibliotheque
+
+        app = QApplication.instance() or QApplication([])
+        with tempfile.TemporaryDirectory() as dossier:
+            f = Path(dossier) / "bib.json"
+            m = rm.Materiau("Matériau d'essai", type="elasto_plastique",
+                            profil={"loi": "elastique"})
+            rm.enregistrer_bibliotheque([m], f)
+            b = BoiteBibliotheque(None, SimpleNamespace(chemin_bibliotheque=f, schema=self.schema))
+            try:
+                b.guide.setChecked(True)
+                indice = next(i for i, g in enumerate(self.schema.groupes) if g.documentaire)
+                self.assertTrue(b.onglets.isTabVisible(indice))
+                self.assertFalse(b.saisies["conductivite_thermique"].isHidden())
+                self.assertNotIn("conductivite_thermique", b.requis)
+                b.saisies["conductivite_thermique"].setText("-1")
+                self.assertTrue(b.relire_formulaire())
+                b.saisies["conductivite_thermique"].setText("45")
+                self.assertFalse(b.relire_formulaire())
+                self.assertEqual(b.materiaux[0].valeurs["conductivite_thermique"],
+                                 rm.Valeur(45., "W/(m.K)"))
+            finally:
+                b.deleteLater()
+
+    def test_import_export_et_composition(self):
+        m = rm.Materiau("Matériau d'essai", type="elasto_plastique", profil={"loi": "elastique"},
+                        valeurs={"masse_volumique": rm.Valeur(7850., "kg/m3"),
+                                 "module_young": rm.Valeur(210., "GPa"),
+                                 "coefficient_poisson": rm.Valeur(.3, "-")})
+        enrichi = copy.deepcopy(m)
+        enrichi.valeurs.update({"capacite_thermique_massique": rm.Valeur(.5, "kJ/(kg.K)"),
+                               "conductivite_thermique": rm.Valeur(45., "W/(m.K)"),
+                               "dilatation_thermique": rm.Valeur(1e-5, "1/K")})
+        with tempfile.TemporaryDirectory() as dossier:
+            f = Path(dossier) / "echange.json"
+            rm.exporter([enrichi], f)
+            e = rm.lire_echange(self.schema, f)
+            self.assertFalse(e.avertissement)
+            lu = e.materiaux[0]
+            self.assertEqual(lu.valeurs["capacite_thermique_massique"], rm.Valeur(500., "J/(kg.K)"))
+            self.assertEqual(set(lu.valeurs), set(enrichi.valeurs))
+            for nom in self.noms - {"capacite_thermique_massique"}:
+                self.assertEqual(lu.valeurs[nom], enrichi.valeurs[nom])
+            bib = Path(dossier) / "bib.json"
+            rm.enregistrer_bibliotheque([lu], bib)
+            relus, avertissement = rm.charger_bibliotheque(self.schema, bib)
+            self.assertFalse(avertissement)
+            self.assertEqual(relus, [lu])
+        for unites in (systeme("kg", "m", "s"), systeme("Mg", "mm", "s")):
+            a = rm.composer_insertion(self.schema, _catalogue_elastique(), m, "elastique", unites, 1)
+            b = rm.composer_insertion(self.schema, _catalogue_elastique(), lu, "elastique", unites, 1)
             self.assertEqual(a, b)
 
 

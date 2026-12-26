@@ -1,5 +1,11 @@
 # Journal de reprise partagé
 
+## 2026-12-26 — Codex — M16.2 données thermiques documentaires — en revue
+
+- Même PR 108, branche `gpt6/m16-socle-materiaux`. Schéma 0.10, module 0.12, éditeur partagé 1.2 : groupe thermique documentaire commun, visible avec le filtre de profil ; chaleur massique, conductivité, dilatation linéaire ; minimums déclaratifs pour la saisie.
+- Conservation JSON 4/5 et import/export, composition RAD inchangée. Aucun nouveau modèle de carte, aucun couplage thermique activé.
+- Tests ciblés Python 3.12/3.13 : 13 réussis, 1 Qt ignoré ; compilation réussie. CFG réel indisponible ici, suite complète et Windows non vérifiés. [Contrat M16](M16_MATERIAUX.md).
+
 ## 2026-12-26 — Codex — M16.1 socle multiphysique des matériaux — en revue
 
 - Branche `gpt6/m16-socle-materiaux` → `main`, base `b719d5b`. Contrat générique du schéma des lois (compatibilités de formulation, description EOS/thermique), tests et documentation ; pas de nouveau format de bibliothèque, pas de modification du mailleur ou du générateur de cartes. Aucun profil spécialisé de matière explosive.

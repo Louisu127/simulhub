@@ -1,7 +1,8 @@
-# M16.1 — Socle matériaux et formulations
+# M16 — Socle matériaux et formulations
 
-Version 1.0, 26 décembre 2026. Lot documentaire et métier, sans modification
-de la composition des cartes, du maillage, de l'interface ou du format .shm.
+Version 1.1, 26 décembre 2026. M16.1 : socle documentaire et métier.
+M16.2 : propriétés thermiques documentaires dans la bibliothèque.
+La composition des cartes, le maillage et le format .shm restent inchangés.
 
 ## Contrat du schéma
 
@@ -44,10 +45,32 @@ W/(m.K) et 1/K. Une énergie massique et une chaleur massique ne sont pas
 interchangeables, même si leurs exposants mécaniques coïncident (M3).
 Le kelvin n'est pas converti dans les systèmes de deck (U4).
 
+## M16.2 — Fiches thermiques des matériaux usuels
+
+L'onglet « Thermique (non exportée) » apparaît pour tous les types et reste
+visible en saisie guidée. Trois nouvelles valeurs facultatives : chaleur
+massique Cp (J/(kg.K)), conductivité isotrope (W/(m.K)) et dilatation
+linéaire isotrope (1/K). Aucune valeur par défaut. La source et la
+description existantes de la fiche permettent d'indiquer la provenance.
+
+Le groupe est déclaré `documentaire = true` : ses champs restent accessibles
+quel que soit le profil et ne doivent pas être référencés par une composition
+de carte. Le schéma refuse une telle association. La chaleur massique
+ne remplace pas automatiquement la capacité thermique volumique existante.
+
+Le contrôle de saisie exige Cp strictement positive, conductivité positive ou
+nulle, et une valeur finie (coefficient de dilatation signé autorisé).
+Le contrôle utilise l'unité déclarée du paramètre. À l'import, les règles
+historiques de conversion et de conservation sont inchangées ; les minimums
+sont contrôlés à l'édition, pas au chargement du JSON.
+
+Les fiches sont stockées et échangées par le JSON 4/5 existant ; aucun
+nouveau format. Aucun changement de MAT ni activation du calcul thermique.
+
 ## Limites et suite
 
-Aucune nouvelle loi, y compris LAW97, ni carte EOS n'est générée par ce
-lot. Pas de prise en charge spécialisée de modèles de détonation. Le
+Aucune nouvelle loi, y compris LAW97, ni carte EOS n'est générée par ces
+lots. Pas de prise en charge spécialisée de modèles de détonation. Le
 travail concerne le socle générique commun pour les applications
 multiphysiques non énergétiques et la préparation du futur chantier
 thermomécanique. Aucun modèle ou paramètre de matière énergétique
@@ -71,3 +94,9 @@ anciens schémas, états, refus, unités, aller-retour JSON 4/5 et égalité
 de la composition élastique dans deux systèmes d'unités. Compilation
 vérifiée. Pas de suite pytest (indisponible), pas d'essai Qt, Windows,
 CFG réel ou solveur pour ce lot.
+
+M16.2 : 13 tests métier réussis, 1 test Qt ignoré (PySide6 absent),
+sous Python 3.12 et 3.13 ; compilation réussie. Import/export, unités,
+contrôles et égalité RAD vérifiés. Le CFG réel est inaccessible dans
+l’environnement de cette session ; pas de nouvelle composition EOS ni
+validation solveur.

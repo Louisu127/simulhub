@@ -1,6 +1,6 @@
 # ==============================================================================
 # RadEdit — schéma de la bibliothèque de matériaux
-# version = 0.9
+# version = 0.10
 # ==============================================================================
 #
 # CONTEXTE POUR REPRISE
@@ -48,6 +48,7 @@
 #
 # HISTORIQUE
 # ----------
+#   0.10 (2026-12-26, M16.2) : données thermiques documentaires.
 #   0.9 (2026-12-26, M16.1) : capacités documentaires des lois et unités
 #       multiphysiques ; aucune nouvelle carte ni modification de /BEGIN.
 #   0.8 (2026-12-24, M5) : descriptions corrigées d'après le premier Starter
@@ -65,7 +66,7 @@
 # ==============================================================================
 
 [general]
-version = "0.9"
+version = "0.10"
 
 
 # ==============================================================================
@@ -182,6 +183,8 @@ dilatation_thermique         = [0, 0, 0]
 #   unite           unité de saisie, prise dans [unites]
 #   type            « reel » (défaut) ou « entier »
 #   valeurs_admises liste fermée, pour les indicateurs (facultatif)
+#   minimum         borne inférieure facultative, dans l’unité de saisie
+#   minimum_exclu   true pour une borne stricte
 
 # --- Général ------------------------------------------------------------------
 
@@ -216,6 +219,26 @@ unite = "MJ/(m3.K)"
 libelle = "Température de référence"
 description = "Température ambiante de référence (T_r), en kelvins. Vide : valeur par défaut de RADIOSS."
 unite = "K"
+
+# --- Données thermiques documentaires (hors composition RAD) ------------------
+
+[parametres.capacite_thermique_massique]
+libelle = "Chaleur massique"
+description = "Capacité thermique massique à pression constante (Cp). Donnée documentaire : non exportée en RAD ; ne remplace pas la capacité volumique requise par certaines lois."
+unite = "J/(kg.K)"
+minimum = 0
+minimum_exclu = true
+
+[parametres.conductivite_thermique]
+libelle = "Conductivité thermique"
+description = "Conductivité thermique isotrope. Donnée documentaire : aucun couplage thermique activé."
+unite = "W/(m.K)"
+minimum = 0
+
+[parametres.dilatation_thermique]
+libelle = "Dilatation thermique linéaire"
+description = "Coefficient de dilatation thermique linéaire isotrope. Donnée documentaire : aucun couplage thermique activé."
+unite = "1/K"
 
 # --- Filtrage de la vitesse de déformation (LAW2 et LAW44) -------------------
 
@@ -1013,6 +1036,12 @@ nom = "thermique"
 types = ["elasto_plastique"]
 libelle = "Thermique"
 parametres = ["temperature_fusion", "capacite_thermique_volumique", "temperature_reference"]
+
+[[groupes]]
+nom = "thermique_documentaire"
+libelle = "Thermique (non exportée)"
+documentaire = true
+parametres = ["capacite_thermique_massique", "conductivite_thermique", "dilatation_thermique"]
 
 [[groupes]]
 nom = "filtrage"
