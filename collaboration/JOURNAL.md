@@ -1,5 +1,11 @@
 # Journal de reprise partagé
 
+## 2026-12-26 — GPT — Bibliothèque de cartes préremplies — en cours
+
+- Branche `gpt6/bibliotheque-cartes-elastiques` → `main`, base `9510525`. À la demande de Louis, lot indépendant du chantier multiphysique.
+- Périmètre initial : import de cartes matériaux élastiques linéaires, via la bibliothèque existante ; aucun changement du générateur de decks, ni des autres familles.
+- Fichiers : `radcoeur/rad_materiaux.py`, tests d'import, documentation ; pas de dépendance à la PR 111.
+
 ## 2026-12-26 — Claude — Page d'accueil du dépôt illustrée — en revue
 
 - Branche `claude/project-thread-dlsnsv` → `main`, base `b719d5b`. Demande de Louis : une page d'accueil qui donne envie, moins de texte, plus d'images ou de courtes vidéos.
