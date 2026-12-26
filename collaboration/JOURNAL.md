@@ -1,10 +1,13 @@
 # Journal de reprise partagé
 
-## 2026-12-26 — GPT — Bibliothèque de cartes préremplies — en cours
+## 2026-12-26 — GPT — Bibliothèque de cartes préremplies — en revue
 
 - Branche `gpt6/bibliotheque-cartes-elastiques` → `main`, base `9510525`. À la demande de Louis, lot indépendant du chantier multiphysique.
 - Périmètre initial : import de cartes matériaux élastiques linéaires, via la bibliothèque existante ; aucun changement du générateur de decks, ni des autres familles.
 - Fichiers : `radcoeur/rad_materiaux.py`, tests d'import, documentation ; pas de dépendance à la PR 111.
+- Format d'échange JSON version 1 : cartes élastiques LAW1 autonomes et explicitement typées, converties en fiches matériaux via le même import que la bibliothèque. Pas de changement du format .shm ni de copie brute dans les decks. [Guide](../docs/cartes_preremplies.md).
+- Tests : Python 3.12, neuf tests métier réussis, dont composition LAW1 sur gabarit d'essai, unités et réattribution d'identifiant. Compilation du cœur et des tests OK. Reste la suite pytest/CI et l'essai Windows dans le logiciel ; pas de Starter réel exécuté.
+- Décision de Louis : retour aux PR vers main, chantier multiphysique séparé abandonné. Les branches non fusionnées restent conservées en attente d'une décision sur leur contenu.
 
 ## 2026-12-26 — Claude — Page d'accueil du dépôt illustrée — en revue
 

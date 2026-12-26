@@ -1,0 +1,14 @@
+{
+  "format_cartes": 1,
+  "cartes": [
+    {
+      "type": "materiau",
+      "unites": {
+        "masse": "kg",
+        "longueur": "m",
+        "temps": "s"
+      },
+      "texte": "/MAT/ELAST/1\nExemple elastique fictif\n#              RHO_I\n                7850\n#                  E                  nu\n             2.1e+11                 0.3\n"
+    }
+  ]
+}

@@ -66,3 +66,5 @@ Cas d’essai proposé : la bille sur plaque de M10, comparée au quart de modè
 - Le bureau privilégie SimulHub → Starter et Engine natifs. CalculiX garde le parcours PrePoMax. L’édition manuelle des cartes passe par RadEdit Legacy.
 - Les tests automatiques portent sur la traduction des saisies, la syntaxe, les unités, les références et la connectivité. Les six anciens cas de qualification ne constituent plus une condition de fusion. Les démonstrations et l’interprétation physique restent distinctes des contrôles du générateur.
 - Avant M11, revoir avec Louis l’import CAO, le maillage, la modélisation 3D, les bibliothèques, les conditions, les chargements, la sauvegarde, la paire .rad, le pipeline et la couverture du solveur. Documenter les limites de chaque poste.
+
+- 26/12 : abandon du chantier multiphysique sur branche longue. Lot indépendant « cartes préremplies » vers `main`, première étape limitée aux matériaux élastiques LAW1 : import par la bibliothèque existante ([guide](../docs/cartes_preremplies.md)), en revue. Les autres familles ne sont pas prises en charge dans ce lot.
