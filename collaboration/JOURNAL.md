@@ -1,5 +1,10 @@
 # Journal de reprise partagé
 
+## 2026-12-26 — Codex — M16.4, LAW95 et LAW100 Yeoh — en revue
+
+- Même PR 111, branche `gpt6/m16-lois-viscoelastiques` → `gpt6/chantier-multiphysique`, base de travail 7f76da4. Schéma 0.12 : deux profils d’élastomère, Bergström-Boyce et Yeoh (MNF réseau d’équilibre uniquement), contrôles et composition native. Aucun changement de format ni de mailleur. CFG et lecteurs OpenCourant b86362f.
+- Python 3.12/3.13 : 22 tests ciblés réussis, 1 Qt ignoré ; CFG authentiques des trois lois et index 2025/2026, trois systèmes d’unités. Compilation vérifiée. Le catalogue d’essai reste partiel ; suite pytest globale et solveur réel non exécutés. [Contrat M16](M16_MATERIAUX.md).
+
 ## 2026-12-26 — Codex — M16.3, LAW34 viscoélasticité des élastomères compacts — en revue
 
 - Branche `gpt6/m16-lois-viscoelastiques` → `gpt6/chantier-multiphysique`, base `853499b` (PR 108 intégrée). Schéma matériaux, tests métier et relecture CFG, documentation. Pas de modification des formats ni du mailleur. PR 109 serveur indépendante.

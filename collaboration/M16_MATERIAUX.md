@@ -1,8 +1,9 @@
 # M16 — Socle matériaux et formulations
 
-Version 1.2, 26 décembre 2026. M16.1 : socle documentaire et métier.
+Version 1.3, 26 décembre 2026. M16.1 : socle documentaire et métier.
 M16.2 : propriétés thermiques documentaires dans la bibliothèque.
 M16.3 : première nouvelle loi exportée, LAW34 pour élastomères compacts.
+M16.4 : LAW95 Bergström-Boyce et LAW100 Yeoh (équilibre seul).
 Le maillage et les formats JSON / .shm restent inchangés.
 
 ## Contrat du schéma
@@ -89,9 +90,39 @@ Références : [CFG Boltzmann (radioss110, FORMAT radioss51)](https://github.com
 Les index 2025 et 2026 référencent ce fichier hérité. Aucun CFG n'est
 livré dans SimulHub.
 
+## M16.4 — Autres modèles pour élastomères
+
+Deux profils dans le type existant `elastomere`, avec un onglet
+« Potentiel hyperélastique » partagé et un onglet propre à LAW95 :
+
+- `law95` (Bergström-Boyce) : coefficients polynomiaux et paramètres
+  du réseau secondaire. Première couverture de la carte au format
+  2024 (hérité par 2025 et 2026). D1 et la contrainte de référence
+  sont exigés explicitement pour éviter les défauts implicites ;
+  D1 est strictement positif. Les coefficients non renseignés restent
+  blancs. IFORM reste à son défaut 1 ; le coefficient de Poisson n'est
+  pas écrit. Contrôles de C, M, Sb, Ksi et module initial.
+- `law100_yeoh` : forme Yeoh du cadre MNF, réseau d'équilibre uniquement.
+  Ni fluage ni réseaux secondaires ne sont activés. D1 et C10 sont
+  explicitement positifs, C20 et C30 sont facultatifs. Ce profil écrit
+  LAW100, et non LAW94. Aucun autre profil MNF n'est annoncé.
+
+Les coefficients C sont exprimés en MPa dans la fiche et D en 1/MPa.
+Les valeurs sont converties dans les unités du Starter. La bibliothèque
+et son format ne changent pas, et les coefficients polynomiaux communs
+peuvent être conservés quand la loi est changée. La validation des
+coefficients ajustés à des essais et de la stabilité sur toute leur plage
+d'utilisation reste à faire par l'utilisateur.
+
+Sources au commit OpenCourant `b86362f` : [CFG LAW95 2024](https://github.com/OpenCourant/OpenCourant/blob/b86362f3e70a24fd6bc0d7b0cfdfaf8dd810d592/hm_cfg_files/config/CFG/radioss2024/MAT/LAW95.cfg),
+[lecteur LAW95](https://github.com/OpenCourant/OpenCourant/blob/b86362f3e70a24fd6bc0d7b0cfdfaf8dd810d592/starter/source/materials/mat/mat095/hm_read_mat95.F),
+[CFG LAW100 2020](https://github.com/OpenCourant/OpenCourant/blob/b86362f3e70a24fd6bc0d7b0cfdfaf8dd810d592/hm_cfg_files/config/CFG/radioss2020/MAT/LAW100.cfg),
+[lecteur LAW100](https://github.com/OpenCourant/OpenCourant/blob/b86362f3e70a24fd6bc0d7b0cfdfaf8dd810d592/starter/source/materials/mat/mat100/hm_read_mat100.F).
+Référence complémentaire : [documentation LAW100](https://2025.help.altair.com/2025.1/hwsolvers/rad/topics/solvers/rad/mat_law100_starter_r.htm).
+
 ## Limites et suite
 
-LAW34 est ajoutée pour un usage solide non réactif. LAW97 et les cartes EOS
+LAW34, LAW95 et LAW100 (équilibre Yeoh) sont ajoutées pour un usage solide non réactif. LAW97 et les cartes EOS
 ne sont pas générées par ces lots. Pas de prise en charge spécialisée de modèles de détonation. Le
 travail concerne le socle générique commun pour les applications
 multiphysiques non énergétiques et la préparation du futur chantier
@@ -131,3 +162,9 @@ Le catalogue de cet essai ne contenait que cette définition (le reste des
 CFG n'était pas présent). La suite pytest globale et le couple
 Starter/Engine n'ont pas été exécutés. Le test M5 sur catalogue complet
 intègre désormais LAW34 et reste à lancer sur l'installation complète.
+
+M16.4 : 22 tests ciblés réussis, 1 ignoré (Qt), sous Python 3.12 et 3.13.
+Vérification des trois CFG authentiques LAW34/95/100 avec les index 2025/2026
+et trois systèmes d'unités. Test des profils, contrôles et échanges JSON.
+Le catalogue de l'essai était partiel (ces trois définitions seulement).
+La campagne M5 globale, Qt et le couple Starter/Engine restent à exécuter.

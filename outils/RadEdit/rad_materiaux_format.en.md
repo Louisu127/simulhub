@@ -1,6 +1,6 @@
 <!--
 Document : rad_materiaux_format.en.md
-File version: 1.3 (2026-12-26). Translated from rad_materiaux_format.md version 1.3.
+File version: 1.4 (2026-12-26). Translated from rad_materiaux_format.md version 1.4.
 Describes: the format of RadEdit material files, formats 4 and 5
            (rad_materiaux.py 0.11, hub_bib_materiaux.py 1.1)
 When the French document changes, update this file and the version above
@@ -36,6 +36,9 @@ and does not change generated cards. See the [M16 contract](../../collaboration/
 The `law34` profile (type `elastomere`) uses `masse_volumique`,
 `l34_bulk`, `l34_g0`, `l34_gi` and `l34_beta`. These parameters
 use the existing format; no new format number is needed.
+The `law95` and `law100_yeoh` (equilibrium only) profiles use
+`poly_cXX` coefficients in MPa and `poly_dN` coefficients in 1/MPa.
+LAW95 adds the `l95_*` parameters defined in the schema. Same JSON format.
 
 ## 1. Overall structure
 

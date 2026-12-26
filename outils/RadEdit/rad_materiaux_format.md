@@ -1,6 +1,6 @@
 <!--
 Document : rad_materiaux_format.md
-Version  : 1.3 (2026-12-26 : LAW34) ; 1.2 (2026-12-26 : distinction données / capacités du schéma) ; 1.1 (2026-12-21)
+Version  : 1.4 (2026-12-26 : LAW95 et LAW100) ; 1.3 (2026-12-26 : LAW34) ; 1.2 (2026-12-26 : distinction données / capacités du schéma) ; 1.1 (2026-12-21)
 Décrit   : le format des fichiers de matériaux de RadEdit, formats 4 et 5
            (rad_materiaux.py 0.11, hub_bib_materiaux.py 1.1)
 -->
@@ -31,6 +31,9 @@ JSON de la bibliothèque et ne changent pas les cartes générées. Voir le
 Le profil `law34` (type `elastomere`) utilise `masse_volumique`,
 `l34_bulk`, `l34_g0`, `l34_gi` et `l34_beta`. Ces paramètres
 sont gérés par le format existant, sans nouveau numéro de format.
+Les profils `law95` et `law100_yeoh` (équilibre seul) utilisent les
+coefficients `poly_cXX` en MPa et `poly_dN` en 1/MPa. LAW95 ajoute
+les paramètres `l95_*` définis dans le schéma. Même format JSON.
 
 ## 1. Structure générale
 

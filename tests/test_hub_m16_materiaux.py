@@ -40,7 +40,7 @@ class CapacitesMateriaux(unittest.TestCase):
 
     def test_lois_historiques_et_filtre_explicite(self):
         lois = self.schema.modeles_du_genre("loi")
-        self.assertEqual(len(lois), 17)
+        self.assertEqual(len(lois), 19)
         self.assertEqual(lois, self.schema.modeles_du_genre("loi", formulation="lagrangienne"))
         for formulation in ("ale", "eulerienne", "sph"):
             self.assertEqual([], self.schema.modeles_du_genre("loi", formulation=formulation))

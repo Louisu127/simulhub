@@ -1,6 +1,6 @@
 # ==============================================================================
 # RadEdit — schéma de la bibliothèque de matériaux
-# version = 0.11
+# version = 0.12
 # ==============================================================================
 #
 # CONTEXTE POUR REPRISE
@@ -48,6 +48,7 @@
 #
 # HISTORIQUE
 # ----------
+#   0.12 (2026-12-26, M16.4) : LAW95 et LAW100 (Yeoh, équilibre).
 #   0.11 (2026-12-26, M16.3) : LAW34 (Boltzmann), élastomères compacts.
 #   0.10 (2026-12-26, M16.2) : données thermiques documentaires.
 #   0.9 (2026-12-26, M16.1) : capacités documentaires des lois et unités
@@ -67,7 +68,7 @@
 # ==============================================================================
 
 [general]
-version = "0.11"
+version = "0.12"
 
 
 # ==============================================================================
@@ -90,7 +91,7 @@ description = "Matériau à seuil d'élasticité : aciers, alliages d'aluminium,
 
 [types.elastomere]
 libelle = "Élastomère"
-description = "Caoutchouc et élastomères pleins : lois hyperélastiques Mooney-Rivlin, Néo-Hooke, Ogden, Arruda-Boyce, ajustement sur une courbe d'essai, viscoélastique LAW34, ou visco-hyperélastique LAW62."
+description = "Caoutchouc et élastomères pleins : lois hyperélastiques Mooney-Rivlin, Néo-Hooke, Ogden, Arruda-Boyce, ajustement sur une courbe d'essai, viscoélastique LAW34, visco-hyperélastique LAW62 et LAW95, ou Yeoh (LAW100, équilibre)."
 
 [types.mousse]
 libelle = "Mousse"
@@ -892,6 +893,98 @@ libelle = "Constante de relaxation beta"
 description = "Taux de décroissance exponentielle, en inverse de seconde (Hz). Strictement positif."
 unite = "Hz"
 
+# --- Hyperélasticité polynomiale (LAW95 et LAW100) -----------------------------
+
+[parametres.poly_c10]
+libelle = "Coefficient C10"
+description = "Coefficient de la partie déviatorique du potentiel hyperélastique."
+unite = "MPa"
+
+[parametres.poly_c01]
+libelle = "Coefficient C01"
+description = "Coefficient de la partie déviatorique du potentiel hyperélastique."
+unite = "MPa"
+
+[parametres.poly_c20]
+libelle = "Coefficient C20"
+description = "Coefficient de la partie déviatorique du potentiel hyperélastique."
+unite = "MPa"
+
+[parametres.poly_c11]
+libelle = "Coefficient C11"
+description = "Coefficient de la partie déviatorique du potentiel hyperélastique."
+unite = "MPa"
+
+[parametres.poly_c02]
+libelle = "Coefficient C02"
+description = "Coefficient de la partie déviatorique du potentiel hyperélastique."
+unite = "MPa"
+
+[parametres.poly_c30]
+libelle = "Coefficient C30"
+description = "Coefficient de la partie déviatorique du potentiel hyperélastique."
+unite = "MPa"
+
+[parametres.poly_c21]
+libelle = "Coefficient C21"
+description = "Coefficient de la partie déviatorique du potentiel hyperélastique."
+unite = "MPa"
+
+[parametres.poly_c12]
+libelle = "Coefficient C12"
+description = "Coefficient de la partie déviatorique du potentiel hyperélastique."
+unite = "MPa"
+
+[parametres.poly_c03]
+libelle = "Coefficient C03"
+description = "Coefficient de la partie déviatorique du potentiel hyperélastique."
+unite = "MPa"
+
+[parametres.poly_d1]
+libelle = "Coefficient D1"
+description = "Coefficient de la partie volumique du potentiel hyperélastique."
+unite = "1/MPa"
+
+[parametres.poly_d2]
+libelle = "Coefficient D2"
+description = "Coefficient de la partie volumique du potentiel hyperélastique."
+unite = "1/MPa"
+
+[parametres.poly_d3]
+libelle = "Coefficient D3"
+description = "Coefficient de la partie volumique du potentiel hyperélastique."
+unite = "1/MPa"
+
+[parametres.l95_sb]
+libelle = "Facteur de rigidité Sb"
+description = "Facteur de rigidité du réseau secondaire B."
+unite = "-"
+
+[parametres.l95_a]
+libelle = "Taux de fluage A"
+description = "Taux de déformation de fluage effectif."
+unite = "1/s"
+
+[parametres.l95_c]
+libelle = "Exposant C"
+description = "Exposant du fluage, strictement compris entre -1 et 0."
+unite = "-"
+
+[parametres.l95_m]
+libelle = "Exposant M"
+description = "Exposant de contrainte, supérieur ou égal à 1."
+unite = "-"
+
+[parametres.l95_ksi]
+libelle = "Régularisation Ksi"
+description = "Paramètre de régularisation du fluage strictement positif."
+unite = "-"
+
+[parametres.l95_tau_ref]
+libelle = "Contrainte de référence"
+description = "Contrainte de référence du réseau secondaire, strictement positive."
+unite = "MPa"
+
 # ==============================================================================
 # COURBES
 # ==============================================================================
@@ -1151,6 +1244,18 @@ nom = "law34"
 libelle = "LAW34 (Boltzmann)"
 types = ["elastomere"]
 parametres = ["l34_bulk", "l34_g0", "l34_gi", "l34_beta"]
+
+[[groupes]]
+nom = "hyper_polynomial"
+libelle = "Potentiel hyperélastique"
+types = ["elastomere"]
+parametres = ["poly_c10", "poly_c01", "poly_c20", "poly_c11", "poly_c02", "poly_c30", "poly_c21", "poly_c12", "poly_c03", "poly_d1", "poly_d2", "poly_d3"]
+
+[[groupes]]
+nom = "law95"
+libelle = "LAW95 (Bergström-Boyce)"
+types = ["elastomere"]
+parametres = ["l95_sb", "l95_a", "l95_c", "l95_m", "l95_ksi", "l95_tau_ref"]
 
 [[groupes]]
 nom = "elastomere"
@@ -1849,6 +1954,160 @@ valeurs.MAT_PHI = "=0"
 valeurs.MAT_GAMA0 = "=0"
 
 # --- Hyperélasticité Arruda-Boyce (LAW92) -------------------------------------
+
+# --- Bergström-Boyce (LAW95), format radioss2024 -------------------------------
+
+[modeles.law95]
+genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "OpenCourant b86362f : hm_read_mat95.F, SOLID_ISOTROPIC" }
+type = "elastomere"
+libelle = "Bergström-Boyce — LAW95"
+famille = "MAT"
+alias = "LAW95"
+entete = "/MAT/LAW95/{id}"
+obligatoires = ["masse_volumique", "poly_c10", "poly_c01", "poly_d1", "l95_sb", "l95_a", "l95_c", "l95_m", "l95_ksi", "l95_tau_ref"]
+
+[[modeles.law95.controles]]
+motif = "La masse volumique doit être strictement positive"
+element = "masse_volumique"
+min = 0
+exclues = ["min"]
+
+[[modeles.law95.controles]]
+motif = "D1 doit être strictement positif"
+element = "poly_d1"
+min = 0
+exclues = ["min"]
+
+[[modeles.law95.controles]]
+motif = "Sb doit être strictement positif"
+element = "l95_sb"
+min = 0
+exclues = ["min"]
+
+[[modeles.law95.controles]]
+motif = "Ksi doit être strictement positif"
+element = "l95_ksi"
+min = 0
+exclues = ["min"]
+
+[[modeles.law95.controles]]
+motif = "La contrainte de référence doit être strictement positive"
+element = "l95_tau_ref"
+min = 0
+exclues = ["min"]
+
+[[modeles.law95.controles]]
+motif = "C10 + C01 doit être strictement positif"
+somme = ["poly_c10", "poly_c01"]
+min = 0
+exclues = ["min"]
+
+[[modeles.law95.controles]]
+motif = "A doit être positif ou nul"
+element = "l95_a"
+min = 0
+
+[[modeles.law95.controles]]
+motif = "C doit être strictement compris entre -1 et 0"
+element = "l95_c"
+min = -1
+max = 0
+exclues = ["min", "max"]
+
+[[modeles.law95.controles]]
+motif = "M doit être supérieur ou égal à 1"
+element = "l95_m"
+min = 1
+
+[[modeles.law95.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.law95.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.law95.lignes]]
+reperes = ["MAT_C_10", "MAT_C_01", "MAT_C_20", "MAT_C_11", "MAT_C_02"]
+valeurs.MAT_C_10 = "poly_c10"
+valeurs.MAT_C_01 = "poly_c01"
+valeurs.MAT_C_20 = "poly_c20"
+valeurs.MAT_C_11 = "poly_c11"
+valeurs.MAT_C_02 = "poly_c02"
+
+[[modeles.law95.lignes]]
+reperes = ["MAT_C_30", "MAT_C_21", "MAT_C_12", "MAT_C_03", "MAT_Sb"]
+valeurs.MAT_C_30 = "poly_c30"
+valeurs.MAT_C_21 = "poly_c21"
+valeurs.MAT_C_12 = "poly_c12"
+valeurs.MAT_C_03 = "poly_c03"
+valeurs.MAT_Sb = "l95_sb"
+
+[[modeles.law95.lignes]]
+reperes = ["MAT_D_1", "MAT_D_2", "MAT_D_3"]
+valeurs.MAT_D_1 = "poly_d1"
+valeurs.MAT_D_2 = "poly_d2"
+valeurs.MAT_D_3 = "poly_d3"
+
+[[modeles.law95.lignes]]
+reperes = ["MLAW95_A", "MLAW95_C", "MLAW95_M", "MLAW95_KSI"]
+valeurs.MLAW95_A = "l95_a"
+valeurs.MLAW95_C = "l95_c"
+valeurs.MLAW95_M = "l95_m"
+valeurs.MLAW95_KSI = "l95_ksi"
+valeurs.MAT_TAU_REF = "l95_tau_ref"
+
+# --- LAW100 Yeoh, équilibre seul (sans réseau visqueux ni fluage) -------------
+
+[modeles.law100_yeoh]
+genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "OpenCourant b86362f : hm_read_mat100.F, SOLID_ISOTROPIC" }
+type = "elastomere"
+libelle = "Yeoh — LAW100 (équilibre)"
+famille = "MAT"
+alias = "LAW100"
+entete = "/MAT/LAW100/{id}"
+obligatoires = ["masse_volumique", "poly_c10", "poly_d1"]
+
+[[modeles.law100_yeoh.controles]]
+motif = "La masse volumique doit être strictement positive"
+element = "masse_volumique"
+min = 0
+exclues = ["min"]
+
+[[modeles.law100_yeoh.controles]]
+motif = "D1 doit être strictement positif"
+element = "poly_d1"
+min = 0
+exclues = ["min"]
+
+[[modeles.law100_yeoh.controles]]
+motif = "C10 doit être strictement positif"
+element = "poly_c10"
+min = 0
+exclues = ["min"]
+
+[[modeles.law100_yeoh.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.law100_yeoh.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.law100_yeoh.lignes]]
+reperes = ["MAT_N_net", "MAT_Flag_HE", "MAT_Flag_Cr"]
+valeurs.MAT_N_net = "=0"
+valeurs.MAT_Flag_HE = "=5"
+valeurs.MAT_Flag_Cr = "=0"
+
+[[modeles.law100_yeoh.lignes]]
+reperes = ["MAT_C_10", "MAT_C_20", "MAT_C_30", "MAT_D_1"]
+valeurs.MAT_C_10 = "poly_c10"
+valeurs.MAT_C_20 = "poly_c20"
+valeurs.MAT_C_30 = "poly_c30"
+valeurs.MAT_D_1 = "poly_d1"
 
 [modeles.arruda_boyce]
 genre = "loi"
