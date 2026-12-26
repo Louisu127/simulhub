@@ -3,6 +3,8 @@
 CONTEXTE POUR REPRISE DU CODE
 ================================================================================
 
+0.11 (2026-12-26, M16.1) Capacités déclaratives des lois, sans effet sur les cartes.
+
 0.8 (2026-12-21) Profil facultatif loi, rupture et viscosité par matériau.
 Les préférences ne modifient jamais rétroactivement une affectation existante.
 
@@ -177,6 +179,10 @@ INVARIANTS
       que si la condition l'exige, puisque le Starter lui donne alors son
       défaut. Les valeurs sont comparées dans l'unité du schéma, donc de la
       même façon quel que soit le système du fichier.
+  M14 (0.11, M16.1) LES CAPACITÉS SONT DES MÉTADONNÉES DU SCHÉMA.
+      Une compatibilité non déclarée est inconnue, jamais autorisée par défaut
+      dans un filtre explicite. Aucun changement de format JSON, de cartes
+      composées ou de contrôle historique en l’absence de filtre.
 
 ================================================================================
 """
@@ -206,7 +212,7 @@ from .rad_cartes import (
 from .rad_insertion import LigneProposee, composer
 from .rad_unites import SystemeUnites, convertir, formater_nombre
 
-__version__ = "0.10"  # 2026-12-22 (M5) : contrôles déclarés par les modèles (M13) ; 0.9, 2026-12-22 : 2026-12-22 : contrôle des nombres non finis
+__version__ = "0.12"  # 2026-12-26 (M16.2) : données documentaires ; 0.11, 2026-12-26 (M16.1) : capacités déclaratives (M14) ; 0.10, 2026-12-22 (M5) : contrôles déclarés par les modèles (M13) ; 0.9, 2026-12-22 : 2026-12-22 : contrôle des nombres non finis
 # 0.7 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 NOM_SCHEMA = "rad_materiaux_lois.toml"
@@ -262,6 +268,8 @@ class Parametre:
     unite: str                        # symbole, clé de Schema.unites
     type: str = "reel"                # « reel » ou « entier »
     valeurs_admises: tuple[int, ...] = ()
+    minimum: float | None = None
+    minimum_exclu: bool = False
 
 
 @dataclass(frozen=True)
@@ -354,6 +362,7 @@ class Groupe:
     faisceaux: tuple[str, ...] = ()
     types: tuple[str, ...] = ()
     series: tuple[str, ...] = ()
+    documentaire: bool = False  # visible indépendamment du profil, non exporté en RAD
 
     def visible_pour(self, type_materiau: str) -> bool:
         """Vrai si ce groupe s'affiche pour un matériau de ce type.
@@ -453,6 +462,29 @@ class Controle:
     exige_par: str = ""
 
 
+FORMULATIONS = ("lagrangienne", "ale", "eulerienne", "sph")
+ETATS_COMPATIBILITE = ("compatible", "incompatible", "inconnue")
+ETATS_EOS = ("inconnue", "aucune", "integree", "separee")
+
+
+@dataclass(frozen=True)
+class CapacitesModele:
+    """Description documentaire, indépendante de la composition RAD (M14).
+
+    Une formulation absente est inconnue. EOS séparée ne signifie pas que
+    le générateur sait écrire une carte supplémentaire.
+    """
+
+    formulations: tuple[tuple[str, str], ...] = ()
+    equation_etat: str = "inconnue"
+    source: str = ""
+
+    def compatibilite(self, formulation: str) -> str:
+        if formulation not in FORMULATIONS:
+            raise ValueError(f"Formulation inconnue : {formulation}")
+        return dict(self.formulations).get(formulation, "inconnue")
+
+
 @dataclass(frozen=True)
 class Modele:
     """Une loi matériau, un critère de rupture ou une viscosité additionnelle.
@@ -474,6 +506,7 @@ class Modele:
     options: tuple[Option, ...] = ()
     listes: tuple[SpecListe, ...] = ()
     controles: tuple[Controle, ...] = ()              # M13
+    capacites: CapacitesModele = field(default_factory=CapacitesModele)  # M14
 
     @property
     def type(self) -> str:
@@ -564,22 +597,37 @@ class Schema:
     types: dict[str, TypeMateriau] = field(default_factory=dict)
     series: dict[str, SpecSerie] = field(default_factory=dict)
 
-    def modeles_du_genre(self, genre: str, type_materiau: str = "") -> list[Modele]:
+    def modeles_du_genre(self, genre: str, type_materiau: str = "", *,
+                         formulation: str = "") -> list[Modele]:
         """Les lois, critères ou viscosités, dans l'ordre, filtrés par type.
 
         `type_materiau` vide : aucun filtrage (matériau sans type, M8). Les
         critères de rupture et les viscosités n'ont pas de type : ils sont
         filtrés par leur liste de lois compatibles, à l'insertion.
+
+        Le filtre facultatif de formulation ne retourne que les lois dont
+        la compatibilité est déclarée. Sans filtre, les anciens appelants
+        gardent exactement la liste historique.
         """
+        if formulation and formulation not in FORMULATIONS:
+            raise ValueError(f"Formulation inconnue : {formulation}")
+        if formulation and genre != "loi":
+            raise ValueError("Le filtre de formulation concerne les lois matériaux.")
         return [
             m for m in self.modeles.values()
             if m.genre == genre
             and (not type_materiau or m.genre != "loi" or type_materiau in m.types)
+            and (not formulation or m.capacites.compatibilite(formulation) == "compatible")
         ]
 
     def groupes_du_type(self, type_materiau: str) -> list[Groupe]:
         """Onglets à afficher pour un matériau de ce type."""
         return [g for g in self.groupes if g.visible_pour(type_materiau)]
+
+    def elements_documentaires(self) -> set[str]:
+        """Éléments stockés dans la fiche, hors composition RAD."""
+        return {nom for groupe in self.groupes if groupe.documentaire
+                for nom in groupe.elements}
 
     def libelle(self, element: str) -> str:
         """Libellé d'un paramètre, d'une courbe, d'un faisceau ou d'une série."""
@@ -815,6 +863,13 @@ def valider_schema(brut: dict, nom: str = NOM_SCHEMA) -> Schema:
         admises = desc.get("valeurs_admises", [])
         if not all(isinstance(v, int) for v in admises):
             raise refus(f"paramètre « {cle} » : valeurs_admises doit lister des entiers.")
+        minimum = desc.get("minimum")
+        minimum_exclu = desc.get("minimum_exclu", False)
+        if minimum is not None and (type(minimum) not in (int, float)
+                                    or not math.isfinite(minimum)):
+            raise refus(f"paramètre « {cle} » : minimum doit être un nombre fini.")
+        if type(minimum_exclu) is not bool or (minimum_exclu and minimum is None):
+            raise refus(f"paramètre « {cle} » : minimum_exclu invalide.")
         parametres[cle] = Parametre(
             nom=cle,
             libelle=str(desc.get("libelle", cle)),
@@ -822,6 +877,8 @@ def valider_schema(brut: dict, nom: str = NOM_SCHEMA) -> Schema:
             unite=unite,
             type=type_,
             valeurs_admises=tuple(admises),
+            minimum=minimum,
+            minimum_exclu=minimum_exclu,
         )
 
     courbes: dict[str, SpecCourbe] = {}
@@ -916,6 +973,8 @@ def valider_schema(brut: dict, nom: str = NOM_SCHEMA) -> Schema:
     groupes: list[Groupe] = []
     places: dict[str, str] = {}
     for desc in brut.get("groupes", []):
+        if type(desc.get("documentaire", False)) is not bool:
+            raise refus(f"groupe « {desc.get('nom', '')} » : documentaire doit être un booléen.")
         groupe = Groupe(
             nom=str(desc.get("nom", "")),
             libelle=str(desc.get("libelle", desc.get("nom", ""))),
@@ -924,6 +983,7 @@ def valider_schema(brut: dict, nom: str = NOM_SCHEMA) -> Schema:
             faisceaux=tuple(desc.get("faisceaux", [])),
             types=tuple(desc.get("types", [])),
             series=tuple(desc.get("series", [])),
+            documentaire=desc.get("documentaire", False),
         )
         for type_groupe in groupe.types:
             if type_groupe not in types:
@@ -979,7 +1039,12 @@ def valider_schema(brut: dict, nom: str = NOM_SCHEMA) -> Schema:
         modeles[cle] = _valider_modele(cle, desc, parametres, courbes, faisceaux,
                                        series, types, refus)
 
+    documentaires = {nom for g in groupes if g.documentaire for nom in g.elements}
     for modele in modeles.values():
+        utilises = modele.elements() & documentaires
+        if utilises:
+            raise refus(f"modèle « {modele.nom} » : éléments documentaires non exportables : "
+                        + ", ".join(sorted(utilises)))
         for loi in modele.lois_compatibles:
             if loi not in modeles or modeles[loi].genre != "loi":
                 raise refus(
@@ -1183,7 +1248,38 @@ def _valider_modele(cle, desc, parametres, courbes, faisceaux, series, types,
         listes=tuple(listes),
         controles=tuple(_valider_controle(cle, rang, brut, parametres, series, refus)
                         for rang, brut in enumerate(desc.get("controles", []), start=1)),
+        capacites=_valider_capacites(cle, genre, desc.get("capacites", {}), refus),
     )
+
+
+def _valider_capacites(cle, genre, brut, refus) -> CapacitesModele:
+    """M14 : métadonnées explicites, sans supposer de support moteur."""
+    def erreur(message):
+        return refus(f"modèle « {cle} », capacités : {message}")
+
+    if not isinstance(brut, dict):
+        raise erreur("table attendue.")
+    if not brut:
+        return CapacitesModele()
+    if genre != "loi":
+        raise erreur("réservées aux lois matériaux.")
+    if set(brut) - {"formulations", "equation_etat", "source"}:
+        raise erreur("clé inconnue.")
+    formulations = brut.get("formulations", {})
+    if not isinstance(formulations, dict):
+        raise erreur("formulations : table attendue.")
+    for nom, etat in formulations.items():
+        if nom not in FORMULATIONS or not isinstance(etat, str) or etat not in ETATS_COMPATIBILITE:
+            raise erreur(f"formulation ou état invalide : {nom}.")
+    eos = brut.get("equation_etat", "inconnue")
+    if not isinstance(eos, str) or eos not in ETATS_EOS:
+        raise erreur("équation d'état inconnue.")
+    source = brut.get("source", "")
+    if not isinstance(source, str):
+        raise erreur("source : texte attendu.")
+    if (eos != "inconnue" or any(e != "inconnue" for e in formulations.values())) and not source.strip():
+        raise erreur("source requise pour une capacité déclarée.")
+    return CapacitesModele(tuple(formulations.items()), eos, source.strip())
 
 
 def _valider_controle(cle, rang, desc, parametres, series, refus) -> Controle:
@@ -1268,14 +1364,17 @@ def valeur_dans_unite(schema: Schema, valeur: Valeur, unite: str, quoi: str = ""
 def controler_valeur(schema: Schema, parametre: str, nombre: float) -> str:
     """Contrôle une valeur saisie. Retourne un motif de refus, vide si correcte.
 
-    Vérifie le type entier et la liste des valeurs admises. Les bornes
-    physiques (coefficient de Poisson < 0,5…) ne sont pas vérifiées ici : ce
-    serait une règle de plus à maintenir, pour un cas que le starter signale
-    lui-même. Les plages usuelles sont dans les descriptions du schéma.
+    Vérifie le type entier, la liste des valeurs admises et le minimum
+    facultatif déclaré (dans l’unité du schéma). Les contrôles spécifiques
+    aux lois restent dans les modèles et les descriptions.
     """
     spec = schema.parametres[parametre]
     if not math.isfinite(nombre):
         return f"« {spec.libelle} » : valeur non finie ({nombre})."
+    if spec.minimum is not None and (nombre < spec.minimum or
+                                     (spec.minimum_exclu and nombre == spec.minimum)):
+        signe = ">" if spec.minimum_exclu else "≥"
+        return f"« {spec.libelle} » : valeur attendue {signe} {spec.minimum:g}."
     if spec.type == "entier" and float(nombre) != int(float(nombre)):
         return f"« {spec.libelle} » attend un entier."
     if spec.valeurs_admises and int(float(nombre)) not in spec.valeurs_admises:

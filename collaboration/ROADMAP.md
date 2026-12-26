@@ -1,6 +1,8 @@
 # Feuille de route commune
 
-État relevé le 24 décembre 2026. Pour les lots sans responsable indiqué, l’affectation reste ouverte.
+État relevé le 26 décembre 2026. Pour les lots sans responsable indiqué, l’affectation reste ouverte.
+
+**Organisation M16–M23 (décision de Louis du 26/12)** : la branche d’intégration est `gpt6/chantier-multiphysique`, issue de `main`. Les PR de ces lots la ciblent (une par milestone). La fusion finale vers `main` est réservée à la validation de Louis après essais. Voir [coordination](README.md).
 
 | Lot | Périmètre | État vérifié ou prochaine action |
 | --- | --- | --- |
@@ -18,6 +20,15 @@
 | M10 | Études de démonstration modifiables | **Terminé, clos par Louis le 25/12** : six études livrées et acceptées par lui, résultats dans le [guide](../docs/demonstrations.md). Demandé le 24/12. [Poutre en flexion](../docs/demonstrations.md) livrée, acceptée par Louis (24/12). Bille sur plaque acceptée par Louis (24/12). Les études se lancent sans import après une installation neuve. [Compression d’un élastomère](../docs/demonstrations.md) acceptée par Louis (25/12). Assemblage mécanique (levier, pivot /PROP/TYPE45 et contact) calculé par Louis (25/12), conforme à l’équilibre statique. Traction jusqu’à rupture (éprouvette et 42CrMo4 de Louis) calculée par Louis (25/12), rupture obtenue. Écrasement de tube (auto-contact, énergie absorbée) calculé par Louis (25/12), conforme, tube en Isolid 17. Non montrés par une démo : pression, gravité, ressorts, vitesses et rotations imposées, repères locaux, BRIC20, mousses, AMS. Reste, à la prochaine release : ouvrir les démos après une installation neuve. |
 | M11 | Essais de Louis et intégration | Intégration à `main` faite avant les essais, à la demande de Louis (22/12). Essais Windows de Louis faits le 24/12 pour M2, M4, M5 (Starter), M6 (contacts), M8, M9 et le mailleur. Restent les calculs de M7, un calcul Engine de M5, et les liaisons avec leurs rotations (reportées). |
 | Axisymétrique | Modèles 2D de révolution | Demandé par Louis le 24/12, **pas commencé**. Date et numéro de lot à fixer avec Louis ; proposition : après la fiabilisation, comme les coques. [Périmètre et points à vérifier](#modélisation-axisymétrique-à-planifier). |
+| M16 | Matériaux et équations d’état | M16.1–2 en revue vers la branche d’intégration ([PR 108](https://github.com/Louisu127/simulhub/pull/108)) : [socle déclaratif, unités et données thermiques de bibliothèque](M16_MATERIAUX.md), aucun nouveau modèle RAD. Suite : EOS non réactives, cartes vérifiées et contrôles. |
+| M17 | Architecture des formulations numériques | À planifier, après M16.1. |
+| M18 | Maillage ALE et eulérien | À planifier. |
+| M19 | Interactions fluide-structure génériques | À planifier. |
+| M20 | Particules SPH | À planifier. |
+| M21 | Calcul et sorties multiphysiques | À planifier. |
+| M22 | Visualisation et post-traitement multiphysiques | À planifier. |
+| M23 | Intégration et démonstrations non énergétiques | À planifier. |
+| Thermomécanique | Matériaux et couplage thermique/mécanique | Demandé le 26/12 ; périmètre et numéro de lot à définir. |
 
 ## Avancement M5
 

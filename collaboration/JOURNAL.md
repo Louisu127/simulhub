@@ -1,5 +1,24 @@
 # Journal de reprise partagé
 
+## 2026-12-26 — Codex — Organisation du chantier multiphysique — actée
+
+- Décision de Louis : branche d’intégration `gpt6/chantier-multiphysique`, créée depuis `main` à `b719d5b`. Règles de coordination publiées sur cette branche (commit `4afac70`).
+- [PR 108](https://github.com/Louisu127/simulhub/pull/108) redirigée depuis `main` vers la branche d’intégration ; la branche source et les commits M16.1–2 sont conservés. En revue, non fusionnée.
+- Lots suivants : une branche et une PR par milestone vers la branche d’intégration ; vérifier le commit de départ, les dépendances et les PR concurrentes, sans modifier `main`. Les travaux ordinaires indépendants conservent leur circuit habituel. Intégration finale à `main` après validation explicite de Louis sur ses essais.
+- Vérification : cible PR contrôlée ; changement de documentation et de workflow uniquement, pas de nouveau test logiciel demandé.
+
+## 2026-12-26 — Codex — M16.2 données thermiques documentaires — en revue
+
+- Même PR 108, branche `gpt6/m16-socle-materiaux`. Schéma 0.10, module 0.12, éditeur partagé 1.2 : groupe thermique documentaire commun, visible avec le filtre de profil ; chaleur massique, conductivité, dilatation linéaire ; minimums déclaratifs pour la saisie.
+- Conservation JSON 4/5 et import/export, composition RAD inchangée. Aucun nouveau modèle de carte, aucun couplage thermique activé.
+- Tests ciblés Python 3.12/3.13 : 13 réussis, 1 Qt ignoré ; compilation réussie. CFG réel indisponible ici, suite complète et Windows non vérifiés. [Contrat M16](M16_MATERIAUX.md).
+
+## 2026-12-26 — Codex — M16.1 socle multiphysique des matériaux — en revue
+
+- Branche `gpt6/m16-socle-materiaux` → `main`, base `b719d5b`. Contrat générique du schéma des lois (compatibilités de formulation, description EOS/thermique), tests et documentation ; pas de nouveau format de bibliothèque, pas de modification du mailleur ou du générateur de cartes. Aucun profil spécialisé de matière explosive.
+- Livré : schéma matériaux 0.9 et module 0.11, métadonnées sourcées à trois états pour les formulations, EOS descriptive, filtre facultatif strict, 6 unités génériques de thermomécanique/énergie. 16 profils lagrangiens documentés d'après M5, autres formulations inconnues. Pas de nouvelle loi ni carte EOS, interface inchangée.
+- Linux Python 3.12 et 3.13 : 8 tests ciblés réussis dans chaque environnement ; compilation, versions FR/EN et équivalence de la composition élastique vérifiées. Pytest complet, Windows, CFG réels et solveur non exécutés. [Contrat M16.1](M16_MATERIAUX.md).
+
 ## 2026-12-25 — Claude — Serveur : inp2rad.py corrigé gardé dans l'image — en revue
 
 - Branche `claude/project-thread-p5nfcf` → `main`, base `1c16a88`. Trouvé pendant la revue de la version serveur demandée par Louis.
