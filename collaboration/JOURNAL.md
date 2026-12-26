@@ -1,5 +1,10 @@
 # Journal de reprise partagé
 
+## 2026-12-26 — Codex — M16.3, LAW34 viscoélasticité des élastomères compacts — en cours
+
+- Branche `gpt6/m16-lois-viscoelastiques` → `gpt6/chantier-multiphysique`, base `853499b` (PR 108 intégrée). Schéma matériaux, tests métier et relecture CFG, documentation. Pas de modification des formats ni du mailleur. PR 109 serveur indépendante.
+- Source : catalogue OpenCourant et lecteur Starter ; vérifier la composition et les unités, documenter les limites. Aucun calcul physique validé à ce stade.
+
 ## 2026-12-26 — Codex — Organisation du chantier multiphysique — actée
 
 - Décision de Louis : branche d’intégration `gpt6/chantier-multiphysique`, créée depuis `main` à `b719d5b`. Règles de coordination publiées sur cette branche (commit `4afac70`).
