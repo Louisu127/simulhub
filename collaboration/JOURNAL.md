@@ -1,5 +1,9 @@
 # Journal de reprise partagé
 
+## 2026-12-26 — Codex — M16.1 socle multiphysique des matériaux — en cours
+
+- Branche `gpt6/m16-socle-materiaux` → `main`, base `b719d5b`. Contrat générique du schéma des lois (compatibilités de formulation, description EOS/thermique), tests et documentation ; pas de nouveau format de bibliothèque, pas de modification du mailleur ou du générateur de cartes. Aucun profil spécialisé de matière explosive.
+
 ## 2026-12-25 — Claude — Serveur : inp2rad.py corrigé gardé dans l'image — en revue
 
 - Branche `claude/project-thread-p5nfcf` → `main`, base `1c16a88`. Trouvé pendant la revue de la version serveur demandée par Louis.
