@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-26 — Codex — Organisation du chantier multiphysique — actée
+
+- Décision de Louis : branche d’intégration `gpt6/chantier-multiphysique`, créée depuis `main` à `b719d5b`. Règles de coordination publiées sur cette branche (commit `4afac70`).
+- [PR 108](https://github.com/Louisu127/simulhub/pull/108) redirigée depuis `main` vers la branche d’intégration ; la branche source et les commits M16.1–2 sont conservés. En revue, non fusionnée.
+- Lots suivants : une branche et une PR par milestone vers la branche d’intégration ; vérifier le commit de départ, les dépendances et les PR concurrentes, sans modifier `main`. Les travaux ordinaires indépendants conservent leur circuit habituel. Intégration finale à `main` après validation explicite de Louis sur ses essais.
+- Vérification : cible PR contrôlée ; changement de documentation et de workflow uniquement, pas de nouveau test logiciel demandé.
+
 ## 2026-12-26 — Codex — M16.2 données thermiques documentaires — en revue
 
 - Même PR 108, branche `gpt6/m16-socle-materiaux`. Schéma 0.10, module 0.12, éditeur partagé 1.2 : groupe thermique documentaire commun, visible avec le filtre de profil ; chaleur massique, conductivité, dilatation linéaire ; minimums déclaratifs pour la saisie.
