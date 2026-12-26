@@ -1,6 +1,6 @@
 # ==============================================================================
 # RadEdit — schéma de la bibliothèque de matériaux
-# version = 0.8
+# version = 0.9
 # ==============================================================================
 #
 # CONTEXTE POUR REPRISE
@@ -40,6 +40,7 @@
 #                  affichent
 #   [fonction]     comment écrire une courbe en carte /FUNCT
 #   [modeles.*]    une loi matériau, un critère de rupture ou une viscosité
+#                  capacités facultatives : formulation, EOS, source (M14)
 #
 # AJOUTER UNE LOI : ajouter ses paramètres, un groupe, et un [modeles.x].
 # Aucun code à modifier. RadEdit vérifie la cohérence de ce fichier au
@@ -47,6 +48,8 @@
 #
 # HISTORIQUE
 # ----------
+#   0.9 (2026-12-26, M16.1) : capacités documentaires des lois et unités
+#       multiphysiques ; aucune nouvelle carte ni modification de /BEGIN.
 #   0.8 (2026-12-24, M5) : descriptions corrigées d'après le premier Starter
 #       réel (LPRONY avec LAW70, module initial de LAW70, F_CUT de LAW88).
 #   0.7 (2026-12-22, M5) : relecture sur les .cfg réels et les lecteurs du
@@ -62,7 +65,7 @@
 # ==============================================================================
 
 [general]
-version = "0.8"
+version = "0.9"
 
 
 # ==============================================================================
@@ -118,6 +121,12 @@ temps                        = [0, 0, 1]
 vitesse                      = [0, 1, -1]
 force                        = [1, 1, -2]
 raideur                      = [1, 0, -2]
+# Grandeurs distinctes même si les exposants mécaniques coïncident (M3).
+# Kelvin non converti, conformément à U4 de rad_unites.
+energie_massique            = [0, 2, -2]
+capacite_thermique_massique  = [0, 2, -2]
+conductivite_thermique       = [1, 1, -3]
+dilatation_thermique         = [0, 0, 0]
 
 
 # ==============================================================================
@@ -152,6 +161,13 @@ raideur                      = [1, 0, -2]
 "kN"        = { dimension = "force",                         facteur = 1.0e3 }
 "N/mm"      = { dimension = "raideur",                       facteur = 1.0e3 }
 "N/m"       = { dimension = "raideur",                       facteur = 1.0 }
+# M16.1 : unités réutilisables, pas encore de paramètres ou cartes dédiées.
+"J/kg"      = { dimension = "energie_massique",             facteur = 1.0 }
+"kJ/kg"     = { dimension = "energie_massique",             facteur = 1.0e3 }
+"J/(kg.K)"  = { dimension = "capacite_thermique_massique",   facteur = 1.0 }
+"kJ/(kg.K)" = { dimension = "capacite_thermique_massique",   facteur = 1.0e3 }
+"W/(m.K)"   = { dimension = "conductivite_thermique",        facteur = 1.0 }
+"1/K"       = { dimension = "dilatation_thermique",          facteur = 1.0 }
 
 
 # ==============================================================================
@@ -1219,6 +1235,7 @@ premier_id = 7001
 
 [modeles.elastique]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "elasto_plastique"
 libelle = "Élastique linéaire — LAW1 (ELAST)"
 famille = "MAT"
@@ -1249,6 +1266,7 @@ valeurs.MAT_NU = "coefficient_poisson"
 
 [modeles.johnson_cook]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "elasto_plastique"
 libelle = "Johnson-Cook — LAW2 (PLAS_JOHNS), a b n"
 famille = "MAT"
@@ -1325,6 +1343,7 @@ valeurs.MAT_TREF = "temperature_reference"
 
 [modeles.johnson_cook_traction]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "elasto_plastique"
 libelle = "Johnson-Cook — LAW2 (PLAS_JOHNS), depuis un essai de traction"
 famille = "MAT"
@@ -1407,6 +1426,7 @@ valeurs.MAT_TREF = "temperature_reference"
 
 [modeles.cowper_symonds]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "elasto_plastique"
 libelle = "Cowper-Symonds — LAW44 (COWPER)"
 famille = "MAT"
@@ -1466,6 +1486,7 @@ valeurs.MAT_EPS = "cs_eps_max"
 
 [modeles.law36]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "elasto_plastique"
 libelle = "Tabulée par vitesse de déformation — LAW36 (PLAS_TAB)"
 famille = "MAT"
@@ -1554,6 +1575,7 @@ contenu = "indices"
 
 [modeles.mooney_rivlin]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "elastomere"
 libelle = "Mooney-Rivlin — LAW42 (OGDEN)"
 famille = "MAT"
@@ -1601,6 +1623,7 @@ facultative = true
 
 [modeles.neo_hooke]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "elastomere"
 libelle = "Néo-Hooke — LAW42 (OGDEN)"
 famille = "MAT"
@@ -1646,6 +1669,7 @@ facultative = true
 
 [modeles.ogden]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "elastomere"
 libelle = "Ogden (jusqu'à 3 paires) — LAW42 (OGDEN)"
 famille = "MAT"
@@ -1697,6 +1721,7 @@ facultative = true
 
 [modeles.arruda_boyce]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "elastomere"
 libelle = "Arruda-Boyce — LAW92"
 famille = "MAT"
@@ -1726,6 +1751,7 @@ valeurs.MAT_NU = "coefficient_poisson"
 
 [modeles.law69]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "elastomere"
 libelle = "Ajusté sur un essai uniaxial — LAW69"
 famille = "MAT"
@@ -1761,6 +1787,7 @@ valeurs.FUN_B1 = "@courbe:l69_essai"
 
 [modeles.law62]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 types = ["mousse", "elastomere"]
 libelle = "Visco-hyperélastique — LAW62 (VISC_HYP)"
 famille = "MAT"
@@ -1835,6 +1862,7 @@ colonne = "nu"
 
 [modeles.mousse_law33]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "mousse"
 libelle = "Mousse élasto-plastique — LAW33 (FOAM_PLAS)"
 famille = "MAT"
@@ -1871,6 +1899,7 @@ valeurs.MAT_SIGT_CUTOFF = "l33_sigma_coupure"
 
 [modeles.mousse_law33_visqueuse]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "mousse"
 libelle = "Mousse élasto-plastique, squelette visqueux — LAW33 (FOAM_PLAS, Ka = 1)"
 famille = "MAT"
@@ -1930,6 +1959,7 @@ valeurs.MAT_ETA2 = "l33_eta_cisaillement"
 
 [modeles.mousse_law35]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "mousse"
 libelle = "Mousse visco-élastique — LAW35 (FOAM_VISC)"
 famille = "MAT"
@@ -1987,6 +2017,7 @@ valeurs.MAT_GAMA0 = "l35_gamma0"
 
 [modeles.mousse_law88]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "mousse"
 libelle = "Mousse hyperélastique tabulée — LAW88"
 famille = "MAT"
@@ -2054,6 +2085,7 @@ facultative = true            # idem
 
 [modeles.law70]
 genre = "loi"
+capacites = { formulations = { lagrangienne = "compatible" }, source = "M5 : Starter réel du 24/12/2026, solides ; collaboration/MATERIAUX.md" }
 type = "mousse"
 libelle = "Mousse tabulée — LAW70 (FOAM_TAB)"
 famille = "MAT"

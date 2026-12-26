@@ -3,6 +3,8 @@
 CONTEXTE POUR REPRISE DU CODE
 ================================================================================
 
+0.11 (2026-12-26, M16.1) Capacités déclaratives des lois, sans effet sur les cartes.
+
 0.8 (2026-12-21) Profil facultatif loi, rupture et viscosité par matériau.
 Les préférences ne modifient jamais rétroactivement une affectation existante.
 
@@ -177,6 +179,10 @@ INVARIANTS
       que si la condition l'exige, puisque le Starter lui donne alors son
       défaut. Les valeurs sont comparées dans l'unité du schéma, donc de la
       même façon quel que soit le système du fichier.
+  M14 (0.11, M16.1) LES CAPACITÉS SONT DES MÉTADONNÉES DU SCHÉMA.
+      Une compatibilité non déclarée est inconnue, jamais autorisée par défaut
+      dans un filtre explicite. Aucun changement de format JSON, de cartes
+      composées ou de contrôle historique en l’absence de filtre.
 
 ================================================================================
 """
@@ -206,7 +212,7 @@ from .rad_cartes import (
 from .rad_insertion import LigneProposee, composer
 from .rad_unites import SystemeUnites, convertir, formater_nombre
 
-__version__ = "0.10"  # 2026-12-22 (M5) : contrôles déclarés par les modèles (M13) ; 0.9, 2026-12-22 : 2026-12-22 : contrôle des nombres non finis
+__version__ = "0.11"  # 2026-12-26 (M16.1) : capacités déclaratives (M14) ; 0.10, 2026-12-22 (M5) : contrôles déclarés par les modèles (M13) ; 0.9, 2026-12-22 : 2026-12-22 : contrôle des nombres non finis
 # 0.7 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 NOM_SCHEMA = "rad_materiaux_lois.toml"
@@ -453,6 +459,29 @@ class Controle:
     exige_par: str = ""
 
 
+FORMULATIONS = ("lagrangienne", "ale", "eulerienne", "sph")
+ETATS_COMPATIBILITE = ("compatible", "incompatible", "inconnue")
+ETATS_EOS = ("inconnue", "aucune", "integree", "separee")
+
+
+@dataclass(frozen=True)
+class CapacitesModele:
+    """Description documentaire, indépendante de la composition RAD (M14).
+
+    Une formulation absente est inconnue. EOS séparée ne signifie pas que
+    le générateur sait écrire une carte supplémentaire.
+    """
+
+    formulations: tuple[tuple[str, str], ...] = ()
+    equation_etat: str = "inconnue"
+    source: str = ""
+
+    def compatibilite(self, formulation: str) -> str:
+        if formulation not in FORMULATIONS:
+            raise ValueError(f"Formulation inconnue : {formulation}")
+        return dict(self.formulations).get(formulation, "inconnue")
+
+
 @dataclass(frozen=True)
 class Modele:
     """Une loi matériau, un critère de rupture ou une viscosité additionnelle.
@@ -474,6 +503,7 @@ class Modele:
     options: tuple[Option, ...] = ()
     listes: tuple[SpecListe, ...] = ()
     controles: tuple[Controle, ...] = ()              # M13
+    capacites: CapacitesModele = field(default_factory=CapacitesModele)  # M14
 
     @property
     def type(self) -> str:
@@ -564,17 +594,27 @@ class Schema:
     types: dict[str, TypeMateriau] = field(default_factory=dict)
     series: dict[str, SpecSerie] = field(default_factory=dict)
 
-    def modeles_du_genre(self, genre: str, type_materiau: str = "") -> list[Modele]:
+    def modeles_du_genre(self, genre: str, type_materiau: str = "", *,
+                         formulation: str = "") -> list[Modele]:
         """Les lois, critères ou viscosités, dans l'ordre, filtrés par type.
 
         `type_materiau` vide : aucun filtrage (matériau sans type, M8). Les
         critères de rupture et les viscosités n'ont pas de type : ils sont
         filtrés par leur liste de lois compatibles, à l'insertion.
+
+        Le filtre facultatif de formulation ne retourne que les lois dont
+        la compatibilité est déclarée. Sans filtre, les anciens appelants
+        gardent exactement la liste historique.
         """
+        if formulation and formulation not in FORMULATIONS:
+            raise ValueError(f"Formulation inconnue : {formulation}")
+        if formulation and genre != "loi":
+            raise ValueError("Le filtre de formulation concerne les lois matériaux.")
         return [
             m for m in self.modeles.values()
             if m.genre == genre
             and (not type_materiau or m.genre != "loi" or type_materiau in m.types)
+            and (not formulation or m.capacites.compatibilite(formulation) == "compatible")
         ]
 
     def groupes_du_type(self, type_materiau: str) -> list[Groupe]:
@@ -1183,7 +1223,38 @@ def _valider_modele(cle, desc, parametres, courbes, faisceaux, series, types,
         listes=tuple(listes),
         controles=tuple(_valider_controle(cle, rang, brut, parametres, series, refus)
                         for rang, brut in enumerate(desc.get("controles", []), start=1)),
+        capacites=_valider_capacites(cle, genre, desc.get("capacites", {}), refus),
     )
+
+
+def _valider_capacites(cle, genre, brut, refus) -> CapacitesModele:
+    """M14 : métadonnées explicites, sans supposer de support moteur."""
+    def erreur(message):
+        return refus(f"modèle « {cle} », capacités : {message}")
+
+    if not isinstance(brut, dict):
+        raise erreur("table attendue.")
+    if not brut:
+        return CapacitesModele()
+    if genre != "loi":
+        raise erreur("réservées aux lois matériaux.")
+    if set(brut) - {"formulations", "equation_etat", "source"}:
+        raise erreur("clé inconnue.")
+    formulations = brut.get("formulations", {})
+    if not isinstance(formulations, dict):
+        raise erreur("formulations : table attendue.")
+    for nom, etat in formulations.items():
+        if nom not in FORMULATIONS or not isinstance(etat, str) or etat not in ETATS_COMPATIBILITE:
+            raise erreur(f"formulation ou état invalide : {nom}.")
+    eos = brut.get("equation_etat", "inconnue")
+    if not isinstance(eos, str) or eos not in ETATS_EOS:
+        raise erreur("équation d'état inconnue.")
+    source = brut.get("source", "")
+    if not isinstance(source, str):
+        raise erreur("source : texte attendu.")
+    if (eos != "inconnue" or any(e != "inconnue" for e in formulations.values())) and not source.strip():
+        raise erreur("source requise pour une capacité déclarée.")
+    return CapacitesModele(tuple(formulations.items()), eos, source.strip())
 
 
 def _valider_controle(cle, rang, desc, parametres, series, refus) -> Controle:

@@ -1,8 +1,10 @@
 # Journal de reprise partagé
 
-## 2026-12-26 — Codex — M16.1 socle multiphysique des matériaux — en cours
+## 2026-12-26 — Codex — M16.1 socle multiphysique des matériaux — en revue
 
 - Branche `gpt6/m16-socle-materiaux` → `main`, base `b719d5b`. Contrat générique du schéma des lois (compatibilités de formulation, description EOS/thermique), tests et documentation ; pas de nouveau format de bibliothèque, pas de modification du mailleur ou du générateur de cartes. Aucun profil spécialisé de matière explosive.
+- Livré : schéma matériaux 0.9 et module 0.11, métadonnées sourcées à trois états pour les formulations, EOS descriptive, filtre facultatif strict, 6 unités génériques de thermomécanique/énergie. 16 profils lagrangiens documentés d'après M5, autres formulations inconnues. Pas de nouvelle loi ni carte EOS, interface inchangée.
+- Linux Python 3.12 et 3.13 : 8 tests ciblés réussis dans chaque environnement ; compilation, versions FR/EN et équivalence de la composition élastique vérifiées. Pytest complet, Windows, CFG réels et solveur non exécutés. [Contrat M16.1](M16_MATERIAUX.md).
 
 ## 2026-12-25 — Claude — Serveur : inp2rad.py corrigé gardé dans l'image — en revue
 

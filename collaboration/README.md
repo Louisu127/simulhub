@@ -12,6 +12,7 @@ Git ne synchronise pas les conversations. Une modification locale reste invisibl
 
 ## Guides par domaine
 
+- [M16.1 — socle matériaux multiphysique](M16_MATERIAUX.md) : contrat de capacités, unités et limites.
 - [Audit post-intégration du préprocesseur](../docs/historique/AUDIT_POST_INTEGRATION.md) : bilan M1–M9, travaux résiduels M8, dette fonctionnelle et proposition de fiabilisation (24/12/2026).
 - [M9 — ergonomie, mesures et essais manuels](ERGONOMIE.md) : à lire avant de modifier les arbres, les fiches ou la vue 3D.
 - [Matériaux, viscosités et rupture (M5)](MATERIAUX.md) : ce qui est vérifié sur les CFG réels, ce qui ne l’est pas.

@@ -1,8 +1,8 @@
 <!--
 Document : rad_materiaux_format.md
-Version  : 1.1 (2026-12-21)
+Version  : 1.2 (2026-12-26 : distinction données / capacités du schéma) ; 1.1 (2026-12-21)
 Décrit   : le format des fichiers de matériaux de RadEdit, formats 4 et 5
-           (rad_materiaux.py 0.8, hub_bib_materiaux.py 1.1)
+           (rad_materiaux.py 0.11, hub_bib_materiaux.py 1.1)
 -->
 
 # Format des fichiers de matériaux de RadEdit
@@ -23,6 +23,11 @@ Le format est volontairement simple : ce sont les **données** des matériaux.
 Les **règles** (quels paramètres existent, dans quelle unité, dans quelle loi
 ils vont) sont dans `rad_materiaux_lois.toml`, qui n'est jamais réécrit par
 RadEdit.
+
+Depuis M16.1, le schéma peut aussi déclarer les capacités des lois et leur
+compatibilité avec une formulation. Ces métadonnées ne sont pas des champs
+JSON de la bibliothèque et ne changent pas les cartes générées. Voir le
+[contrat M16.1](../../collaboration/M16_MATERIAUX.md).
 
 ## 1. Structure générale
 

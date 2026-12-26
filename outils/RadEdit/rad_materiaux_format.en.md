@@ -1,8 +1,8 @@
 <!--
 Document : rad_materiaux_format.en.md
-File version: 1.1 (2026-12-21). Translated from rad_materiaux_format.md version 1.1.
+File version: 1.2 (2026-12-26). Translated from rad_materiaux_format.md version 1.2.
 Describes: the format of RadEdit material files, formats 4 and 5
-           (rad_materiaux.py 0.8, hub_bib_materiaux.py 1.1)
+           (rad_materiaux.py 0.11, hub_bib_materiaux.py 1.1)
 When the French document changes, update this file and the version above
 (tests/test_hub_traductions.py at the SimulHub root checks it).
 -->
@@ -29,6 +29,10 @@ It serves three purposes:
 The format is deliberately simple: it holds the **data** of the materials. The
 **rules** (which parameters exist, in which unit, in which law they go) are in
 `rad_materiaux_lois.toml`, which RadEdit never rewrites.
+
+Since M16.1 the schema can also declare law capabilities and compatibility
+with a formulation. This metadata is not part of the JSON library format
+and does not change generated cards. See the [M16.1 contract](../../collaboration/M16_MATERIAUX.md) (in French).
 
 ## 1. Overall structure
 
