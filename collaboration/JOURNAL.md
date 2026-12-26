@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-26 — Claude — Page d'accueil du dépôt illustrée — en revue
+
+- Branche `claude/project-thread-dlsnsv` → `main`, base `b719d5b`. Demande de Louis : une page d'accueil qui donne envie, moins de texte, plus d'images ou de courtes vidéos.
+- README court en français et en anglais, deux animations WebP et le logo dans `.github/accueil/`. Seconde passe plus épurée, demandée par Louis. Le texte retiré est dans `docs/PRESENTATION.md` et sa traduction, où se met à jour le détail des fonctionnalités. etat_versions v3.98.
+- **Un lot qui change nettement l'interface refait les images de l'accueil.**
+- Captures prises sous Linux, avec des gabarits de cartes d'essai. L'impact de bille vient d'un vrai calcul OpenRADIOSS de Louis (ancienne étude exemple).
+
 ## 2026-12-25 — Claude — Serveur : inp2rad.py corrigé gardé dans l'image — en revue
 
 - Branche `claude/project-thread-p5nfcf` → `main`, base `1c16a88`. Trouvé pendant la revue de la version serveur demandée par Louis.
