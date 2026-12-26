@@ -1,6 +1,6 @@
 # SimulHub serveur — mise à jour automatique
 
-**Version de ce guide : 2.3 (2026-12-22) ; 2.3 : préversions ; 2.2 : étiquette avec ou sans « v », images publiques d'office ; 2.1 : dépôt et images publics, plus de jeton ; 1.1 : fichiers Docker dans `serveur/docker/` ; 2.0 : quatre images (proxy), mise en place déplacée dans INSTALLATION_SERVEUR.md.** Remplace la construction des images sur le serveur (`serveur/docker/construire_images.sh`, qui reste utilisable en secours).
+**Version de ce guide : 2.4 (2026-12-26) ; 2.4 : réglages du serveur après une mise à jour, version du solveur ; 2.3 : préversions ; 2.2 : étiquette avec ou sans « v », images publiques d'office ; 2.1 : dépôt et images publics, plus de jeton ; 1.1 : fichiers Docker dans `serveur/docker/` ; 2.0 : quatre images (proxy), mise en place déplacée dans INSTALLATION_SERVEUR.md.** Remplace la construction des images sur le serveur (`serveur/docker/construire_images.sh`, qui reste utilisable en secours).
 
 ## Le principe
 
@@ -40,6 +40,21 @@ Vérification des images et stack Portainer : voir [INSTALLATION_SERVEUR.md](INS
 - Pour suivre la construction : onglet **Actions** du dépôt sur GitHub.
 - Pour mettre à jour tout de suite, sans attendre les 5 minutes : dans Portainer, stack `simulhub` > **Pull and redeploy**.
 - Pour revenir à une version précédente : dans Portainer, l'onglet **Editor** de la stack ne sert pas (la stack suit git). Dis-moi la version voulue, et je republie son compose sur `deploiement`.
+
+## Quand l'appli signale un `.ini` plus récent
+
+Une mise à jour ne remplace jamais tes réglages, `/srv/simulhub/donnees/hub_config_serveur.ini`. Tant que ce fichier est ancien, l'appli affiche un message et **garde l'ancien pipeline**.
+
+1. Note ce que tu as changé dans ce fichier, par exemple `OMP_NUM_THREADS`.
+2. Renomme-le, par exemple en `hub_config_serveur.ancien.ini`.
+3. Dans Portainer, redémarre le conteneur `simulhub-appli`, sans calcul en cours. Le nouveau fichier est créé.
+4. Reporte tes réglages, puis redémarre encore une fois.
+
+Avec le `.ini` 1.6, la phase « Export .inp » disparaît. Les statuts et commentaires qu'elle portait restent dans les études, mais ne sont plus affichés.
+
+## Changer de version d'OpenCourant
+
+Le solveur est figé dans `serveur/docker/simulhub/Dockerfile` (`OPENCOURANT_IMAGE`) : étiquette datée et empreinte. Pour en changer, il faut modifier les deux, publier une version de SimulHub, puis refaire un calcul de référence et comparer. Sans cette étape, le serveur garde le même solveur, y compris ses défauts.
 
 ## En cas de problème
 

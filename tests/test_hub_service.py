@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_service.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.6 (2026-12-19 : hub_config_serveur.ini 1.4) ; 1.5 (2026-12-17 : tests du service sautés sous Windows, voir plus bas) ;
+VERSION : 1.7 (2026-12-26 : .shm rangé dans modele/, .ini serveur 1.6) ; 1.6 (2026-12-19 : hub_config_serveur.ini 1.4) ; 1.5 (2026-12-17 : tests du service sautés sous Windows, voir plus bas) ;
           1.4 (2026-12-16 : redirection des chemins sûre sous Windows,
           rediriger_ini) ; 1.3 (2026-12-16 : .ini serveur 1.3, libellés anglais) ; 1.2 (2026-12-14) — 1.1 : .ini livré en 1.1 (page Courbes) ; 1.2 : .ini 1.2, réglages PrePoMax
 ================================================================================
@@ -108,6 +108,7 @@ def test_reglages_livres(monde):
     assert reglages.taille_max_envoi == 500 * s.MO
     assert s.sous_dossier_envoi("Piece.STEP", reglages) == "geometrie"
     assert s.sous_dossier_envoi("m.pmx", reglages) == "modele"
+    assert s.sous_dossier_envoi("m.SHM", reglages) == "modele"        # .ini 1.6
     assert s.sous_dossier_envoi("notes.txt", reglages) == ""
     assert ".pmx" in reglages.extensions["prepomax"]
     assert reglages.adresses["radedit"].endswith(":7072")
@@ -355,7 +356,7 @@ def test_version_ini(tmp_path):
     assert s.version_ini(a) == "1.0" and s.version_ini(tmp_path / "absent") == ""
     assert s.avertissement_version_ini(a, a) == ""
     assert "1.1" in s.avertissement_version_ini(a, b)
-    assert s.version_ini(INI_LIVRE) == "1.5"
+    assert s.version_ini(INI_LIVRE) == "1.6"
 
 
 def test_reglages_prepomax(tmp_path):

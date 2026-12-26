@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-26 — Claude — Serveur : solveur figé et pipeline du bureau 8.0 — en revue
+
+- Branche `claude/project-thread-p5nfcf` → `main`, base `b719d5b`. Première étape de la remise à niveau du serveur. Louis penche pour un serveur « machine de calcul du bureau » (26/12) ; le mode d'accès depuis ses postes d'entreprise reste à valider.
+- OpenCourant figé par étiquette datée et empreinte (Dockerfile 1.6, K1). `hub_config_serveur.ini` 1.6 : phases du bureau. **Pour Codex : une phase ou une étape modifiée dans hub_config.ini l'est aussi dans hub_config_serveur.ini**, un test compare les deux.
+- PrePoMax et INP2RAD restent utilisables sur le serveur. Un serveur déjà installé garde son ancien .ini : docs/serveur/MISE_A_JOUR.md 2.4.
+- Non vérifié : construction de l'image, calcul réel. Prochaine étape : comparer un vrai calcul entre le PC et le serveur.
+
 ## 2026-12-25 — Claude — Serveur : inp2rad.py corrigé gardé dans l'image — en revue
 
 - Branche `claude/project-thread-p5nfcf` → `main`, base `1c16a88`. Trouvé pendant la revue de la version serveur demandée par Louis.
