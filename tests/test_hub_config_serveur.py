@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_config_serveur.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-21 : intégration du préprocesseur) ; 1.3 (2026-12-17) — 1.3 : .ini de bureau lu sans réglages personnels (I22) ; 1.1 : page Courbes ; 1.2 : chemins comparés
+VERSION : 1.5 (2026-12-26 : mêmes phases que le bureau 8.0, deux écarts énumérés) ; 1.4 (2026-12-21 : intégration du préprocesseur) ; 1.3 (2026-12-17) — 1.3 : .ini de bureau lu sans réglages personnels (I22) ; 1.1 : page Courbes ; 1.2 : chemins comparés
           comme sous Linux, la suite tournant aussi sous Windows
 ================================================================================
 
@@ -14,8 +14,8 @@ même cœur). Trois familles de contrôles :
 1. Il se charge avec le cœur, sous Linux comme sous Windows : aucun antislash
    (I20), racine /etudes.
 2. Le classement et le calcul sont communs. Le bureau prépare les .rad
-   depuis le .shm. Le serveur sans page Modèle conserve PrePoMax et INP2RAD.
-   Les différences de préparation sont énumérées et vérifiées des deux côtés.
+   depuis le .shm. Le serveur, sans page Modèle, montre le .shm et garde
+   INP2RAD dans la phase « rad ». Ces deux écarts sont les seuls.
 3. Chaque outil est soit une action de l'appli web reconnue
    (hub_echange.action_de_commande, X6), soit une vraie commande.
 
@@ -34,7 +34,7 @@ from coeur import hub_core
 from coeur.hub_core import charger_configuration, classer
 from coeur import hub_echange
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 ICI = Path(__file__).resolve().parents[1]
 INI_SERVEUR = ICI / "hub_config_serveur.ini"
@@ -103,10 +103,7 @@ def test_meme_classement_que_le_bureau(serveur, bureau):
     attendus = liens(bureau)
     # Le serveur ouvre le .shm en texte. Seul un .inp doit alimenter INP2RAD.
     attendus.update({
-        "geometrie_cao": (("modele",), ("depart",)),
-        "modele": (("calcul_ccx", "exploitation_ccx", "export_inp"), ("modele",)),
-        "modele_simulhub": ((), ("modele",)),
-        "entree_inp": (("rad",), ("export_inp",)),
+        "modele_simulhub": ((), ("modele_simulhub",)),
     })
     assert liens(serveur) == attendus
     assert [e.identifiant for e in serveur.etapes if "rad" in e.entrees] == ["entree_inp"]
@@ -118,8 +115,6 @@ def test_memes_branches_et_phases_que_le_bureau(serveur, bureau):
                  p.enchainer) for p in config.phases]
     assert [b.identifiant for b in serveur.branches] == [b.identifiant for b in bureau.branches]
     preparation = {
-        "modele": ("modele", "tronc", 20, False, "", (), ()),
-        "modele_simulhub": ("export_inp", "radioss", 10, False, "", (), ()),
         "rad": ("rad", "radioss", 20, True, "inp2rad", ("inp2rad",), ()),
     }
     assert phases(serveur) == [preparation.get(p[0], p) for p in phases(bureau)]

@@ -1,6 +1,7 @@
 # =============================================================================
 # SimulHub serveur — image « simulhub » — serveur/docker/simulhub/Dockerfile
-# Version : 1.5 (2026-12-25) — 1.5 : inp2rad.py de SimulHub gardé, jamais remplacé (K4) ;
+# Version : 1.6 (2026-12-26) — 1.6 : version d'OpenCourant figée (K1) ;
+# 1.5 (2026-12-25) : inp2rad.py de SimulHub gardé, jamais remplacé (K4) ;
 # 1.4 (2026-12-16) : copie des catalogues de traduction langues/ ;
 # 1.3 : copie du paquet commun vue3d/ (vue 3D partagée avec le bureau) ;
 # 1.2 (2026-12-14) — 1.1 : dépôt rangé en paquets (coeur/, serveur/appli/) ;
@@ -23,6 +24,11 @@
 # Invariants :
 #   K1. Changer de version d'OpenCourant = reconstruire cette image avec un
 #       autre OPENCOURANT_IMAGE. Rien d'OpenCourant n'est copié à la main.
+#       (1.6) L'image est désignée par son étiquette DATÉE et son empreinte,
+#       jamais par « latest » : deux constructions de la même version de
+#       SimulHub contiennent le même solveur. L'empreinte fait foi, la date
+#       est là pour la lecture. Changer les deux ensemble, puis refaire un
+#       calcul de référence (docs/serveur/MISE_A_JOUR.md).
 #   K2. Un convertisseur introuvable dans l'image est SIGNALÉ à la
 #       construction (avertissement dans le journal de construction) et à
 #       l'usage (« exécutable introuvable », O3) ; il ne bloque pas le reste.
@@ -35,7 +41,7 @@
 #       version amont, suivre l'en-tête de outils/inp2rad/inp2rad.py.
 # =============================================================================
 
-ARG OPENCOURANT_IMAGE=ghcr.io/opencourant/opencourant:latest
+ARG OPENCOURANT_IMAGE=ghcr.io/opencourant/opencourant:latest-20261011@sha256:31f53aab37da92e77831e6d276280cac34dfa9b415d3e3f7d495c3b07b2b8093
 FROM ${OPENCOURANT_IMAGE}
 
 LABEL org.opencontainers.image.title="simulhub-serveur" \

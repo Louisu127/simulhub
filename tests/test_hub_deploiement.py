@@ -2,7 +2,7 @@
 """
 ================================================================================
 SimulHub — test_hub_deploiement.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.4 (2026-12-25 : inp2rad.py corrigé gardé dans l'image, K4) ; 1.3 (2026-12-22 : une préversion ne redéploie pas le serveur) ; 1.2 (2026-12-16 : alignés sur workflow 1.3 et compose 2.1) ; 1.1 (2026-12-14 : quatre images, 7.4)
+VERSION : 1.5 (2026-12-26 : version d'OpenCourant figée, K1) ; 1.4 (2026-12-25 : inp2rad.py corrigé gardé dans l'image, K4) ; 1.3 (2026-12-22 : une préversion ne redéploie pas le serveur) ; 1.2 (2026-12-16 : alignés sur workflow 1.3 et compose 2.1) ; 1.1 (2026-12-14 : quatre images, 7.4)
 ================================================================================
 Garde-fous de la mise à jour automatique du serveur (workflow
 .github/workflows/images.yml, invariants G1–G3) : le compose du serveur et le
@@ -20,7 +20,7 @@ import pytest
 
 yaml = pytest.importorskip("yaml")
 
-__version__ = "1.4"
+__version__ = "1.5"
 
 ICI = Path(__file__).resolve().parents[1]
 COMPOSE = ICI / "serveur" / "docker" / "docker-compose.yml"
@@ -131,3 +131,26 @@ def test_image_garde_l_inp2rad_corrige_de_simulhub():
     assert lignes == ["COPY outils/inp2rad ./outils/inp2rad"]
     livre = (ICI / "outils" / "inp2rad" / "inp2rad.py").read_text(encoding="utf-8")
     assert "def simulhub_lignes_bric20(" in livre   # cas limite : dépôt lui-même sans correctif
+
+
+# Étiquette datée ET empreinte : une étiquette seule peut être repoussée.
+IMAGE_FIGEE = r"ghcr\.io/opencourant/opencourant:latest-\d{8}@sha256:[0-9a-f]{64}"
+
+
+@pytest.mark.parametrize("reference, figee", [
+    ("ghcr.io/opencourant/opencourant:latest-20261011@sha256:" + "a" * 64, True),
+    ("ghcr.io/opencourant/opencourant:latest", False),
+    ("ghcr.io/opencourant/opencourant:latest-20261011", False),   # cas limite : sans empreinte
+])
+def test_reconnaitre_une_image_figee(reference, figee):
+    assert bool(re.fullmatch(IMAGE_FIGEE, reference)) is figee
+
+
+def test_version_du_solveur_figee():
+    """K1 : même version de SimulHub, même solveur ; écrite à un seul endroit."""
+    texte = DOCKERFILE_SERVEUR.read_text(encoding="utf-8")
+    references = re.findall(r"(?m)^ARG OPENCOURANT_IMAGE=(\S+)$", texte)
+    assert len(references) == 1 and re.fullmatch(IMAGE_FIGEE, references[0]), references
+    script = (DOCKERFILE_SERVEUR.parents[1] / "construire_images.sh").read_text(encoding="utf-8")
+    commandes = [l for l in script.splitlines() if not l.lstrip().startswith("#")]
+    assert not any("opencourant/opencourant" in l for l in commandes)

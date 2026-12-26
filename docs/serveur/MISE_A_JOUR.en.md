@@ -1,4 +1,4 @@
-<!-- File version: 1.1 (2026-12-25). Translated from MISE_A_JOUR.md version 2.3. When the French guide changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
+<!-- File version: 1.2 (2026-12-26). Translated from MISE_A_JOUR.md version 2.4. When the French guide changes, update this file and the version above (tests/test_hub_traductions.py checks it). -->
 # SimulHub server — automatic update
 
 *[Version française](MISE_A_JOUR.md)*
@@ -43,6 +43,21 @@ Image check and Portainer stack: see [INSTALLATION_SERVEUR.en.md](INSTALLATION_S
 - To follow the build: **Actions** tab of the repository on GitHub.
 - To update right away, without waiting 5 minutes: in Portainer, stack `simulhub` > **Pull and redeploy**.
 - To go back to a previous version: in Portainer, the stack's **Editor** tab is of no use (the stack follows git). Publish the compose file of the wanted version again on the `deploiement` branch (re-run the workflow for that version).
+
+## When the application reports a newer `.ini`
+
+An update never replaces your settings, `/srv/simulhub/donnees/hub_config_serveur.ini`. As long as this file is old, the application shows a message and **keeps the old pipeline**.
+
+1. Write down what you changed in this file, for example `OMP_NUM_THREADS`.
+2. Rename it, for example to `hub_config_serveur.ancien.ini`.
+3. In Portainer, restart the `simulhub-appli` container while no computation is running. The new file is created.
+4. Copy your settings over, then restart once more.
+
+With `.ini` 1.6, the "Export .inp" phase is gone. Its statuses and comments stay in the studies but are no longer shown.
+
+## Changing the OpenCourant version
+
+The solver is pinned in `serveur/docker/simulhub/Dockerfile` (`OPENCOURANT_IMAGE`): dated tag and digest. To change it, edit both, release a SimulHub version, then rerun a reference computation and compare. Without this step the server keeps the same solver, including its defects.
 
 ## Troubleshooting
 
