@@ -2029,7 +2029,7 @@ msgstr "Import"
 msgid "Bibliothèque en lecture seule : un import ne pourrait pas être enregistré (K4)."
 msgstr "Read-only library: an import could not be saved (K4)."
 
-#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui.py bureau/hub_gui_reglages.py
+#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui.py bureau/hub_gui_proprietes.py bureau/hub_gui_reglages.py
 msgid "Import impossible"
 msgstr "Import failed"
 
@@ -6991,6 +6991,10 @@ msgid "Affecter le choix 3D"
 msgstr "Assign 3D selection"
 
 #: bureau/hub_gui_proprietes.py
+msgid "Cartes préremplies…"
+msgstr "Prefilled cards…"
+
+#: bureau/hub_gui_proprietes.py
 msgid "FORMULATION"
 msgstr "FORMULATION"
 
@@ -7005,6 +7009,10 @@ msgstr "Leave a cell empty to keep the library value."
 #: bureau/hub_gui_proprietes.py
 msgid "Choisissez un matériau disponible."
 msgstr "Select an available material."
+
+#: bureau/hub_gui_proprietes.py
+msgid "Aucune carte de propriété solide compatible dans ce fichier."
+msgstr "No compatible solid property card in this file."
 
 #: bureau/hub_gui_proprietes.py
 msgid "Choisissez une recette disponible."

@@ -6,6 +6,7 @@ GP1–GP3 Tests de la branche Modèle et des paramètres locaux sur deux cubes.
 Même fabrique Qt hors écran que les autres tests CAO. Aucun rendu demandé.
 """
 import os
+import json
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -60,6 +61,33 @@ def test_propriete_depuis_la_vue(fabrique, etude_cao):
         b.choisir(cle)
         f.retablir()
         assert not b.problemes()
+    finally:
+        o.fermer()
+
+
+def test_import_carte_propriete_preserve_affectation(fabrique, etude_cao, tmp_path):
+    cao, chemin = etude_cao
+    o = OngletGeometrie(cao, fabrique_zone=fabrique, lancer=False, chemin_modele=chemin,
+                        ressources_modele=ressources_d_essai())
+    try:
+        o.afficher(geometrie_deux_cubes())
+        b = o.branche_modele
+        o.choisir_pieces([1])
+        cle = gd.PROPRIETE, b.ajouter_propriete()
+        avant = b.ligne(cle).copy()
+        source = tmp_path / "cartes.json"
+        texte = "\n".join(hp.lignes_solide(123, "Standard", {8}, dict(Isolid=14, Ismstr=1)))
+        source.write_text(json.dumps({"format_cartes": 1, "cartes": [{
+            "type": "propriete", "unites": {"masse": "kg", "longueur": "m", "temps": "s"},
+            "texte": texte}]}), encoding="utf-8")
+        assert b.solide.importer_carte(source, rang=0)
+        apres = b.ligne(cle)
+        assert apres["nom"] == avant["nom"]
+        assert apres["pieces"] == avant["pieces"] == [1]
+        assert apres["actif"] == avant["actif"]
+        assert apres["reglages"]["Isolid"] == 14
+        assert apres["reglages"]["Ismstr"] == 1
+        assert o.modele.definitions["proprietes"][0]["reglages"]["Isolid"] == 14
     finally:
         o.fermer()
 

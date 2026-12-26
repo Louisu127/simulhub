@@ -8,12 +8,21 @@ from pathlib import Path
 from radcoeur import rad_materiaux as rm
 from radcoeur.rad_cartes import Carte, Catalogue, Gabarit, analyser_format, nommer_champs
 from radcoeur.rad_unites import systeme
+from radcoeur.rad_cartes_preremplies import ErreurCartes, lire
+from mailleur import hub_proprietes as hp
 
 
 def carte(alias="ELAST", rho=7850, young=210e9, nu=0.3):
     return {"type": "materiau", "unites": {"masse": "kg", "longueur": "m", "temps": "s"},
             "texte": f"/MAT/{alias}/123\nÉlastique essai\n# RHO_I\n{rho:20g}\n"
                      f"# E nu\n{young:20g}{nu:20g}\n"}
+
+
+def carte_solide(formulation=14):
+    return {"type": "propriete",
+            "unites": {"masse": "kg", "longueur": "m", "temps": "s"},
+            "texte": "\n".join(hp.lignes_solide(123, "Solide standard essai", {8},
+                                                dict(Isolid=formulation, Ismstr=1)))}
 
 
 class TestCartesPreremplies(unittest.TestCase):
@@ -78,6 +87,55 @@ class TestCartesPreremplies(unittest.TestCase):
         self.assertAlmostEqual(float(lignes[2][:20]), 7.85e-9)
         self.assertAlmostEqual(float(lignes[3][:20]), 210000)
         self.assertAlmostEqual(float(lignes[3][20:40]), 0.3)
+
+    def test_bibliotheque_mixte(self):
+        mat = carte()
+        mat["description"] = "Données fictives"
+        echange = self.lire(mat, carte_solide())
+        self.assertEqual(echange.materiaux[0].description, "Données fictives")
+        self.assertEqual(len(echange.materiaux), 1)
+        self.assertEqual([c.type for c in lire(self.chemin)], ["materiau", "propriete"])
+        proprietes = hp.lire_cartes_solides(self.chemin)
+        self.assertEqual(len(proprietes), 1)
+        prop = proprietes[0]
+        self.assertEqual(prop["nom"], "Solide standard essai")
+        self.assertEqual(prop["pieces"], [])
+        self.assertEqual(prop["reglages"]["Ismstr"], 1)
+        self.assertEqual(prop["reglages"]["Isolid"], 14)
+
+    def test_recomposition_proprietes(self):
+        for formulation in (14, 17, 24):
+            with self.subTest(formulation=formulation):
+                source = carte_solide(formulation)
+                self.lire(source)
+                prop = hp.lire_cartes_solides(self.chemin)[0]
+                prop["pieces"] = [5]
+                self.assertFalse(hp.problemes([prop], {5}, {5: {8}}))
+                lignes = hp.lignes_solide(42, prop["nom"], {8}, prop["reglages"])
+                self.assertEqual(lignes[0], "/PROP/SOLID/42")
+                self.assertEqual(lignes[1:], source["texte"].splitlines()[1:])
+
+    def test_filtrage_sans_cartes_compatibles(self):
+        self.assertFalse(self.lire(carte_solide()).materiaux)
+        self.lire(carte())
+        self.assertFalse(hp.lire_cartes_solides(self.chemin))
+
+    def test_refus_propriete_incompatible_avant_import(self):
+        prop = carte_solide()
+        prop["texte"] = "\n".join(hp.lignes_solide(123, "Autre profil", {8},
+                                                  dict(Isolid=14, Ismstr=4)))
+        with self.assertRaises(rm.ErreurMateriaux):
+            self.lire(carte(), prop)
+        with self.assertRaises(hp.ErreurPropriete):
+            hp.lire_cartes_solides(self.chemin)
+
+    def test_refus_type_et_entete_incoherents(self):
+        prop = carte_solide()
+        prop["type"] = "materiau"
+        with self.assertRaises(rm.ErreurMateriaux):
+            self.lire(prop)
+        with self.assertRaises(ErreurCartes):
+            lire(self.chemin)
 
     def test_refus_types_non_pris_en_charge(self):
         c = carte()

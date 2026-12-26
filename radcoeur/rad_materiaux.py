@@ -205,7 +205,7 @@ from .rad_cartes import (
     nommer_champs,
 )
 from .rad_insertion import LigneProposee, composer
-from .rad_unites import ErreurUnites, SystemeUnites, convertir, formater_nombre, systeme
+from .rad_unites import SystemeUnites, convertir, formater_nombre
 
 __version__ = "0.11"  # 2026-12-26 : import de cartes élastiques préremplies
 # 0.10 (2026-12-22, M5) : contrôles déclarés par les modèles (M13)
@@ -1845,85 +1845,36 @@ class Echange:
 
 
 def _lire_cartes_elastiques(schema: Schema, donnees: dict, chemin: Path) -> Echange:
-    """Import atomique de cartes LAW1 autonomes et explicitement typées.
+    """Importe les seuls matériaux de la bibliothèque de cartes commune."""
+    from .rad_cartes_preremplies import ErreurCartes, decoder
 
-    Le format source est distinct de la bibliothèque de matériaux. Aucun
-    texte de carte n'est transmis au générateur : seules les trois valeurs
-    reconnues sont converties, avec le profil élastique existant.
-    """
-    def refus(motif: str) -> ErreurMateriaux:
-        return ErreurMateriaux(f"« {chemin.name} » : {motif}")
-
-    if (set(donnees) != {"format_cartes", "cartes"}
-            or type(donnees["format_cartes"]) is not int
-            or donnees["format_cartes"] != 1
-            or not isinstance(donnees["cartes"], list)):
-        raise refus("format de bibliothèque de cartes inconnu ou invalide.")
-    if not profil_compatible(schema, "elasto_plastique", {"loi": "elastique"}):
-        raise refus("le schéma ne propose pas le profil élastique.")
+    try:
+        cartes = decoder(donnees, chemin)
+    except ErreurCartes as erreur:
+        raise ErreurMateriaux(str(erreur)) from erreur
 
     materiaux = []
-    for indice, entree in enumerate(donnees["cartes"], 1):
+    for carte in cartes:
+        if carte.type != "materiau":
+            continue
+        if not profil_compatible(schema, "elasto_plastique", {"loi": "elastique"}):
+            raise ErreurMateriaux("Le schéma ne propose pas le profil élastique.")
         try:
-            if (not isinstance(entree, dict)
-                    or set(entree) != {"type", "unites", "texte"}
-                    or entree["type"] != "materiau"
-                    or not isinstance(entree["texte"], str)):
-                raise ValueError("une carte de type « materiau » est attendue.")
-            unites = entree["unites"]
-            if (not isinstance(unites, dict)
-                    or set(unites) != {"masse", "longueur", "temps"}
-                    or not all(isinstance(v, str) and v.strip() for v in unites.values())):
-                raise ValueError("les trois unités d'entrée sont obligatoires.")
-            source = systeme(**unites)
-            # Ignorer uniquement les commentaires et les lignes vides. Une
-            # carte supplémentaire, un champ non reconnu ou une référence
-            # ne peuvent pas être conservés silencieusement.
-            lignes = [l.rstrip(" ") for l in entree["texte"].splitlines()
-                      if l.strip() and not l.lstrip().startswith("#")]
-            if (len(lignes) != 4
-                    or not re.fullmatch(r"/MAT/(?:ELAST|LAW1)/[1-9][0-9]{0,9}", lignes[0])):
-                raise ValueError("une seule carte /MAT/ELAST ou /MAT/LAW1 est acceptée.")
-            nom = lignes[1].strip()
-            motif = controler_nom(nom)
-            if motif or len(nom) > 100 or not nom.isprintable() or nom.startswith(("/", "#")):
-                raise ValueError(motif or "titre de carte invalide.")
-
-            # LAW1 : densité initiale seule (RHO_O doit rester vide) ;
-            # E et nu sont deux champs de vingt caractères.
-            densite, elasticite = lignes[2:]
-            if not (0 < len(densite) <= 20 and 20 < len(elasticite) <= 40):
-                raise ValueError("colonnes LAW1 invalides ou champ supplémentaire.")
-
-            def reel(champ: str) -> float:
-                champ = champ.strip()
-                if not re.fullmatch(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eEdD][+-]?[0-9]+)?", champ):
-                    raise ValueError("champ numérique LAW1 invalide.")
-                v = float(champ.replace("D", "E").replace("d", "e"))
-                if not math.isfinite(v):
-                    raise ValueError("valeur non finie.")
-                return v
-
-            rho = reel(densite)
-            young = reel(elasticite[:20])
-            nu = reel(elasticite[20:])
-            if not (rho > 0 and young > 0 and -1 < nu < 0.5):
-                raise ValueError("masse volumique, module ou coefficient de Poisson invalide.")
             valeurs = {}
-            for cle, v in (("masse_volumique", rho), ("module_young", young),
-                           ("coefficient_poisson", nu)):
+            for cle, v in carte.valeurs.items():
                 unite = schema.unites[schema.parametres[cle].unite]
-                nombre = v * source.facteur(unite.exposants) / unite.facteur
+                nombre = v * carte.unites.facteur(unite.exposants) / unite.facteur
                 motif = controler_valeur(schema, cle, nombre)
                 if motif or (cle != "coefficient_poisson" and nombre <= 0):
                     raise ValueError(motif or "valeur hors plage après conversion.")
                 valeurs[cle] = Valeur(nombre, unite.symbole)
             materiaux.append(Materiau(
-                nom=nom, type="elasto_plastique", valeurs=valeurs,
+                nom=carte.nom, type="elasto_plastique", valeurs=valeurs,
+                description=carte.description,
                 profil={"loi": "elastique"},
-                source=f"Carte préremplie : {chemin.name} ({source.libelle})"))
-        except (ValueError, ErreurUnites, OverflowError, KeyError) as erreur:
-            raise refus(f"carte {indice} : {erreur}") from erreur
+                source=f"Carte préremplie : {chemin.name} ({carte.unites.libelle})"))
+        except (ValueError, OverflowError, KeyError) as erreur:
+            raise ErreurMateriaux(f"« {chemin.name} » : {carte.nom} : {erreur}") from erreur
     return Echange(materiaux=materiaux)
 
 

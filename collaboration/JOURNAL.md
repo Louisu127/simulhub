@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2026-12-26 — GPT — Bibliothèque de cartes commune — PR 112 actualisée
+
+- Louis valide la classification indépendante des bibliothèques de matériaux et de contacts. [PR 112](https://github.com/Louisu127/simulhub/pull/112), même branche → `main`.
+- Format JSON unique, lecteur métier partagé `radcoeur/rad_cartes_preremplies.py` : validation complète, puis filtrage des entrées par famille. Deux raccordements : matériaux élastiques LAW1 et profil standard de propriété solide en petites déformations. Les autres familles restent à étudier, pas d'injection brute de cartes.
+- La fiche propriété conserve ses affectations et charge les réglages reconnus ; les matériaux passent par l'import habituel. Pas de changement du format .shm. Guide avec classification et couverture réelle : [cartes préremplies](../docs/cartes_preremplies.md).
+- Tests : 14 tests d'import + 6 tests existants des propriétés passés sous Python 3.12. Compilation OK, catalogue anglais actualisé et reconstruction de l'extraction vérifiée. Test Qt ajouté, non exécuté (PySide6/pytest indisponibles). Essai Windows et Starter réel à faire.
+
 ## 2026-12-26 — GPT — Bibliothèque de cartes préremplies — en revue
 
 - Branche `gpt6/bibliotheque-cartes-elastiques` → `main`, base `9510525`. À la demande de Louis, lot indépendant du chantier multiphysique.
