@@ -51,12 +51,10 @@
 
 ## Documentation
 
-| | |
-|---|---|
-| [User guide](docs/utilisateur/README.md) (in French) | Install, model, run, analyze |
-| [Demonstration studies](docs/demonstrations.md) (in French) | Six studies included, with expected results |
-| [RadEdit](outils/RadEdit/README.en.md) | The `.rad` file editor |
-| [Server edition](docs/serveur/INSTALLATION_SERVEUR.en.md) | Run simulations on a remote machine, from a browser |
+- [User guide](docs/utilisateur/README.md) (in French): install, model, run, analyze
+- [Demonstration studies](docs/demonstrations.md) (in French): six studies included, with expected results
+- [RadEdit](outils/RadEdit/README.en.md): the `.rad` file editor
+- [Server edition](docs/serveur/INSTALLATION_SERVEUR.en.md): run simulations on a remote machine, from a browser
 
 ## Contributing
 

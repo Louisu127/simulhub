@@ -51,12 +51,10 @@
 
 ## Documentation
 
-| | |
-|---|---|
-| [Guide de l'utilisateur](docs/utilisateur/README.md) | Installer, modéliser, calculer, exploiter |
-| [Études de démonstration](docs/demonstrations.md) | Six études livrées, avec les résultats attendus |
-| [RadEdit](outils/RadEdit/README.md) | L'éditeur de fichiers `.rad` |
-| [Version serveur](docs/serveur/INSTALLATION_SERVEUR.md) | Calculer sur une machine distante, depuis un navigateur |
+- [Guide de l'utilisateur](docs/utilisateur/README.md) : installer, modéliser, calculer, exploiter
+- [Études de démonstration](docs/demonstrations.md) : six études livrées, avec les résultats attendus
+- [RadEdit](outils/RadEdit/README.md) : l'éditeur de fichiers `.rad`
+- [Version serveur](docs/serveur/INSTALLATION_SERVEUR.md) : calculer sur une machine distante, depuis un navigateur
 
 ## Contribuer
 
