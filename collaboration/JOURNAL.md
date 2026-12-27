@@ -1,5 +1,28 @@
 # Journal de reprise partagé
 
+## 2026-12-27 — GPT — Découplage du catalogue documentaire — en revue
+
+- PR 112, branche `gpt6/bibliotheque-cartes-elastiques` → `main`. Louis demande que le catalogue ne vérifie pas le contenu des cartes. Séparer lecture/écriture des fiches et affectation aux seules familles raccordées. Fichiers : cœur RAD, consommateurs matériaux/propriétés, tests et guide. Aucun changement de format d'étude.
+- Catalogue documentaire format 2, nom explicite indépendant du titre, texte opaque conservé et métadonnées uniquement. Lecture compatible avec la version 1. Aucun contrôle du contenu au stockage. Accès permanent par Modèle → Bibliothèques → Cartes préremplies, ouverture/import/recherche/filtrage/retrait/enregistrement JSON ; aucun accès au solveur dans le dialogue.
+- Raccordements existants déplacés dans `radcoeur/rad_cartes_affectation.py` : seules les fiches compatibles avec les profils raccordés sont proposées aux consommateurs ; les autres restent dans le catalogue et ne bloquent pas les fiches compatibles. Pas d'injection textuelle dans un deck.
+- 19 tests catalogue et raccordements + 6 tests existants des propriétés : tous réussis (Python 3.12). Compilation OK. Catalogue anglais reconstruit avec traductions nouvelles, vérification ciblée de l'extraction OK. Tests Qt ajoutés mais non exécutés (PySide6/pytest absents). Guide et exemple actualisés. Reste CI et essai de Louis sous Windows.
+
+## 2026-12-26 — GPT — Bibliothèque de cartes commune — PR 112 actualisée
+
+- Louis valide la classification indépendante des bibliothèques de matériaux et de contacts. [PR 112](https://github.com/Louisu127/simulhub/pull/112), même branche → `main`.
+- Format JSON unique, lecteur métier partagé `radcoeur/rad_cartes_preremplies.py` : validation complète, puis filtrage des entrées par famille. Deux raccordements : matériaux élastiques LAW1 et profil standard de propriété solide en petites déformations. Les autres familles restent à étudier, pas d'injection brute de cartes.
+- La fiche propriété conserve ses affectations et charge les réglages reconnus ; les matériaux passent par l'import habituel. Pas de changement du format .shm. Guide avec classification et couverture réelle : [cartes préremplies](../docs/cartes_preremplies.md).
+- Tests : 14 tests d'import + 6 tests existants des propriétés passés sous Python 3.12. Compilation OK, catalogue anglais actualisé et reconstruction de l'extraction vérifiée. Test Qt ajouté, non exécuté (PySide6/pytest indisponibles). Essai Windows et Starter réel à faire.
+
+## 2026-12-26 — GPT — Bibliothèque de cartes préremplies — en revue
+
+- Branche `gpt6/bibliotheque-cartes-elastiques` → `main`, base `9510525`. À la demande de Louis, lot indépendant du chantier multiphysique.
+- Périmètre initial : import de cartes matériaux élastiques linéaires, via la bibliothèque existante ; aucun changement du générateur de decks, ni des autres familles.
+- Fichiers : `radcoeur/rad_materiaux.py`, tests d'import, documentation ; pas de dépendance à la PR 111.
+- Format d'échange JSON version 1 : cartes élastiques LAW1 autonomes et explicitement typées, converties en fiches matériaux via le même import que la bibliothèque. Pas de changement du format .shm ni de copie brute dans les decks. [Guide](../docs/cartes_preremplies.md).
+- Tests : Python 3.12, neuf tests métier réussis, dont composition LAW1 sur gabarit d'essai, unités et réattribution d'identifiant. Compilation du cœur et des tests OK. Reste la suite pytest/CI et l'essai Windows dans le logiciel ; pas de Starter réel exécuté.
+- Décision de Louis : retour aux PR vers main, chantier multiphysique séparé abandonné. Les branches non fusionnées restent conservées en attente d'une décision sur leur contenu.
+
 ## 2026-12-26 — Claude — Page d'accueil du dépôt illustrée — en revue
 
 - Branche `claude/project-thread-dlsnsv` → `main`, base `b719d5b`. Demande de Louis : une page d'accueil qui donne envie, moins de texte, plus d'images ou de courtes vidéos.

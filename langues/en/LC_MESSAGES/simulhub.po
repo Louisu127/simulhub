@@ -1657,6 +1657,58 @@ msgstr "unknown format {valeur!r}"
 msgid "--- Le processus s'est terminé avec le code {code}.{detail} ---"
 msgstr "--- The process ended with code {code}.{detail} ---"
 
+#: bureau/hub_bib_cartes.py
+msgid "Catalogue de cartes préremplies"
+msgstr "Prefilled cards catalogue"
+
+#: bureau/hub_bib_cartes.py
+msgid "Rechercher une fiche…"
+msgstr "Search for an entry…"
+
+#: bureau/hub_bib_cartes.py bureau/hub_bib_contacts.py bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
+msgid "Retirer"
+msgstr "Remove"
+
+#: bureau/hub_bib_cartes.py
+msgid "Toutes les familles"
+msgstr "All families"
+
+#: bureau/hub_bib_cartes.py
+msgid "Ouvrir…"
+msgstr "Open…"
+
+#: bureau/hub_bib_cartes.py bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "Importer…"
+msgstr "Import…"
+
+#: bureau/hub_bib_cartes.py bureau/hub_gui_courbes.py
+msgid "Enregistrer sous…"
+msgstr "Save as…"
+
+#: bureau/hub_bib_cartes.py
+msgid "Abandonner les modifications non enregistrées ?"
+msgstr "Discard unsaved changes?"
+
+#: bureau/hub_bib_cartes.py bureau/hub_gui.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
+msgid "Ouverture impossible"
+msgstr "Could not open"
+
+#: bureau/hub_bib_cartes.py bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui.py bureau/hub_gui_proprietes.py bureau/hub_gui_reglages.py
+msgid "Import impossible"
+msgstr "Import failed"
+
+#: bureau/hub_bib_cartes.py bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui.py
+msgid "Enregistrement impossible"
+msgstr "Could not save"
+
+#: bureau/hub_bib_cartes.py
+msgid "{visibles} / {total} fiches"
+msgstr "{visibles} / {total} entries"
+
+#: bureau/hub_bib_cartes.py bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
+msgid "À enregistrer."
+msgstr "To be saved."
+
 #: bureau/hub_bib_contacts.py
 msgid "Recettes de contact (*.json);;Tous les fichiers (*)"
 msgstr "Contact recipes (*.json);;All files (*)"
@@ -1700,10 +1752,6 @@ msgstr "Contact library"
 #: bureau/hub_bib_contacts.py
 msgid "Rechercher"
 msgstr "Search"
-
-#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
-msgid "Importer…"
-msgstr "Import…"
 
 #: bureau/hub_bib_contacts.py
 msgid "Ajoute les recettes d'un fichier .json (format de rad_contacts.json). Rien n'est écrasé sans votre choix ; enregistrez ensuite."
@@ -1929,10 +1977,6 @@ msgstr "Add…"
 msgid "Renommer…"
 msgstr "Rename…"
 
-#: bureau/hub_bib_contacts.py bureau/hub_gui_courbes.py bureau/hub_gui_vue3d.py serveur/appli/hub_web_courbes.py
-msgid "Retirer"
-msgstr "Remove"
-
 #: bureau/hub_bib_contacts.py
 msgid "Nouvelle recette"
 msgstr "New recipe"
@@ -2029,10 +2073,6 @@ msgstr "Import"
 msgid "Bibliothèque en lecture seule : un import ne pourrait pas être enregistré (K4)."
 msgstr "Read-only library: an import could not be saved (K4)."
 
-#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui.py bureau/hub_gui_reglages.py
-msgid "Import impossible"
-msgstr "Import failed"
-
 #: bureau/hub_bib_contacts.py
 msgid "Importer des recettes de contact"
 msgstr "Import contact recipes"
@@ -2040,14 +2080,6 @@ msgstr "Import contact recipes"
 #: bureau/hub_bib_contacts.py
 msgid "Aucune recette importée."
 msgstr "No recipe imported."
-
-#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py
-msgid "À enregistrer."
-msgstr "To be saved."
-
-#: bureau/hub_bib_contacts.py bureau/hub_bib_materiaux.py bureau/hub_gui.py
-msgid "Enregistrement impossible"
-msgstr "Could not save"
 
 #: bureau/hub_bib_contacts.py
 msgid "Enregistré."
@@ -3137,10 +3169,6 @@ msgstr "Archive created: {chemin}\n{poids}"
 msgid "Archive créée : {chemin}"
 msgstr "Archive created: {chemin}"
 
-#: bureau/hub_gui.py bureau/hub_gui_modele.py bureau/hub_gui_vue3d.py
-msgid "Ouverture impossible"
-msgstr "Could not open"
-
 #: bureau/hub_gui.py
 msgid "{n} traitement(s) en cours : {noms}.\n\nQuitter va les interrompre et laisser des fichiers de sortie incomplets.\n\nQuitter quand même ?"
 msgstr "{n} job(s) running: {noms}.\n\nQuitting will stop them and leave incomplete output files.\n\nQuit anyway?"
@@ -4064,10 +4092,6 @@ msgstr "About the curve assistant"
 #: bureau/hub_gui_courbes.py
 msgid "Enregistrer le modèle de tracé (références aux fichiers, pas les données)."
 msgstr "Save the plot template (references to the files, not the data)."
-
-#: bureau/hub_gui_courbes.py
-msgid "Enregistrer sous…"
-msgstr "Save as…"
 
 #: bureau/hub_gui_courbes.py
 msgid "Recharger"
@@ -6686,6 +6710,10 @@ msgstr "Materials…"
 msgid "Contacts…"
 msgstr "Contacts…"
 
+#: bureau/hub_gui_modele.py bureau/hub_gui_proprietes.py
+msgid "Cartes préremplies…"
+msgstr "Prefilled cards…"
+
 #: bureau/hub_gui_modele.py
 msgid "+ Condition"
 msgstr "+ Condition"
@@ -7005,6 +7033,10 @@ msgstr "Leave a cell empty to keep the library value."
 #: bureau/hub_gui_proprietes.py
 msgid "Choisissez un matériau disponible."
 msgstr "Select an available material."
+
+#: bureau/hub_gui_proprietes.py
+msgid "Aucune carte de propriété solide compatible dans ce fichier."
+msgstr "No compatible solid property card in this file."
 
 #: bureau/hub_gui_proprietes.py
 msgid "Choisissez une recette disponible."

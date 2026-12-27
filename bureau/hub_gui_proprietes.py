@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_gui_proprietes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.2 (2026-12-22, M9 : un geste = un bilan, nom déjà pris refusé) ; 1.1 (2026-12-22, M6 : choix documentés des indicateurs de contact, GP4) ; 1.0 (2026-12-20)
+VERSION : 1.3 (2026-12-26, cartes préremplies) ; 1.2 (2026-12-22, M9 : un geste = un bilan, nom déjà pris refusé) ; 1.1 (2026-12-22, M6 : choix documentés des indicateurs de contact, GP4) ; 1.0 (2026-12-20)
 
 GP1 La fiche utilise les pièces du choix 3D et les mécanismes de la branche
     Modèle pour le surlignage, les pièces orphelines et le stockage .shm.
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHeaderView, QLabel,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHeaderView, QInputDialog, QLabel,
     QLineEdit, QMessageBox, QPushButton, QTableWidget, QVBoxLayout,
 )
 
@@ -24,7 +24,7 @@ from bureau.hub_gui_regroupement import groupe
 from coeur.hub_langue import tr
 from mailleur import hub_definitions_cao as dc, hub_proprietes as hp
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 
 class FichePropriete:
@@ -47,6 +47,9 @@ class FichePropriete:
         disposition.addWidget(self.liste)
         bouton = QPushButton(tr("Affecter le choix 3D"))
         bouton.clicked.connect(self.affecter)
+        disposition.addWidget(bouton)
+        bouton = QPushButton(tr("Cartes préremplies…"))
+        bouton.clicked.connect(lambda: self.importer_carte())
         disposition.addWidget(bouton)
         self.choix, self.champs = {}, {}
         branche.onglet._surtitre(disposition, tr("FORMULATION"))
@@ -107,6 +110,38 @@ class FichePropriete:
         self.actif.setChecked(ligne["actif"])
         self.branche._cocher_pieces(self.liste, ligne["pieces"])
         self.regler(ligne["reglages"])
+
+    def importer_carte(self, chemin=None, rang=None):
+        """Applique les réglages de la carte, sans changer l'affectation."""
+        b = self.branche
+        if b.onglet.fiches.currentWidget() is not self.fiche or b.ligne(b.courante) is None:
+            return False
+        if chemin is None:
+            chemin, _ = QFileDialog.getOpenFileName(self.fiche, tr("Cartes préremplies…"),
+                                                     "", "JSON (*.json)")
+            if not chemin:
+                return False
+        try:
+            cartes = hp.lire_cartes_solides(chemin)
+        except hp.ErreurPropriete as erreur:
+            QMessageBox.warning(self.fiche, tr("Import impossible"), str(erreur))
+            return False
+        if not cartes:
+            QMessageBox.information(self.fiche, tr("Cartes préremplies…"),
+                                    tr("Aucune carte de propriété solide compatible dans ce fichier."))
+            return False
+        if rang is None:
+            noms = [f"{i + 1} · {c['nom']}" for i, c in enumerate(cartes)]
+            nom, ok = QInputDialog.getItem(self.fiche, tr("Cartes préremplies…"),
+                                           tr("Nom"), noms, 0, False)
+            if not ok:
+                return False
+            rang = noms.index(nom)
+        if not 0 <= rang < len(cartes):
+            return False
+        self.regler(cartes[rang]["reglages"])
+        self.modifier()
+        return True
 
     def retablir(self):
         self.regler(hp.DEFAUTS)

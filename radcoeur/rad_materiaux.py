@@ -3,6 +3,7 @@
 CONTEXTE POUR REPRISE DU CODE
 ================================================================================
 
+0.11 (2026-12-26) Import de bibliothèques de cartes élastiques préremplies.
 0.8 (2026-12-21) Profil facultatif loi, rupture et viscosité par matériau.
 Les préférences ne modifient jamais rétroactivement une affectation existante.
 
@@ -21,7 +22,7 @@ Bibliothèque de matériaux de RadEdit. Quatre responsabilités :
   4. (0.6) ÉCHANGER des matériaux avec un autre fichier : exporter une
      sélection, lire un fichier à importer, fusionner ses matériaux dans la
      liste de l'éditeur sans rien écraser par défaut (M1, M11). Le format
-     d'échange est EXACTEMENT celui de `rad_materiaux.json`, décrit avec un
+     d'échange historique est celui de `rad_materiaux.json`, décrit avec un
      exemple complet dans `rad_materiaux_format.md`.
 
 Il ne connaît ni Qt ni le tampon d'édition. Il rend une chaîne ; l'interface
@@ -206,7 +207,10 @@ from .rad_cartes import (
 from .rad_insertion import LigneProposee, composer
 from .rad_unites import SystemeUnites, convertir, formater_nombre
 
-__version__ = "0.10"  # 2026-12-22 (M5) : contrôles déclarés par les modèles (M13) ; 0.9, 2026-12-22 : 2026-12-22 : contrôle des nombres non finis
+__version__ = "0.12"  # 2026-12-27 : catalogue documentaire séparé de l'affectation
+# 0.11 (2026-12-26) : import de cartes élastiques préremplies
+# 0.10 (2026-12-22, M5) : contrôles déclarés par les modèles (M13)
+# 0.9 (2026-12-22) : contrôle des nombres non finis
 # 0.7 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
 
 NOM_SCHEMA = "rad_materiaux_lois.toml"
@@ -1841,12 +1845,56 @@ class Echange:
     profils_ignores: list[str] = field(default_factory=list)
 
 
+def _lire_cartes_elastiques(schema: Schema, donnees: dict, chemin: Path) -> Echange:
+    """Propose les fiches documentaires raccordées au profil élastique.
+
+    Le catalogue complet reste indépendant. Une fiche non raccordée ou
+    non convertible n'empêche pas l'utilisation des autres fiches.
+    """
+    from .rad_cartes_affectation import materiau_elastique
+    from .rad_cartes_preremplies import ErreurCartes, decoder, filtrer
+    from .rad_unites import ErreurUnites
+
+    try:
+        fiches = filtrer(decoder(donnees, chemin), "materiau")
+    except ErreurCartes as erreur:
+        raise ErreurMateriaux(str(erreur)) from erreur
+
+    materiaux = []
+    indisponibles = 0
+    for fiche in fiches:
+        try:
+            carte = materiau_elastique(fiche)
+            if carte is None or not profil_compatible(schema, "elasto_plastique", {"loi": "elastique"}):
+                indisponibles += 1
+                continue
+            valeurs = {}
+            for cle, v in carte.valeurs.items():
+                unite = schema.unites[schema.parametres[cle].unite]
+                nombre = v * carte.unites.facteur(unite.exposants) / unite.facteur
+                motif = controler_valeur(schema, cle, nombre)
+                if motif or (cle != "coefficient_poisson" and nombre <= 0):
+                    raise ValueError(motif or "valeur hors plage après conversion.")
+                valeurs[cle] = Valeur(nombre, unite.symbole)
+            materiaux.append(Materiau(
+                nom=carte.nom, type="elasto_plastique", valeurs=valeurs,
+                description=carte.description,
+                profil={"loi": "elastique"},
+                source=f"Carte préremplie : {chemin.name} ({carte.unites.libelle})"))
+        except (ValueError, ErreurUnites, OverflowError, KeyError):
+            indisponibles += 1
+    avertissement = (f"{indisponibles} fiche(s) matériau non disponible(s) pour l'affectation. "
+                     "Elles restent dans le catalogue." if indisponibles else "")
+    return Echange(materiaux=materiaux, avertissement=avertissement)
+
+
 def lire_echange(schema: Schema, chemin: Path) -> Echange:
     """Lit un fichier d'échange ou une bibliothèque, pour import (M11).
 
     Le fichier n'est que LU. Il est accepté s'il a la forme de
     `rad_materiaux.json` ; un format plus récent est lu au mieux, avec un
-    avertissement. Les unités sont traitées comme au chargement (M3) : une
+    avertissement. Le format séparé « format_cartes » accepte également
+    les cartes LAW1 préremplies. Les unités sont traitées comme au chargement (M3) : une
     valeur qu'on ne sait pas ramener à l'unité du schéma est retirée et
     signalée, jamais réinterprétée.
 
@@ -1863,6 +1911,8 @@ def lire_echange(schema: Schema, chemin: Path) -> Echange:
         raise ErreurMateriaux(
             f"« {chemin.name} » n'est pas un fichier JSON valide ({erreur})."
         ) from erreur
+    if isinstance(donnees, dict) and "format_cartes" in donnees:
+        return _lire_cartes_elastiques(schema, donnees, chemin)
     if not isinstance(donnees, dict) or "materiaux" not in donnees:
         raise ErreurMateriaux(
             f"« {chemin.name} » n'a pas la forme d'un fichier de matériaux : un "
