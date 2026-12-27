@@ -1,8 +1,11 @@
 # Journal de reprise partagé
 
-## 2026-12-27 — GPT — Découplage du catalogue documentaire — en cours
+## 2026-12-27 — GPT — Découplage du catalogue documentaire — en revue
 
 - PR 112, branche `gpt6/bibliotheque-cartes-elastiques` → `main`. Louis demande que le catalogue ne vérifie pas le contenu des cartes. Séparer lecture/écriture des fiches et affectation aux seules familles raccordées. Fichiers : cœur RAD, consommateurs matériaux/propriétés, tests et guide. Aucun changement de format d'étude.
+- Catalogue documentaire format 2, nom explicite indépendant du titre, texte opaque conservé et métadonnées uniquement. Lecture compatible avec la version 1. Aucun contrôle du contenu au stockage. Accès permanent par Modèle → Bibliothèques → Cartes préremplies, ouverture/import/recherche/filtrage/retrait/enregistrement JSON ; aucun accès au solveur dans le dialogue.
+- Raccordements existants déplacés dans `radcoeur/rad_cartes_affectation.py` : seules les fiches compatibles avec les profils raccordés sont proposées aux consommateurs ; les autres restent dans le catalogue et ne bloquent pas les fiches compatibles. Pas d'injection textuelle dans un deck.
+- 19 tests catalogue et raccordements + 6 tests existants des propriétés : tous réussis (Python 3.12). Compilation OK. Catalogue anglais reconstruit avec traductions nouvelles, vérification ciblée de l'extraction OK. Tests Qt ajoutés mais non exécutés (PySide6/pytest absents). Guide et exemple actualisés. Reste CI et essai de Louis sous Windows.
 
 ## 2026-12-26 — GPT — Bibliothèque de cartes commune — PR 112 actualisée
 

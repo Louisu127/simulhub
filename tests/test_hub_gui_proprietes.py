@@ -77,8 +77,8 @@ def test_import_carte_propriete_preserve_affectation(fabrique, etude_cao, tmp_pa
         avant = b.ligne(cle).copy()
         source = tmp_path / "cartes.json"
         texte = "\n".join(hp.lignes_solide(123, "Standard", {8}, dict(Isolid=14, Ismstr=1)))
-        source.write_text(json.dumps({"format_cartes": 1, "cartes": [{
-            "type": "propriete", "unites": {"masse": "kg", "longueur": "m", "temps": "s"},
+        source.write_text(json.dumps({"format_cartes": 2, "cartes": [{
+            "type": "propriete", "nom": "Standard", "unites": {"masse": "kg", "longueur": "m", "temps": "s"},
             "texte": texte}]}), encoding="utf-8")
         assert b.solide.importer_carte(source, rang=0)
         apres = b.ligne(cle)

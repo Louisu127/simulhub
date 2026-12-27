@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SimulHub — hub_proprietes.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 1.3 (2026-12-26, import de cartes préremplies) ; 1.2 (M8, pyramide linéaire) ; 1.1 (M8, prismes quadratiques) ; 1.0 (2026-12-20)
+VERSION : 1.4 (2026-12-27, catalogue documentaire) ; 1.3 (2026-12-26, import de cartes préremplies) ; 1.2 (M8, pyramide linéaire) ; 1.1 (M8, prismes quadratiques) ; 1.0 (2026-12-20)
 
 Réglages /PROP/SOLID du modèle CAO. Utilisé par les fiches du bureau et
 l'export natif, sans Qt. Référence : /PROP/TYPE14, Starter 2025.
@@ -20,7 +20,7 @@ from coeur.hub_core import ErreurSimulHub
 from coeur.hub_langue import marquer, tr
 from mailleur.hub_calcul import nombre, reel
 
-__version__ = "1.3"
+__version__ = "1.4"
 
 FORMULATIONS = {
     0: marquer("Automatique selon le maillage"),
@@ -79,20 +79,26 @@ def propriete(nom, pieces=(), reglages=None, actif=True):
 
 
 def lire_cartes_solides(chemin):
-    """Propose les propriétés de la bibliothèque commune, sans toucher à l'étude."""
-    from radcoeur.rad_cartes_preremplies import ErreurCartes, lire
+    """Propose seulement les propriétés raccordées, sans modifier le catalogue."""
+    from radcoeur.rad_cartes_affectation import propriete_solide
+    from radcoeur.rad_cartes_preremplies import ErreurCartes, filtrer, lire
+    from radcoeur.rad_unites import ErreurUnites
 
     try:
-        cartes = lire(chemin)
+        fiches = filtrer(lire(chemin), "propriete")
     except ErreurCartes as erreur:
         raise ErreurPropriete(str(erreur)) from erreur
     lignes = []
-    for carte in cartes:
-        if carte.type != "propriete":
-            continue
-        ligne = propriete(carte.nom, reglages=carte.valeurs)
-        verifier(ligne["reglages"])
-        lignes.append(ligne)
+    for fiche in fiches:
+        try:
+            carte = propriete_solide(fiche)
+            if carte is None:
+                continue
+            ligne = propriete(carte.nom, reglages=carte.valeurs)
+            verifier(ligne["reglages"])
+            lignes.append(ligne)
+        except (ValueError, ErreurUnites, ErreurPropriete, OverflowError):
+            continue    # fiche documentaire conservée, non proposée à l'affectation
     return lignes
 
 

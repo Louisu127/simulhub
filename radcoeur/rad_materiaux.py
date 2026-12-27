@@ -207,7 +207,8 @@ from .rad_cartes import (
 from .rad_insertion import LigneProposee, composer
 from .rad_unites import SystemeUnites, convertir, formater_nombre
 
-__version__ = "0.11"  # 2026-12-26 : import de cartes élastiques préremplies
+__version__ = "0.12"  # 2026-12-27 : catalogue documentaire séparé de l'affectation
+# 0.11 (2026-12-26) : import de cartes élastiques préremplies
 # 0.10 (2026-12-22, M5) : contrôles déclarés par les modèles (M13)
 # 0.9 (2026-12-22) : contrôle des nombres non finis
 # 0.7 (2026-12-18) : déplacé dans radcoeur/ (chantier R)
@@ -1845,21 +1846,28 @@ class Echange:
 
 
 def _lire_cartes_elastiques(schema: Schema, donnees: dict, chemin: Path) -> Echange:
-    """Importe les seuls matériaux de la bibliothèque de cartes commune."""
-    from .rad_cartes_preremplies import ErreurCartes, decoder
+    """Propose les fiches documentaires raccordées au profil élastique.
+
+    Le catalogue complet reste indépendant. Une fiche non raccordée ou
+    non convertible n'empêche pas l'utilisation des autres fiches.
+    """
+    from .rad_cartes_affectation import materiau_elastique
+    from .rad_cartes_preremplies import ErreurCartes, decoder, filtrer
+    from .rad_unites import ErreurUnites
 
     try:
-        cartes = decoder(donnees, chemin)
+        fiches = filtrer(decoder(donnees, chemin), "materiau")
     except ErreurCartes as erreur:
         raise ErreurMateriaux(str(erreur)) from erreur
 
     materiaux = []
-    for carte in cartes:
-        if carte.type != "materiau":
-            continue
-        if not profil_compatible(schema, "elasto_plastique", {"loi": "elastique"}):
-            raise ErreurMateriaux("Le schéma ne propose pas le profil élastique.")
+    indisponibles = 0
+    for fiche in fiches:
         try:
+            carte = materiau_elastique(fiche)
+            if carte is None or not profil_compatible(schema, "elasto_plastique", {"loi": "elastique"}):
+                indisponibles += 1
+                continue
             valeurs = {}
             for cle, v in carte.valeurs.items():
                 unite = schema.unites[schema.parametres[cle].unite]
@@ -1873,9 +1881,11 @@ def _lire_cartes_elastiques(schema: Schema, donnees: dict, chemin: Path) -> Echa
                 description=carte.description,
                 profil={"loi": "elastique"},
                 source=f"Carte préremplie : {chemin.name} ({carte.unites.libelle})"))
-        except (ValueError, OverflowError, KeyError) as erreur:
-            raise ErreurMateriaux(f"« {chemin.name} » : {carte.nom} : {erreur}") from erreur
-    return Echange(materiaux=materiaux)
+        except (ValueError, ErreurUnites, OverflowError, KeyError):
+            indisponibles += 1
+    avertissement = (f"{indisponibles} fiche(s) matériau non disponible(s) pour l'affectation. "
+                     "Elles restent dans le catalogue." if indisponibles else "")
+    return Echange(materiaux=materiaux, avertissement=avertissement)
 
 
 def lire_echange(schema: Schema, chemin: Path) -> Echange:

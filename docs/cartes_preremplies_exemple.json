@@ -1,5 +1,5 @@
 {
-  "format_cartes": 1,
+  "format_cartes": 2,
   "cartes": [
     {
       "type": "materiau",
@@ -8,7 +8,8 @@
         "longueur": "m",
         "temps": "s"
       },
-      "texte": "/MAT/ELAST/1\nExemple elastique fictif\n#              RHO_I\n                7850\n#                  E                  nu\n             2.1e+11                 0.3\n"
+      "texte": "/MAT/ELAST/1\nExemple elastique fictif\n#              RHO_I\n                7850\n#                  E                  nu\n             2.1e+11                 0.3\n",
+      "nom": "Exemple elastique fictif"
     },
     {
       "type": "propriete",
@@ -17,7 +18,8 @@
         "longueur": "m",
         "temps": "s"
       },
-      "texte": "/PROP/SOLID/2\nSolide standard petites deformations\n#   Isolid    Ismstr               Icpre  Itetra10     Inpts   Itetra4    Iframe                  dn\n        14         1                  -1         2       222         3        -1                   0\n                 1.1                0.05                   0                   0                   0\n                   0                0.01                 100                 100                0.01\n                             1\n"
+      "texte": "/PROP/SOLID/2\nSolide standard petites deformations\n#   Isolid    Ismstr               Icpre  Itetra10     Inpts   Itetra4    Iframe                  dn\n        14         1                  -1         2       222         3        -1                   0\n                 1.1                0.05                   0                   0                   0\n                   0                0.01                 100                 100                0.01\n                             1\n",
+      "nom": "Solide standard petites deformations"
     }
   ]
 }

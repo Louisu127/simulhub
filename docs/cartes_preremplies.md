@@ -1,19 +1,54 @@
-# Bibliothèque commune de cartes RAD préremplies
+# Catalogue commun de cartes RAD préremplies
 
-Cette bibliothèque est indépendante des bibliothèques de matériaux et de
-contacts. Un même fichier JSON peut contenir plusieurs familles. Les fiches
-du modèle proposent uniquement les entrées compatibles avec leur fonction.
-L'édition manuelle de cartes RAD reste dans RadEdit Legacy.
+Le catalogue documentaire est indépendant des bibliothèques de matériaux
+et de contacts, des ressources du solveur et du modèle ouvert. Son rôle
+est de conserver et classer des documents textuels, pas d'interpréter
+les cartes. L'édition manuelle des cartes reste dans RadEdit Legacy.
 
-## Périmètre validé et couverture
+## Utilisation du catalogue
 
-Les familles ci-dessous constituent la classification validée par Louis.
-La présence d'une famille dans cette liste ne signifie pas que son import
-est implémenté.
+Sur la page Modèle, même sans étude ouverte : **Bibliothèques → Cartes
+préremplies…**.
 
-| Famille | Cartes | Cible dans le modèle | État |
+- **Ouvrir…** : charger un catalogue JSON.
+- **Importer…** : réunir les fiches d'un autre catalogue dans la copie de travail.
+- Rechercher par nom, description ou famille, ou filtrer par famille.
+- Consulter les métadonnées et le texte en lecture seule.
+- **Retirer** : supprimer une fiche de la copie de travail.
+- **Enregistrer sous…** : enregistrer le catalogue complet en JSON.
+
+Le [fichier d'exemple](cartes_preremplies_exemple.json) fournit deux fiches
+fictives pour vérifier le parcours. Le texte conserve ses caractères et
+ses sauts de ligne dans le JSON. La lecture et l'écriture du catalogue
+ne vérifient que l'enveloppe et les types des métadonnées, jamais le contenu
+du document, sa pertinence numérique ni la cohérence avec un modèle.
+Le catalogue ne produit pas de fichiers de calcul.
+
+## Format documentaire
+
+Le format 2 est un objet JSON avec `format_cartes` valant 2 et `cartes`
+contenant une liste de fiches. Chaque fiche possède :
+
+- `nom` : nom explicite indépendant du titre RAD ;
+- `type` : famille documentaire, chaîne non vide ;
+- `description` : texte facultatif ;
+- `unites` : chaînes `masse`, `longueur`, `temps` ; elles peuvent rester
+  inconnues ou vides tant que la fiche reste documentaire ;
+- `texte` : contenu textuel opaque, même incomplet.
+
+La version 1 de l'aperçu précédent reste lisible et est réenregistrée
+au format 2. Aucun changement de format du .shm ni des bibliothèques
+de matériaux et contacts.
+
+## Raccordements au modèle
+
+Le catalogue peut classer toutes les familles validées. La colonne
+« Affectation » indique uniquement les raccordements fonctionnels,
+pas les documents qu'on peut stocker.
+
+| Famille | Cartes | Cible dans le modèle | Affectation |
 | --- | --- | --- | --- |
-| Matériaux | /MAT | Pièces | LAW1 autonome |
+| Matériaux | /MAT | Pièces | Profil LAW1 reconnu |
 | Propriétés | /PROP | Pièces | SOLID standard en petites déformations |
 | Critères de rupture | /FAIL | Matériau compatible | À étudier |
 | Viscosité | /VISC | Matériau compatible | À étudier |
@@ -27,42 +62,19 @@ est implémenté.
 | Repères | /SKEW | Entité ou condition | À étudier |
 | Réglages du calcul | Engine, /TH, /SECT, /ANIM… | Modèle ou sélection | À étudier |
 
-## Utilisation
+- **Matériau** : ouvrir la bibliothèque de matériaux, cliquer sur
+  **Importer…**, sélectionner le JSON, puis enregistrer les fiches
+  converties et les affecter aux pièces comme auparavant.
+- **Propriété** : créer ou sélectionner une propriété solide dans le
+  modèle, choisir **Cartes préremplies…**, sélectionner le JSON et la fiche.
+  Les réglages reconnus sont chargés sans modifier le nom, les pièces ni
+  l'état actif de la propriété de l'étude.
 
-Télécharger ou copier [le fichier d'exemple](cartes_preremplies_exemple.json).
-Il contient un matériau fictif et une propriété solide standard pour vérifier
-le parcours, pas des données qualifiées.
-
-- **Matériau** : ouvrir la bibliothèque de matériaux, choisir **Importer…**,
-  sélectionner le JSON, choisir les matériaux à ajouter, renommer, remplacer
-  ou ignorer, puis enregistrer. Affecter ensuite le matériau à une pièce
-  comme d'habitude. Le profil de loi élastique est renseigné.
-- **Propriété** : créer ou sélectionner une propriété solide dans le modèle,
-  cliquer sur **Cartes préremplies…**, choisir le même fichier JSON, puis
-  sélectionner sa carte. Les réglages sont chargés en conservant le nom,
-  l'affectation aux pièces et l'état actif de la propriété de l'étude.
-
-Le fichier source n'est jamais modifié. Chaque lecteur transforme les
-champs reconnus en données structurées du modèle existant. Les identifiants
-sont attribués par le générateur et les unités sont converties normalement.
-Il n'y a pas de copie littérale de texte RAD dans un deck, ni de modification
-du format des études ou des bibliothèques existantes.
-
-## Format et limites
-
-- `format_cartes` vaut 1 ; `cartes` est une liste d'entrées.
-- Chaque entrée contient `type`, `unites` (masse, longueur, temps, codes
-  existants de SimulHub), et `texte` (une carte autonome), avec `description` facultative. Le nom est le titre
-  de la carte. Conserver les lignes et les colonnes fixes du format RAD.
-- `materiau` : /MAT/ELAST ou /MAT/LAW1, avec la masse volumique initiale,
-  E et nu. RHO_O reste vide.
-- `propriete` : /PROP/SOLID ou /PROP/TYPE14, profil standard en petites
-  déformations (Ismstr = 1), formulations 14, 17 ou 24. Les autres champs
-  doivent correspondre aux réglages standard de SimulHub ; un champ non
-  reconnu n'est pas ignoré. Les contrôles de compatibilité du maillage
-  continuent de s'appliquer avant l'export.
-- Les cartes supplémentaires, unités inconnues, types non raccordés,
-  valeurs non finies et champs supplémentaires sont refusés. Une carte
-  invalide annule la lecture du fichier entier.
+Les raccordements sont séparés dans `rad_cartes_affectation.py`.
+Ils ne proposent que les profils reconnus et convertibles en données
+structurées. Les autres fiches restent dans le catalogue et ne bloquent
+pas les fiches raccordées. Les contrôles d'affectation et les contrôles
+habituels de l'exporteur restent inchangés. Aucun texte documentaire n'est
+recopié automatiquement dans un deck.
 
 Voir aussi le [format de la bibliothèque de matériaux](../outils/RadEdit/rad_materiaux_format.md).
