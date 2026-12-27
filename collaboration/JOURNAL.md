@@ -1,5 +1,9 @@
 # Journal de reprise partagé
 
+## 2026-12-27 — GPT — Découplage du catalogue documentaire — en cours
+
+- PR 112, branche `gpt6/bibliotheque-cartes-elastiques` → `main`. Louis demande que le catalogue ne vérifie pas le contenu des cartes. Séparer lecture/écriture des fiches et affectation aux seules familles raccordées. Fichiers : cœur RAD, consommateurs matériaux/propriétés, tests et guide. Aucun changement de format d'étude.
+
 ## 2026-12-26 — GPT — Bibliothèque de cartes commune — PR 112 actualisée
 
 - Louis valide la classification indépendante des bibliothèques de matériaux et de contacts. [PR 112](https://github.com/Louisu127/simulhub/pull/112), même branche → `main`.
