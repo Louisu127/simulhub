@@ -1,5 +1,12 @@
 # Journal de reprise partagé
 
+## 2027-01-01 (soir) — DeepSeek — Organisation : branche d’intégration `chantier_reac`
+
+- Décision de Louis (01/01 au soir) : terminer tout le chantier explosifs sur une branche dédiée avant toute nouvelle intégration dans `main` ; fusion finale `chantier_reac` → `main` seulement après sa validation du résultat complet.
+- Branche `chantier_reac` créée depuis `main` (`bf8a021`) et poussée. **Les PR des lots 1–6 cibleront `chantier_reac`**, pas `main` ; les essais intermédiaires de Louis se font sur cette branche.
+- Les PR [#113](https://github.com/Louisu127/simulhub/pull/113) (LAW97) et [#114](https://github.com/Louisu127/simulhub/pull/114) (maquettes lot 0 + documentation) avaient déjà été fusionnées dans `main` par Louis (`87f27fd`, `bf8a021`) juste avant cette décision. La #114 n’emportait que de la documentation et des maquettes autonomes, sans code produit ; la #113 apportait LAW97, déjà revue. Ce contenu est également présent sur `chantier_reac` puisque la branche part de `main`.
+- Artefacts de consultation des runs du lot 0 copiés hors dépôt dans `C:\Users\louis\Documents\Simulations\explosifs_lot0\` (decks `.rad`, listings `.out`, `T01`/CSV, animations `A0xx` et VTK ; fichiers restart `.rst` exclus).
+
 ## 2027-01-01 — DeepSeek — Lot 0 explosifs : maquettes LAW51/TYPE18/charge creuse — en revue
 
 - Branche `deepseek/lot0-maquettes-explosifs` → `main`, PR [#114](https://github.com/Louisu127/simulhub/pull/114), base `f4437cd`. La PR [#113](https://github.com/Louisu127/simulhub/pull/113) (LAW97) a été fusionnée dans `main` le 01/01 (`87f27fd`) ; le merge de `main` dans la branche #114 résout le conflit `JOURNAL.md`/`ROADMAP.md` en conservant les deux entrées.
