@@ -218,7 +218,7 @@ Vérifications du 01/01/2027 :
   type de détonation relu ; l'Engine du cas `SET` termine normalement
   (8234 cycles).
 
-Lot 1b (interface bureau, 02/01/2027) : `bureau/hub_gui_detonation.py`
+Lot 1b (interface bureau, 02/01/2027, [PR #116](https://github.com/Louisu127/simulhub/pull/116)) : `bureau/hub_gui_detonation.py`
 (`BoiteDetonation`, calquée sur `BoiteCondition`) branchée dans
 `hub_gui_modele.py` — bouton « + Détonation » (ponctuelle / plane), bouton de
 la sélection à la souris (« Détoner ces nœuds »), menus contextuels des groupes
