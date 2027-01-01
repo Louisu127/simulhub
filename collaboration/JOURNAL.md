@@ -8,7 +8,7 @@
 - Champs relevés dans `MAT/LAW_97.cfg` (FORMAT radioss2018, présent en 2025 et 2026) : `RHO_O` vide laisse la densité initiale ; `IBFRAC` vaut 0, 1 ou 2. Sous-objets (`/HEAT`, `/THERM_STRESS`, `/ALE_MAT`, `/EULER`, `/EOS`) non écrits ; ni viscosité ni rupture LAW97.
 - Tests : `outils/RadEdit/test_rad_materiaux.py` 0.10 (191 réussis, 2 ignorés faute d'installation) ; `tests/test_hub_materiaux_cfg.py` 1.3 avec le catalogue réel 2025/2026 (tous réussis, LAW97 relue champ par champ en composition minimale et complète). Suite RadEdit : 736 réussis, 3 ignorés, 1 échec environnemental (`test_rad_session.py`, lien symbolique Windows sans privilège).
 - Non vérifié : Starter réel, Engine, compatibilité avec `/PROP/SOLID`. Documentation : `MATERIAUX.md` 1.2, README RadEdit 0.25.4 / 1.6, `rad_materiaux_format.md` 1.2 / `.en.md` 1.2, `etat_versions.md` v3.99.
-- PR : non ouverte, authentification GitHub requise sur ce poste.
+- PR : [#113](https://github.com/Louisu127/simulhub/pull/113), ouverte par Louis, en attente de ses essais ; aucune fusion sans sa validation.
 
 ## 2026-12-27 — GPT — Découplage du catalogue documentaire — en revue
 
