@@ -1,5 +1,13 @@
 # Journal de reprise partagé
 
+## 2027-01-01 (nuit) — DeepSeek — Lot 1 : cartes de détonation `/DFS` — en cours
+
+- Branche `deepseek/lot1-dfs` → **`chantier_reac`** (pas `main`), base `chantier_reac` (`e34878c`).
+- Périmètre cœur `radcoeur` + tests, sans interface bureau dans un premier temps : `/DFS/DETPOINT/<id>` (point XYZ), `/DFS/DETPOINT/NODE/<id>` (nœud unique), `/DFS/DETPOINT/SET/<id>` (groupe de nœuds existant ou sélection transformée en `/GRNOD/NODE`), `/DFS/DETPLAN/<id>` (point + normale). Exclus : `/DFS/DETLINE`, `/DFS/DETCORD`, variantes `/NODE` de DETPLAN.
+- Formats vérifiés sur le vrai solveur OpenCourant 2026 à partir du deck LAW97 qui passe : les 4 formes passent le Starter **0 erreur / 0 avertissement** ; NODE et SET ont aussi passé l’Engine (8234 cycles, terminaison normale). `/DFS/DETPOINT/GRNOD/...` est **refusé** (« Unrecognized option ») : le mot-clé 2026 est `/DFS/DETPOINT/SET` ; la carte de données courte `TDET mat_ID node/grnod_ID` (format 140/2024) reste acceptée sous le header 2026. La carte longue 2026 avec `Ishadow/frames/R0` n’est pas retenue (décalage de champs, erreur 104).
+- Fichiers prévus : `radcoeur/rad_edition.py` (nouvelle fonction de composition, IDs famille `DFS`, classement dans la rubrique chargements), `tests/test_hub_rad_edition.py` (composition, IDs, refus, enregistrement/relecture). Aucune modification de `rad_materiaux_lois.toml` ce lot.
+- Dépendances : aucune. Les identifiants DFS sont pris avec `_suivant(texte, "DFS")` (toutes les variantes `/DFS/...` partagent le préfixe) ; les groupes de nœuds créés suivent la règle GRNOD existante.
+
 ## 2027-01-01 (soir) — DeepSeek — Organisation : branche d’intégration `chantier_reac`
 
 - Décision de Louis (01/01 au soir) : terminer tout le chantier explosifs sur une branche dédiée avant toute nouvelle intégration dans `main` ; fusion finale `chantier_reac` → `main` seulement après sa validation du résultat complet.
