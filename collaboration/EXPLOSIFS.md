@@ -1,0 +1,206 @@
+# Chantier explosifs et charge creuse
+
+Document de domaine du chantier « modéliser les explosifs solides et leurs
+interactions », avec la feuille de route par lots et les notes de décision.
+Les conventions générales sont dans [CONVENTIONS.md](CONVENTIONS.md), le suivi
+quotidien dans [JOURNAL.md](JOURNAL.md), la couverture matériaux dans
+[MATERIAUX.md](MATERIAUX.md), les contacts dans [CONTACTS.md](CONTACTS.md).
+
+État : **lot 0 (maquettes de faisabilité) terminé le 01/01/2027, en attente des
+essais de Louis.** Aucune fusion vers `main` sans sa validation.
+
+## Objectif final
+
+Démonstration **3D quart de modèle** d'une charge creuse : détonation d'une
+charge TNT, effondrement d'un liner cuivre en jet, pénétration d'une simple
+plaque d'acier. Le quart (plans de symétrie `x=0`, `y=0`) est retenu plutôt
+qu'un axisymétrique 2D : le passage en 2D Radioss (`/ANALY N2D3D=1`, `/QUAD`)
+est un chantier séparé et lourd (voir [ROADMAP.md](ROADMAP.md), section
+axisymétrique).
+
+## Feuille de route par lots
+
+| Lot | Contenu | État au 01/01/2027 |
+| --- | --- | --- |
+| 0 | Maquettes manuscrites de faisabilité : cylindre LAW51, plaque TYPE18, mini charge creuse ; chaîne Starter/Engine locale ; note de décision | **Terminé (IA), à essayer par Louis** — [maquettes/](explosifs/maquettes/) |
+| 1 | `/DFS` dans SimulHub : `/DFS/DETPOINT` (point, point/nœud, groupe) et `/DFS/DETPLAN` ; pas de cordeau (`/DETCORD`) ni de ligne pour l'instant | À faire |
+| 2 | Matériaux/EOS dans `rad_materiaux_lois.toml` : LAW4 (+ EOS polynomial/linéaire), LAW5 JWL, LAW6 (+ EOS ideal-gas), LAW51 Iform 12 ; LAW97 fusionnée via la [PR 113](https://github.com/Louisu127/simulhub/pull/113) | À faire (formats relevés, voir ci-dessous) |
+| 3 | Domaine ALE/Euler + cylindre d'expansion dans SimulHub : `/PROP/SOLID Iale=2`, `/ALE/MUSCL`, initialisation des phases par régions et/ou `/INIVOL`, bords `/EBCS/NRF` | À faire ; maquette manuscrite validée |
+| 4 | Couplage `/INTER/TYPE18` + plaque soufflée dans SimulHub | À faire ; maquette manuscrite validée |
+| 5 | Charge creuse quart + cible acier : géométrie conique, liner, cible, maillage et coût maîtrisés | À faire ; mini maquette 4 phases validée |
+| 6 | Finition, documentation utilisateur, démo reproductible après installation | À faire |
+
+LAW97 (JWLB) reste la loi explosive pour les modèles **lagrangiens /
+mono-matériau**. Le chemin de la charge creuse et des interactions fluide
+structure est **LAW51 Iform 12** avec LAW5 (JWL) comme sous-matériau
+explosif : LAW97 ne peut pas être sous-matériau de LAW51 (la liste autorisée
+est LAW2, LAW3, LAW4, LAW5, LAW6, LAW10, LAW102, LAW133 ; seul LAW5 est un
+explosif).
+
+## Résultats du lot 0 (01/01/2027, OpenCourant 2026, Windows)
+
+Les decks et scripts sont dans [explosifs/maquettes/](explosifs/maquettes/),
+avec les CSV de mesures. Chiffres issus des listings Engine et des animations
+converties en VTK.
+
+### Chaîne solveur locale
+
+- `RAD_CFG_PATH` doit pointer vers `<OpenRADIOSS>\hm_cfg_files` (et **non**
+  `...\hm_cfg_files\config\CFG`, qui fait échouer le Starter avec
+  `Reader configuration files are not available`).
+- Compléter le `Path` avec `exec`,
+  `extlib\intelOneAPI_runtime\win64`, `extlib\hm_reader\win64`,
+  `extlib\h3d\lib\win64`.
+- Starter : `starter_win64.exe -i <cas>_0000.rad -np 1` ; Engine :
+  `engine_win64.exe -i <cas>_0001.rad -nt 4`.
+- `exec\th_to_csv_win64.exe <fichier T01>` exporte les courbes globales ;
+  `exec\anim_to_vtk_win64.exe <fichier A0xx>` écrit du VTK ASCII sur stdout.
+
+### LAW97 lagrangien (rappel)
+
+Deck 2 briques LAW97 + acier élastique, `/PROP/SOLID` + `/DFS/DETPOINT` :
+Starter 0 erreur / 0 avertissement, Engine **8234 cycles, terminaison
+normale**, masse constante, énergie interne des produits convertie en
+cinétique. Le cube LAW97 + `/PROP/SOLID` + `/DFS/DETPOINT` passe aussi le
+Starter. Voir [MATERIAUX.md](MATERIAUX.md) 1.3 et la
+[PR 113](https://github.com/Louisu127/simulhub/pull/113), fusionnée le 01/01.
+
+### Cylindre d'expansion quart (LAW51 3 phases + DETPLAN)
+
+Maillage cartésien 2,4 × 2,4 × 4 cm, **2880 briques** (340 cuivre, 600 TNT,
+1940 air), pas ~0,2 cm. Cartes : LAW51/10 cuivre, /11 TNT, /12 air, chacune
+listant les sous-matériaux 1 (LAW4 cuivre), 2 (LAW5 TNT), 3 (LAW6 air) dans
+le même ordre avec les `ALPHA_MAT` qui valent 1 pour la phase locale ;
+`/PROP/SOLID` `Isolid=0 Ismstr=0 Iale=2` ; `/DFS/DETPLAN` en `z=0`, normale
+`+z`, matériau 11 ; symétries `Tx=0` sur `x=0`, `Ty=0` sur `y=0`.
+
+- Starter 0 erreur (4 avertissements cosmétiques), Engine **83 cycles /
+  4,1 s** pour 12 µs avec 48 frames ; masse 32,21 g constante.
+- Initialisation des fractions exacte : VF1=1 dans les parties cuivre,
+  VF2=1 TNT, VF3=1 air.
+- Détonation : front brûlé à ~0,67 cm/µs (attendu 0,693) ; pression de pic
+  ~0,20 Mbar (PCJ annoncé 0,21).
+- Expansion cuivre mesurée dans la tranche médiane : rayon moyen
+  1,40 → 2,02 cm entre 0 et 12 µs ; le cuivre atteint les bords du domaine
+  vers 11 µs (domaine air trop étroit).
+- Dérive du bilan d'énergie ~−8 % à 12 µs sur ce maillage très grossier
+  (1 à 3 mailles dans l'épaisseur du cuivre), sans `/ALE/MUSCL`.
+
+### Plaque soufflée (TYPE18)
+
+Domaine Euler 5 × 5 × 4 cm, **6400 briques** (144 TNT, 6256 air) ; plaque
+acier lagrangienne 4 × 4 × 0,2 cm en **256 briques**, bords encastrés ;
+surface fermée de **576 segments** (`/SURF/SEG`), `/GRBRIC/PART/10`
+(parties Euler), `/INTER/TYPE18/1` avec `Istf=2`, `Stfval=1`, `Vref=0,3`,
+`Gap=0,1`.
+
+- Starter 0 erreur (6 avertissements, dont renumérotation normale des 576
+  segments), Engine **1347 cycles / 88 s** pour 20 µs.
+- La plaque se déforme en dôme : flèche centrale **0 → 0,28 cm** à 19,5 µs,
+  cote max de 1,70 à 1,89 cm ; les bords encastrés restent à 1,60 cm.
+- Le pas de temps initial est petit (~0,009 µs, nœud de couplage), puis
+  remonte à ~0,03 µs. Dérive énergie ~−21 % : couplage penalty + maillage
+  grossier, à améliorer (raffinement, gap/raideur, MUSCL).
+
+### Mini charge creuse quart (LAW51 4 phases)
+
+Domaine 2,25 × 2,25 × 4,5 cm, pas 0,125 cm, **11664 briques** (46 liner
+cuivre, 676 TNT, 10418 air, 524 acier) ; cône classé par centre de brique
+(ouverture 0,85, pointe à z=1,3, épaisseur liner 0,12), cible acier
+z=3,3–3,8. Quatre LAW51 (10 cuivre, 11 TNT, 12 air, 13 acier) listant les
+quatre sous-matériaux 1/2/3/4 ; deux LAW4 avec EOS polynomial distincts
+(cuivre C1=1,38/C2=1,372 ; acier C1=1,75).
+
+- Starter 0 erreur (5 avertissements), Engine **103 cycles / 10,6 s** pour
+  8 µs ; masse 10,96 g constante.
+- Le liner s'effondre et avance (cote max des cellules cuivre
+  2,19 → 2,56 cm) mais le jet n'atteint pas la cible en 8 µs : le liner
+  n'a qu'une maille d'épaisseur, la physique du jet n'est pas résolue.
+- Dérive énergie ~−12 %.
+
+## Décisions techniques proposées pour les lots suivants
+
+1. **Formulation** : LAW51 Iform 12, sous-matériaux LAW4/LAW5/LAW6,
+   `/PROP/SOLID Iale=2`. C'est le chemin RD-E:4602 et le seul qui accepte
+   LAW5 comme explosif dans un multi-matériaux.
+2. **Initialisation des phases** :
+   - par **régions** (une `/PART` + un LAW51 mono-phase par région), validé
+     et simple ; interfaces en escalier sur grille cartésienne ;
+   - par **`/INIVOL`** (surface + `ALE_PHASE`) pour les formes lisses
+     (cône, sphère) en production : format relevé dans
+     `radioss2025/TABLE/inivol.cfg`, mais non encore essayé en calcul.
+     C'est une action du lot 3.
+3. **Cible de la charge creuse** : voie **tout eulérien à 4 phases**
+   (air/TNT/cuivre/acier) retenue en première démo, pour rester dans le
+   schéma RD-E:4602 et éviter la fuite et l'érosion TYPE18 sur un jet.
+   La voie **cible lagrangienne + TYPE18** est validée par la maquette plaque
+   et reste la solution du lot 4 (plaque soufflée) et une alternative pour la
+   pénétration.
+4. **Détonation** : `/DFS/DETPLAN` (fond de cylindre) et `/DFS/DETPOINT`
+   (charge compacte) acceptent l'**identifiant du LAW51 explosif** (11 dans
+   les maquettes), pas celui du LAW5 interne.
+5. **Coût et maillage** : coût mesuré ~`9–17 µs elapsed par élément-cycle`
+   sur 4 threads (sorties d'animation comprises). Une charge creuse
+   réaliste à h ≈ 0,04 cm (liner 1–2 mm sur 4–5 mailles) représente
+   ~1–2 millions de briques et un ordre de grandeur de **quelques heures**
+   Engine sur ce PC ; les itérations de mise au point se font sur des
+   maquettes 5–20 k éléments (~1–2 min). Le maillage final et le nombre de
+   cycles seront recalés au lot 5.
+6. **Bords** : les maquettes n'ont pas de frontière non réfléchissante ;
+   prévoir `/EBCS/NRF` (ou agrandir le domaine) pour les runs d'expansion
+   longs.
+
+## Formats de cartes qui ont passé le Starter (2025/2026)
+
+Les scripts des maquettes font foi avec les colonnes exactes. Points clés :
+
+- `/MAT/LAW51/<id>` : titre, **carte blanche**, `Iform` (10 colonnes),
+  carte `NU Nu_Vol` (2 × 20), puis lignes `MatID ALPHA_MAT`
+  (`%10d%20lg`), 2 à 4 lignes.
+- `/MAT/LAW4/<id>` : `RHO_I` ; `E nu` ; `A B n epsmax sigmax` ; `Pmin` ;
+  `C epsdot0 m Tmelt Tmax` ; `RHOCP Tr`. EOS polynomial **séparé de même
+  ID** : `/EOS/POLYNOMIAL/<id>` avec `C0 C1 C2 C3` puis `C4 C5 E0 Psh`.
+- `/MAT/LAW5/<id>` : `RHO_I` ; `A B R1 R2 Omega` ;
+  `D PCJ E0 Eadd IBFRAC QOPT` ; `P0 PSH Bunreacted`. Pas de carte
+  `Tstart/Tstop` quand `Eadd=0`.
+- `/MAT/LAW6/<id>` : `RHO_I` ; `Nu Pmin` (laisser les deux à 0/−1e30).
+  `/EOS/IDEAL-GAS/<id>` : `Gamma P0 PSH T0` (4 valeurs en format 2025).
+- `/PROP/SOLID/<id>` : carte 9 entiers/réel
+  `Isolid Ismstr Iale Icpre Itetra10 Inpts Itetra4 Iframe Dn`, puis
+  `qa qb h Lambda Mu`, puis `dt_min vdef_min vdef_max ASP_max COL_min`.
+- `/DFS/DETPLAN/<id>` : `XP YP ZP TDET mat_IDDET` puis `NX NY NZ` (pas de
+  titre). `/DFS/DETPOINT/<id>` : `XDET YDET ZDET TDET mat_IDDET`.
+- `/GRBRIC/PART/<id>` : titre puis liste des IDs de parties.
+- `/SURF/SEG/<id>` : titre puis `seg_ID n1 n2 n3 n4`.
+- `/INTER/TYPE18/<id>` : carte `(grnod vide) surf grbric (vide) Igap (vide)
+  Idel (vide) Istf` en colonnes fixes, puis `Stfval Vref Gap Tstart Tstop`.
+
+## Avertissements connus à éclaircir au lot 2/3
+
+- **100214 LAW51 « unsupported field exists »** sur la carte `0 0`
+  (`NU/Nu_Vol`) ou la première ligne de phase selon les essais de retrait :
+  sans conséquence visible (fractions et physique correctes). À aligner sur
+  le format natif 2026, éventuellement en passant `/BEGIN` en 2023 pour
+  correspondre au bloc `FORMAT(radioss2023)` du CFG.
+- **100217 PROP/SOLID « card is missing »** : il réclame la carte optionnelle
+  Sol2SPH. **Ne pas écrire `1 0 0`** : `Ndir=1` active la conversion SPH et
+  provoque l'erreur 1911 (matériau SPH de partie 0). Le run est correct
+  malgré l'avertissement ; tester une carte vide ou `0` au lot 2.
+- **3025 TYPE18 « segments renumérotés »** : normal.
+- La dérive énergétique (8 à 21 % selon la maquette) et la diffusion des
+  interfaces sont des défauts de maillage grossier, pas une validation
+  physique. Ne pas conclure sur les valeurs d'expansion/flèche avant
+  raffinement et `/ALE/MUSCL`.
+
+## Références
+
+- RD-E: 4602 *Euler Formulation* (cylindre d'expansion, LAW51/LAW5/LAW4/LAW6,
+  `Iale=2`, `/DFS/DETPLAN`, facteur de pas 0,5) :
+  <https://help.altair.com/hwsolvers/rad/topics/solvers/rad/euler_formulation_example_r.htm>
+- Pages Altair : `/MAT/LAW51 (Iform 12)`, `/MAT/LAW4`, `/MAT/LAW5`,
+  `/MAT/LAW6`, `/EOS/POLYNOMIAL`, `/EOS/IDEAL-GAS`, `/INTER/TYPE18`,
+  `/INIVOL`, `/PROP/TYPE14`.
+- Cartes lues dans
+  `outils/OpenRADIOSS/hm_cfg_files/config/CFG/radioss2023..2026`
+  (non copiées dans le dépôt, licence).
+- Travail LAW97 : [PR 113](https://github.com/Louisu127/simulhub/pull/113), fusionnée dans `main` le 01/01/2027 (`87f27fd`).

@@ -1,5 +1,21 @@
 # Journal de reprise partagé
 
+## 2027-01-01 — DeepSeek — Lot 0 explosifs : maquettes LAW51/TYPE18/charge creuse — en revue
+
+- Branche `deepseek/lot0-maquettes-explosifs` → `main`, PR [#114](https://github.com/Louisu127/simulhub/pull/114), base `f4437cd`. La PR [#113](https://github.com/Louisu127/simulhub/pull/113) (LAW97) a été fusionnée dans `main` le 01/01 (`87f27fd`) ; le merge de `main` dans la branche #114 résout le conflit `JOURNAL.md`/`ROADMAP.md` en conservant les deux entrées.
+- Objectif : lever les risques techniques avant d'écrire le code de production des lots 1–5, et fixer la formulation de la démo charge creuse.
+- Fichiers partagés ajoutés : [EXPLOSIFS.md](EXPLOSIFS.md) (note de décision + lots 0–6 + formats validés), [explosifs/maquettes/](explosifs/maquettes/) (3 générateurs Python, 3 analyseurs VTK, CSV de référence, README de reproduction, `.gitignore` des decks générés). `ROADMAP.md` : ligne et section chantier explosifs. Aucun fichier `radcoeur/`, `bureau/` ou `tests/` modifié ; `outils/OpenRADIOSS/` (non suivi) jamais ajouté.
+- Décisions proposées à Louis : LAW51 Iform 12 + LAW5/LAW4/LAW6 en Euler `Iale=2` ; initialisation par régions mono-phase (validée), `/INIVOL` à essayer pour les formes lisses ; charge creuse finale tout-Euler 4 phases (air/TNT/cuivre/acier), TYPE18 gardé pour la plaque soufflée (lot 4) et alternative cible ; `/DFS/DETPLAN` et `/DFS/DETPOINT` référencent l'ID du LAW51 explosif.
+- Environnement : OpenCourant Starter/Engine 2026 local (`C:\Users\louis\Documents\SimulHub\outils\OpenRADIOSS`), Windows, Engine `-nt 4`, Python embarqué du chantier. **`RAD_CFG_PATH=<OR>\hm_cfg_files`** (et non `...\config\CFG`), `Path` étendu à `exec` + 3 dossiers `extlib`.
+- Tests réels (tous Starter 0 erreur, Engine terminaison normale) :
+  - LAW97 lagrangien (rappel) : 2 briques, 8234 cycles / 31,6 s, masse constante, énergie interne → cinétique.
+  - Cylindre quart LAW51 3 phases + DETPLAN : 2880 briques, 83 cycles / 4,1 s à 12 µs ; détonation ~0,67 cm/µs (attendu 0,693), P max ~0,20 Mbar (PCJ 0,21), rayon cuivre moyen 1,40 → 2,02 cm ; dérive énergie ~−8 %.
+  - Plaque TYPE18 : 6400 briques Euler + 256 briques plaque + 576 segments, 1347 cycles / 88 s à 20 µs ; flèche centrale 0 → 0,28 cm, bords encastrés fixes ; dérive énergie ~−21 %.
+  - Mini charge creuse 4 phases : 11664 briques, 103 cycles / 10,6 s à 8 µs ; liner en effondrement (cote max 2,19 → 2,56 cm), pas d'impact cible (1 maille d'épaisseur) ; dérive ~−12 %.
+- Avertissements connus sans conséquence sur ces runs : 100214 LAW51 (carte `NU/Nu_Vol`), 100217 PROP « card missing » (ne pas mettre `Ndir=1`, erreur SPH 1911), 3025 renumérotation segments TYPE18. La dérive énergétique et la diffusion d'interface sont attribuées aux maillages très grossiers sans `/ALE/MUSCL` ; les valeurs physiques ne sont pas des références de démonstration.
+- Coût estimé : ~9–17 µs elapsed par élément-cycle (4 threads) ; maquette de mise au point 5–20 k éléments (~1–2 min), charge creuse fine ~1–2 M briques (ordre de grandeur quelques heures).
+- Vérifications restantes / prochaine action : essais et retours de Louis sur les 3 maquettes (lancement via le README) ; au lot 1, implémenter `/DFS/DETPOINT` (point, nœud/groupe) et `/DFS/DETPLAN` dans `radcoeur` en s'appuyant sur les decks validés ; au lot 2, ajouter LAW4/LAW5/LAW6/LAW51 et les EOS au TOML, en réglant les avertissements de format.
+
 ## 2027-01-01 — DeepSeek — LAW97 (JWLB), explosif réactif — en revue
 
 - Branche `deepseek/law97-explosif` → `main`, base `f4437cd`. Demande de Louis : pouvoir utiliser LAW97 et programmer la détonation du matériau.

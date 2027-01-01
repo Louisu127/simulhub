@@ -1,0 +1,4 @@
+# Decks et resultats de calcul regenerables par les scripts ; ne pas committer.
+decks/
+__pycache__/
+*.pyc
