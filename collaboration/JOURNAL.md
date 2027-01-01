@@ -2,7 +2,7 @@
 
 ## 2027-01-01 — DeepSeek — Lot 0 explosifs : maquettes LAW51/TYPE18/charge creuse — en revue
 
-- Branche `deepseek/lot0-maquettes-explosifs` → `main`, base `f4437cd` (PR 112). PR à ouvrir après publication. Dépend de la PR 113 (LAW97) pour le volet loi explosive lagrangienne ; les deux branches modifient `JOURNAL.md`/`ROADMAP.md` en tête, conflit de documentation à résoudre en gardant les deux entrées.
+- Branche `deepseek/lot0-maquettes-explosifs` → `main`, PR [#114](https://github.com/Louisu127/simulhub/pull/114), base `f4437cd`. La PR [#113](https://github.com/Louisu127/simulhub/pull/113) (LAW97) a été fusionnée dans `main` le 01/01 (`87f27fd`) ; le merge de `main` dans la branche #114 résout le conflit `JOURNAL.md`/`ROADMAP.md` en conservant les deux entrées.
 - Objectif : lever les risques techniques avant d'écrire le code de production des lots 1–5, et fixer la formulation de la démo charge creuse.
 - Fichiers partagés ajoutés : [EXPLOSIFS.md](EXPLOSIFS.md) (note de décision + lots 0–6 + formats validés), [explosifs/maquettes/](explosifs/maquettes/) (3 générateurs Python, 3 analyseurs VTK, CSV de référence, README de reproduction, `.gitignore` des decks générés). `ROADMAP.md` : ligne et section chantier explosifs. Aucun fichier `radcoeur/`, `bureau/` ou `tests/` modifié ; `outils/OpenRADIOSS/` (non suivi) jamais ajouté.
 - Décisions proposées à Louis : LAW51 Iform 12 + LAW5/LAW4/LAW6 en Euler `Iale=2` ; initialisation par régions mono-phase (validée), `/INIVOL` à essayer pour les formes lisses ; charge creuse finale tout-Euler 4 phases (air/TNT/cuivre/acier), TYPE18 gardé pour la plaque soufflée (lot 4) et alternative cible ; `/DFS/DETPLAN` et `/DFS/DETPOINT` référencent l'ID du LAW51 explosif.
@@ -15,6 +15,17 @@
 - Avertissements connus sans conséquence sur ces runs : 100214 LAW51 (carte `NU/Nu_Vol`), 100217 PROP « card missing » (ne pas mettre `Ndir=1`, erreur SPH 1911), 3025 renumérotation segments TYPE18. La dérive énergétique et la diffusion d'interface sont attribuées aux maillages très grossiers sans `/ALE/MUSCL` ; les valeurs physiques ne sont pas des références de démonstration.
 - Coût estimé : ~9–17 µs elapsed par élément-cycle (4 threads) ; maquette de mise au point 5–20 k éléments (~1–2 min), charge creuse fine ~1–2 M briques (ordre de grandeur quelques heures).
 - Vérifications restantes / prochaine action : essais et retours de Louis sur les 3 maquettes (lancement via le README) ; au lot 1, implémenter `/DFS/DETPOINT` (point, nœud/groupe) et `/DFS/DETPLAN` dans `radcoeur` en s'appuyant sur les decks validés ; au lot 2, ajouter LAW4/LAW5/LAW6/LAW51 et les EOS au TOML, en réglant les avertissements de format.
+
+## 2027-01-01 — DeepSeek — LAW97 (JWLB), explosif réactif — en revue
+
+- Branche `deepseek/law97-explosif` → `main`, base `f4437cd`. Demande de Louis : pouvoir utiliser LAW97 et programmer la détonation du matériau.
+- Décisions de Louis : type `explosif` (« Explosif (matériau réactif) ») ; seule la masse volumique est obligatoire, tous les autres champs facultatifs.
+- Schéma `radcoeur/rad_materiaux_lois.toml` 0.9 : type, 34 paramètres `l97_*`, groupe `law97`, modèle `[modeles.law97]` (`/MAT/LAW97/{id}`, 9 lignes, contrôle `MAT_RHO > 0`). Aucun code métier modifié : le moteur gère déjà type, modèle et `CARD_PREREAD`.
+- Champs relevés dans `MAT/LAW_97.cfg` (FORMAT radioss2018, présent en 2025 et 2026) : `RHO_O` vide laisse la densité initiale ; `IBFRAC` vaut 0, 1 ou 2. Sous-objets (`/HEAT`, `/THERM_STRESS`, `/ALE_MAT`, `/EULER`, `/EOS`) non écrits ; ni viscosité ni rupture LAW97.
+- Tests : `outils/RadEdit/test_rad_materiaux.py` 0.10 (191 réussis, 2 ignorés faute d'installation) ; `tests/test_hub_materiaux_cfg.py` 1.3 avec le catalogue réel 2025/2026 (tous réussis, LAW97 relue champ par champ en composition minimale et complète). Suite RadEdit : 736 réussis, 3 ignorés, 1 échec environnemental (`test_rad_session.py`, lien symbolique Windows sans privilège).
+- Essais solveur réels du 01/01 (OpenCourant 2026) : cube LAW97 + `/PROP/SOLID` + `/DFS/DETPOINT` au Starter (0 erreur) ; deck 2 briques LAW97 + acier, Starter 0 erreur/0 avertissement puis Engine 8234 cycles / 31,6 s, terminaison normale, masse constante et conversion énergie interne → cinétique. Compatibilité `/PROP/SOLID` vérifiée en calcul. Détail dans [MATERIAUX.md](MATERIAUX.md).
+- Documentation : `MATERIAUX.md` 1.3, README RadEdit 0.25.4 / 1.6, `rad_materiaux_format.md` 1.2 / `.en.md` 1.2, `etat_versions.md` v3.99.
+- PR : [#113](https://github.com/Louisu127/simulhub/pull/113), ouverte par Louis, en attente de ses essais ; aucune fusion sans sa validation.
 
 ## 2026-12-27 — GPT — Découplage du catalogue documentaire — en revue
 

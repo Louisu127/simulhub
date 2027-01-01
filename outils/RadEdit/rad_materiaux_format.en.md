@@ -1,6 +1,6 @@
 <!--
 Document : rad_materiaux_format.en.md
-File version: 1.1 (2026-12-21). Translated from rad_materiaux_format.md version 1.1.
+File version: 1.2 (2027-01-01). Translated from rad_materiaux_format.md version 1.2.
 Describes: the format of RadEdit material files, formats 4 and 5
            (rad_materiaux.py 0.8, hub_bib_materiaux.py 1.1)
 When the French document changes, update this file and the version above
@@ -65,7 +65,7 @@ latin-1, because it becomes the title of the `/MAT` card (see § 2).
 | Key           | Mandatory | Role |
 |---------------|-----------|------|
 | `nom`         | **yes**   | Name. Identifies the material in the library, and becomes the title of the `/MAT` card. One line, latin-1. |
-| `type`        | no        | Key of a type of the schema (`[types]`: `elasto_plastique`, `elastomere`, `mousse`…). It decides which tabs are shown and which laws are offered. A type unknown to the schema is brought back to "no type" (everything is shown). |
+| `type`        | no        | Key of a type of the schema (`[types]`: `elasto_plastique`, `elastomere`, `mousse`, `explosif`). It decides which tabs are shown and which laws are offered. A type unknown to the schema is brought back to "no type" (everything is shown). |
 | `description` | no        | Free text. |
 | `profil`      | no        | Preferred models for new assignments (§ 2.1). |
 | `source`      | no        | Origin of the values. Not written into the deck. |

@@ -24,7 +24,7 @@ axisymétrique).
 | --- | --- | --- |
 | 0 | Maquettes manuscrites de faisabilité : cylindre LAW51, plaque TYPE18, mini charge creuse ; chaîne Starter/Engine locale ; note de décision | **Terminé (IA), à essayer par Louis** — [maquettes/](explosifs/maquettes/) |
 | 1 | `/DFS` dans SimulHub : `/DFS/DETPOINT` (point, point/nœud, groupe) et `/DFS/DETPLAN` ; pas de cordeau (`/DETCORD`) ni de ligne pour l'instant | À faire |
-| 2 | Matériaux/EOS dans `rad_materiaux_lois.toml` : LAW4 (+ EOS polynomial/linéaire), LAW5 JWL, LAW6 (+ EOS ideal-gas), LAW51 Iform 12 ; LAW97 déjà en [PR 113](https://github.com/Louisu127/simulhub/pull/113) | À faire (formats relevés, voir ci-dessous) |
+| 2 | Matériaux/EOS dans `rad_materiaux_lois.toml` : LAW4 (+ EOS polynomial/linéaire), LAW5 JWL, LAW6 (+ EOS ideal-gas), LAW51 Iform 12 ; LAW97 fusionnée via la [PR 113](https://github.com/Louisu127/simulhub/pull/113) | À faire (formats relevés, voir ci-dessous) |
 | 3 | Domaine ALE/Euler + cylindre d'expansion dans SimulHub : `/PROP/SOLID Iale=2`, `/ALE/MUSCL`, initialisation des phases par régions et/ou `/INIVOL`, bords `/EBCS/NRF` | À faire ; maquette manuscrite validée |
 | 4 | Couplage `/INTER/TYPE18` + plaque soufflée dans SimulHub | À faire ; maquette manuscrite validée |
 | 5 | Charge creuse quart + cible acier : géométrie conique, liner, cible, maillage et coût maîtrisés | À faire ; mini maquette 4 phases validée |
@@ -62,7 +62,8 @@ Deck 2 briques LAW97 + acier élastique, `/PROP/SOLID` + `/DFS/DETPOINT` :
 Starter 0 erreur / 0 avertissement, Engine **8234 cycles, terminaison
 normale**, masse constante, énergie interne des produits convertie en
 cinétique. Le cube LAW97 + `/PROP/SOLID` + `/DFS/DETPOINT` passe aussi le
-Starter. Voir [MATERIAUX.md](MATERIAUX.md) 1.3 et la PR 113.
+Starter. Voir [MATERIAUX.md](MATERIAUX.md) 1.3 et la
+[PR 113](https://github.com/Louisu127/simulhub/pull/113), fusionnée le 01/01.
 
 ### Cylindre d'expansion quart (LAW51 3 phases + DETPLAN)
 
@@ -202,4 +203,4 @@ Les scripts des maquettes font foi avec les colonnes exactes. Points clés :
 - Cartes lues dans
   `outils/OpenRADIOSS/hm_cfg_files/config/CFG/radioss2023..2026`
   (non copiées dans le dépôt, licence).
-- Travail LAW97 : [PR 113](https://github.com/Louisu127/simulhub/pull/113).
+- Travail LAW97 : [PR 113](https://github.com/Louisu127/simulhub/pull/113), fusionnée dans `main` le 01/01/2027 (`87f27fd`).

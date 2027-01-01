@@ -16,6 +16,8 @@ pièges réels y sont reproduits volontairement :
 par Louis le 2026-11-16 (matl70_foam_tab.cfg FORMAT radioss2019,
 matl62_visc_hyp.cfg radioss2022, mat_VISC_PRONY.cfg radioss2021,
 mat_VISC_LPRONY.cfg radioss2023), relus par rad_cartes puis transcrits ici.
+0.9 : LAW97 (JWLB), explosif réactif, recopié de MAT/LAW_97.cfg (FORMAT
+radioss2018, seul fichier présent en 2025 comme en 2026).
 Les .cfg eux-mêmes ne sont PAS copiés dans les tests (C7 de rad_cartes).
 
 Le schéma utilisé est le schéma LIVRÉ (rad_materiaux_lois.toml) : ce qui est
@@ -30,7 +32,7 @@ s'il est installé (chemin lu dans rad_config.ini) ; sinon il est ignoré.
 from __future__ import annotations
 
 # Version de ce fichier de tests.
-__version__ = "0.9"  # 0.9 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.8 (2026-12-18) : imports vers radcoeur, chantier R
+__version__ = "0.10"  # 0.10 (2027-01-01) : LAW97 (JWLB), explosif ; 0.9 (2026-12-18, lot 6b) : rad_config importé de radcoeur ; 0.8 (2026-12-18) : imports vers radcoeur, chantier R
 
 import copy
 import json
@@ -260,6 +262,35 @@ LISTES_LAW62 = (
     _liste("Nu_arr", "%20lg", 100, "#               nu_i", "ORDER"),
 )
 
+# LAW97 (JWLB), explosif réactif : gabarits recopiés de MAT/LAW_97.cfg
+# (FORMAT radioss2018, présent en 2025 et 2026). Le .cfg a deux titres et deux
+# formes de densité (RHO_I seule ou RHO_I RHO_O), comme LAW2/LAW42 ; les deux
+# autres lignes de titre (en-tête /MAT/JWLB) ne servent pas ici.
+LAW97 = (
+    TITRE, TITRE, RHO2, RHO1,
+    _g("%20lg%20lg                                                  %10d",
+       ["MAT_P0", "MAT_PSH", "MAT_IBFRAC"],
+       "#                 p0                 psH                                                      Ibfrac"),
+    _g("%20lg%20lg%20lg%20lg%20lg",
+       ["MLAW97_D", "MLAW97_PCJ", "MLAW97_E0", "Omega", "MLAW97_C"],
+       "#                  D                 PCJ                  E0               Omega                   C"),
+    _g("%20lg%20lg%20lg%20lg%20lg",
+       ["MLAW97_A1", "MLAW97_A2", "MLAW97_A3", "MLAW97_A4", "MLAW97_A5"],
+       "#                 A1                  A2                  A3                  A4                  A5"),
+    _g("%20lg%20lg%20lg%20lg%20lg",
+       ["MLAW97_R1", "MLAW97_R2", "MLAW97_R3", "MLAW97_R4", "MLAW97_R5"],
+       "#                 R1                  R2                  R3                  R4                  R5"),
+    _g("%20lg%20lg%20lg%20lg%20lg",
+       ["MLAW97_AL1", "MLAW97_AL2", "MLAW97_AL3", "MLAW97_AL4", "MLAW97_AL5"],
+       "#                AL1                 AL2                 AL3                 AL4                 AL5"),
+    _g("%20lg%20lg%20lg%20lg%20lg",
+       ["MLAW97_BL1", "MLAW97_BL2", "MLAW97_BL3", "MLAW97_BL4", "MLAW97_BL5"],
+       "#                BL1                 BL2                 BL3                 BL4                 BL5"),
+    _g("%20lg%20lg%20lg%20lg%20lg",
+       ["MLAW97_RL1", "MLAW97_RL2", "MLAW97_RL3", "MLAW97_RL4", "MLAW97_RL5"],
+       "#                RL1                 RL2                 RL3                 RL4                 RL5"),
+)
+
 VISC_PRONY = (
     _g("%10d          %20lg%10d%10d", ["Model_Order", "MAT_K", "MAT_Itab", "MAT_Ishape"],
        "#        M                           K_v      Itab    Ishape"),
@@ -298,6 +329,7 @@ def catalogue(biquad=BIQUAD_2026, ogden=OGDEN_2026, famille_visc="MAT") -> Catal
         ("MAT", ("LAW88",), LAW88, ()),
         ("MAT", ("FOAM_TAB", "LAW70"), LAW70, ()),
         ("MAT", ("VISC_HYP", "LAW62"), LAW62, LISTES_LAW62),
+        ("MAT", ("JWLB", "LAW97", "MLAW97"), LAW97, ()),
         (famille_visc, ("VISC_PRONY",), VISC_PRONY, ()),
         (famille_visc, ("VISC_LPRONY",), VISC_LPRONY, ()),
         ("FAIL", ("BIQUAD",), biquad, ()),
@@ -843,6 +875,8 @@ def test_toutes_les_lois_sur_le_catalogue_reel():
     m.faisceaux.update(nez.faisceaux)
     m.series.update(nez.series)
     m.series.update(mousse_law62().series)
+    m.valeurs.update({k: v for k, v in explosif_octol().valeurs.items()
+                      if k != "masse_volumique"})
     m.series.update(avec_prony(Materiau("x")).series,
                     vl_termes=[{"gamma": Valeur(0.5, "-"), "tau": Valeur(1e-4, "s")}])
     for loi in SCHEMA.modeles_du_genre("loi"):
@@ -1217,7 +1251,7 @@ def test_controler_points():
 # =============================================================================
 
 def test_types_declares_dans_le_schema():
-    assert set(SCHEMA.types) == {"elasto_plastique", "elastomere", "mousse"}
+    assert set(SCHEMA.types) == {"elasto_plastique", "elastomere", "mousse", "explosif"}
     for type_materiau in SCHEMA.types.values():
         assert type_materiau.libelle and type_materiau.description
 
@@ -1235,11 +1269,15 @@ def test_lois_filtrees_par_type():
     assert elastomere == {"mooney_rivlin", "neo_hooke", "ogden", "arruda_boyce", "law69",
                           "law62"}
     mousses = {m.nom for m in SCHEMA.modeles_du_genre("loi", "mousse")}
+    explosifs = {m.nom for m in SCHEMA.modeles_du_genre("loi", "explosif")}
+    assert explosifs == {"law97"}
     assert "law36" in metal and not (elastomere & metal) and not (mousses & metal)
     # 0.6 : LAW62 appartient aux deux types ; c'est le seul partage.
     assert elastomere & mousses == {"law62"}
+    assert not (explosifs & (elastomere | metal | mousses))
     # Sans type (ancienne bibliothèque), aucun filtrage.
-    assert len(SCHEMA.modeles_du_genre("loi", "")) == len(elastomere | metal | mousses)
+    assert len(SCHEMA.modeles_du_genre("loi", "")) == len(
+        elastomere | metal | mousses | explosifs)
 
 
 def test_groupes_filtres_par_type():
@@ -1499,6 +1537,44 @@ def mousse_law62() -> Materiau:
                 {"gamma": Valeur(0.2, "-"), "tau": Valeur(0.007, "s")},
                 {"gamma": Valeur(0.3, "-"), "tau": Valeur(0.07, "s")},
             ],
+        },
+    )
+
+
+def explosif_octol() -> Materiau:
+    """OCTOL 72/25 (LAW97) d'essai, valeurs réalistes du guide Radioss.
+
+    Volontairement incomplet : A4, A5, R4, R5, BL2..BL5 et RL5 restent vides,
+    ce qui éprouve à la fois les champs facultatifs et les cellules blanches.
+    """
+    return Materiau(
+        nom="OCTOL 72/25 essai", type="explosif",
+        valeurs={
+            "masse_volumique": Valeur(1821, "kg/m3"),
+            "l97_rho_ref": Valeur(1821, "kg/m3"),
+            "l97_p0": Valeur(0.1, "MPa"),
+            "l97_psh": Valeur(-0.2, "MPa"),
+            "l97_ibfrac": Valeur(2, "-"),
+            "l97_d": Valeur(8538.1, "m/s"),
+            "l97_pcj": Valeur(33.755, "GPa"),
+            "l97_e0": Valeur(9.6034, "GPa"),
+            "l97_omega": Valeur(0.30731, "-"),
+            "l97_c": Valeur(1.04772, "GPa"),
+            "l97_a1": Valeur(90.917, "GPa"),
+            "l97_a2": Valeur(0.89469, "GPa"),
+            "l97_a3": Valeur(0.081495, "GPa"),
+            "l97_r1": Valeur(15.941, "-"),
+            "l97_r2": Valeur(5.4178, "-"),
+            "l97_r3": Valeur(2.1956, "-"),
+            "l97_al1": Valeur(65.093, "-"),
+            "l97_al2": Valeur(-179.81, "-"),
+            "l97_al3": Valeur(156.04, "-"),
+            "l97_al4": Valeur(0.78487, "-"),
+            "l97_bl1": Valeur(0, "-"),
+            "l97_rl1": Valeur(3.6906, "-"),
+            "l97_rl2": Valeur(4.52693, "-"),
+            "l97_rl3": Valeur(5.8014, "-"),
+            "l97_rl4": Valeur(0.95864, "-"),
         },
     )
 
@@ -1786,6 +1862,126 @@ def test_law62_sans_termes_non_proposee():
     del m.series["l62_ogden"]
     assert rm.manquants(SCHEMA, m, SCHEMA.modeles["law62"]) == [
         SCHEMA.series["l62_ogden"].libelle]
+
+
+# --- LAW97 : explosif réactif (JWLB), schéma 0.9 ------------------------------
+
+def test_schema_09_connait_law97():
+    assert SCHEMA.modeles["law97"].types == ("explosif",)
+    assert SCHEMA.modeles["law97"].obligatoires == ("masse_volumique",)
+    assert [g.nom for g in SCHEMA.groupes_du_type("explosif")] == ["general", "law97"]
+    assert SCHEMA.modeles["law97"].alias == "LAW97"
+    assert SCHEMA.modeles["law97"].entete == "/MAT/LAW97/{id}"
+
+
+def test_law97_sans_viscosite_ni_rupture():
+    """Pas de /VISC ni de /FAIL compatibles : le schéma n'en déclare aucune."""
+    assert "law97" not in SCHEMA.modeles["biquad"].lois_compatibles
+    for visc in SCHEMA.modeles_du_genre("viscosite"):
+        assert "law97" not in visc.lois_compatibles
+    with pytest.raises(ErreurMateriaux, match="ne s'applique pas"):
+        rm.composer_insertion(SCHEMA, catalogue(), explosif_octol(), "law97",
+                              MG_MM_S, 7, nom_rupture="biquad")
+    with pytest.raises(ErreurMateriaux, match="ne s'applique pas"):
+        rm.composer_insertion(SCHEMA, catalogue(), explosif_octol(), "law97",
+                              MG_MM_S, 7, nom_viscosite="visc_prony")
+
+
+def test_law97_minimal_densite_seule():
+    """Seule la masse volumique est exigée ; les autres champs restent blancs."""
+    m = Materiau(nom="Minimum", type="explosif",
+                 valeurs={"masse_volumique": Valeur(1821, "kg/m3")})
+    ins = rm.composer_insertion(SCHEMA, catalogue(), m, "law97", MG_MM_S, 7)
+    lignes = bloc(ins.texte, "/MAT/LAW97/7")
+    assert lignes[0].rstrip() == "Minimum"
+    assert lignes[1][:20].strip() == "1.821e-09"
+    assert lignes[1][20:40].strip() == ""          # RHO_O non demandé
+    assert len(lignes) == 9
+    assert all(not l.strip() for l in lignes[2:])
+    assert "SUBOBJECT" not in ins.texte and "/HEAT" not in ins.texte
+
+
+def test_law97_octol_complet_mg_mm_s():
+    ins = rm.composer_insertion(SCHEMA, catalogue(), explosif_octol(), "law97",
+                                MG_MM_S, 7)
+    lignes = bloc(ins.texte, "/MAT/LAW97/7")
+    assert lignes[0].rstrip() == "OCTOL 72/25 essai"
+    assert lignes[1][:20].strip() == "1.821e-09"
+    assert lignes[1][20:40].strip() == "1.821e-09"          # RHO_O
+    assert lignes[2][:20].strip() == "0.1"
+    assert lignes[2][20:40].strip() == "-0.2"
+    assert lignes[2][90:100].strip() == "2"                 # IBFRAC
+    assert lignes[3][:20].strip() == "8538100."             # D en mm/s
+    assert lignes[3][20:40].strip() == "33755."             # PCJ en MPa
+    assert lignes[3][40:60].strip() == "9603.4"             # E0 en MPa
+    assert lignes[3][60:80].strip() == "0.30731"            # Omega
+    assert lignes[3][80:100].strip() == "1047.72"           # C en MPa
+    assert lignes[4][:60].split() == ["90917.", "894.69", "81.495"]
+    assert lignes[4][60:].strip() == ""                     # A4, A5 vides
+    assert lignes[5].split() == ["15.941", "5.4178", "2.1956"]
+    assert lignes[6].split() == ["65.093", "-179.81", "156.04", "0.78487"]
+    assert lignes[7].split() == ["0."]                      # zéro explicite écrit
+    assert lignes[8].split() == ["3.6906", "4.52693", "5.8014", "0.95864"]
+    assert len(lignes) == 9
+
+
+def test_law97_conversion_kg_mm_ms():
+    """kg-mm-ms : pression en GPa, vitesse en mm/ms (= m/s), RHO_O converti aussi."""
+    ins = rm.composer_insertion(SCHEMA, catalogue(), explosif_octol(), "law97",
+                                KG_MM_MS, 7)
+    lignes = bloc(ins.texte, "/MAT/LAW97/7")
+    assert lignes[1][:20].strip() == "1.821e-06"            # kg/mm3
+    assert float(lignes[1][20:40]) == pytest.approx(1.821e-06)
+    assert lignes[2][:20].strip() == "0.0001"               # 0,1 MPa en GPa
+    assert float(lignes[3][:20]) == pytest.approx(8538.1)   # D en mm/ms (= m/s)
+    assert float(lignes[3][20:40]) == pytest.approx(33.755)  # PCJ en GPa
+    assert float(lignes[3][40:60]) == pytest.approx(9.6034)  # E0 en GPa
+    assert lignes[3][60:80].strip() == "0.30731"
+    assert float(lignes[4][:20]) == pytest.approx(90.917)   # A1 en GPa
+    assert lignes[5][:20].strip() == "15.941"               # sans dimension
+
+
+@pytest.mark.parametrize("valeur", [0, 1, 2])
+def test_law97_ibfrac_admis(valeur):
+    m = explosif_octol()
+    m.valeurs["l97_ibfrac"] = Valeur(valeur, "-")
+    ins = rm.composer_insertion(SCHEMA, catalogue(), m, "law97", MG_MM_S, 7)
+    assert bloc(ins.texte, "/MAT/LAW97/7")[2][90:100].strip() == str(valeur)
+
+
+def test_law97_ibfrac_non_admis_refuse():
+    m = explosif_octol()
+    m.valeurs["l97_ibfrac"] = Valeur(3, "-")
+    with pytest.raises(ErreurMateriaux, match="admises"):
+        rm.composer_insertion(SCHEMA, catalogue(), m, "law97", MG_MM_S, 7)
+
+
+@pytest.mark.parametrize("rho", [0, -1])
+def test_law97_densite_nulle_ou_negative_refusee(rho):
+    """CHECK MAT_RHO > 0.0 : zéro et valeur négative sont refusés."""
+    m = explosif_octol()
+    m.valeurs["masse_volumique"] = Valeur(rho, "kg/m3")
+    with pytest.raises(ErreurMateriaux, match="masse volumique"):
+        rm.composer_insertion(SCHEMA, catalogue(), m, "law97", MG_MM_S, 7)
+
+
+def test_law97_densite_obligatoire():
+    m = explosif_octol()
+    del m.valeurs["masse_volumique"]
+    assert rm.manquants(SCHEMA, m, SCHEMA.modeles["law97"]) == [
+        SCHEMA.parametres["masse_volumique"].libelle]
+    with pytest.raises(ErreurMateriaux, match="obligatoires"):
+        rm.composer_insertion(SCHEMA, catalogue(), m, "law97", MG_MM_S, 7)
+
+
+def test_law97_refusee_pour_un_autre_type():
+    m = explosif_octol()
+    m.type = "mousse"
+    with pytest.raises(ErreurMateriaux, match="ne s'applique pas à ce type"):
+        rm.composer_insertion(SCHEMA, catalogue(), m, "law97", MG_MM_S, 7)
+    with pytest.raises(ErreurMateriaux, match="ne s'applique pas à ce type"):
+        rm.composer_insertion(SCHEMA, catalogue(), explosif_octol(), "elastique",
+                              MG_MM_S, 7)
 
 
 # --- viscosités : cas § 6.3 --------------------------------------------------

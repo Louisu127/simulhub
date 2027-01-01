@@ -1,6 +1,6 @@
 <!--
 Document : rad_materiaux_format.md
-Version  : 1.1 (2026-12-21)
+Version  : 1.2 (2027-01-01 : type explosif LAW97)
 Décrit   : le format des fichiers de matériaux de RadEdit, formats 4 et 5
            (rad_materiaux.py 0.8, hub_bib_materiaux.py 1.1)
 -->
@@ -59,7 +59,7 @@ parce qu'il devient le titre de la carte `/MAT` (voir § 2).
 | Clé           | Obligatoire | Rôle |
 |---------------|-------------|------|
 | `nom`         | **oui**     | Identifie le matériau dans la bibliothèque, et devient le titre de la carte `/MAT`. Une ligne, latin-1. |
-| `type`        | non         | Clé d'un type du schéma (`[types]` : `elasto_plastique`, `elastomere`, `mousse`…). Il décide des onglets affichés et des lois proposées. Un type inconnu du schéma est ramené à « sans type » (tout est affiché). |
+| `type`        | non         | Clé d'un type du schéma (`[types]` : `elasto_plastique`, `elastomere`, `mousse`, `explosif`). Il décide des onglets affichés et des lois proposées. Un type inconnu du schéma est ramené à « sans type » (tout est affiché). |
 | `description` | non         | Texte libre. |
 | `profil`      | non         | Choix de modèles pour les nouvelles affectations (§ 2.1). |
 | `source`      | non         | Origine des valeurs. N'est pas écrit dans le deck. |
