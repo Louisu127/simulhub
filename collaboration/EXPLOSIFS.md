@@ -23,7 +23,7 @@ axisymétrique).
 | Lot | Contenu | État au 01/01/2027 |
 | --- | --- | --- |
 | 0 | Maquettes manuscrites de faisabilité : cylindre LAW51, plaque TYPE18, mini charge creuse ; chaîne Starter/Engine locale ; note de décision | **Terminé (IA), à essayer par Louis** — [maquettes/](explosifs/maquettes/) |
-| 1 | `/DFS` dans SimulHub : `/DFS/DETPOINT` (point, point/nœud, groupe) et `/DFS/DETPLAN` ; pas de cordeau (`/DETCORD`) ni de ligne pour l'instant | À faire |
+| 1 | `/DFS` dans SimulHub : `/DFS/DETPOINT` (point, nœud, groupe) et `/DFS/DETPLAN` ; pas de cordeau (`/DETCORD`) ni de ligne pour l'instant | **Cœur `radcoeur` fait le 01/01** ([PR #115](https://github.com/Louisu127/simulhub/pull/115) vers `chantier_reac`, `composer_detonation`, 17 tests, Starter + Engine réels) ; interface bureau à brancher (lot 1b) |
 | 2 | Matériaux/EOS dans `rad_materiaux_lois.toml` : LAW4 (+ EOS polynomial/linéaire), LAW5 JWL, LAW6 (+ EOS ideal-gas), LAW51 Iform 12 ; LAW97 fusionnée via la [PR 113](https://github.com/Louisu127/simulhub/pull/113) | À faire (formats relevés, voir ci-dessous) |
 | 3 | Domaine ALE/Euler + cylindre d'expansion dans SimulHub : `/PROP/SOLID Iale=2`, `/ALE/MUSCL`, initialisation des phases par régions et/ou `/INIVOL`, bords `/EBCS/NRF` | À faire ; maquette manuscrite validée |
 | 4 | Couplage `/INTER/TYPE18` + plaque soufflée dans SimulHub | À faire ; maquette manuscrite validée |
@@ -174,6 +174,54 @@ Les scripts des maquettes font foi avec les colonnes exactes. Points clés :
 - `/SURF/SEG/<id>` : titre puis `seg_ID n1 n2 n3 n4`.
 - `/INTER/TYPE18/<id>` : carte `(grnod vide) surf grbric (vide) Igap (vide)
   Idel (vide) Istf` en colonnes fixes, puis `Stfval Vref Gap Tstart Tstop`.
+
+## Lot 1 — composition des détonations `/DFS` dans `radcoeur`
+
+Fonction livrée dans `radcoeur/rad_edition.py` (0.13, ED24) :
+
+```python
+ajout = ed.composer_detonation(
+    modele, attente, ed.DETPOINT,          # ou ed.DETPLAN
+    materiau=11, temps="0",
+    # DETPOINT, une seule cible parmi :
+    x=0, y=0, z=0.5,                       #   point libre
+    # noeud=7,                             #   /DFS/DETPOINT/NODE
+    # groupe=1001,                         #   /DFS/DETPOINT/SET sur /GRNOD existant
+    # noeuds=[3, 8, 12],                   #   sélection : /NODE si 1 nœud, sinon /GRNOD/NODE + /SET
+    # DETPLAN : x,y,z + nx,ny,nz
+    titre="Charge principale")
+attente = modele.ajouter(attente, ajout)
+```
+
+- Retourne un `AjoutCondition` (genre `DETPOINT`/`DETPLAN`) : `.texte` est le
+  bloc de cartes (sans titre de carte, comme l'exige le format DFS), `.ids`
+  porte la famille `DFS` et, le cas échéant, le `GRNOD` créé ; `.cible` est un
+  libellé français pour la liste d'attente.
+- Les identifiants DFS sont pris avec `_suivant(texte, "DFS")` : toutes les
+  variantes (`DETPOINT`, `DETPOINT/NODE`, `DETPOINT/SET`, `DETPLAN`…) partagent
+  le même pool. Le `/GRNOD/NODE` d'une sélection suit la règle ED17 (tri,
+  dédoublonnage, 10 nœuds par ligne).
+- Les cartes DFS sont classées dans la rubrique arbre `conditions_limites`
+  (ajout de `"DFS"` à `RUBRIQUES`).
+- Refus nommés (`ErreurEdition`) : plusieurs cibles à la fois, aucune cible,
+  coordonnées incomplètes, normale de plan nulle, matériau/nœud non entier,
+  `/GRNOD` existant absent, genre inconnu.
+
+Vérifications du 01/01/2027 :
+
+- 17 tests unitaires dans `tests/test_hub_rad_edition.py` (colonnes exactes,
+  IDs en attente, création/réutilisation de GRNOD, refus, enregistrement +
+  relecture/classement) ; suite `test_hub_rad_edition.py` complète verte.
+- Quatre decks générés **par le code** via `ModeleEditable.enregistrer` puis
+  passés au Starter OpenCourant 2026 : point libre, `NODE`, sélection `SET`
+  (GRNOD 2 nœuds) et `DETPLAN` → **0 erreur / 0 avertissement**, avec le bon
+  type de détonation relu ; l'Engine du cas `SET` termine normalement
+  (8234 cycles).
+
+Reste pour le lot 1b (interface bureau) : une `BoiteDetonation` calquée sur
+`bureau/hub_gui_condition.py`, une méthode `ouvrir_detonation` dans
+`hub_gui_modele.py` et une entrée de menu ; le cœur est déjà utilisable par
+script et par RadEdit.
 
 ## Avertissements connus à éclaircir au lot 2/3
 
