@@ -23,7 +23,7 @@ axisymétrique).
 | Lot | Contenu | État au 01/01/2027 |
 | --- | --- | --- |
 | 0 | Maquettes manuscrites de faisabilité : cylindre LAW51, plaque TYPE18, mini charge creuse ; chaîne Starter/Engine locale ; note de décision | **Terminé (IA), à essayer par Louis** — [maquettes/](explosifs/maquettes/) |
-| 1 | `/DFS` dans SimulHub : `/DFS/DETPOINT` (point, nœud, groupe) et `/DFS/DETPLAN` ; pas de cordeau (`/DETCORD`) ni de ligne pour l'instant | **Cœur `radcoeur` fait le 01/01** (`composer_detonation`, 17 tests, Starter + Engine réels) ; interface bureau à brancher (boîte + menu) |
+| 1 | `/DFS` dans SimulHub : `/DFS/DETPOINT` (point, nœud, groupe) et `/DFS/DETPLAN` ; pas de cordeau (`/DETCORD`) ni de ligne pour l'instant | **Cœur `radcoeur` fait le 01/01** ([PR #115](https://github.com/Louisu127/simulhub/pull/115) vers `chantier_reac`, `composer_detonation`, 17 tests, Starter + Engine réels) ; interface bureau à brancher (lot 1b) |
 | 2 | Matériaux/EOS dans `rad_materiaux_lois.toml` : LAW4 (+ EOS polynomial/linéaire), LAW5 JWL, LAW6 (+ EOS ideal-gas), LAW51 Iform 12 ; LAW97 fusionnée via la [PR 113](https://github.com/Louisu127/simulhub/pull/113) | À faire (formats relevés, voir ci-dessous) |
 | 3 | Domaine ALE/Euler + cylindre d'expansion dans SimulHub : `/PROP/SOLID Iale=2`, `/ALE/MUSCL`, initialisation des phases par régions et/ou `/INIVOL`, bords `/EBCS/NRF` | À faire ; maquette manuscrite validée |
 | 4 | Couplage `/INTER/TYPE18` + plaque soufflée dans SimulHub | À faire ; maquette manuscrite validée |
