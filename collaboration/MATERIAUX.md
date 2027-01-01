@@ -1,10 +1,11 @@
 # Matériaux, viscosités et rupture (M5) : ce qui est vérifié
 
-VERSION : 1.2 (2027-01-01 : LAW97 explosif) ; 1.1 (2026-12-24 : premier Starter réel)
+VERSION : 1.3 (2027-01-01 : LAW97 validée Starter + Engine) ; 1.2 (LAW97 explosif) ; 1.1 (2026-12-24 : premier Starter réel)
 
 Vérification faite par lecture des `.cfg` d'OpenRADIOSS et des lecteurs du Starter
-(dépôt public OpenCourant, commit `b86362f`). **Starter exécuté par Louis le 24/12 (voir ci-dessous), Engine non exécuté.**
-Les `.cfg` ne sont pas copiés dans ce dépôt (licence).
+(dépôt public OpenCourant, commit `b86362f`). **Starter exécuté par Louis le 24/12 (voir ci-dessous).**
+Pour LAW97, Starter **et** Engine ont été exécutés le 01/01/2027 par l'IA sur l'installation
+OpenCourant 2026 locale (voir section LAW97). Les `.cfg` ne sont pas copiés dans ce dépôt (licence).
 
 ## Couverture
 
@@ -32,8 +33,16 @@ sous-objets (`/HEAT`, `/THERM_STRESS`, `/ALE_MAT`, `/EULER`, `/EOS`) ne sont pas
 et aucune viscosité ni critère de rupture n'est proposé dans le schéma pour LAW97.
 
 Vérifiée par composition sur les `.cfg` réels 2025 et 2026 (minimale et complète, trois
-systèmes d'unités, relecture par le second lecteur). **Pas encore essayée dans le Starter** :
-elle ne faisait pas partie des 32 combinaisons du 24/12.
+systèmes d'unités, relecture par le second lecteur).
+
+**Essais solveur réels du 01/01/2027 (OpenCourant Starter/Engine 2026, Windows, 1 processus + 4 threads Engine).**
+Un cube LAW97 + `/PROP/SOLID` TYPE14 + `/DFS/DETPOINT` passe le Starter à 0 erreur. Un second
+deck de 2 briques (une LAW97 et une acier `/MAT/ELAST`, deux `/PART`, `/DFS/DETPOINT` à l'origine)
+en unités Mg-mm-s passe Starter (0 erreur, 0 avertissement) puis Engine : terminaison normale,
+8234 cycles jusqu'à 2 µs simulés, masse constante (`8,4525e-7 Mg`), énergie interne des produits
+convertie en énergie cinétique (`1,24e6` → `1,21e6` en fin de run). La compatibilité LAW97 avec
+`/PROP/SOLID` est donc vérifiée en calcul. Ces essais restent à confirmer par Louis sur ses propres
+cas ; aucune fusion de la PR 113 sans son essai.
 
 Pour relancer sur une installation, en PowerShell :
 
@@ -42,8 +51,9 @@ $env:SIMULHUB_CFG_RADIOSS = "<OpenRADIOSS>\hm_cfg_files\config\CFG"
 python -m pytest tests/test_hub_materiaux_cfg.py
 ```
 
-Propriétés : les lois vérifiées en 2026 acceptent /PROP/SOLID (TYPE14) d'après la table de
-compatibilité du Starter. La compatibilité de LAW97 avec /PROP/SOLID n'a pas été essayée.
+Pour lancer Starter/Engine en ligne de commande, `RAD_CFG_PATH` doit pointer vers
+`<OpenRADIOSS>\hm_cfg_files` (et non `...\hm_cfg_files\config\CFG`), avec `exec`,
+`extlib\intelOneAPI_runtime\win64`, `extlib\hm_reader\win64` et `extlib\h3d\lib\win64` au `Path`.
 
 ## Essai dans un vrai Starter (Louis, Windows, 2026-12-24)
 
