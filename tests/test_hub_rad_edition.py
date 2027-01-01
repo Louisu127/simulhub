@@ -628,3 +628,115 @@ def test_liaison_refusee_avec_motif(bille, options, motif):
     genre = options.pop("genre")
     with pytest.raises(ed.ErreurEdition, match=motif):
         ed.composer_liaison(modele, [], genre, "", **options)
+
+
+# --- Lot 1 explosifs : détonations /DFS (DETPOINT et DETPLAN) -----------------------
+# Formats validés sur Starter + Engine OpenCourant 2026 (voir collaboration/EXPLOSIFS.md).
+
+def test_detonation_point_libre_colonnes_et_ids(petit):
+    modele = ed.ModeleEditable.ouvrir(petit)
+    ajout = ed.composer_detonation(modele, [], ed.DETPOINT, materiau=11,
+                                   x=0, y=0, z=0.5, temps=0)
+    assert ajout.genre == "DETPOINT"
+    assert ajout.ids == (("DFS", (1,)),)
+    lignes = ajout.texte.split("\n")
+    assert lignes[0] == "/DFS/DETPOINT/1"
+    assert lignes[1].startswith("#")                 # pas de ligne de titre (format DFS)
+    assert lignes[2] == f"{0:>20}{0:>20}{'0.5':>20}{'0':>20}{11:>10}"
+    assert "point" in ajout.cible
+
+
+def test_detonation_noeud_unique_format_court(petit):
+    modele = ed.ModeleEditable.ouvrir(petit)
+    ajout = ed.composer_detonation(modele, [], ed.DETPOINT, materiau=1, noeud=7)
+    assert ajout.ids == (("DFS", (1,)),)
+    lignes = ajout.texte.split("\n")
+    assert lignes[0] == "/DFS/DETPOINT/NODE/1"
+    # 60 colonnes blanches puis TDET(20) mat(10) node(10)
+    assert lignes[2] == f"{'':>60}{'0':>20}{1:>10}{7:>10}"
+    assert ajout.cible == "nœud 7"
+
+
+def test_detonation_sur_groupe_existant(bille):
+    """bille contient déjà des /GRNOD (1001) ; /DFS/DETPOINT/SET le cite."""
+    modele = ed.ModeleEditable.ouvrir(bille)
+    ajout = ed.composer_detonation(modele, [], ed.DETPOINT, materiau=1, groupe=1001)
+    assert ajout.ids == (("DFS", (1,)),)
+    lignes = ajout.texte.split("\n")
+    assert lignes[0] == "/DFS/DETPOINT/SET/1"
+    assert lignes[2] == f"{'':>60}{'0':>20}{1:>10}{1001:>10}"
+    assert "groupe de nœuds 1001" in ajout.cible
+
+
+def test_detonation_selection_cree_grnod_puis_set(petit):
+    modele = ed.ModeleEditable.ouvrir(petit)
+    ajout = ed.composer_detonation(modele, [], ed.DETPOINT, materiau=2,
+                                   noeuds=[12, 3, 12, 8], titre="Charge")
+    # GRNOD 1 créé, DFS 1 (les deux familles démarrent à 1 sur PETIT)
+    assert ajout.ids == (("DFS", (1,)), ("GRNOD", (1,)))
+    lignes = ajout.texte.split("\n")
+    assert lignes[:3] == ["/GRNOD/NODE/1", "Charge - noeuds", "#  node_IDs"]
+    assert lignes[3] == "".join(f"{n:>10}" for n in (3, 8, 12))   # triés, dédupliqués
+    assert "/DFS/DETPOINT/SET/1" in lignes
+    assert lignes[-1] == f"{'':>60}{'0':>20}{2:>10}{1:>10}"
+
+
+def test_detonation_selection_un_noeud_passe_par_node(petit):
+    modele = ed.ModeleEditable.ouvrir(petit)
+    ajout = ed.composer_detonation(modele, [], ed.DETPOINT, materiau=1, noeuds=[5])
+    assert ajout.ids == (("DFS", (1,)),)                          # pas de GRNOD
+    assert ajout.texte.split("\n")[0] == "/DFS/DETPOINT/NODE/1"
+
+
+def test_detonation_plan_deux_cartes(petit):
+    modele = ed.ModeleEditable.ouvrir(petit)
+    ajout = ed.composer_detonation(modele, [], ed.DETPLAN, materiau=11,
+                                   x=0.0, y=0.0, z=0.0, nx=0, ny=0, nz=1)
+    assert ajout.ids == (("DFS", (1,)),)
+    lignes = ajout.texte.split("\n")
+    assert lignes[0] == "/DFS/DETPLAN/1"
+    assert lignes[2] == f"{'0.0':>20}{'0.0':>20}{'0.0':>20}{'0':>20}{11:>10}"
+    assert lignes[3].startswith("#")
+    assert lignes[4] == f"{0:>20}{0:>20}{1:>20}"
+
+
+def test_ids_dfs_se_suivent_dans_l_attente(petit):
+    modele = ed.ModeleEditable.ouvrir(petit)
+    a1 = ed.composer_detonation(modele, [], ed.DETPOINT, materiau=1, x=0, y=0, z=0)
+    attente = modele.ajouter([], a1)
+    a2 = ed.composer_detonation(modele, attente, ed.DETPLAN, materiau=1,
+                                x=0, y=0, z=0, nx=1, ny=0, nz=0)
+    assert a1.ids_de("DFS") == (1,) and a2.ids_de("DFS") == (2,)
+    assert a2.texte.split("\n")[0] == "/DFS/DETPLAN/2"
+
+
+def test_detonations_enregistrees_et_classees(petit):
+    modele = ed.ModeleEditable.ouvrir(petit)
+    attente = []
+    attente = modele.ajouter(attente, ed.composer_detonation(
+        modele, attente, ed.DETPOINT, materiau=1, x=1, y=2, z=3))
+    attente = modele.ajouter(attente, ed.composer_detonation(
+        modele, attente, ed.DETPLAN, materiau=1, x=0, y=0, z=0, nx=0, ny=0, nz=1))
+    modele.enregistrer(attente)
+    relu = ed.ModeleEditable.ouvrir(petit)
+    dfs = [c for c in ed.classer(relu.cartes)["conditions_limites"] if c.famille == "DFS"]
+    mots = [c.mot_cle for c in dfs]
+    assert any(m.startswith("/DFS/DETPOINT/1") for m in mots)
+    assert any(m.startswith("/DFS/DETPLAN/2") for m in mots)
+
+
+@pytest.mark.parametrize("genre,options,motif", [
+    (ed.DETPOINT, {"materiau": 1}, "fournir des coordonnées"),
+    (ed.DETPOINT, {"materiau": 1, "x": 0, "y": 0, "z": 0, "noeud": 3}, "UNE seule cible"),
+    (ed.DETPOINT, {"materiau": 1, "x": 1, "y": 2}, "ZDET"),
+    (ed.DETPOINT, {"materiau": 1, "noeud": 0}, "hors format"),
+    (ed.DETPOINT, {"materiau": "x", "x": 0, "y": 0, "z": 0}, "numéro entier"),
+    (ed.DETPOINT, {"materiau": 1, "groupe": 5}, "Aucun /GRNOD n°5"),
+    (ed.DETPLAN, {"materiau": 1, "x": 0, "y": 0, "z": 0, "nx": 0, "ny": 0, "nz": 0}, "normale"),
+    (ed.DETPLAN, {"materiau": 1, "x": 0, "y": 0, "nx": 0, "ny": 0, "nz": 1}, "ZP"),
+    ("DETCORD", {"materiau": 1, "x": 0, "y": 0, "z": 0}, "inconnu"),
+])
+def test_detonation_refusee_avec_motif(petit, genre, options, motif):
+    modele = ed.ModeleEditable.ouvrir(petit)
+    with pytest.raises(ed.ErreurEdition, match=motif):
+        ed.composer_detonation(modele, [], genre, **options)

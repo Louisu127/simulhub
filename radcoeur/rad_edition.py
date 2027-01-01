@@ -1,7 +1,7 @@
 """
 ================================================================================
 SimulHub — radcoeur/rad_edition.py — CONTEXTE POUR REPRISE DU CODE
-VERSION : 0.12 (2026-12-22, M5 : matériaux écrits au format du /BEGIN, ED23) ; 0.11 (2026-12-22, articulations et ressorts, ED22) ; 0.10 (2026-12-22, contact sur des groupes existants, ED21) ; 0.9 (2026-12-21, rotations RBODY) ; 0.8 (2026-12-21, repères cartésiens fixes) ; 0.7 (2026-12-20 : liaisons rigides /RBODY, /RBE2, /RBE3, ED20) ;
+VERSION : 0.13 (2027-01-01, lot 1 explosifs : détonations /DFS DETPOINT/DETPLAN, ED24) ; 0.12 (2026-12-22, M5 : matériaux écrits au format du /BEGIN, ED23) ; 0.11 (2026-12-22, articulations et ressorts, ED22) ; 0.10 (2026-12-22, contact sur des groupes existants, ED21) ; 0.9 (2026-12-21, rotations RBODY) ; 0.8 (2026-12-21, repères cartésiens fixes) ; 0.7 (2026-12-20 : liaisons rigides /RBODY, /RBE2, /RBE3, ED20) ;
           0.6.1 (2026-12-19 : /BRIC20 rangé avec le maillage, hors arbre) ;
           0.6 (2026-12-19 : lot 7, groupes de nœuds et surfaces tirés
           d'une sélection à la souris, conditions sur ces nœuds, ED17–ED19) ;
@@ -178,6 +178,14 @@ INVARIANTS
       version est refusé en le nommant (M4 de rad_materiaux). Les CONTACTS
       gardent le catalogue courant : leur recette est attachée au format de sa
       création (K2 de rad_contacts).
+  ED24 (0.13, lot 1) DÉTONATIONS /DFS. `composer_detonation` ajoute, comme les
+      conditions (ED14), un AjoutCondition de genre DETPOINT ou DETPLAN.
+      DETPOINT se décline en point libre (X Y Z), nœud unique
+      (/DFS/DETPOINT/NODE) ou groupe (/DFS/DETPOINT/SET, avec /GRNOD/NODE créé
+      pour une sélection). DETPLAN prend un point et une normale non nulle.
+      Famille d'identifiants partagée « DFS » (premier segment du mot-clé),
+      carte SANS titre (le titre de l'ajout sert à la liste d'attente et au
+      /GRNOD). Formats validés Starter + Engine OpenCourant 2026.
 
 ================================================================================
 """
@@ -194,7 +202,7 @@ from pathlib import Path
 from . import rad_contacts, rad_fichier, rad_materiaux, rad_unites
 from .rad_cartes import ErreurRadEdit
 
-__version__ = "0.12"
+__version__ = "0.13"
 
 LARGEUR = 10                         # ED1 : champs entiers de /PART
 COLONNE = {"propriete": 0, "materiau": 1}
@@ -279,7 +287,7 @@ RUBRIQUES = (
     ("proprietes", ("PROP",)),
     ("contacts", ("INTER", "FRICTION")),
     ("conditions_limites", ("BCS", "IMPVEL", "IMPDISP", "IMPACC", "CLOAD", "PLOAD",
-                            "GRAV", "RWALL", "FIXVEL")),
+                            "GRAV", "RWALL", "FIXVEL", "DFS")),
     ("conditions_initiales", ("INIVEL", "INITEMP", "INIGRAV", "INIBRI", "INISHE")),
     ("liaisons", ("RBODY", "RBE2", "RBE3", "SPRING", "MERGE", "TIE", "KJOINT")),
     ("fonctions", ("FUNCT", "TABLE", "MOVE_FUNCT")),
@@ -1053,9 +1061,16 @@ GRNOD, SURF = "GRNOD", "SURF"
 RBODY, RBE2, RBE3 = "RBODY", "RBE2", "RBE3"                            # ED20
 GENRES_LIAISON = (RBODY, RBE2, RBE3)
 SPRING = "SPRING"                      # ED22
+# Lot 1 explosifs : détonations /DFS (DETPOINT et DETPLAN). La famille d'IDs
+# partagée est « DFS » (premier segment du mot-clé, ED10) ; le sous-type
+# (point libre, nœud, groupe, plan) est porté par le texte de la carte.
+DETPOINT, DETPLAN = "DETPOINT", "DETPLAN"
+GENRES_DETONATION = (DETPOINT, DETPLAN)
+DFS = "DFS"
 TITRES_PAR_DEFAUT = {BCS: "Blocage", INIVEL: "Vitesse initiale",
                      GRNOD: "Groupe de noeuds", SURF: "Surface",
-                     RBODY: "Corps rigide", RBE2: "RBE2", RBE3: "RBE3", SPRING: "Ressort"}
+                     RBODY: "Corps rigide", RBE2: "RBE2", RBE3: "RBE3", SPRING: "Ressort",
+                     DETPOINT: "Detonation ponctuelle", DETPLAN: "Detonation plane"}
 
 
 def ids_utilises(texte: str, famille: str) -> set[int]:
@@ -1277,6 +1292,166 @@ def composer_surface(modele: ModeleEditable, attente: list, faces,
               "#  seg_ID  node_ID1  node_ID2  node_ID3  node_ID4"] + lignes_faces
     return AjoutEnsemble(genre=SURF, titre=titre, texte="\n".join(lignes),
                          ids=((SURF, (identifiant,)),), nombre=len(lignes_faces))
+
+
+# =============================================================================
+# Détonations /DFS (lot 1 explosifs)
+#
+# Formats vérifiés sur le Starter ET l'Engine OpenCourant 2026 (01/01/2027) :
+#   /DFS/DETPOINT/<id>        XP YP ZP TDET mat            (4 réels 20 + entier 10)
+#   /DFS/DETPOINT/NODE/<id>   [60 blancs] TDET(20) mat(10) node(10)
+#   /DFS/DETPOINT/SET/<id>    [60 blancs] TDET(20) mat(10) grnod(10)
+#   /DFS/DETPLAN/<id>         XP YP ZP TDET mat, puis NX NY NZ
+# Le mot-clé 2026 des groupes est SET (l'ancien GRNOD est refusé). Aucune carte
+# titre dans ces blocs : le titre de l'AjoutCondition sert à la liste d'attente
+# et, le cas échéant, au /GRNOD/NODE créé pour une sélection de nœuds.
+# =============================================================================
+
+def _entier_positif(valeur, nom: str) -> int:
+    """Entier > 0 sur 10 colonnes (forme seulement, comme ED18 pour les nœuds)."""
+    try:
+        n = int(valeur)
+    except (TypeError, ValueError) as erreur:
+        raise ErreurEdition(f"{nom} : « {valeur} » doit être un numéro entier.") from erreur
+    if n <= 0 or len(str(abs(n))) > 10:
+        raise ErreurEdition(f"{nom} : « {n} » hors format (entier > 0 sur 10 colonnes).")
+    return n
+
+
+def _champ_reel(valeur, nom: str, *, obligatoire: bool = False) -> str:
+    """Réel gardé texte (ED16/S2) ; lève si obligatoire et vide."""
+    if valeur is None or str(valeur).strip() == "":
+        if obligatoire:
+            raise ErreurEdition(f"{nom} est obligatoire.")
+        return ""
+    return _reel(str(valeur), nom)
+
+
+def composer_detonation(modele: "ModeleEditable", attente: list, genre: str, *,
+                        materiau, temps="0",
+                        x=None, y=None, z=None,
+                        nx=None, ny=None, nz=None,
+                        noeud=None, groupe=None, noeuds=(),
+                        titre: str = "") -> AjoutCondition:
+    """Compose une détonation `/DFS/DETPOINT` ou `/DFS/DETPLAN` (lot 1).
+
+    Formes DETPOINT, cibles EXCLUSIVES (comme ED14/ED19) :
+      - point libre : `x`, `y`, `z` ;
+      - nœud unique : `noeud` (ID d'un nœud du maillage) ;
+      - groupe existant : `groupe` (ID d'un /GRNOD du fichier principal) ;
+      - sélection de nœuds : `noeuds` (liste d'IDs) : un seul nœud utilise
+        `/DFS/DETPOINT/NODE`, plusieurs créent un `/GRNOD/NODE` + `/SET`.
+
+    DETPLAN : `x,y,z` (point du plan) et `nx,ny,nz` (normale non nulle).
+
+    `materiau` est l'ID du matériau explosif (LAW5/LAW97, ou LAW51 dans les
+    maquettes validées). Les matériaux et nœuds pouvant vivre dans un fichier
+    inclus (ED2, ED18), leur existence n'est pas vérifiée ici, sauf celle du
+    /GRNOD existant, comme pour les conditions (ED14).
+    """
+    if genre not in GENRES_DETONATION:
+        raise ErreurEdition(f"Type de détonation inconnu : {genre!r} "
+                            f"(attendu {DETPOINT!r} ou {DETPLAN!r}).")
+    texte = modele.texte_modifie(attente)
+    titre = _titre_valide(titre, genre)
+    mat = _entier_positif(materiau, "Matériau explosif")
+    tdet = _reel(str(temps if temps is not None else "0"), "Temps de détonation") or "0"
+    id_dfs = _suivant(texte, DFS)
+    ids: list[tuple[str, tuple[int, ...]]] = [(DFS, (id_dfs,))]
+
+    def carte_point_libre(px, py, pz):
+        return [
+            f"/DFS/DETPOINT/{id_dfs}",
+            "#               XDET                YDET                ZDET                TDET mat_IDDET",
+            f"{px:>20}{py:>20}{pz:>20}{tdet:>20}{mat:>10}",
+        ]
+
+    def carte_sur_noeud(id_noeud: int):
+        # Carte courte du format 140/2024 : 60 colonnes blanches puis TDET(20),
+        # mat(10), node(10). Le header /NODE est celui du format 2026.
+        return [
+            f"/DFS/DETPOINT/NODE/{id_dfs}",
+            "#                                                           TDET                mat_ID    node_ID1",
+            f"{'':>60}{tdet:>20}{mat:>10}{id_noeud:>10}",
+        ]
+
+    def carte_sur_groupe(id_grnod: int):
+        return [
+            f"/DFS/DETPOINT/SET/{id_dfs}",
+            "#                                                           TDET                mat_ID   grnod_ID1",
+            f"{'':>60}{tdet:>20}{mat:>10}{id_grnod:>10}",
+        ]
+
+    if genre == DETPLAN:
+        px = _champ_reel(x, "XP", obligatoire=True)
+        py = _champ_reel(y, "YP", obligatoire=True)
+        pz = _champ_reel(z, "ZP", obligatoire=True)
+        vx = _champ_reel(nx, "NX", obligatoire=True)
+        vy = _champ_reel(ny, "NY", obligatoire=True)
+        vz = _champ_reel(nz, "NZ", obligatoire=True)
+        if float(vx) == 0.0 and float(vy) == 0.0 and float(vz) == 0.0:
+            raise ErreurEdition("Plan de détonation : la normale (NX, NY, NZ) ne peut pas être nulle.")
+        lignes = [
+            f"/DFS/DETPLAN/{id_dfs}",
+            "#                 XP                  YP                  ZP                TDET mat_IDDET",
+            f"{px:>20}{py:>20}{pz:>20}{tdet:>20}{mat:>10}",
+            "#                 NX                  NY                  NZ",
+            f"{vx:>20}{vy:>20}{vz:>20}",
+        ]
+        cible = f"plan point ({px}, {py}, {pz}), normale ({vx}, {vy}, {vz})"
+        return AjoutCondition(genre=genre, titre=titre, texte="\n".join(lignes),
+                               ids=tuple(ids), cible=cible)
+
+    # --- DETPOINT : une seule cible parmi coordonnées / nœud / groupe / sélection
+    def fourni(v) -> bool:
+        return v is not None and str(v).strip() != ""
+
+    a_coords = any(fourni(v) for v in (x, y, z))
+    a_noeud = fourni(noeud)
+    a_groupe = fourni(groupe)
+    liste_noeuds = _noeuds_valides(noeuds) if noeuds else []
+    a_selection = bool(liste_noeuds)
+    formes = sum((a_coords, a_noeud, a_groupe, a_selection))
+    if formes == 0:
+        raise ErreurEdition(
+            "Détonation ponctuelle : fournir des coordonnées (x, y, z), un nœud "
+            "(`noeud`), un groupe existant (`groupe`) ou une sélection (`noeuds`).")
+    if formes > 1:
+        raise ErreurEdition(
+            "Détonation ponctuelle : choisir UNE seule cible parmi coordonnées, "
+            "nœud, groupe existant et sélection de nœuds.")
+
+    if a_coords:
+        px = _champ_reel(x, "XDET", obligatoire=True)
+        py = _champ_reel(y, "YDET", obligatoire=True)
+        pz = _champ_reel(z, "ZDET", obligatoire=True)
+        lignes = carte_point_libre(px, py, pz)
+        cible = f"point ({px}, {py}, {pz})"
+    elif a_noeud:
+        id_noeud = _entier_positif(noeud, "Nœud de détonation")
+        lignes = carte_sur_noeud(id_noeud)
+        cible = f"nœud {id_noeud}"
+    elif a_groupe:
+        id_grnod = _entier_positif(groupe, "Groupe de nœuds")
+        if id_grnod not in ids_utilises(texte, GRNOD):
+            raise ErreurEdition(f"Aucun /GRNOD n°{id_grnod} dans le fichier principal.")
+        lignes = carte_sur_groupe(id_grnod)
+        cible = f"groupe de nœuds {id_grnod}"
+    else:
+        # Sélection de nœuds : un seul -> /NODE ; plusieurs -> /GRNOD/NODE + /SET.
+        if len(liste_noeuds) == 1:
+            lignes = carte_sur_noeud(liste_noeuds[0])
+            cible = f"nœud {liste_noeuds[0]} (sélection)"
+        else:
+            id_grnod = _suivant(texte, GRNOD)
+            ids.append((GRNOD, (id_grnod,)))
+            bloc_grnod = _bloc_grnod_node(
+                id_grnod, f"{titre} - noeuds", liste_noeuds)
+            lignes = bloc_grnod + carte_sur_groupe(id_grnod)
+            cible = f"{len(liste_noeuds)} nœuds (groupe {id_grnod})"
+
+    return AjoutCondition(genre=genre, titre=titre, texte="\n".join(lignes),
+                           ids=tuple(ids), cible=cible)
 
 
 # =============================================================================
