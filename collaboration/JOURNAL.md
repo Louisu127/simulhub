@@ -1,5 +1,16 @@
 # Journal de reprise partagé
 
+## 2027-01-01 — DeepSeek — LAW97 (JWLB), explosif réactif — en revue
+
+- Branche `deepseek/law97-explosif` → `main`, base `f4437cd`. Demande de Louis : pouvoir utiliser LAW97 et programmer la détonation du matériau.
+- Décisions de Louis : type `explosif` (« Explosif (matériau réactif) ») ; seule la masse volumique est obligatoire, tous les autres champs facultatifs.
+- Schéma `radcoeur/rad_materiaux_lois.toml` 0.9 : type, 34 paramètres `l97_*`, groupe `law97`, modèle `[modeles.law97]` (`/MAT/LAW97/{id}`, 9 lignes, contrôle `MAT_RHO > 0`). Aucun code métier modifié : le moteur gère déjà type, modèle et `CARD_PREREAD`.
+- Champs relevés dans `MAT/LAW_97.cfg` (FORMAT radioss2018, présent en 2025 et 2026) : `RHO_O` vide laisse la densité initiale ; `IBFRAC` vaut 0, 1 ou 2. Sous-objets (`/HEAT`, `/THERM_STRESS`, `/ALE_MAT`, `/EULER`, `/EOS`) non écrits ; ni viscosité ni rupture LAW97.
+- Tests : `outils/RadEdit/test_rad_materiaux.py` 0.10 (191 réussis, 2 ignorés faute d'installation) ; `tests/test_hub_materiaux_cfg.py` 1.3 avec le catalogue réel 2025/2026 (tous réussis, LAW97 relue champ par champ en composition minimale et complète). Suite RadEdit : 736 réussis, 3 ignorés, 1 échec environnemental (`test_rad_session.py`, lien symbolique Windows sans privilège).
+- Essais solveur réels du 01/01 (OpenCourant 2026) : cube LAW97 + `/PROP/SOLID` + `/DFS/DETPOINT` au Starter (0 erreur) ; deck 2 briques LAW97 + acier, Starter 0 erreur/0 avertissement puis Engine 8234 cycles / 31,6 s, terminaison normale, masse constante et conversion énergie interne → cinétique. Compatibilité `/PROP/SOLID` vérifiée en calcul. Détail dans [MATERIAUX.md](MATERIAUX.md).
+- Documentation : `MATERIAUX.md` 1.3, README RadEdit 0.25.4 / 1.6, `rad_materiaux_format.md` 1.2 / `.en.md` 1.2, `etat_versions.md` v3.99.
+- PR : [#113](https://github.com/Louisu127/simulhub/pull/113), ouverte par Louis, en attente de ses essais ; aucune fusion sans sa validation.
+
 ## 2026-12-27 — GPT — Découplage du catalogue documentaire — en revue
 
 - PR 112, branche `gpt6/bibliotheque-cartes-elastiques` → `main`. Louis demande que le catalogue ne vérifie pas le contenu des cartes. Séparer lecture/écriture des fiches et affectation aux seules familles raccordées. Fichiers : cœur RAD, consommateurs matériaux/propriétés, tests et guide. Aucun changement de format d'étude.

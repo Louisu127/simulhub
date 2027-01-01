@@ -1,4 +1,4 @@
-<!-- File version: 1.5 (2026-12-22). Translated from README.md version 0.25.3. When the French README changes, update this file and the version above (tests/test_hub_traductions.py at the SimulHub root checks it). -->
+<!-- File version: 1.6 (2027-01-01). Translated from README.md version 0.25.4. When the French README changes, update this file and the version above (tests/test_hub_traductions.py at the SimulHub root checks it). -->
 # RadEdit 0.25 (Legacy)
 
 *[Version française](README.md)*
@@ -24,7 +24,9 @@ they are **inserted** into the open deck (`Ctrl+Shift+K`). Version 0.21 adds to
 the material library **LAW70** (tabulated foam), **LAW62**
 (visco-hyperelastic) and the additional viscosities **/VISC/PRONY** and
 **/VISC/LPRONY**. Version 0.22 can **import** and **export** materials, like
-contact recipes (see `rad_materiaux_format.en.md`).
+contact recipes (see `rad_materiaux_format.en.md`). Schema 0.9 (2027-01-01)
+adds **LAW97** (JWLB), a reactive explosive, with the **Explosive** material
+type.
 
 **Project R (0.25, 2026-12-18).** RadEdit's Qt-free core (`rad_cartes`,
 `rad_deck`, `rad_fichier`, `rad_unites`, `rad_insertion`, `rad_materiaux`,
@@ -225,6 +227,7 @@ It decides what is shown and what is offered:
 | Elasto-plastic (metal) | General, Elasticity, Thermal, Filtering, Johnson-Cook, J-C test, Cowper-Symonds, LAW36, BIQUAD | LAW1, LAW2 (two forms), LAW44, LAW36 |
 | Elastomer | General, LAW62, Elastomer, Viscosity (Prony) | LAW42 (Mooney-Rivlin, Neo-Hookean, Ogden), LAW92, LAW69, **LAW62** |
 | Foam | General, LAW33, LAW35, LAW88, **LAW70**, LAW62, Viscosity (Prony) | LAW33 (two variants), LAW35, LAW88, **LAW70**, **LAW62** |
+| Explosive (reactive material) | General, LAW97 | LAW97 (JWLB) |
 
 Since 0.21, a law can belong to **several types** (`types` key of the rules
 file): LAW62 is offered to foams and elastomers, and its tab is shown for both.
@@ -263,6 +266,7 @@ then add it to the relevant groups and laws.
 | Tabulated hyperelastic foam | LAW88 | a bundle of loading curves, optional unloading |
 | **Tabulated foam (0.21)** | **LAW70 (FOAM_TAB)** | **E0, Emax, a bundle of loading curves, an optional bundle of unloading curves** |
 | **Visco-hyperelastic (0.21)** | **LAW62 (VISC_HYP)** | **a series (mu_i, alpha_i, nu_i), an optional Maxwell series (gamma_i, tau_i)** |
+| **Reactive explosive (schema 0.9)** | **LAW97 (JWLB)** | **density alone mandatory; P0, PSH, IBFRAC, D, PCJ, E0, Omega, C, A1 to A5, R1 to R5, AL1 to AL5, BL1 to BL5, RL1 to RL5 optional** |
 
 Failure criterion: `/FAIL/BIQUAD`, as a general card or with **scaling by
 element size** — the factor curve is then written as a `/FUNCT`, with a free
@@ -313,6 +317,16 @@ the SIR-X nose, 7001 to 7005 then 7006. Scale factors (Fscale) are left
 of the deck. E0 is mandatory (it is not derived from the curves). The tension
 curve (Itens = 1) is not supported. RadEdit writes the points as entered: the
 sign convention expected by LAW70 should be checked in its documentation.
+
+**LAW97 (schema 0.9).** Reactive explosive, "Explosif" type. Only the density
+is mandatory (the starter requires `MAT_RHO > 0`); every other field is
+optional. An empty `RHO_O` lets the starter use the initial density. The
+`/MAT/LAW97` card has nine data lines: title, density, then
+`P0`/`PSH`/`IBFRAC`, `D`/`PCJ`/`E0`/`Omega`/`C` and the five families `A`, `R`,
+`AL`, `BL`, `RL`. `IBFRAC` is 0, 1 or 2. The `.cfg` sub-objects (`/HEAT`,
+`/THERM_STRESS`, `/ALE_MAT`, `/EULER`, `/EOS`) are not written. No viscosity
+or failure criterion is offered to LAW97. Verified by composition on the real
+2025 and 2026 `.cfg` files; not yet tried in the starter.
 
 **Foams (0.15).** LAW33 is offered as two models: without viscosity, and with
 a viscous skeleton (Ka = 1). The line of viscous coefficients is only read by
@@ -456,7 +470,7 @@ what detects a regression that unit tests would not see.
 Lancer_tests.bat
 ```
 
-**719 tests expected** (717 run, 2 skipped for lack of installation), of which
+**740 tests expected** (738 run, 2 skipped for lack of installation), of which
 117 on the interface itself. Each test builds its own temporary tree; none
 depends on an OpenRADIOSS installation or on the machine — except one, which
 composes every law of the library (with BIQUAD and with each compatible
@@ -518,6 +532,10 @@ The most important ones protect:
   alpha, gamma, tau, nu), and that an empty nu_i stays blank;
 - (0.21) that beta_i of `/VISC/PRONY` is indeed 1/tau_i in the units of the
   deck, and that no `/VISC` is offered to LAW42 or LAW62;
+- (schema 0.9) that LAW97 comes out on nine lines, with density alone when
+  nothing else is entered, that `RHO_O` stays blank when empty, that a zero or
+  negative density is refused, and that neither viscosity nor failure is
+  offered to it;
 - that an incomplete configuration makes start-up fail with a message, rather
   than working halfway.
 
@@ -558,6 +576,8 @@ The most important ones protect:
   (SGL, SW, ST, G, SIGF) nor damage (KFAIL, GAM1, GAM2), whose lines are
   written blank; no capture of a deck `/MAT` card into the library. The Ogden
   terms of LAW42 stay as three fixed pairs (they were not moved to a series).
+  LAW97 does not write its sub-objects (`/HEAT`, `/THERM_STRESS`, `/ALE_MAT`,
+  `/EULER`, `/EOS`).
 - Physical bounds are not checked (nu < 0.5, Emax ≥ E0, gamma ≥ 0…): the usual
   ranges are in the tooltips, and the starter checks them itself.
 - `mu_max` of LAW62: the `.cfg` declares it with dimension "eddyviscosity";

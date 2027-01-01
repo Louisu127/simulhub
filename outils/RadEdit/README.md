@@ -1,4 +1,4 @@
-<!-- Version de ce fichier : 0.25.3 (2026-12-22 : manifeste standard) ; 0.25.2 (2026-12-19 : éditeurs des bibliothèques partagés avec la page Modèle de SimulHub) ; 0.25.1 (2026-12-18 : rad_config.py déplacé dans radcoeur, lot 6b de SimulHub) ; 0.25 (2026-12-18 : chantier R, cœur partagé et Python de SimulHub) ; 0.24 (2026-12-16) ; 0.22 (2026-11-16) -->
+<!-- Version de ce fichier : 0.25.4 (2027-01-01 : LAW97 explosif) ; 0.25.3 (2026-12-22 : manifeste standard) ; 0.25.2 (2026-12-19 : éditeurs des bibliothèques partagés avec la page Modèle de SimulHub) ; 0.25.1 (2026-12-18 : rad_config.py déplacé dans radcoeur, lot 6b de SimulHub) ; 0.25 (2026-12-18 : chantier R, cœur partagé et Python de SimulHub) ; 0.24 (2026-12-16) ; 0.22 (2026-11-16) -->
 # RadEdit 0.25 (Legacy)
 
 Éditeur spécialisé pour les fichiers `.rad` d'OpenRADIOSS.
@@ -17,7 +17,8 @@ ouvert (`Ctrl+Shift+K`). La 0.21 ajoute à la bibliothèque de matériaux
 **LAW70** (mousse tabulée), **LAW62** (visco-hyperélastique) et les
 viscosités additionnelles **/VISC/PRONY** et **/VISC/LPRONY**. La 0.22 permet
 d'**importer** et d'**exporter** des matériaux, comme les recettes de contact
-(voir `rad_materiaux_format.md`).
+(voir `rad_materiaux_format.md`). Le schéma 0.9 (2027-01-01) ajoute **LAW97**
+(JWLB), explosif réactif, avec le type de matériau **Explosif**.
 
 **Chantier R (0.25, 2026-12-18).** Le cœur sans Qt de RadEdit (`rad_cartes`,
 `rad_deck`, `rad_fichier`, `rad_unites`, `rad_insertion`, `rad_materiaux`,
@@ -222,13 +223,14 @@ matériau. Il décide de ce qui est affiché et de ce qui est proposé :
 | Élasto-plastique (métal) | Général, Élasticité, Thermique, Filtrage, Johnson-Cook, J-C essai, Cowper-Symonds, LAW36, BIQUAD | LAW1, LAW2 (deux formes), LAW44, LAW36 |
 | Élastomère | Général, LAW62, Élastomère, Viscosité (Prony) | LAW42 (Mooney-Rivlin, Néo-Hooke, Ogden), LAW92, LAW69, **LAW62** |
 | Mousse | Général, LAW33, LAW35, LAW88, **LAW70**, LAW62, Viscosité (Prony) | LAW33 (deux variantes), LAW35, LAW88, **LAW70**, **LAW62** |
+| Explosif (matériau réactif) | Général, LAW97 | LAW97 (JWLB) |
 
 Depuis la 0.21, une loi peut appartenir à **plusieurs types** (clé `types` du
 fichier de règles) : LAW62 est proposée aux mousses et aux élastomères, et son
 onglet s'affiche pour les deux.
 
-Le groupe **Général** (masse volumique, coefficient de Poisson) est commun aux
-deux : ces valeurs ne se saisissent qu'une fois. Le module d'Young, lui, n'est
+Le groupe **Général** (masse volumique, coefficient de Poisson) est commun à
+tous : ces valeurs ne se saisissent qu'une fois. Le module d'Young, lui, n'est
 lu par aucune loi hyperélastique : il est dans un onglet propre aux
 élasto-plastiques.
 
@@ -263,6 +265,7 @@ concernés.
 | Mousse hyperélastique tabulée | LAW88 | un faisceau de courbes de charge, décharge facultative |
 | **Mousse tabulée (0.21)** | **LAW70 (FOAM_TAB)** | **E0, Emax, un faisceau de courbes de charge, un faisceau de décharge facultatif** |
 | **Visco-hyperélastique (0.21)** | **LAW62 (VISC_HYP)** | **une série (mu_i, alpha_i, nu_i), une série de Maxwell (gamma_i, tau_i) facultative** |
+| **Explosif réactif (schéma 0.9)** | **LAW97 (JWLB)** | **masse volumique seule obligatoire ; P0, PSH, IBFRAC, D, PCJ, E0, Omega, C, A1 à A5, R1 à R5, AL1 à AL5, BL1 à BL5, RL1 à RL5 facultatifs** |
 
 Critère de rupture : `/FAIL/BIQUAD`, en carte générale ou avec **mise à
 l'échelle selon la taille d'élément** — la courbe de facteurs est alors écrite
@@ -315,6 +318,17 @@ dans l'unité de contrainte du deck. E0 est obligatoire (il n'est pas déduit
 des courbes). La courbe de traction (Itens = 1) n'est pas prise en charge.
 RadEdit écrit les points tels que saisis : la convention de signe attendue par
 LAW70 est à vérifier dans sa documentation.
+
+**LAW97 (schéma 0.9).** Explosif réactif, type « Explosif ». Seule la masse
+volumique est obligatoire (le Starter exige `MAT_RHO > 0`) ; tous les autres
+champs restent facultatifs. Un `RHO_O` vide laisse le Starter prendre la masse
+volumique initiale. La carte `/MAT/LAW97` compte neuf lignes de données :
+titre, densité, puis `P0`/`PSH`/`IBFRAC`, `D`/`PCJ`/`E0`/`Omega`/`C` et les cinq
+familles `A`, `R`, `AL`, `BL`, `RL`. `IBFRAC` vaut 0, 1 ou 2. Les sous-objets
+du `.cfg` (`/HEAT`, `/THERM_STRESS`, `/ALE_MAT`, `/EULER`, `/EOS`) ne sont pas
+écrits. Aucune viscosité ni critère de rupture n'est proposé à LAW97. Vérifiée
+par composition sur les `.cfg` réels 2025 et 2026 ; pas encore essayée dans le
+Starter.
 
 **Mousses (0.15).** LAW33 est proposée en deux modèles : sans viscosité, et
 avec squelette visqueux (Ka = 1). La ligne des coefficients visqueux n'est lue
@@ -462,7 +476,7 @@ ce qui détecte une régression que les tests unitaires ne verraient pas.
 Lancer_tests.bat
 ```
 
-**719 tests attendus** (717 exécutés, 2 ignorés faute d'installation), dont 117 sur l'interface elle-même. Chaque test construit sa propre arborescence temporaire ; aucun ne
+**740 tests attendus** (738 exécutés, 2 ignorés faute d'installation), dont 117 sur l'interface elle-même. Chaque test construit sa propre arborescence temporaire ; aucun ne
 dépend d'une installation d'OpenRADIOSS ni de la machine — sauf un, qui compose
 toutes les lois de la bibliothèque (avec BIQUAD et avec chaque viscosité
 compatible) avec le VRAI catalogue désigné par
@@ -524,6 +538,10 @@ Les plus importants protègent :
   alpha, gamma, tau, nu), et qu'un nu_i vide reste blanc ;
 - (0.21) que beta_i de `/VISC/PRONY` soit bien 1/tau_i dans les unités du
   deck, et qu'aucune `/VISC` ne soit proposée à LAW42 ni à LAW62 ;
+- (schéma 0.9) que LAW97 sorte en neuf lignes, avec la densité seule quand rien
+  d'autre n'est saisi, que `RHO_O` reste blanc quand il est vide, qu'une densité
+  nulle ou négative soit refusée, et que ni viscosité ni rupture ne lui soient
+  proposées ;
 - qu'une configuration incomplète fasse échouer le démarrage avec un message,
   plutôt qu'un fonctionnement à moitié.
 
@@ -567,6 +585,8 @@ Les plus importants protègent :
   endommagement (KFAIL, GAM1, GAM2), dont les lignes sont écrites vides ; pas
   de capture d'une carte `/MAT` du deck vers la bibliothèque. Les termes Ogden
   de LAW42 restent en trois paires fixes (ils ne sont pas passés en série).
+  LAW97 n'écrit pas ses sous-objets (`/HEAT`, `/THERM_STRESS`, `/ALE_MAT`,
+  `/EULER`, `/EOS`).
 - Bornes physiques non contrôlées (nu < 0,5, Emax ≥ E0, gamma ≥ 0…) : les plages
   usuelles sont dans les bulles d'aide, et le starter les vérifie lui-même.
 - `mu_max` de LAW62 : le `.cfg` le déclare en dimension « eddyviscosity » ;
