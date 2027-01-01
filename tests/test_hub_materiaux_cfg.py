@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SimulHub — test_hub_materiaux_cfg.py — VERSION : 1.2 (2026-12-25 : plasticité et éléments à un point) ; 1.1 (2026-12-24 : LPRONY avec LAW70) ; 1.0 (2026-12-22, M5)
+"""SimulHub — test_hub_materiaux_cfg.py — VERSION : 1.3 (2027-01-01 : LAW97 explosif) ; 1.2 (2026-12-25 : plasticité et éléments à un point) ; 1.1 (2026-12-24 : LPRONY avec LAW70) ; 1.0 (2026-12-22, M5)
 
 CONTEXTE POUR REPRISE DU CODE
 Matériaux, viscosités et rupture relus comme le ferait le Starter.
@@ -351,8 +351,8 @@ def test_dimensions_du_schema_dans_les_cfg(reel):
     """La dimension déclarée par le .cfg est celle de l'unité du schéma."""
     racine, catalogue = reel
     noms = {"pressure": "pression", "density": "masse_volumique", "l": "longueur", "f": "frequence",
-            "strain_rate": "vitesse_deformation", "t": "temps", "dynamicviscosity": "viscosite_dynamique",
-            "DIMENSIONLESS": "sans_dimension"}
+            "strain_rate": "vitesse_deformation", "velocity": "vitesse", "t": "temps",
+            "dynamicviscosity": "viscosite_dynamique", "DIMENSIONLESS": "sans_dimension"}
     controles = 0
     for nom, desc in BRUT["modeles"].items():
         carte = catalogue.par_famille_et_alias(desc["famille"], desc["alias"])
@@ -406,6 +406,8 @@ def test_valeurs_courantes_acceptees(loi):
     ("ogden", dict(og_mu1=-1, og_alpha1=2), "mu_i.alpha_i"),
     ("mousse_law33_visqueuse", dict(l33_eta_cisaillement=0), "cisaillement"),
     ("mousse_law88", dict(l88_nu=0), "0,495"),
+    ("law97", dict(masse_volumique=0), "masse volumique"),
+    ("law97", dict(masse_volumique=-1), "masse volumique"),
 ])
 def test_refus_du_starter_dits_avant(loi, valeurs, extrait):
     motifs = refuse(loi, **valeurs)
@@ -419,6 +421,7 @@ def test_bornes_admises():
     assert not refuse("ogden", og_mu1=-1, og_alpha1=-2)
     assert not refuse("johnson_cook_traction", jct_limite_elastique=300, jct_resistance=300)
     assert not refuse("mousse_law88")
+    assert not refuse("law97", masse_volumique=1e-9)                # strictement positive suffit
     assert not refuse("elastique", module_young=float("-inf"))        # refus de controler_valeur
 
 

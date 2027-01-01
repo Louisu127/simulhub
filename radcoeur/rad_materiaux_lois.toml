@@ -1,6 +1,6 @@
 # ==============================================================================
 # RadEdit — schéma de la bibliothèque de matériaux
-# version = 0.8
+# version = 0.9
 # ==============================================================================
 #
 # CONTEXTE POUR REPRISE
@@ -47,6 +47,10 @@
 #
 # HISTORIQUE
 # ----------
+#   0.9 (2027-01-01) : LAW97 (JWLB), explosif réactif. Type « explosif »,
+#       paramètres l97_* relevés dans LAW_97.cfg (FORMAT radioss2018, présent
+#       en 2025 et 2026), en-tête /MAT/LAW97, ligne de densité à deux champs
+#       (RHO_I, RHO_O facultatif). Seule la masse volumique est exigée.
 #   0.8 (2026-12-24, M5) : descriptions corrigées d'après le premier Starter
 #       réel (LPRONY avec LAW70, module initial de LAW70, F_CUT de LAW88).
 #   0.7 (2026-12-22, M5) : relecture sur les .cfg réels et les lecteurs du
@@ -62,7 +66,7 @@
 # ==============================================================================
 
 [general]
-version = "0.8"
+version = "0.9"
 
 
 # ==============================================================================
@@ -90,6 +94,10 @@ description = "Caoutchouc et élastomères pleins : lois hyperélastiques Mooney
 [types.mousse]
 libelle = "Mousse"
 description = "Mousses cellulaires : LAW33 (élasto-plastique, cellules fermées), LAW35 (visco-élastique, Kelvin-Voigt généralisé), LAW70 et LAW88 (tabulées, courbes de charge par vitesse de déformation), LAW62 (visco-hyperélastique)."
+
+[types.explosif]
+libelle = "Explosif (matériau réactif)"
+description = "Explosifs et produits de détonation : LAW97 (JWLB, Jones-Wilkins-Lee-Baker), équation d'état des produits de détonation."
 
 
 # ==============================================================================
@@ -706,6 +714,184 @@ libelle = "Facteur d'hystérésis"
 description = "Hys : utilisé selon le mode de décharge (Iflag 3 ou 4), usuellement entre 0 et 1. Vide : 1."
 unite = "-"
 
+# --- Explosifs : LAW97 (JWLB), produits de détonation (0.9) -------------------
+# Champs relevés dans LAW_97.cfg, FORMAT(radioss2018), présent en 2025 et 2026.
+# La carte porte aussi des sous-objets (HEAT, THERM_STRESS, ALE_MAT, EULER, EOS)
+# et une variante d'en-tête /MAT/JWLB : non pris en charge, seuls les champs de
+# la carte /MAT/LAW97 sont écrits.
+
+[parametres.l97_rho_ref]
+libelle = "Masse volumique de référence EOS"
+description = "RHO_O : masse volumique de référence utilisée dans l'équation d'état. Vide : le Starter prend la masse volumique initiale."
+unite = "kg/m3"
+
+[parametres.l97_p0]
+libelle = "Pression initiale"
+description = "P0 : pression initiale. Vide ou 0 : 0."
+unite = "MPa"
+
+[parametres.l97_psh]
+libelle = "Décalage de pression"
+description = "PSH : décalage de pression. Vide ou 0 : 0."
+unite = "MPa"
+
+[parametres.l97_ibfrac]
+libelle = "Mode de calcul de la fraction brûlée"
+description = "IBFRAC : 0 (défaut) compression volumique et temps de combustion ; 1 compression volumique seulement ; 2 temps de combustion seulement."
+unite = "-"
+type = "entier"
+valeurs_admises = [0, 1, 2]
+
+[parametres.l97_d]
+libelle = "Vitesse de détonation"
+description = "D : vitesse de détonation. Vide ou 0 : 0."
+unite = "m/s"
+
+[parametres.l97_pcj]
+libelle = "Pression de Chapman-Jouguet"
+description = "PCJ : pression de Chapman-Jouguet. Vide ou 0 : 0."
+unite = "MPa"
+
+[parametres.l97_e0]
+libelle = "Énergie de détonation par volume"
+description = "E0 : énergie de détonation par unité de volume (J/m³, homogène à une pression). Vide ou 0 : 0."
+unite = "MPa"
+
+[parametres.l97_omega]
+libelle = "Paramètre d'état ω (Omega)"
+description = "Omega : paramètre sans dimension de l'équation d'état JWLB. Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_c]
+libelle = "Paramètre d'état C"
+description = "C : paramètre de pression de l'équation d'état JWLB. Vide ou 0 : 0."
+unite = "MPa"
+
+[parametres.l97_a1]
+libelle = "Coefficient A1"
+description = "A1 : coefficient du 1er terme exponentiel de l'équation d'état JWLB. Vide ou 0 : 0."
+unite = "MPa"
+
+[parametres.l97_a2]
+libelle = "Coefficient A2"
+description = "A2 : coefficient du 2e terme exponentiel de l'équation d'état JWLB. Vide ou 0 : 0."
+unite = "MPa"
+
+[parametres.l97_a3]
+libelle = "Coefficient A3"
+description = "A3 : coefficient du 3e terme exponentiel de l'équation d'état JWLB. Vide ou 0 : 0."
+unite = "MPa"
+
+[parametres.l97_a4]
+libelle = "Coefficient A4"
+description = "A4 : coefficient du 4e terme exponentiel de l'équation d'état JWLB. Vide ou 0 : 0."
+unite = "MPa"
+
+[parametres.l97_a5]
+libelle = "Coefficient A5"
+description = "A5 : coefficient du 5e terme exponentiel de l'équation d'état JWLB. Vide ou 0 : 0."
+unite = "MPa"
+
+[parametres.l97_r1]
+libelle = "Coefficient R1"
+description = "R1 : coefficient exponentiel R du 1er terme de l'équation d'état JWLB. Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_r2]
+libelle = "Coefficient R2"
+description = "R2 : coefficient exponentiel R du 2e terme de l'équation d'état JWLB. Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_r3]
+libelle = "Coefficient R3"
+description = "R3 : coefficient exponentiel R du 3e terme de l'équation d'état JWLB. Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_r4]
+libelle = "Coefficient R4"
+description = "R4 : coefficient exponentiel R du 4e terme de l'équation d'état JWLB. Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_r5]
+libelle = "Coefficient R5"
+description = "R5 : coefficient exponentiel R du 5e terme de l'équation d'état JWLB. Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_al1]
+libelle = "Coefficient AL1"
+description = "AL1 : coefficient Aλ du 1er terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_al2]
+libelle = "Coefficient AL2"
+description = "AL2 : coefficient Aλ du 2e terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_al3]
+libelle = "Coefficient AL3"
+description = "AL3 : coefficient Aλ du 3e terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_al4]
+libelle = "Coefficient AL4"
+description = "AL4 : coefficient Aλ du 4e terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_al5]
+libelle = "Coefficient AL5"
+description = "AL5 : coefficient Aλ du 5e terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_bl1]
+libelle = "Coefficient BL1"
+description = "BL1 : coefficient Bλ du 1er terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_bl2]
+libelle = "Coefficient BL2"
+description = "BL2 : coefficient Bλ du 2e terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_bl3]
+libelle = "Coefficient BL3"
+description = "BL3 : coefficient Bλ du 3e terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_bl4]
+libelle = "Coefficient BL4"
+description = "BL4 : coefficient Bλ du 4e terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_bl5]
+libelle = "Coefficient BL5"
+description = "BL5 : coefficient Bλ du 5e terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_rl1]
+libelle = "Coefficient RL1"
+description = "RL1 : coefficient exponentiel Rλ du 1er terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_rl2]
+libelle = "Coefficient RL2"
+description = "RL2 : coefficient exponentiel Rλ du 2e terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_rl3]
+libelle = "Coefficient RL3"
+description = "RL3 : coefficient exponentiel Rλ du 3e terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_rl4]
+libelle = "Coefficient RL4"
+description = "RL4 : coefficient exponentiel Rλ du 4e terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
+[parametres.l97_rl5]
+libelle = "Coefficient RL5"
+description = "RL5 : coefficient exponentiel Rλ du 5e terme de la loi de combustion λ(v). Vide ou 0 : 0."
+unite = "-"
+
 # --- LAW62 (VISC_HYP), visco-hyperélastique (0.6) ----------------------------
 # Champs relevés dans matl62_visc_hyp.cfg, FORMAT(radioss2022). Le coefficient
 # de Poisson global est le paramètre commun « coefficient_poisson ».
@@ -1068,6 +1254,18 @@ types = ["mousse"]
 parametres = ["l70_e0", "l70_nu", "l70_emax", "l70_eps_max", "l70_frequence_coupure",
               "l70_lissage", "l70_iflag", "l70_forme", "l70_hysteresis"]
 faisceaux = ["l70_charge", "l70_decharge"]
+
+[[groupes]]
+nom = "law97"
+libelle = "LAW97 (JWLB, explosif)"
+types = ["explosif"]
+parametres = ["l97_rho_ref", "l97_p0", "l97_psh", "l97_ibfrac",
+              "l97_d", "l97_pcj", "l97_e0", "l97_omega", "l97_c",
+              "l97_a1", "l97_a2", "l97_a3", "l97_a4", "l97_a5",
+              "l97_r1", "l97_r2", "l97_r3", "l97_r4", "l97_r5",
+              "l97_al1", "l97_al2", "l97_al3", "l97_al4", "l97_al5",
+              "l97_bl1", "l97_bl2", "l97_bl3", "l97_bl4", "l97_bl5",
+              "l97_rl1", "l97_rl2", "l97_rl3", "l97_rl4", "l97_rl5"]
 
 # LAW62 sert aux mousses ET aux élastomères (0.6) : son onglet s'affiche pour
 # les deux types.
@@ -2098,6 +2296,95 @@ repetee = "l70_decharge"
 reperes = ["FUN_UNLOAD", "STRAINRATE_UNLOAD", "SCALE_UNLOAD"]
 valeurs.FUN_UNLOAD = "@courbe"
 valeurs.STRAINRATE_UNLOAD = "@indice"
+
+# --- LAW97 — explosif réactif (JWLB, 0.9) -------------------------------------
+# Champs relevés dans LAW_97.cfg, FORMAT(radioss2018), présent en 2025 et 2026.
+# La ligne de densité a deux formes dans le .cfg (RHO_I seule, ou RHO_I RHO_O) :
+# choisir_gabarit retient la forme à deux champs, et RHO_O reste blanc quand
+# l97_rho_ref est vide. Le Starter lit alors CARD_PREREAD DUMMY vide,
+# MAT_REFRHO_Option = 0, et n'attend que RHO_I.
+# Seule la masse volumique est exigée par le Starter (CHECK MAT_RHO > 0.0) :
+# tous les autres champs ont 0 pour défaut dans le .cfg et restent facultatifs.
+# Les sous-objets (HEAT, THERM_STRESS, ALE_MAT, EULER, EOS) ne sont pas écrits.
+
+[modeles.law97]
+genre = "loi"
+type = "explosif"
+libelle = "Explosif réactif — LAW97 (JWLB)"
+famille = "MAT"
+alias = "LAW97"
+entete = "/MAT/LAW97/{id}"
+obligatoires = ["masse_volumique"]
+
+[[modeles.law97.controles]]
+# CHECK du .cfg : MAT_RHO > 0.0
+motif = "la masse volumique initiale doit être strictement positive"
+element = "masse_volumique"
+min = 0
+exclues = ["min"]
+
+[[modeles.law97.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.law97.lignes]]
+reperes = ["MAT_RHO", "Refer_Rho"]
+valeurs.MAT_RHO = "masse_volumique"
+valeurs.Refer_Rho = "l97_rho_ref"
+
+[[modeles.law97.lignes]]
+reperes = ["MAT_P0", "MAT_PSH", "MAT_IBFRAC"]
+valeurs.MAT_P0 = "l97_p0"
+valeurs.MAT_PSH = "l97_psh"
+valeurs.MAT_IBFRAC = "l97_ibfrac"
+
+[[modeles.law97.lignes]]
+reperes = ["MLAW97_D", "MLAW97_PCJ", "MLAW97_E0", "Omega", "MLAW97_C"]
+valeurs.MLAW97_D = "l97_d"
+valeurs.MLAW97_PCJ = "l97_pcj"
+valeurs.MLAW97_E0 = "l97_e0"
+valeurs.Omega = "l97_omega"
+valeurs.MLAW97_C = "l97_c"
+
+[[modeles.law97.lignes]]
+reperes = ["MLAW97_A1", "MLAW97_A2", "MLAW97_A3", "MLAW97_A4", "MLAW97_A5"]
+valeurs.MLAW97_A1 = "l97_a1"
+valeurs.MLAW97_A2 = "l97_a2"
+valeurs.MLAW97_A3 = "l97_a3"
+valeurs.MLAW97_A4 = "l97_a4"
+valeurs.MLAW97_A5 = "l97_a5"
+
+[[modeles.law97.lignes]]
+reperes = ["MLAW97_R1", "MLAW97_R2", "MLAW97_R3", "MLAW97_R4", "MLAW97_R5"]
+valeurs.MLAW97_R1 = "l97_r1"
+valeurs.MLAW97_R2 = "l97_r2"
+valeurs.MLAW97_R3 = "l97_r3"
+valeurs.MLAW97_R4 = "l97_r4"
+valeurs.MLAW97_R5 = "l97_r5"
+
+[[modeles.law97.lignes]]
+reperes = ["MLAW97_AL1", "MLAW97_AL2", "MLAW97_AL3", "MLAW97_AL4", "MLAW97_AL5"]
+valeurs.MLAW97_AL1 = "l97_al1"
+valeurs.MLAW97_AL2 = "l97_al2"
+valeurs.MLAW97_AL3 = "l97_al3"
+valeurs.MLAW97_AL4 = "l97_al4"
+valeurs.MLAW97_AL5 = "l97_al5"
+
+[[modeles.law97.lignes]]
+reperes = ["MLAW97_BL1", "MLAW97_BL2", "MLAW97_BL3", "MLAW97_BL4", "MLAW97_BL5"]
+valeurs.MLAW97_BL1 = "l97_bl1"
+valeurs.MLAW97_BL2 = "l97_bl2"
+valeurs.MLAW97_BL3 = "l97_bl3"
+valeurs.MLAW97_BL4 = "l97_bl4"
+valeurs.MLAW97_BL5 = "l97_bl5"
+
+[[modeles.law97.lignes]]
+reperes = ["MLAW97_RL1", "MLAW97_RL2", "MLAW97_RL3", "MLAW97_RL4", "MLAW97_RL5"]
+valeurs.MLAW97_RL1 = "l97_rl1"
+valeurs.MLAW97_RL2 = "l97_rl2"
+valeurs.MLAW97_RL3 = "l97_rl3"
+valeurs.MLAW97_RL4 = "l97_rl4"
+valeurs.MLAW97_RL5 = "l97_rl5"
 
 # --- /FAIL/BIQUAD ------------------------------------------------------------
 
