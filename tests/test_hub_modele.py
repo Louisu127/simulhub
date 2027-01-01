@@ -974,3 +974,89 @@ def test_page_modele_sans_titre_boutons_au_bout_des_onglets(page, bille):
         page.fermer_onglet(0)
         assert page.onglets.cornerWidget() is None and page.layout().itemAt(0).widget() is page.commandes
         assert not page.commandes.isHidden()
+
+
+# =============================================================================
+# Lot 1b : boîte de détonation /DFS (ED24)
+# =============================================================================
+
+def test_boite_detonation_point_compose(page, bille):
+    from PySide6.QtWidgets import QDialogButtonBox
+    from bureau.hub_gui_detonation import BoiteDetonation
+    onglet = page.ouvrir(bille)
+    boite = BoiteDetonation(onglet.edition.modele, [], "DETPOINT")
+    try:
+        assert not boite.boutons.button(QDialogButtonBox.Ok).isEnabled()   # matériau absent
+        assert "atériau" in boite.motif.text()
+        boite.materiau.setText("11")
+        assert boite.boutons.button(QDialogButtonBox.Ok).isEnabled()
+        texte = boite.apercu.toPlainText()
+        assert texte.splitlines()[0] == "/DFS/DETPOINT/1"
+        boite.accept()
+        assert boite.ajout is not None and boite.ajout.ids == (("DFS", (1,)),)
+    finally:
+        boite.deleteLater()
+
+
+def test_boite_detonation_plan_compose(page, bille):
+    from bureau.hub_gui_detonation import BoiteDetonation
+    onglet = page.ouvrir(bille)
+    boite = BoiteDetonation(onglet.edition.modele, [], "DETPLAN")
+    try:
+        boite.materiau.setText("11")
+        texte = boite.apercu.toPlainText()
+        assert "/DFS/DETPLAN/1" in texte
+        assert f"{0:>20}{0:>20}{1:>20}" in texte                    # normale par défaut 0 0 1
+        boite.accept()
+        assert boite.ajout is not None and boite.ajout.genre == "DETPLAN"
+    finally:
+        boite.deleteLater()
+
+
+def test_boite_detonation_noeuds_selection_et_groupe(page, bille):
+    from bureau.hub_gui_detonation import BoiteDetonation
+    onglet = page.ouvrir(bille)
+    modele = onglet.edition.modele
+    # Sélection de plusieurs nœuds -> /GRNOD/NODE + /DFS/DETPOINT/SET
+    boite = BoiteDetonation(modele, [], "DETPOINT", noeuds=[12, 3, 12, 8])
+    try:
+        assert boite.choix_noeuds.isChecked()
+        boite.materiau.setText("1")
+        texte = boite.apercu.toPlainText()
+        assert "/GRNOD/NODE/" in texte and "/DFS/DETPOINT/SET/1" in texte
+    finally:
+        boite.deleteLater()
+    # Groupe existant pré-sélectionné (bille contient le GRNOD 1001)
+    boite = BoiteDetonation(modele, [], "DETPOINT", groupe=1001)
+    try:
+        assert boite.choix_groupe.isChecked()
+        assert boite.liste_groupes.currentData() == 1001
+    finally:
+        boite.deleteLater()
+
+
+def test_panneau_detonation_puis_liste_attente(page, bille, monkeypatch):
+    onglet = page.ouvrir(bille)
+    panneau = onglet.edition
+
+    def remplir(boite):
+        boite.materiau.setText("11")
+        boite.accept()
+        return boite.ajout is not None
+
+    monkeypatch.setattr(panneau, "executer", remplir)
+    assert panneau.ouvrir_detonation("DETPOINT")
+    textes = [panneau.liste_attente.item(r).text()
+              for r in range(panneau.liste_attente.count())]
+    assert any("Détonation ponctuelle" in t and "/DFS 1" in t for t in textes)
+
+
+def test_menu_detonation_groupe_rubrique_et_bouton_selection(page, bille):
+    from bureau.hub_gui_modele import GROUPE, RUBRIQUE
+    onglet = page.ouvrir(bille)
+    assert "dfs" in onglet.boutons_choix
+    groupes = [l for l, _ in onglet.actions_menu((GROUPE, 2))]
+    assert any("Détoner ce groupe" in l for l in groupes)
+    rubrique = [l for l, _ in onglet.actions_menu((RUBRIQUE, "conditions_limites"))]
+    assert any("détonation ponctuelle" in l.lower() for l in rubrique)
+    assert any("détonation plane" in l.lower() for l in rubrique)
