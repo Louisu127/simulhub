@@ -310,6 +310,16 @@ class OngletModele(QWidget):
                            lambda: self.edition.ouvrir_condition("INIVEL"))
             self.bouton_condition.setMenu(menu)
             barre.addWidget(self.bouton_condition)
+            self.bouton_detonation = QToolButton()
+            self.bouton_detonation.setText(tr("+ Détonation"))
+            self.bouton_detonation.setPopupMode(QToolButton.InstantPopup)
+            menu_det = QMenu(self.bouton_detonation)
+            menu_det.addAction(tr("Détonation ponctuelle (/DFS/DETPOINT)…"),
+                               lambda: self.edition.ouvrir_detonation("DETPOINT"))
+            menu_det.addAction(tr("Détonation plane (/DFS/DETPLAN)…"),
+                               lambda: self.edition.ouvrir_detonation("DETPLAN"))
+            self.bouton_detonation.setMenu(menu_det)
+            barre.addWidget(self.bouton_detonation)
             self.bouton_bibliotheques = QToolButton()
             self.bouton_bibliotheques.setText(tr("Bibliothèques"))
             self.bouton_bibliotheques.setPopupMode(QToolButton.InstantPopup)
@@ -449,7 +459,8 @@ class OngletModele(QWidget):
                 ("surf", tr("Créer une surface (/SURF/SEG)…"), self.creer_surface_choisie),
                 ("bcs", tr("Bloquer ces nœuds (/BCS)…"), lambda: self.condition_sur_choix("BCS")),
                 ("inivel", tr("Vitesse initiale de ces nœuds (/INIVEL)…"),
-                 lambda: self.condition_sur_choix("INIVEL"))):
+                 lambda: self.condition_sur_choix("INIVEL")),
+                ("dfs", tr("Détoner ces nœuds (/DFS/DETPOINT)…"), self.detonation_sur_choix)):
             bouton = QPushButton(libelle)
             bouton.clicked.connect(action)
             bouton.setVisible(self.edition is not None)       # GM7 : pas pour un .inp
@@ -847,6 +858,12 @@ class OngletModele(QWidget):
             return False
         return self.edition.ouvrir_condition(genre, noeuds=sorted(self.noeuds_choisis()))
 
+    def detonation_sur_choix(self) -> bool:
+        """Détonation ponctuelle sur les nœuds choisis (lot 1b, ED24)."""
+        if self.edition is None:
+            return False
+        return self.edition.ouvrir_detonation("DETPOINT", noeuds=sorted(self.noeuds_choisis()))
+
     def sonder_en(self, x: int, y: int) -> dict | None:
         """Désigne ce qu'il y a sous le pixel (x, y) (origine en bas à gauche)."""
         selection = self.vue.sonder(x, y)
@@ -927,6 +944,8 @@ class OngletModele(QWidget):
                             lambda: edition.ouvrir_condition("BCS", groupe=valeur)))
             actions.append((tr("Vitesse initiale de ce groupe (/INIVEL)…"),
                             lambda: edition.ouvrir_condition("INIVEL", groupe=valeur)))
+            actions.append((tr("Détoner ce groupe (/DFS/DETPOINT/SET)…"),
+                            lambda: edition.ouvrir_detonation("DETPOINT", groupe=valeur)))
         rubrique = valeur if genre == RUBRIQUE else None
         carte = self.carte(valeur) if genre == CARTE else None
         famille = carte.famille if carte is not None else None
@@ -944,6 +963,11 @@ class OngletModele(QWidget):
                                 lambda: self.isoler_pieces(pieces)))
         if edition is not None and (rubrique == "conditions_limites" or famille == "BCS"):
             actions.append((tr("Ajouter un blocage (/BCS)…"), lambda: edition.ouvrir_condition("BCS")))
+        if edition is not None and (rubrique == "conditions_limites" or famille == "DFS"):
+            actions.append((tr("Ajouter une détonation ponctuelle (/DFS/DETPOINT)…"),
+                            lambda: edition.ouvrir_detonation("DETPOINT")))
+            actions.append((tr("Ajouter une détonation plane (/DFS/DETPLAN)…"),
+                            lambda: edition.ouvrir_detonation("DETPLAN")))
         if edition is not None and (rubrique == "conditions_initiales" or famille == "INIVEL"):
             actions.append((tr("Ajouter une vitesse initiale (/INIVEL)…"),
                             lambda: edition.ouvrir_condition("INIVEL")))
@@ -1496,10 +1520,16 @@ class PanneauEdition(QWidget):
             return tr("Surface « {titre} » (/SURF/SEG {numero}, {nombre} face(s))").format(
                 titre=changement.titre, numero=changement.ids_de("SURF")[0], nombre=changement.nombre)
         if isinstance(changement, self.ed.AjoutCondition):
-            quoi = tr("Blocage") if changement.genre == self.ed.BCS else tr("Vitesse initiale")
+            if changement.genre in self.ed.GENRES_DETONATION:
+                quoi = (tr("Détonation ponctuelle") if changement.genre == self.ed.DETPOINT
+                        else tr("Détonation plane"))
+                famille = self.ed.DFS
+            else:
+                quoi = tr("Blocage") if changement.genre == self.ed.BCS else tr("Vitesse initiale")
+                famille = changement.genre
             return tr("{quoi} « {titre} » sur {cible} (/{famille} {numero})").format(
                 quoi=quoi, titre=changement.titre, cible=changement.cible,
-                famille=changement.genre, numero=changement.ids_de(changement.genre)[0])
+                famille=famille, numero=changement.ids_de(famille)[0])
         if isinstance(changement, self.ed.AjoutContact):
             pieces = " ; ".join(f"{role} : {', '.join(str(n) for n in numeros)}"
                                 for role, numeros in changement.pieces)
@@ -1623,6 +1653,29 @@ class PanneauEdition(QWidget):
         from bureau.hub_gui_condition import BoiteCondition
         boite = BoiteCondition(self.modele, self.attente, genre, self.piece, self, groupe=groupe,
                                noeuds=noeuds)
+        if not self.executer(boite) or boite.ajout is None:
+            return False
+        try:
+            self.attente = self.modele.ajouter(self.attente, boite.ajout)
+        except self.ed.ErreurEdition as erreur:
+            self.etiquette_etat.setText(str(erreur))
+            return False
+        self.etiquette_etat.setText("")
+        self.actualiser()
+        return True
+
+    def ouvrir_detonation(self, genre: str, groupe: int | None = None,
+                          noeuds=None, materiau: int | str | None = None) -> bool:
+        """Boîte « Détonation /DFS » (lot 1b), puis mise en attente (ED24).
+
+        `groupe` : /GRNOD existant choisi d'avance ; `noeuds` : nœuds choisis
+        à la souris ; `materiau` : ID explosif pré-rempli sinon déduit du modèle.
+        """
+        if self.modele is None:
+            return False
+        from bureau.hub_gui_detonation import BoiteDetonation
+        boite = BoiteDetonation(self.modele, self.attente, genre, self,
+                                groupe=groupe, noeuds=noeuds, materiau=materiau)
         if not self.executer(boite) or boite.ajout is None:
             return False
         try:

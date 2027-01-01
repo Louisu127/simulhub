@@ -1,5 +1,13 @@
 # Journal de reprise partagé
 
+## 2027-01-02 — DeepSeek — Lot 1b interface : boîte de détonation `/DFS` dans le bureau — [PR #116](https://github.com/Louisu127/simulhub/pull/116) vers `chantier_reac`
+
+- Branche `deepseek/lot1b-ui-dfs` → **`chantier_reac`**, [PR #116](https://github.com/Louisu127/simulhub/pull/116), base `chantier_reac` à jour du merge [#115](https://github.com/Louisu127/simulhub/pull/115) (`ac1ab0d`). Le cœur `composer_detonation` (ED24) est donc déjà dans la base.
+- Nouveau `bureau/hub_gui_detonation.py` (`BoiteDetonation`, calquée sur `BoiteCondition`, BD1–BD4) : genres `DETPOINT`/`DETPLAN` ; pour le point, 4 cibles exclusives (coordonnées XYZ pré-remplies à 0, ID nœud, `/GRNOD` existant, nœuds sélectionnés dans la vue) ; pour le plan, point + normale (défaut `0 0 1`) ; champs matériau (pré-sélection du plus petit ID LAW5/JWL/LAW97/LAW51/MULTIMAT du modèle), TDET (défaut 0), titre ; aperçu de la carte en direct, bouton OK grisé tant que `composer_detonation` lève.
+- Branchements `bureau/hub_gui_modele.py` : bouton barre « + Détonation » (ponctuelle/plane), bouton « Détoner ces nœuds » du panneau de sélection (`detonation_sur_choix`), action de clic droit sur un groupe (`/DFS/DETPOINT/SET`), actions ponctuelle/plane sur la rubrique Conditions aux limites, méthode `PanneauEdition.ouvrir_detonation`, et libellé de liste d'attente dédié (famille d'IDs `DFS`, et non `DETPOINT`).
+- Tests : 5 nouveaux tests Qt dans `tests/test_hub_modele.py` (composition point/plan, sélection nœuds→GRNOD+SET, groupe pré-sélectionné, passage par le panneau + libellé `/DFS 1`, menus + bouton de sélection) ; `test_hub_modele.py` complet vert. Catalogue anglais complété pour les 20 nouvelles phrases (`langues/en/.../simulhub.po`), `test_hub_langue.py` vert et `maj_catalogues.py simulhub --verifier` OK (commentaire `LG8-ok` sur le titre dynamique).
+- Non fait / suite : pas de lancement solveur depuis l'UI (l'UI compose et met en attente, comme les conditions ; l'enregistrement puis le lancement passent par les boutons existants) ; lot 2 = LAW4/LAW5/LAW6/LAW51 + EOS dans `rad_materiaux_lois.toml`. L'échec préexistant `test_hub_bibliotheques.py::test_page_vide_et_import_sans_cfg` (3 actions menu vs 2) reste sans rapport avec ce lot.
+
 ## 2027-01-01 (nuit) — DeepSeek — Lot 1 cœur : détonations `/DFS` composées dans `radcoeur` — [PR #115](https://github.com/Louisu127/simulhub/pull/115) vers `chantier_reac`
 
 - Branche `deepseek/lot1-dfs` → **`chantier_reac`** (pas `main`), base `chantier_reac` (`e34878c`) ; PR [#115](https://github.com/Louisu127/simulhub/pull/115).

@@ -23,7 +23,7 @@ axisymétrique).
 | Lot | Contenu | État au 01/01/2027 |
 | --- | --- | --- |
 | 0 | Maquettes manuscrites de faisabilité : cylindre LAW51, plaque TYPE18, mini charge creuse ; chaîne Starter/Engine locale ; note de décision | **Terminé (IA), à essayer par Louis** — [maquettes/](explosifs/maquettes/) |
-| 1 | `/DFS` dans SimulHub : `/DFS/DETPOINT` (point, nœud, groupe) et `/DFS/DETPLAN` ; pas de cordeau (`/DETCORD`) ni de ligne pour l'instant | **Cœur `radcoeur` fait le 01/01** ([PR #115](https://github.com/Louisu127/simulhub/pull/115) vers `chantier_reac`, `composer_detonation`, 17 tests, Starter + Engine réels) ; interface bureau à brancher (lot 1b) |
+| 1 | `/DFS` dans SimulHub : `/DFS/DETPOINT` (point, nœud, groupe) et `/DFS/DETPLAN` ; pas de cordeau (`/DETCORD`) ni de ligne pour l'instant | **Terminé** : cœur `radcoeur` ([PR #115](https://github.com/Louisu127/simulhub/pull/115) fusionnée, 17 tests + Starter/Engine réels) et interface bureau lot 1b (`BoiteDetonation` + menus, 5 tests Qt, catalogue EN) |
 | 2 | Matériaux/EOS dans `rad_materiaux_lois.toml` : LAW4 (+ EOS polynomial/linéaire), LAW5 JWL, LAW6 (+ EOS ideal-gas), LAW51 Iform 12 ; LAW97 fusionnée via la [PR 113](https://github.com/Louisu127/simulhub/pull/113) | À faire (formats relevés, voir ci-dessous) |
 | 3 | Domaine ALE/Euler + cylindre d'expansion dans SimulHub : `/PROP/SOLID Iale=2`, `/ALE/MUSCL`, initialisation des phases par régions et/ou `/INIVOL`, bords `/EBCS/NRF` | À faire ; maquette manuscrite validée |
 | 4 | Couplage `/INTER/TYPE18` + plaque soufflée dans SimulHub | À faire ; maquette manuscrite validée |
@@ -218,10 +218,17 @@ Vérifications du 01/01/2027 :
   type de détonation relu ; l'Engine du cas `SET` termine normalement
   (8234 cycles).
 
-Reste pour le lot 1b (interface bureau) : une `BoiteDetonation` calquée sur
-`bureau/hub_gui_condition.py`, une méthode `ouvrir_detonation` dans
-`hub_gui_modele.py` et une entrée de menu ; le cœur est déjà utilisable par
-script et par RadEdit.
+Lot 1b (interface bureau, 02/01/2027, [PR #116](https://github.com/Louisu127/simulhub/pull/116)) : `bureau/hub_gui_detonation.py`
+(`BoiteDetonation`, calquée sur `BoiteCondition`) branchée dans
+`hub_gui_modele.py` — bouton « + Détonation » (ponctuelle / plane), bouton de
+la sélection à la souris (« Détoner ces nœuds »), menus contextuels des groupes
+(`/DFS/DETPOINT/SET`) et de la rubrique Conditions aux limites, méthode
+`PanneauEdition.ouvrir_detonation`, et libellé dédié dans la liste d'attente
+(famille d'IDs `DFS`). La boîte propose les 4 cibles ponctuelles (coordonnées,
+ID nœud, groupe existant, nœuds sélectionnés), le matériau (pré-sélection du
+premier explosif LAW5/LAW97/LAW51 du modèle), le temps et un aperçu en direct ;
+5 tests Qt dans `tests/test_hub_modele.py`, catalogue anglais complété
+(`test_hub_langue.py` vert, `maj_catalogues --verifier` OK).
 
 ## Avertissements connus à éclaircir au lot 2/3
 

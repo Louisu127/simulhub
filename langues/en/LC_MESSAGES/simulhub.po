@@ -3737,7 +3737,7 @@ msgstr "Existing node group"
 msgid "Titre :"
 msgstr "Title:"
 
-#: bureau/hub_gui_condition.py
+#: bureau/hub_gui_condition.py bureau/hub_gui_detonation.py
 msgid "Mettre en attente"
 msgstr "Add to pending"
 
@@ -3745,7 +3745,7 @@ msgstr "Add to pending"
 msgid "Bloqués :"
 msgstr "Fixed:"
 
-#: bureau/hub_gui_condition.py
+#: bureau/hub_gui_condition.py bureau/hub_gui_detonation.py
 msgid "Unités du deck illisibles dans /BEGIN : vérifiez les valeurs saisies, elles sont écrites telles quelles."
 msgstr "Deck units unreadable in /BEGIN: check the values entered, they are written as they are."
 
@@ -3757,7 +3757,7 @@ msgstr "Nodes selected in the view ({nombre}) (a /GRNOD/NODE is created)"
 msgid "vide = 0"
 msgstr "empty = 0"
 
-#: bureau/hub_gui_condition.py
+#: bureau/hub_gui_condition.py bureau/hub_gui_detonation.py
 msgid "Unités du deck (/BEGIN) : {masse} {longueur} {temps}. Les valeurs sont écrites telles quelles, sans conversion."
 msgstr "Deck units (/BEGIN): {masse} {longueur} {temps}. Values are written as they are, without conversion."
 
@@ -5197,6 +5197,54 @@ msgstr "Part {piece}: not in the geometry."
 msgid "Volume {tag} : séparez les BRIC20 des autres solides."
 msgstr "Volume {tag}: separate BRIC20 elements from other solids."
 
+#: bureau/hub_gui_detonation.py
+msgid "Détonation ponctuelle (/DFS/DETPOINT)"
+msgstr "Point detonation (/DFS/DETPOINT)"
+
+#: bureau/hub_gui_detonation.py
+msgid "Détonation plane (/DFS/DETPLAN)"
+msgstr "Planar detonation (/DFS/DETPLAN)"
+
+#: bureau/hub_gui_detonation.py
+msgid "ID du matériau explosif (LAW5, LAW97 ou LAW51)"
+msgstr "Explosive material ID (LAW5, LAW97 or LAW51)"
+
+#: bureau/hub_gui_detonation.py bureau/hub_gui_materiau.py
+msgid "Matériau :"
+msgstr "Material:"
+
+#: bureau/hub_gui_detonation.py
+msgid "temps d'amorçage TDET (défaut 0)"
+msgstr "detonation time TDET (default 0)"
+
+#: bureau/hub_gui_detonation.py
+msgid "Temps (µs) :"
+msgstr "Time (µs):"
+
+#: bureau/hub_gui_detonation.py
+msgid "Titre (liste d'attente) :"
+msgstr "Title (waiting list):"
+
+#: bureau/hub_gui_detonation.py
+msgid "Coordonnées du point (X, Y, Z)"
+msgstr "Point coordinates (X, Y, Z)"
+
+#: bureau/hub_gui_detonation.py
+msgid "Nœud du maillage (ID)"
+msgstr "Mesh node (ID)"
+
+#: bureau/hub_gui_detonation.py
+msgid "Groupe de nœuds existant (/GRNOD)"
+msgstr "Existing node group (/GRNOD)"
+
+#: bureau/hub_gui_detonation.py
+msgid "ID du nœud (/NODE)"
+msgstr "Node ID (/NODE)"
+
+#: bureau/hub_gui_detonation.py
+msgid "Nœuds sélectionnés dans la vue ({nombre}) (groupe /GRNOD/NODE)"
+msgstr "Nodes selected in the view ({nombre}) (/GRNOD/NODE group)"
+
 #: bureau/hub_gui_edition_cao.py
 msgid "Par numéro…"
 msgstr "By ID…"
@@ -6439,10 +6487,6 @@ msgid "Matériau de la bibliothèque"
 msgstr "Library material"
 
 #: bureau/hub_gui_materiau.py
-msgid "Matériau :"
-msgstr "Material:"
-
-#: bureau/hub_gui_materiau.py
 msgid "Loi :"
 msgstr "Law:"
 
@@ -6727,6 +6771,18 @@ msgid "Vitesse initiale (/INIVEL)…"
 msgstr "Initial velocity (/INIVEL)…"
 
 #: bureau/hub_gui_modele.py
+msgid "+ Détonation"
+msgstr "+ Detonation"
+
+#: bureau/hub_gui_modele.py
+msgid "Détonation ponctuelle (/DFS/DETPOINT)…"
+msgstr "Point detonation (/DFS/DETPOINT)…"
+
+#: bureau/hub_gui_modele.py
+msgid "Détonation plane (/DFS/DETPLAN)…"
+msgstr "Planar detonation (/DFS/DETPLAN)…"
+
+#: bureau/hub_gui_modele.py
 msgid "Nombre"
 msgstr "Count"
 
@@ -6745,6 +6801,10 @@ msgstr "Fix these nodes (/BCS)…"
 #: bureau/hub_gui_modele.py
 msgid "Vitesse initiale de ces nœuds (/INIVEL)…"
 msgstr "Initial velocity of these nodes (/INIVEL)…"
+
+#: bureau/hub_gui_modele.py
+msgid "Détoner ces nœuds (/DFS/DETPOINT)…"
+msgstr "Detonate these nodes (/DFS/DETPOINT)…"
 
 #: bureau/hub_gui_modele.py
 msgid "Un .inp se modifie dans PrePoMax : la page Modèle modifie seulement le starter .rad."
@@ -6863,6 +6923,10 @@ msgid "Vitesse initiale de ce groupe (/INIVEL)…"
 msgstr "Initial velocity of this group (/INIVEL)…"
 
 #: bureau/hub_gui_modele.py
+msgid "Détoner ce groupe (/DFS/DETPOINT/SET)…"
+msgstr "Detonate this group (/DFS/DETPOINT/SET)…"
+
+#: bureau/hub_gui_modele.py
 msgid "Ajouter depuis la bibliothèque…"
 msgstr "Add from the library…"
 
@@ -6877,6 +6941,14 @@ msgstr "Manage the contact library…"
 #: bureau/hub_gui_modele.py
 msgid "Ajouter un blocage (/BCS)…"
 msgstr "Add a fixation (/BCS)…"
+
+#: bureau/hub_gui_modele.py
+msgid "Ajouter une détonation ponctuelle (/DFS/DETPOINT)…"
+msgstr "Add a point detonation (/DFS/DETPOINT)…"
+
+#: bureau/hub_gui_modele.py
+msgid "Ajouter une détonation plane (/DFS/DETPLAN)…"
+msgstr "Add a planar detonation (/DFS/DETPLAN)…"
 
 #: bureau/hub_gui_modele.py
 msgid "Ajouter une vitesse initiale (/INIVEL)…"
@@ -6905,6 +6977,14 @@ msgstr "Choose a part (click on the model or in the list)."
 #: bureau/hub_gui_modele.py
 msgid "Surface « {titre} » (/SURF/SEG {numero}, {nombre} face(s))"
 msgstr "Surface “{titre}” (/SURF/SEG {numero}, {nombre} face(s))"
+
+#: bureau/hub_gui_modele.py
+msgid "Détonation ponctuelle"
+msgstr "Point detonation"
+
+#: bureau/hub_gui_modele.py
+msgid "Détonation plane"
+msgstr "Planar detonation"
 
 #: bureau/hub_gui_modele.py
 msgid "{quoi} « {titre} » sur {cible} (/{famille} {numero})"
