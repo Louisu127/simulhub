@@ -1251,7 +1251,9 @@ def test_controler_points():
 # =============================================================================
 
 def test_types_declares_dans_le_schema():
-    assert set(SCHEMA.types) == {"elasto_plastique", "elastomere", "mousse", "explosif"}
+    # 0.10 (lot 2a) : ajout du type « fluide » pour LAW6 + EOS gaz.
+    assert set(SCHEMA.types) == {"elasto_plastique", "elastomere", "mousse", "explosif",
+                                 "fluide"}
     for type_materiau in SCHEMA.types.values():
         assert type_materiau.libelle and type_materiau.description
 
@@ -1270,14 +1272,19 @@ def test_lois_filtrees_par_type():
                           "law62"}
     mousses = {m.nom for m in SCHEMA.modeles_du_genre("loi", "mousse")}
     explosifs = {m.nom for m in SCHEMA.modeles_du_genre("loi", "explosif")}
-    assert explosifs == {"law97"}
+    # Lot 2a : LAW5 JWL rejoint LAW97 chez les explosifs.
+    assert explosifs == {"law97", "law5_jwl"}
+    # Lot 2a : LAW6 est la première loi du type fluide ; LAW4 reste métal.
+    fluides = {m.nom for m in SCHEMA.modeles_du_genre("loi", "fluide")}
+    assert fluides == {"law6_hyd_visc"}
+    assert "law4_hyd_jcook" in metal
     assert "law36" in metal and not (elastomere & metal) and not (mousses & metal)
     # 0.6 : LAW62 appartient aux deux types ; c'est le seul partage.
     assert elastomere & mousses == {"law62"}
-    assert not (explosifs & (elastomere | metal | mousses))
+    assert not (explosifs & (elastomere | metal | mousses | fluides))
     # Sans type (ancienne bibliothèque), aucun filtrage.
     assert len(SCHEMA.modeles_du_genre("loi", "")) == len(
-        elastomere | metal | mousses | explosifs)
+        elastomere | metal | mousses | explosifs | fluides)
 
 
 def test_groupes_filtres_par_type():
@@ -1869,7 +1876,8 @@ def test_law62_sans_termes_non_proposee():
 def test_schema_09_connait_law97():
     assert SCHEMA.modeles["law97"].types == ("explosif",)
     assert SCHEMA.modeles["law97"].obligatoires == ("masse_volumique",)
-    assert [g.nom for g in SCHEMA.groupes_du_type("explosif")] == ["general", "law97"]
+    # Lot 2a : le groupe LAW5 (JWL) suit le groupe LAW97 chez les explosifs.
+    assert [g.nom for g in SCHEMA.groupes_du_type("explosif")] == ["general", "law97", "law5"]
     assert SCHEMA.modeles["law97"].alias == "LAW97"
     assert SCHEMA.modeles["law97"].entete == "/MAT/LAW97/{id}"
 

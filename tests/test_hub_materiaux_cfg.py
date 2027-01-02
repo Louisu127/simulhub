@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SimulHub — test_hub_materiaux_cfg.py — VERSION : 1.3 (2027-01-01 : LAW97 explosif) ; 1.2 (2026-12-25 : plasticité et éléments à un point) ; 1.1 (2026-12-24 : LPRONY avec LAW70) ; 1.0 (2026-12-22, M5)
+"""SimulHub — test_hub_materiaux_cfg.py — VERSION : 1.4 (2027-01-02 : lot 2a LAW4/LAW5/LAW6 + EOS compagnons) ; 1.3 (2027-01-01 : LAW97 explosif) ; 1.2 (2026-12-25 : plasticité et éléments à un point) ; 1.1 (2026-12-24 : LPRONY avec LAW70) ; 1.0 (2026-12-22, M5)
 
 CONTEXTE POUR REPRISE DU CODE
 Matériaux, viscosités et rupture relus comme le ferait le Starter.
@@ -60,9 +60,18 @@ def materiau_complet():
 
 
 def materiau_minimal(*noms):
-    """Seulement les éléments obligatoires des modèles cités."""
+    """Seulement les éléments obligatoires des modèles cités (+ EOS compagnon)."""
     complet, m = materiau_complet(), rm.Materiau(nom="Essai minimal")
-    for element in {e for n in noms if n for e in SCHEMA.modeles[n].obligatoires}:
+    requis: set[str] = set()
+    for n in noms:
+        if not n:
+            continue
+        modele = SCHEMA.modeles[n]
+        requis.update(modele.obligatoires)
+        # lot 2a : l'EOS compagnon de même ID fait partie du bloc minimal valide.
+        if modele.genre == "loi" and modele.eos and modele.eos in SCHEMA.modeles:
+            requis.update(SCHEMA.modeles[modele.eos].obligatoires)
+    for element in requis:
         for table in ("valeurs", "courbes", "faisceaux", "series"):
             if element in getattr(complet, table):
                 getattr(m, table)[element] = getattr(complet, table)[element]
@@ -297,7 +306,9 @@ def verifier(racine, chaine, catalogue, texte, nom, materiau, systeme, ids):
                      (nom, champ, rang))
         compares += 1
     # Rien d'écrit dans un champ que le schéma ne remplit pas.
-    techniques = {"DUMMY", "MAT_REFRHO_Option", "IO_FLAG"}
+    # Lot 2a : Line_count est une variable interne du .cfg LAW6 (appel de
+    # fonction _GET_NB_FREE_CARDS), pas un champ de la carte.
+    techniques = {"DUMMY", "MAT_REFRHO_Option", "IO_FLAG", "Line_count"}
     assert not {c for c, v in lecteur.valeurs.items() if v and c not in attendus | techniques}, nom
     assert not {c for c, v in lecteur.listes.items() if any(v) and c not in attendus}, nom
     return compares
@@ -408,6 +419,9 @@ def test_valeurs_courantes_acceptees(loi):
     ("mousse_law88", dict(l88_nu=0), "0,495"),
     ("law97", dict(masse_volumique=0), "masse volumique"),
     ("law97", dict(masse_volumique=-1), "masse volumique"),
+    ("law4_hyd_jcook", dict(masse_volumique=0), "masse volumique"),
+    ("law5_jwl", dict(masse_volumique=0), "masse volumique"),
+    ("law6_hyd_visc", dict(masse_volumique=-2), "masse volumique"),
 ])
 def test_refus_du_starter_dits_avant(loi, valeurs, extrait):
     motifs = refuse(loi, **valeurs)
@@ -543,3 +557,189 @@ def test_plasticite_a_un_point_signalee(loi, isolid, noeuds, signalee):
     ligne["actif"] = False
     assert he.remarques_formulation(d, types, ressources) == []
     assert he.remarques_formulation(d, types, None) == []
+
+
+# =============================================================================
+# Lot 2a (2027-01-02) : LAW4/LAW5/LAW6 + cartes /EOS compagnons
+# =============================================================================
+# Les formats de cartes et les valeurs de référence sont ceux des maquettes
+# lot 0 (collaboration/explosifs/maquettes), validées Starter/Engine, et de
+# collaboration/EXPLOSIFS.md.
+
+def _materiau(valeurs, nom="Essai"):
+    """Materiau dont les valeurs sont exprimées dans les unités du schéma."""
+    return rm.Materiau(nom=nom, valeurs={
+        cle: rm.Valeur(valeur, SCHEMA.parametres[cle].unite)
+        for cle, valeur in valeurs.items()})
+
+
+def test_lot2a_structure_eos_et_types():
+    """Les EOS sont des modèles compagnons reliés par `eos`, pas des lois."""
+    assert SCHEMA.modeles["law4_hyd_jcook"].eos == "eos_polynomial"
+    assert SCHEMA.modeles["law6_hyd_visc"].eos == "eos_ideal_gas"
+    assert SCHEMA.modeles["law5_jwl"].eos == ""
+    for nom in ("eos_polynomial", "eos_ideal_gas"):
+        modele = SCHEMA.modeles[nom]
+        assert modele.genre == "eos" and modele.alias == "EOS"
+        assert "{id}" in modele.entete
+    assert "fluide" in SCHEMA.types
+    fluides = {m.nom for m in SCHEMA.modeles_du_genre("loi", "fluide")}
+    assert "law6_hyd_visc" in fluides
+    explosifs = {m.nom for m in SCHEMA.modeles_du_genre("loi", "explosif")}
+    assert {"law5_jwl", "law97"} <= explosifs
+    metaux = {m.nom for m in SCHEMA.modeles_du_genre("loi", "elasto_plastique")}
+    assert "law4_hyd_jcook" in metaux
+    # Aucun modèle EOS n'est proposé dans les listes de lois de l'UI.
+    assert all(m.genre == "loi" for m in SCHEMA.modeles_du_genre("loi", "fluide"))
+
+
+def test_lot2a_eos_reference_invalide_refusee():
+    brut = copy.deepcopy(BRUT)
+    brut["modeles"]["law5_jwl"]["eos"] = "law97"          # existe mais genre loi
+    with pytest.raises(rm.ErreurMateriaux, match="genre « eos »"):
+        rm.valider_schema(brut)
+    brut = copy.deepcopy(BRUT)
+    brut["modeles"]["law5_jwl"]["eos"] = "eos_inexistante"
+    with pytest.raises(rm.ErreurMateriaux, match="absent"):
+        rm.valider_schema(brut)
+    brut = copy.deepcopy(BRUT)
+    brut["modeles"]["eos_polynomial"]["eos"] = "eos_ideal_gas"   # eos sur un eos
+    with pytest.raises(rm.ErreurMateriaux, match="autorisée que sur une loi"):
+        rm.valider_schema(brut)
+
+
+def verifier_eos(racine, chaine, catalogue, texte, nom, materiau, systeme, ids):
+    """Relit une carte /EOS compagnon comme le ferait le Starter (option fixée)."""
+    desc = BRUT["modeles"][nom]
+    carte = (catalogue.par_famille_et_alias(desc["famille"], desc["alias"])
+             or catalogue.cartes[desc["alias"]])
+    lecteur = Lecteur(racine, chaine, bloc(texte, desc["entete"].format(id=5)))
+    # Le .cfg branche ses cartes sur EOS_Options (3 = polynomial, 12 = gaz).
+    lecteur.valeurs["EOS_Options"] = {"eos_polynomial": "3",
+                                      "eos_ideal_gas": "12"}[nom]
+    lecteur.lire(lecteur.corps(carte.chemin_relatif))
+    assert lecteur.rang == len(lecteur.lignes), (
+        f"{nom} : {len(lecteur.lignes) - lecteur.rang} ligne(s) en trop")
+    attendus = set()
+    for ligne in desc["lignes"]:
+        for champ, source in ligne.get("valeurs", {}).items():
+            attendus.add(champ)
+            if champ == "TITLE":
+                continue
+            comparer(lecteur.valeurs.get(champ, ""),
+                     attendu(source, materiau, systeme, ids), (nom, champ))
+    techniques = {"EOS_Options", "IO_FLAG", "EOS_Keyword"}
+    assert not {c for c, v in lecteur.valeurs.items()
+                if v and c not in attendus | techniques}, nom
+
+
+@pytest.mark.parametrize("annee", [2025, 2026])
+@pytest.mark.parametrize("nom_eos,nom_loi", [
+    ("eos_polynomial", "law4_hyd_jcook"),
+    ("eos_ideal_gas", "law6_hyd_visc"),
+])
+def test_lot2a_eos_compagnons_relus(reel, annee, nom_eos, nom_loi):
+    racine, dernier = reel
+    catalogue = dernier.pour_version(annee)
+    systeme = SYSTEMES[0]
+    m = materiau_complet()
+    ins = rm.composer_insertion(
+        SCHEMA, catalogue, m, nom_loi, ru.systeme(*systeme), 5,
+        options_actives=frozenset(), id_premiere_courbe=900)
+    verifier_eos(racine, catalogue.chaine, catalogue, ins.texte, nom_eos,
+                 m, systeme, ins.ids_courbes)
+
+
+def test_lot2a_ordres_et_drapeaux(reel):
+    """La carte EOS suit immédiatement le /MAT de même ID ; LAW5 n'en a pas."""
+    _, catalogue = reel
+    unites = ru.systeme("kg", "m", "s")
+    m = materiau_complet()
+    for loi, mat, eos in (("law4_hyd_jcook", "/MAT/LAW4/7", "/EOS/POLYNOMIAL/7"),
+                          ("law6_hyd_visc", "/MAT/LAW6/7", "/EOS/IDEAL-GAS/7")):
+        texte = rm.composer_insertion(
+            SCHEMA, catalogue, m, loi, unites, 7,
+            options_actives=frozenset()).texte
+        assert mat in texte and eos in texte
+        assert texte.index(mat) < texte.index(eos)
+    t5 = rm.composer_insertion(SCHEMA, catalogue, m, "law5_jwl", unites, 8,
+                               options_actives=frozenset()).texte
+    assert "/MAT/LAW5/8" in t5 and "/EOS/" not in t5
+    # Drapeaux de combustion LAW5 fixés à 0 dans les colonnes 80/90 de la
+    # carte D PCJ E0 Eadd IBFrac Qopt.
+    lignes = bloc(t5, "/MAT/LAW5/8")
+    assert lignes[3][80:90].strip() == "0" and lignes[3][90:100].strip() == "0"
+
+
+def _vals(ligne, n):
+    return [float(ligne[i * 20:(i + 1) * 20]) for i in range(n)]
+
+
+def test_lot2a_valeurs_maquettes_g_cm_us(reel):
+    """Reproduction numérique des cartes validées du cylindre lot 0.
+
+    Unités du deck : g, cm, us → pression en Mbar. Les valeurs bibliothèque
+    sont saisies dans les unités du schéma (MPa, kg/m3, cm/us…).
+    """
+    _, catalogue = reel
+    unites = ru.systeme("g", "cm", "us")
+    approx = lambda x: pytest.approx(x, rel=2e-9, abs=1e-12)
+
+    # --- Cuivre LAW4 + EOS polynomial (gen_cylindre.py) --------------------
+    cu = _materiau({
+        "masse_volumique": 8960.0, "module_young": 42.29, "coefficient_poisson": .33,
+        "jc_a": 90.0, "jc_b": 292.0, "jc_n": .31,
+        "jc_eps_max": 1e30, "jc_sig_max": 1e35, "hyd_pression_min": -1e35,
+        "jc_c": .025, "jc_vitesse_reference": 1.0, "jc_m": 1.0,
+        "temperature_fusion": 1e30, "temperature_max": 1e30,
+        "capacite_thermique_volumique": 3.45, "temperature_reference": 300.0,
+        "eos_poly_c0": .1, "eos_poly_c1": 138000.0, "eos_poly_c2": 137200.0,
+        "eos_poly_c3": 0.0, "eos_poly_c4": 0.0, "eos_poly_c5": 0.0,
+        "eos_poly_e0": 0.0, "eos_poly_psh": 0.0}, "CUIVRE")
+    t = rm.composer_insertion(SCHEMA, catalogue, cu, "law4_hyd_jcook", unites, 1,
+                              avec_commentaires=False).texte
+    mat = bloc(t, "/MAT/LAW4/1")
+    assert float(mat[1][:20]) == approx(8.96)
+    assert mat[1][20:40].strip() == ""                  # Refer_Rho blanc
+    assert _vals(mat[2], 2) == [approx(.4229), approx(.33)]
+    assert _vals(mat[3], 5)[:3] == [approx(.0009), approx(.00292), approx(.31)]
+    assert float(mat[4][:20]) == approx(-1e30)
+    vitesse = _vals(mat[5], 5)
+    assert vitesse[0] == approx(.025) and vitesse[1] == approx(1e-6)
+    assert vitesse[2] == approx(1.0) and vitesse[3] == approx(1e30)
+    assert float(mat[6][:20]) == approx(3.45e-5)            # RhoCp en Mbar/K
+    assert float(mat[6][60:80]) == approx(300.0)
+    eos = bloc(t, "/EOS/POLYNOMIAL/1")
+    assert _vals(eos[1], 4) == [approx(1e-6), approx(1.38), approx(1.372), 0.0]
+    assert _vals(eos[2], 4) == [0.0, 0.0, 0.0, 0.0]
+
+    # --- TNT LAW5 JWL -------------------------------------------------------
+    tnt = _materiau({
+        "masse_volumique": 1630.0, "law5_a": 371200.0, "law5_b": 3230.0,
+        "law5_r1": 4.15, "law5_r2": .95, "law5_omega": .3,
+        "law5_d": .693, "law5_pcj": 21000.0, "law5_e0": 7000.0, "law5_eadd": 0.0,
+        "law5_p0": .1, "law5_psh": 0.0, "law5_b_non_reagi": 3600.0}, "TNT")
+    t = rm.composer_insertion(SCHEMA, catalogue, tnt, "law5_jwl", unites, 2,
+                              avec_commentaires=False).texte
+    j = bloc(t, "/MAT/LAW5/2")
+    assert float(j[1][:20]) == approx(1.63)
+    assert _vals(j[2], 5) == [approx(3.712), approx(.0323), approx(4.15), approx(.95), approx(.3)]
+    d = _vals(j[3], 4)
+    assert d == [approx(.693), approx(.21), approx(.07), 0.0]
+    assert j[3][80:90].strip() == "0" and j[3][90:100].strip() == "0"
+    assert _vals(j[4], 3) == [approx(1e-6), 0.0, approx(.036)]
+    assert not j[5].strip()                             # Tstart/Tstop blancs
+
+    # --- Air LAW6 + EOS ideal-gas ------------------------------------------
+    air = _materiau({
+        "masse_volumique": 1.2, "hyd_pression_min": -1e35,
+        "eos_gaz_gamma": 1.4, "eos_gaz_p0": .1, "eos_gaz_psh": 0.0,
+        "eos_gaz_t0": 0.0}, "AIR")
+    t = rm.composer_insertion(SCHEMA, catalogue, air, "law6_hyd_visc", unites, 3,
+                              avec_commentaires=False).texte
+    a = bloc(t, "/MAT/LAW6/3")
+    assert float(a[1][:20]) == approx(.0012)
+    assert a[2][:20].strip() == ""                      # Nu blanc (0)
+    assert float(a[2][20:40]) == approx(-1e30)
+    g = bloc(t, "/EOS/IDEAL-GAS/3")
+    assert _vals(g[1], 4) == [approx(1.4), approx(1e-6), 0.0, 0.0]
