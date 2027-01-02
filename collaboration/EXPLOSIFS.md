@@ -24,7 +24,7 @@ axisymétrique).
 | --- | --- | --- |
 | 0 | Maquettes manuscrites de faisabilité : cylindre LAW51, plaque TYPE18, mini charge creuse ; chaîne Starter/Engine locale ; note de décision | **Terminé (IA), à essayer par Louis** — [maquettes/](explosifs/maquettes/) |
 | 1 | `/DFS` dans SimulHub : `/DFS/DETPOINT` (point, nœud, groupe) et `/DFS/DETPLAN` ; pas de cordeau (`/DETCORD`) ni de ligne pour l'instant | **Terminé** : cœur `radcoeur` ([PR #115](https://github.com/Louisu127/simulhub/pull/115) fusionnée, 17 tests + Starter/Engine réels) et interface bureau lot 1b (`BoiteDetonation` + menus, 5 tests Qt, catalogue EN) |
-| 2 | Matériaux/EOS dans `rad_materiaux_lois.toml` : LAW4 (+ EOS polynomial), LAW5 JWL, LAW6 (+ EOS ideal-gas), LAW51 Iform 12 ; LAW97 fusionnée via la [PR 113](https://github.com/Louisu127/simulhub/pull/113) | **2a terminé (02/01, PR à venir)** : LAW4/LAW5/LAW6 + `/EOS/POLYNOMIAL` et `/EOS/IDEAL-GAS` compagnons (schéma v0.10, type `fluide`, 11 tests + Starter/Engine réels). **2b à faire** : LAW51 Iform 12 |
+| 2 | Matériaux/EOS dans `rad_materiaux_lois.toml` : LAW4 (+ EOS polynomial), LAW5 JWL, LAW6 (+ EOS ideal-gas), LAW51 Iform 12 ; LAW97 fusionnée via la [PR 113](https://github.com/Louisu127/simulhub/pull/113) | **2a terminé (02/01, [PR #117](https://github.com/Louisu127/simulhub/pull/117))** : LAW4/LAW5/LAW6 + `/EOS/POLYNOMIAL` et `/EOS/IDEAL-GAS` compagnons (schéma v0.10, type `fluide`, 11 tests + Starter/Engine réels). **2b à faire** : LAW51 Iform 12 |
 | 3 | Domaine ALE/Euler + cylindre d'expansion dans SimulHub : `/PROP/SOLID Iale=2`, `/ALE/MUSCL`, initialisation des phases par régions et/ou `/INIVOL`, bords `/EBCS/NRF` | À faire ; maquette manuscrite validée |
 | 4 | Couplage `/INTER/TYPE18` + plaque soufflée dans SimulHub | À faire ; maquette manuscrite validée |
 | 5 | Charge creuse quart + cible acier : géométrie conique, liner, cible, maillage et coût maîtrisés | À faire ; mini maquette 4 phases validée |
@@ -230,7 +230,7 @@ premier explosif LAW5/LAW97/LAW51 du modèle), le temps et un aperçu en direct 
 5 tests Qt dans `tests/test_hub_modele.py`, catalogue anglais complété
 (`test_hub_langue.py` vert, `maj_catalogues --verifier` OK).
 
-## Lot 2a — LAW4/LAW5/LAW6 et EOS compagnons dans le schéma matériaux (02/01/2027)
+## Lot 2a — LAW4/LAW5/LAW6 et EOS compagnons dans le schéma matériaux (02/01/2027, [PR #117](https://github.com/Louisu127/simulhub/pull/117))
 
 Schéma `radcoeur/rad_materiaux_lois.toml` **v0.10** (aucune UI dédiée : la
 fiche matériau est générée depuis le schéma, comme pour LAW97) :

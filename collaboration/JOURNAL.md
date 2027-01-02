@@ -1,8 +1,8 @@
 # Journal de reprise partagé
 
-## 2027-01-02 (soir) — DeepSeek — Lot 2a : LAW4/LAW5/LAW6 + EOS compagnons dans le schéma matériaux — PR vers `chantier_reac`
+## 2027-01-02 (soir) — DeepSeek — Lot 2a : LAW4/LAW5/LAW6 + EOS compagnons dans le schéma matériaux — [PR #117](https://github.com/Louisu127/simulhub/pull/117) vers `chantier_reac`
 
-- Branche `deepseek/lot2a-eos-materiaux` → **`chantier_reac`**, base `chantier_reac` à jour du merge [#116](https://github.com/Louisu127/simulhub/pull/116) (`6af8202`). Lot 2a de la feuille de route explosifs ; le LAW51 (lot 2b) n'est pas dans cette PR.
+- Branche `deepseek/lot2a-eos-materiaux` → **`chantier_reac`**, [PR #117](https://github.com/Louisu127/simulhub/pull/117), base `chantier_reac` à jour du merge [#116](https://github.com/Louisu127/simulhub/pull/116) (`6af8202`). Lot 2a de la feuille de route explosifs ; le LAW51 (lot 2b) n'est pas dans cette PR.
 - Schéma `radcoeur/rad_materiaux_lois.toml` passé **v0.10** : nouveau type `fluide` ; lois `law4_hyd_jcook` (ELASTO_PLASTIQUE), `law5_jwl` (explosif), `law6_hyd_visc` (fluide) ; EOS `eos_polynomial` (`/EOS/POLYNOMIAL`, option EOS 3) et `eos_ideal_gas` (`/EOS/IDEAL-GAS`, option 12) en genre `eos`. 26 modèles au total.
 - Cœur `radcoeur/rad_materiaux.py` : `GENRES` étendu à `eos`, champ `Modele.eos`, validation du lien à la charge ; `composer_insertion` émet la carte EOS compagnon **de même ID, juste après le `/MAT`**, sans modifier les appelants (l'EOS n'est pas dans le profil utilisateur). Contrôle LAW4 `RhoCp` obligatoire si `Tmelt` saisi (erreur Starter 594).
 - Paramètres/onglets : 14 champs JWL `law5_*`, 8 EOS poly, 4 EOS gaz, `hyd_pression_min` (Pmin commun LAW4/6), `law6_viscosite_cine` (DAMP1, nouvelle dimension L²/T et unités cm²/s…), `temperature_max` ; unités `cm/us` ajoutée. Les valeurs des maquettes lot 0 (g-cm-us, Mbar) servent de référence.
