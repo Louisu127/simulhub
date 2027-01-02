@@ -308,6 +308,7 @@ class SpecColonne:
     libelle: str
     unite: str
     facultative: bool = False
+    type: str = "reel"                    # « reel » ou « entier » (lot 2b : IDs de phases)
 
 
 @dataclass(frozen=True)
@@ -391,11 +392,12 @@ class SpecLigne:
     valeurs: dict[str, str]           # champ du .cfg -> source
     facultative: bool = False
     repetee: str = ""                 # faisceau ou série écrit une ligne par élément
+    blank: bool = False               # lot 2b : ligne entièrement vide (BLANK du .cfg)
 
     @property
     def libelle(self) -> str:
         """Repères de la première variante, pour les messages."""
-        return ", ".join(self.reperes[0])
+        return ", ".join(self.reperes[0]) if self.reperes and self.reperes[0] else "ligne blanche"
 
 
 @dataclass(frozen=True)
@@ -873,11 +875,18 @@ def valider_schema(brut: dict, nom: str = NOM_SCHEMA) -> Schema:
                     f"série « {cle} », colonne « {nom_col} » : unité "
                     f"« {col.get('unite', '')} » absente de [unites]."
                 )
+            type_col = str(col.get("type", "reel"))
+            if type_col not in ("reel", "entier"):
+                raise refus(
+                    f"série « {cle} », colonne « {nom_col} » : type « {type_col} » "
+                    "inconnu (reel ou entier attendu)."
+                )
             colonnes.append(SpecColonne(
                 nom=nom_col,
                 libelle=str(col.get("libelle", nom_col)),
                 unite=str(col["unite"]),
                 facultative=bool(col.get("facultative", False)),
+                type=type_col,
             ))
         if not colonnes:
             raise refus(f"série « {cle} » : aucune colonne.")
@@ -1061,6 +1070,15 @@ def _valider_modele(cle, desc, parametres, courbes, faisceaux, series, types,
                 f"modèle « {cle} », ligne {rang} : faisceau ou série répété "
                 f"« {repetee} » inconnu."
             )
+        if bool(ligne.get("blank", False)):
+            # Lot 2b : carte BLANK explicite du .cfg (aucun champ).
+            if ligne.get("reperes") or ligne.get("valeurs") or repetee:
+                raise refus(
+                    f"modèle « {cle} », ligne {rang} : une ligne `blank = true` "
+                    "n'admet ni reperes, ni valeurs, ni repetee."
+                )
+            lignes.append(SpecLigne(reperes=((),), valeurs={}, blank=True))
+            continue
         brut_reperes = ligne.get("reperes", [])
         # Liste simple de noms, ou liste de variantes (listes de noms).
         if brut_reperes and all(isinstance(r, list) for r in brut_reperes):
@@ -1115,7 +1133,8 @@ def _valider_modele(cle, desc, parametres, courbes, faisceaux, series, types,
                     "@colonne:c ou @inverse:c."
                 )
         lignes.append(SpecLigne(reperes, valeurs,
-                                bool(ligne.get("facultative", False)), repetee))
+                                bool(ligne.get("facultative", False)), repetee,
+                                blank=False))
     if not lignes:
         raise refus(f"modèle « {cle} » : aucune ligne décrite.")
 
@@ -2426,6 +2445,10 @@ def _composer_modele(ctx: _Contexte, modele: Modele, id_objet: int) -> str:
     lignes: list[LigneProposee] = []
 
     for spec in modele.lignes:
+        if spec.blank:
+            # Carte entièrement vide (BLANK du .cfg), écrite sans commentaire.
+            lignes.append(LigneProposee(None, (), ""))
+            continue
         gabarit = None
         for variante in spec.reperes:
             gabarit = choisir_gabarit(carte, variante)

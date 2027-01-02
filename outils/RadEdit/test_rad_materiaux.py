@@ -879,6 +879,10 @@ def test_toutes_les_lois_sur_le_catalogue_reel():
                       if k != "masse_volumique"})
     m.series.update(avec_prony(Materiau("x")).series,
                     vl_termes=[{"gamma": Valeur(0.5, "-"), "tau": Valeur(1e-4, "s")}])
+    # Lot 2b : le conteneur LAW51 répète les lignes MatID/ALPHA de sa série.
+    m.series["law51_phases"] = [
+        {"mat_id": Valeur(float(mat), "-"), "alpha": Valeur(alpha, "-")}
+        for mat, alpha in ((1, 1.0), (2, 0.0), (3, 0.0))]
     for loi in SCHEMA.modeles_du_genre("loi"):
         rm.composer_insertion(SCHEMA, cat, m, loi.nom, MG_MM_S, 1)
         if loi.nom in SCHEMA.modeles["biquad"].lois_compatibles:
@@ -1251,9 +1255,10 @@ def test_controler_points():
 # =============================================================================
 
 def test_types_declares_dans_le_schema():
-    # 0.10 (lot 2a) : ajout du type « fluide » pour LAW6 + EOS gaz.
+    # 0.10 (lot 2a) : type « fluide » (LAW6 + EOS gaz) ; lot 2b :
+    # « multimateriau » pour le conteneur LAW51 Iform 12.
     assert set(SCHEMA.types) == {"elasto_plastique", "elastomere", "mousse", "explosif",
-                                 "fluide"}
+                                 "fluide", "multimateriau"}
     for type_materiau in SCHEMA.types.values():
         assert type_materiau.libelle and type_materiau.description
 
@@ -1277,14 +1282,17 @@ def test_lois_filtrees_par_type():
     # Lot 2a : LAW6 est la première loi du type fluide ; LAW4 reste métal.
     fluides = {m.nom for m in SCHEMA.modeles_du_genre("loi", "fluide")}
     assert fluides == {"law6_hyd_visc"}
+    # Lot 2b : LAW51 est le conteneur multi-matériaux ALE.
+    multi = {m.nom for m in SCHEMA.modeles_du_genre("loi", "multimateriau")}
+    assert multi == {"law51"}
     assert "law4_hyd_jcook" in metal
     assert "law36" in metal and not (elastomere & metal) and not (mousses & metal)
     # 0.6 : LAW62 appartient aux deux types ; c'est le seul partage.
     assert elastomere & mousses == {"law62"}
-    assert not (explosifs & (elastomere | metal | mousses | fluides))
+    assert not (explosifs & (elastomere | metal | mousses | fluides | multi))
     # Sans type (ancienne bibliothèque), aucun filtrage.
     assert len(SCHEMA.modeles_du_genre("loi", "")) == len(
-        elastomere | metal | mousses | explosifs | fluides)
+        elastomere | metal | mousses | explosifs | fluides | multi)
 
 
 def test_groupes_filtres_par_type():

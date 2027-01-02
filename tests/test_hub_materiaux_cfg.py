@@ -54,8 +54,16 @@ def materiau_complet():
         m.faisceaux[f.nom] = [rm.CourbeIndexee(points=[(.0, i + 1.), (.5, i + 2.)], unite_x=f.unite_x, unite_y=f.unite_y,
                                                indice=rm.Valeur(10. * i, f.unite_indice)) for i in range(6)]
     for s in SCHEMA.series.values():
-        m.series[s.nom] = [{c.nom: rm.Valeur(.01 * (n + 1) + .001 * k + .001, c.unite)
-                            for k, c in enumerate(s.colonnes)} for n in range(6)]
+        termes = []
+        for n in range(6):
+            terme = {}
+            for k, c in enumerate(s.colonnes):
+                # Les colonnes identifiants (ex. MatID LAW51) attendent un entier.
+                valeur = float(n + 1 + k) if c.type == "entier" \
+                    else .01 * (n + 1) + .001 * k + .001
+                terme[c.nom] = rm.Valeur(valeur, c.unite)
+            termes.append(terme)
+        m.series[s.nom] = termes
     return m
 
 
@@ -121,8 +129,16 @@ class Lecteur:
         raise AssertionError("bloc non fermé")
 
     def ligne(self):
+        # Lot 2b : les cartes BLANK du .cfg sont des lignes complètement vides
+        # que le Starter saute. Les lignes d'espaces (carte de champs tous
+        # blancs) restent des cartes et sont conservées.
+        while self.rang < len(self.lignes) and self.lignes[self.rang] == "":
+            self.rang += 1
+        if self.rang >= len(self.lignes):
+            return None
+        ligne = self.lignes[self.rang]
         self.rang += 1
-        return self.lignes[self.rang - 1] if self.rang <= len(self.lignes) else None
+        return ligne
 
     def vrai(self, condition):
         def valeur(m):
@@ -171,13 +187,21 @@ class Lecteur:
             if m[2] == "(":
                 fin = self.fin(corps, position, "(", ")")
                 arguments, position = corps[position:fin], fin + 1
-            if mot in ("if", "else if", "else", "CARD_LIST"):
+            if mot in ("if", "else if", "else", "CARD_LIST", "FREE_CARD_LIST"):
                 if m[2] != "{":
                     position = corps.index("{", position) + 1
                 fin = self.fin(corps, position, "{", "}")
                 bloc, position = corps[position:fin], fin + 1
                 if mot == "CARD_LIST":
                     for _ in range(int(self.valeurs[arguments.strip()])):
+                        self.lire(bloc, True)
+                    continue
+                if mot == "FREE_CARD_LIST":
+                    # Lot 2b (LAW51 Iform 12) : des cartes répétées sans
+                    # compteur (lignes MatID/ALPHA). Le bloc est relu autant
+                    # de fois qu'il reste de lignes deck ; les branches
+                    # conditionnelles suivantes du .cfg sont fausses.
+                    while self.rang < len(self.lignes):
                         self.lire(bloc, True)
                     continue
                 pris = (mot == "if" or not precedent) and (mot == "else" or self.vrai(arguments))
@@ -187,8 +211,16 @@ class Lecteur:
             elif mot == "CARD":
                 self.carte(arguments, liste)
             elif mot == "CARD_PREREAD":
-                blancs, largeur = re.match(r'"( *)%(\d+)s"', arguments).groups()
-                self.valeurs["DUMMY"] = self.lignes[self.rang][len(blancs):][:int(largeur)].strip()
+                # Lot 2b : accepte les prélectures en %s (DUMMY de densité,
+                # décalage d'espaces) comme en %d (MAT_Iflag de LAW51).
+                modele = re.search(r'"( *)%(\d+)([sd])"', arguments)
+                decalage, largeur = len(modele.group(1)), int(modele.group(2))
+                nom = arguments.split(",")[-1].strip()
+                i = self.rang
+                while i < len(self.lignes) and self.lignes[i] == "":
+                    i += 1
+                brute = self.lignes[i][decalage:decalage + largeur] if i < len(self.lignes) else ""
+                self.valeurs[nom] = brute.strip()
             elif mot == "ASSIGN":
                 nom, valeur, *_ = [x.strip() for x in arguments.split(",")]
                 self.valeurs[nom] = valeur
@@ -743,3 +775,87 @@ def test_lot2a_valeurs_maquettes_g_cm_us(reel):
     assert float(a[2][20:40]) == approx(-1e30)
     g = bloc(t, "/EOS/IDEAL-GAS/3")
     assert _vals(g[1], 4) == [approx(1.4), approx(1e-6), 0.0, 0.0]
+
+
+# =============================================================================
+# Lot 2b (2027-01-02) : LAW51 MULTIMAT Iform 12 et ses phases
+# =============================================================================
+
+def _phases_law51(phases):
+    """Série law51_phases depuis des couples (MatID, ALPHA)."""
+    return {"law51_phases": [
+        {"mat_id": rm.Valeur(float(mat), "-"), "alpha": rm.Valeur(float(a), "-")}
+        for mat, a in phases]}
+
+
+def test_lot2b_structure_law51():
+    modele = SCHEMA.modeles["law51"]
+    assert modele.genre == "loi" and modele.types == ("multimateriau",)
+    assert modele.alias == "LAW51" and modele.entete == "/MAT/LAW51/{id}"
+    assert modele.eos == ""                       # les EOS sont celles des sous-matériaux
+    serie = SCHEMA.series["law51_phases"]
+    assert [c.nom for c in serie.colonnes] == ["mat_id", "alpha"]
+    assert serie.colonnes[0].type == "entier" and serie.colonnes[1].type == "reel"
+    assert any(g.nom == "law51" and g.types == ("multimateriau",) for g in SCHEMA.groupes)
+    multi = {m.nom for m in SCHEMA.modeles_du_genre("loi", "multimateriau")}
+    assert multi == {"law51"}
+    for type_m in ("explosif", "fluide", "elasto_plastique"):
+        assert "law51" not in {m.nom for m in SCHEMA.modeles_du_genre("loi", type_m)}
+
+
+def test_lot2b_law51_exige_ses_phases():
+    m = rm.Materiau(nom="LAW51 vide", type="multimateriau")
+    with pytest.raises(rm.ErreurMateriaux, match="Phases LAW51"):
+        rm.composer_insertion(SCHEMA, None, m, "law51",
+                              ru.systeme("g", "cm", "us"), 10)
+
+
+def test_lot2b_ligne_blank_avec_champs_refusee():
+    brut = copy.deepcopy(BRUT)
+    # La 2e ligne du modèle est la carte blanche (TITLE, blank, Iform…).
+    brut["modeles"]["law51"]["lignes"][1]["reperes"] = ["MAT_X"]
+    with pytest.raises(rm.ErreurMateriaux, match="blank"):
+        rm.valider_schema(brut)
+
+
+def test_lot2b_law51_carte_et_relecture(reel):
+    """Carte LAW51 3 phases des régions mono-phase des maquettes."""
+    racine, dernier = reel
+    catalogue = dernier.pour_version(2026)
+    # Les phases sont sans dimension : Mg-mm-s suffit au lecteur de test
+    # (son helper d'unités ne connaît que mm/ms, pas cm/us).
+    systeme = SYSTEMES[0]
+    m = rm.Materiau(nom="REGION CU", type="multimateriau",
+                    series=_phases_law51([(1, 1.0), (2, 0.0), (3, 0.0)]))
+    ins = rm.composer_insertion(SCHEMA, catalogue, m, "law51",
+                                ru.systeme(*systeme), 5, avec_commentaires=False)
+    lignes = bloc(ins.texte, "/MAT/LAW51/5")
+    # TITRE, carte BLANK, Iform, NU/NuVol, 3 phases = 7 lignes.
+    assert len(lignes) == 7
+    assert lignes[0].strip() == "REGION CU"
+    assert lignes[1] == ""                                  # carte générale vide
+    assert lignes[2].strip() == "12"                        # Iform %10d
+    assert lignes[3][:20] == " " * 20                       # 20 blancs réservés (100214)
+    assert float(lignes[3][20:40]) == 0.0                   # MAT_NU
+    assert float(lignes[3][40:60]) == 0.0                   # MAT_Lamda (Nu_Vol)
+    attendues = [(1, 1.0), (2, 0.0), (3, 0.0)]
+    for i, (mat, alpha) in enumerate(attendues, start=4):
+        assert int(lignes[i][:10]) == mat
+        assert float(lignes[i][10:30]) == pytest.approx(alpha)
+    # Le second lecteur CFG indépendant relit toute la carte (FREE_CARD_LIST).
+    verifier(racine, catalogue.chaine, catalogue, ins.texte, "law51",
+             m, systeme, ins.ids_courbes)
+
+
+def test_lot2b_law51_quatre_phases_charge_creuse(reel):
+    """La mini charge creuse utilise 4 sous-matériaux (cuivre/TNT/air/acier)."""
+    _, dernier = reel
+    catalogue = dernier.pour_version(2025)
+    m = rm.Materiau(nom="REGION AC", type="multimateriau",
+                    series=_phases_law51([(1, 0.0), (2, 0.0), (3, 0.0), (4, 1.0)]))
+    ins = rm.composer_insertion(SCHEMA, catalogue, m, "law51",
+                                ru.systeme("g", "cm", "us"), 13,
+                                avec_commentaires=False)
+    lignes = bloc(ins.texte, "/MAT/LAW51/13")
+    assert len(lignes) == 8                                 # + 4e phase
+    assert int(lignes[7][:10]) == 4 and float(lignes[7][10:30]) == 1.0

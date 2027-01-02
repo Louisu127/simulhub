@@ -24,7 +24,7 @@ axisymétrique).
 | --- | --- | --- |
 | 0 | Maquettes manuscrites de faisabilité : cylindre LAW51, plaque TYPE18, mini charge creuse ; chaîne Starter/Engine locale ; note de décision | **Terminé (IA), à essayer par Louis** — [maquettes/](explosifs/maquettes/) |
 | 1 | `/DFS` dans SimulHub : `/DFS/DETPOINT` (point, nœud, groupe) et `/DFS/DETPLAN` ; pas de cordeau (`/DETCORD`) ni de ligne pour l'instant | **Terminé** : cœur `radcoeur` ([PR #115](https://github.com/Louisu127/simulhub/pull/115) fusionnée, 17 tests + Starter/Engine réels) et interface bureau lot 1b (`BoiteDetonation` + menus, 5 tests Qt, catalogue EN) |
-| 2 | Matériaux/EOS dans `rad_materiaux_lois.toml` : LAW4 (+ EOS polynomial), LAW5 JWL, LAW6 (+ EOS ideal-gas), LAW51 Iform 12 ; LAW97 fusionnée via la [PR 113](https://github.com/Louisu127/simulhub/pull/113) | **2a terminé (02/01, [PR #117](https://github.com/Louisu127/simulhub/pull/117))** : LAW4/LAW5/LAW6 + `/EOS/POLYNOMIAL` et `/EOS/IDEAL-GAS` compagnons (schéma v0.10, type `fluide`, 11 tests + Starter/Engine réels). **2b à faire** : LAW51 Iform 12 |
+| 2 | Matériaux/EOS dans `rad_materiaux_lois.toml` : LAW4 (+ EOS polynomial), LAW5 JWL, LAW6 (+ EOS ideal-gas), LAW51 Iform 12 ; LAW97 fusionnée via la [PR 113](https://github.com/Louisu127/simulhub/pull/113) | **Terminé le 02/01** : 2a ([PR #117](https://github.com/Louisu127/simulhub/pull/117) fusionnée) LAW4/LAW5/LAW6 + EOS compagnons ; 2b LAW51 Iform 12 + séries de phases ([PR #118](https://github.com/Louisu127/simulhub/pull/118)), Starter/Engine réels et avertissement 100214 éliminé |
 | 3 | Domaine ALE/Euler + cylindre d'expansion dans SimulHub : `/PROP/SOLID Iale=2`, `/ALE/MUSCL`, initialisation des phases par régions et/ou `/INIVOL`, bords `/EBCS/NRF` | À faire ; maquette manuscrite validée |
 | 4 | Couplage `/INTER/TYPE18` + plaque soufflée dans SimulHub | À faire ; maquette manuscrite validée |
 | 5 | Charge creuse quart + cible acier : géométrie conique, liner, cible, maillage et coût maîtrisés | À faire ; mini maquette 4 phases validée |
@@ -289,17 +289,74 @@ Vérifications du 02/01/2027 :
   `outils/RadEdit/test_rad_materiaux.py` verte (193 tests, les 3 instantanés
   types/groupes/lois mis à jour) ; `maj_catalogues --verifier` OK.
 
-Reste lot 2b : `/MAT/LAW51` Iform 12 (carte blanche, `Iform`, `NU/Nu_Vol`,
-lignes `MatID ALPHA`) comme modèle de schéma **avec listes**
-(2 à 4 sous-matériaux), puis le cylindre SimulHub du lot 3.
+### Lot 2b — LAW51 Iform 12 dans le schéma (02/01/2027, [PR #118](https://github.com/Louisu127/simulhub/pull/118))
 
-## Avertissements connus à éclaircir au lot 2/3
+- Nouveau type `multimateriau` et modèle `law51` (`/MAT/LAW51/{id}`, alias
+  CFG `LAW51/MULTIMAT`) : carte TITRE, **carte BLANK explicite**, `Iform`
+  figé à 12 (`%10d`), carte `NU/Nu_Vol` figée à `0 0`, puis la **série
+  `law51_phases`** (colonnes `mat_id` entière et `alpha` réelle, 2 à 20
+  termes) répétée en lignes `%10d%20lg` (`materialIds`,
+  `MAT_ALPHA_Iflg12_phas`). Onglet dédié « LAW51 Iform 12 (phases) » ;
+  l'UI tableau générique suffit (une sélection de sous-matériaux plus
+  confortable viendra avec le lot 3).
+- Cœur : `SpecLigne.blank` + `LigneProposee(None, "", texte="")` pour écrire
+  les cartes `BLANK ;` des .cfg ; `SpecColonne.type = "entier"` (IDs).
+  Le second lecteur CFG de test gère maintenant les `CARD_PREREAD` en `%d`,
+  les `FREE_CARD_LIST` (phases répétées sans compteur) et saute les lignes
+  deck complètement vides. **AttentionDeck** : une ligne vide dans la zone
+  des phases LAW51 est lue par le Starter comme une phase `MatID=0`
+  (erreur 99 « INCORRECT MATERIAL IDENTIFIER 0 ») : ne pas insérer de blank
+  entre les LAW51 ni après la dernière phase lors de la génération groupée
+  du lot 3.
+- **Avertissement 100214 éliminé** : le .cfg (`mat_law51.cfg`, dernier bloc
+  `FORMAT(radioss2023)`) décrit la carte NU avec 20 espaces littéraux puis
+  `MAT_NU @20`, `MAT_Lamda @40` ; les maquettes lot 0 écrivaient `0 0` depuis
+  la colonne 0, d'où le champ « non supporté ». Le composeur suit les
+  positions du .cfg ; le Starter 2026 accepte les deux alignements mais le
+  second ne produit plus le 100214.
+- Vérifications : 5 tests dédiés dans `test_hub_materiaux_cfg.py` (structure,
+  phases obligatoires, refus blank+champs, carte 3 phases + relecture CFG,
+  variante 4 phases) ; **93 tests** dans ce fichier ; suite legacy
+  `test_rad_materiaux.py` verte (193, instantanés types/filtrage + matériau
+  complet enrichi des phases) ; suite `tests/` sans autre échec que le
+  préexistant menu Bibliothèques.
+- **Validation solveur** : les 6 cartes matériaux + 2 EOS + **3 LAW51** du
+  cylindre sont maintenant toutes composées par SimulHub (copie temporaire
+  `%TEMP%/opencode/lot2b_cyl/`) → Starter **0 erreur / 1 avertissement**
+  (le 100217 PROP résiduel), Engine **NORMAL TERMINATION** 83 cycles / 12 µs.
 
-- **100214 LAW51 « unsupported field exists »** sur la carte `0 0`
-  (`NU/Nu_Vol`) ou la première ligne de phase selon les essais de retrait :
-  sans conséquence visible (fractions et physique correctes). À aligner sur
-  le format natif 2026, éventuellement en passant `/BEGIN` en 2023 pour
-  correspondre au bloc `FORMAT(radioss2023)` du CFG.
+### Décision maillage ALE/Euler Gmsh (prise le 02/01 avec la remarque de Louis)
+
+Le maillage des domaines Euler/ALE sera fait **avec Gmsh dans le
+pré-processeur SimulHub**, en extension du mailleur existant plutôt qu'en
+nouvelle brique : `mailleur/ouvrier_gmsh.py` est déjà le seul module
+important `gmsh` (Gmsh 5.0 installé), lancé en processus séparé par
+`mailleur/hub_lanceur.py` (un plantage de Gmsh ne tue pas l'UI, le cœur ne
+dépend pas de Gmsh). **Calendrier retenu : sous-lot 3a au démarrage du lot
+3**, avant les cartes `/PROP/SOLID Iale=2` et l'initialisation des phases
+(3b) :
+
+1. grille cartésienne eulérienne d'une boîte (domaine + pas `h`), écrite en
+   briques Radioss avec **groupes de parties par région** (air/TNT/cuivre
+   du cylindre), en réutilisant les exporteurs de nœuds/briques existants ;
+2. classification des régions par fonctions Gmsh (boîtes/cônes) ou centres
+   d'éléments, à comparer au classement Python des maquettes ;
+3. au lot 5, géométrie conique du liner et de la charge via CAO/STL + Gmsh
+   (les maillages resteront des briques Euler structurées tant que possible,
+   le balayage réglé dans l'étude mailleur).
+
+Le cœur matériaux (lot 2) n'a pas d'attente maillage : les validations 2a/2b
+utilisent les maillages des maquettes.
+
+## Avertissements connus à éclaircir au lot 3
+
+- **100214 LAW51** : ~~sur la carte `0 0` (`NU/Nu_Vol`)~~ **résolu au lot 2b**
+  en alignant NU/NuVol sur les colonnes 20/40 du .cfg. S'il réapparaît sur
+  d'autres cartes LAW51 (variantes Iform), traiter au lot 3.
+- **100217 PROP/SOLID « card is missing »** : il réclame la carte optionnelle
+  Sol2SPH. **Ne pas écrire `1 0 0`** : `Ndir=1` active la conversion SPH et
+  provoque l'erreur 1911 (matériau SPH de partie 0). Le run est correct
+  malgré l'avertissement ; tester une carte vide ou `0` au lot 3.
 - **100217 PROP/SOLID « card is missing »** : il réclame la carte optionnelle
   Sol2SPH. **Ne pas écrire `1 0 0`** : `Ndir=1` active la conversion SPH et
   provoque l'erreur 1911 (matériau SPH de partie 0). Le run est correct
