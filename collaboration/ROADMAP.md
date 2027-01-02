@@ -34,9 +34,16 @@ Le **lot 0 de maquettes manuscrites** (cylindre d'expansion, plaque soufflée
 TYPE18, mini charge creuse 4 phases) passe Starter et Engine le 01/01/2027
 sur l'installation OpenCourant 2026 ; les maquettes, scripts de mesure, CSV et
 la note de décision sont dans [EXPLOSIFS.md](EXPLOSIFS.md) et
-[explosifs/maquettes/](explosifs/maquettes/). Prochaine étape : lot 1 (`/DFS`
-dans SimulHub), après les essais de Louis sur ces maquettes (LAW97 de la PR 113
-déjà fusionnée).
+[explosifs/maquettes/](explosifs/maquettes/).
+
+Avancement au 02/01/2027 : lots 1 (`/DFS` cœur PR 115 + UI PR 116) et 2
+(matériaux/EOS/LAW51, PR 117 pour le 2a, 2b en cours) terminés ou en PR vers
+`chantier_reac` ; détails et formats validés dans [EXPLOSIFS.md](EXPLOSIFS.md).
+**Décision maillage ALE/Euler (Louis, 02/01)** : les domaines Euler seront
+maillés avec **Gmsh dans le pré-processeur**, via l'existant
+`mailleur/ouvrier_gmsh.py` (processus séparé) ; c'est le **sous-lot 3a**
+(grille boîte + groupes de régions), avant les cartes ALE du lot 3b, avec
+extension conique pour le lot 5.
 
 ## Avancement M5
 

@@ -1,6 +1,6 @@
 # ==============================================================================
 # RadEdit — schéma de la bibliothèque de matériaux
-# version = 0.10
+# version = 0.11
 # ==============================================================================
 #
 # CONTEXTE POUR REPRISE
@@ -47,6 +47,11 @@
 #
 # HISTORIQUE
 # ----------
+#   0.11 (2027-01-02, lot 2b) : LAW51 MULTIMAT Iform 12 et sa série de phases
+#       law51_phases (MatID entier + ALPHA), type « multimateriau », carte
+#       BLANK explicite, constantes Iform=12 et NU/NuVol=0. Le compositeur
+#       sait écrire les lignes blank ; les colonnes de série peuvent être
+#       entières.
 #   0.10 (2027-01-02, lot 2a) : LAW4 (HYD_JCOOK), LAW5 (JWL), LAW6
 #       (HYD_VISC) et les cartes EOS compagnons de même ID (/EOS/POLYNOMIAL
 #       pour LAW4, /EOS/IDEAL-GAS pour LAW6). Nouveau type « fluide »
@@ -75,7 +80,7 @@
 # ==============================================================================
 
 [general]
-version = "0.10"
+version = "0.11"
 
 
 # ==============================================================================
@@ -111,6 +116,10 @@ description = "Explosifs et produits de détonation : LAW5 (JWL, Jones-Wilkins-L
 [types.fluide]
 libelle = "Fluide / gaz hydrodynamique"
 description = "Fluides et gaz des modèles ALE/Euler : LAW6 (HYD_VISC, air, eau…), avec équation d'état compagnon /EOS (gaz parfait). LAW4 (cuivre, acier des charges creuses) reste de type élasto-plastique avec son EOS polynomiale."
+
+[types.multimateriau]
+libelle = "Multi-matériaux ALE (LAW51)"
+description = "Matériau conteneur LAW51 Iform 12 des maillages Euler : il référence par leur ID les sous-matériaux physique (LAW4 métal+EOS, LAW5 JWL, LAW6 gaz+EOS) avec leurs fractions volumiques ALPHA_MAT. La masse volumique et le Poisson généraux ne sont pas écrits sur une carte LAW51."
 
 
 # ==============================================================================
@@ -1335,6 +1344,17 @@ colonnes = [
 nombre_max = 100
 
 
+# --- Lot 2b : phases d'un LAW51 Iform 12 (lignes MatID ALPHA_MAT) -------------
+
+[series.law51_phases]
+libelle = "Phases LAW51 (MatID, ALPHA_MAT)"
+description = "Une ligne par sous-matériau : ID de la carte /MAT physique (LAW4/LAW5/LAW6…) puis fraction volumique ALPHA_MAT (0 à 1). En régions mono-phase, chaque carte LAW51 porte une phase à 1 et les autres à 0 ; les LAW51 d'une même région listent les mêmes sous-matériaux dans le même ordre. 2 à 4 phases dans la démo."
+colonnes = [
+  { nom = "mat_id", libelle = "ID sous-matériau", unite = "-", type = "entier" },
+  { nom = "alpha",  libelle = "ALPHA_MAT",       unite = "-" },
+]
+nombre_max = 20
+
 # ==============================================================================
 # GROUPES — onglets de l'éditeur de bibliothèque
 # ==============================================================================
@@ -1484,6 +1504,13 @@ nom = "eos_gaz"
 libelle = "EOS gaz parfait (LAW6)"
 types = ["fluide"]
 parametres = ["eos_gaz_gamma", "eos_gaz_p0", "eos_gaz_psh", "eos_gaz_t0"]
+
+# Lot 2b : le tableau des phases du matériau conteneur LAW51.
+[[groupes]]
+nom = "law51"
+libelle = "LAW51 Iform 12 (phases)"
+types = ["multimateriau"]
+series = ["law51_phases"]
 
 # LAW62 sert aux mousses ET aux élastomères (0.6) : son onglet s'affiche pour
 # les deux types.
@@ -2832,6 +2859,54 @@ valeurs.MAT_RHO = "masse_volumique"
 reperes = ["DAMP1", "MAT_PC"]
 valeurs.DAMP1 = "law6_viscosite_cine"
 valeurs.MAT_PC = "hyd_pression_min"
+
+# ==============================================================================
+# Lot 2b — LAW51 MULTIMAT, Iform 12 (ALE/Euler)
+# ==============================================================================
+# Format relevé dans MAT/mat_law51.cfg, FORMAT(radioss2023) (pas de bloc plus
+# récent ; le catalogue 2026 hérite). Ordre exact des cartes :
+#   TITRE ; BLANK (carte générale vide) ; Iform (%10d, avec CARD_PREREAD) ;
+#   NU Nu_Vol (la ligne du .cfg réserve 20 colonnes avant MAT_NU) ; puis une
+#   FREE_CARD_LIST de lignes %10d%20lg « MatID ALPHA_MAT ».
+# Les maquettes lot 0 écrivaient NU/Nu_Vol depuis la colonne 0 : le premier 0
+# était alors un champ non supporté (avertissement Starter 100214). Le schéma
+# suit les positions du .cfg (MAT_NU en colonne 20), ce qui doit le faire
+# disparaître. Iform est figé à 12, seule formulation visée par la démo.
+
+[modeles.law51]
+genre = "loi"
+type = "multimateriau"
+libelle = "Multi-matériaux ALE — LAW51 (MULTIMAT), Iform 12"
+famille = "MAT"
+alias = "LAW51"
+entete = "/MAT/LAW51/{id}"
+obligatoires = ["law51_phases"]
+
+[[modeles.law51.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.law51.lignes]]
+# Carte générale vide explicite (« BLANK ; » du .cfg).
+blank = true
+
+[[modeles.law51.lignes]]
+reperes = ["MAT_Iflag"]
+valeurs.MAT_Iflag = "=12"
+
+[[modeles.law51.lignes]]
+# MAT_NU et MAT_Lamda (Nu_Vol) : 0/0 validé par les maquettes RD-E:4602.
+reperes = ["MAT_NU", "MAT_Lamda"]
+valeurs.MAT_NU = "=0"
+valeurs.MAT_Lamda = "=0"
+
+[[modeles.law51.lignes]]
+# Une ligne par phase (FREE_CARD_LIST du .cfg), dans l'ordre commun à tous les
+# LAW51 d'une même région.
+repetee = "law51_phases"
+reperes = ["materialIds", "MAT_ALPHA_Iflg12_phas"]
+valeurs.materialIds = "@colonne:mat_id"
+valeurs.MAT_ALPHA_Iflg12_phas = "@colonne:alpha"
 
 # --- /FAIL/BIQUAD ------------------------------------------------------------
 

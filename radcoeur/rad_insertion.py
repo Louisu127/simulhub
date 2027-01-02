@@ -98,14 +98,21 @@ class LigneProposee:
     `valeurs` est indexé comme `gabarit.champs`. Une entrée vide laisse le champ
     en blanc (S3). Une liste plus courte que les champs est admise : les champs
     restants sont blancs.
+
+    Lot 2b : une ligne explicitement blanche (mot-clé `BLANK ;` du .cfg,
+    par exemple la carte générale vide de LAW51) porte `gabarit=None` et
+    `texte=""` ; elle est écrite telle quelle.
     """
 
-    gabarit: Gabarit
+    gabarit: Gabarit | None = None
     valeurs: tuple[str, ...] = ()
+    texte: str = ""
 
     @property
     def etiquettes(self) -> tuple[str, ...]:
         """Noms des champs, pour construire un formulaire de saisie."""
+        if self.gabarit is None:
+            return ()
         return tuple(c.etiquette or c.nom or "?" for c in self.gabarit.champs)
 
 
@@ -185,6 +192,9 @@ def formater_ligne(ligne: LigneProposee) -> str:
     sans conséquence pour le starter, mais rendrait le fichier différent de ce
     qu'écrivent HyperCrash et inp2rad, donc plus difficile à comparer.
     """
+    if ligne.gabarit is None:
+        # Ligne blanche explicite (BLANK du .cfg), sans champ ni colonne.
+        return ligne.texte
     sortie = ""
     for indice, champ in enumerate(ligne.gabarit.champs):
         brute = ligne.valeurs[indice] if indice < len(ligne.valeurs) else ""
@@ -249,7 +259,7 @@ def composer(
     sorties = [mot_cle.rstrip()]
     dernier_commentaire = ""
     for ligne in lignes:
-        commentaire = ligne.gabarit.commentaire
+        commentaire = ligne.gabarit.commentaire if ligne.gabarit is not None else ""
         if avec_commentaires and commentaire and commentaire != dernier_commentaire:
             sorties.append(commentaire)
             dernier_commentaire = commentaire
