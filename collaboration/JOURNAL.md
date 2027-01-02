@@ -1,8 +1,8 @@
 # Journal de reprise partagé
 
-## 2027-01-02 (nuit) — DeepSeek — Lot 2b : LAW51 Iform 12 (phases `MatID/ALPHA`) dans le schéma — PR vers `chantier_reac`
+## 2027-01-02 (nuit) — DeepSeek — Lot 2b : LAW51 Iform 12 (phases `MatID/ALPHA`) dans le schéma — [PR #118](https://github.com/Louisu127/simulhub/pull/118) vers `chantier_reac`
 
-- Branche `deepseek/lot2b-law51` depuis `chantier_reac` à jour du merge [#117](https://github.com/Louisu127/simulhub/pull/117) (`157a451`).
+- Branche `deepseek/lot2b-law51` → **`chantier_reac`**, [PR #118](https://github.com/Louisu127/simulhub/pull/118), depuis `chantier_reac` à jour du merge [#117](https://github.com/Louisu127/simulhub/pull/117) (`157a451`).
 - Schéma v0.10 enrichi : nouveau type `multimateriau`, série `law51_phases` (colonne entière `mat_id` + `alpha`, 2–20 termes), groupe onglet « LAW51 Iform 12 (phases) », modèle `law51` (`/MAT/LAW51/{id}`) : TITRE, **carte BLANK**, `Iform=12` en constante, `NU/NuVol = 0/0` en constantes, puis ligne répétée `%10d%20lg materialIds/MAT_ALPHA_Iflg12_phas`.
 - Cœur : `SpecLigne.blank` + `LigneProposee(gabarit=None, texte="")` dans `rad_insertion` (ligne vide explicite `BLANK ;` des .cfg, sans commentaire) ; `SpecColonne.type` (`reel`/`entier`) pour les IDs de phases ; validation schéma des lignes blank et des types de colonnes.
 - Harnais CFG (`tests/test_hub_materiaux_cfg.py`, **93 tests** dans le fichier, +5 lot 2b) : le second lecteur suit maintenant les `CARD_PREREAD` en `%d` (et les décalages d'espaces), les `FREE_CARD_LIST` (phases sans compteur, relues jusqu'à épuisement des lignes) et saute les lignes deck complètement vides ; `materiau_complet` produit des entiers pour les colonnes `type="entier"`. La matrice réelle 2025/2026 × 3 unités × complet/minimal passe pour LAW51 ; tests dédiés : structure, phases obligatoires, refus blank+champs, carte 3 phases + relecture, variante 4 phases. Suite legacy `outils/RadEdit/test_rad_materiaux.py` **verte (193)** après mise à jour des instantanés types/filtrage et du matériau complet (série phases).
