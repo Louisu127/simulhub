@@ -1,6 +1,6 @@
 # ==============================================================================
 # RadEdit — schéma de la bibliothèque de matériaux
-# version = 0.9
+# version = 0.10
 # ==============================================================================
 #
 # CONTEXTE POUR REPRISE
@@ -47,6 +47,15 @@
 #
 # HISTORIQUE
 # ----------
+#   0.10 (2027-01-02, lot 2a) : LAW4 (HYD_JCOOK), LAW5 (JWL), LAW6
+#       (HYD_VISC) et les cartes EOS compagnons de même ID (/EOS/POLYNOMIAL
+#       pour LAW4, /EOS/IDEAL-GAS pour LAW6). Nouveau type « fluide »
+#       (LAW6 air/gaz). Les modèles EOS sont de genre « eos » et reliés à leur
+#       loi par la clé `eos` : le compositeur émet la carte compagnon
+#       automatiquement, sans choix utilisateur. Champs relevés dans
+#       matl4_hyd_jcook.cfg (FORMAT radioss2018), matl5_jwl.cfg
+#       (radioss2019), mat_law6.cfg (radioss2018) et mat_EOS.cfg
+#       (FORMAT radioss2026, options EOS 3 et 12).
 #   0.9 (2027-01-01) : LAW97 (JWLB), explosif réactif. Type « explosif »,
 #       paramètres l97_* relevés dans LAW_97.cfg (FORMAT radioss2018, présent
 #       en 2025 et 2026), en-tête /MAT/LAW97, ligne de densité à deux champs
@@ -66,7 +75,7 @@
 # ==============================================================================
 
 [general]
-version = "0.9"
+version = "0.10"
 
 
 # ==============================================================================
@@ -97,7 +106,11 @@ description = "Mousses cellulaires : LAW33 (élasto-plastique, cellules fermées
 
 [types.explosif]
 libelle = "Explosif (matériau réactif)"
-description = "Explosifs et produits de détonation : LAW97 (JWLB, Jones-Wilkins-Lee-Baker), équation d'état des produits de détonation."
+description = "Explosifs et produits de détonation : LAW5 (JWL, Jones-Wilkins-Lee) et LAW97 (JWLB, Jones-Wilkins-Lee-Baker), équations d'état des produits de détonation."
+
+[types.fluide]
+libelle = "Fluide / gaz hydrodynamique"
+description = "Fluides et gaz des modèles ALE/Euler : LAW6 (HYD_VISC, air, eau…), avec équation d'état compagnon /EOS (gaz parfait). LAW4 (cuivre, acier des charges creuses) reste de type élasto-plastique avec son EOS polynomiale."
 
 
 # ==============================================================================
@@ -126,6 +139,9 @@ temps                        = [0, 0, 1]
 vitesse                      = [0, 1, -1]
 force                        = [1, 1, -2]
 raideur                      = [1, 0, -2]
+# Lot 2a : viscosité cinématique (DAMP1 de LAW6, déclarée « eddyviscosity »
+# dans le .cfg, mais dimension L2/T côté physique).
+viscosite_cinematique        = [0, 2, -1]
 
 
 # ==============================================================================
@@ -156,6 +172,10 @@ raideur                      = [1, 0, -2]
 "ms"        = { dimension = "temps",                         facteur = 1.0e-3 }
 "us"        = { dimension = "temps",                         facteur = 1.0e-6 }
 "m/s"       = { dimension = "vitesse",                       facteur = 1.0 }
+"cm/us"     = { dimension = "vitesse",                       facteur = 1.0e4 }
+"cm2/s"     = { dimension = "viscosite_cinematique",         facteur = 1.0e-4 }
+"mm2/s"     = { dimension = "viscosite_cinematique",         facteur = 1.0e-6 }
+"m2/s"      = { dimension = "viscosite_cinematique",         facteur = 1.0 }
 "N"         = { dimension = "force",                         facteur = 1.0 }
 "kN"        = { dimension = "force",                         facteur = 1.0e3 }
 "N/mm"      = { dimension = "raideur",                       facteur = 1.0e3 }
@@ -892,6 +912,166 @@ libelle = "Coefficient RL5"
 description = "RL5 : coefficient exponentiel Rλ du 5e terme de la loi de combustion λ(v). Vide ou 0 : 0."
 unite = "-"
 
+# --- Lot 2a : LAW4 (HYD_JCOOK), LAW5 (JWL), LAW6 (HYD_VISC), EOS -------------
+# Les noms de champs MAT_* sont ceux des .cfg radioss2018/2019/2026. Les
+# valeurs de référence des maquettes lot 0 (unités g-cm-us, pression en Mbar)
+# sont consignées dans collaboration/EXPLOSIFS.md.
+
+# LAW4 / LAW6 : coupure en pression (champ MAT_PC des deux cartes).
+[parametres.hyd_pression_min]
+libelle = "Pression minimale (coupure de traction)"
+description = "P_min (MAT_PC) : pression minimale admise avant coupure en traction/hydrodynamique. Les maquettes utilisent -1e30 (pas de coupure)."
+unite = "MPa"
+
+# LAW4 : la carte thermique distingue Tmelt (MAT_TMELT), Tmax (MAT_TMAX,
+# plafond thermique du terme JC) et Tr (MAT_T0, température de référence).
+[parametres.temperature_max]
+libelle = "Température maximale du terme thermique"
+description = "T_max (MAT_TMAX) : température au-delà de laquelle le terme d'adoucissement thermique de LAW4 est plafonné. Les maquettes utilisent 1e30."
+unite = "K"
+
+# LAW6 HYD_VISC : DAMP1 est la viscosité cinématique (Nu). 0 pour l'air
+# parfait des maquettes.
+[parametres.law6_viscosite_cine]
+libelle = "Viscosité cinématique (Nu)"
+description = "Nu / DAMP1 de LAW6 (HYD_VISC), déclaré « kinematic viscosity » dans le .cfg. 0 : fluide non visqueux (air des maquettes)."
+unite = "cm2/s"
+
+# LAW5 JWL : P = A(1 - ω/R1V)e^-R1V + B(1 - ω/R2V)e^-R2V + ωE/V.
+[parametres.law5_a]
+libelle = "A (JWL)"
+description = "MAT_A : coefficient A de la loi JWL des produits de détonation."
+unite = "MPa"
+
+[parametres.law5_b]
+libelle = "B (JWL)"
+description = "MAT_B : coefficient B de la loi JWL."
+unite = "MPa"
+
+[parametres.law5_r1]
+libelle = "R1 (JWL)"
+description = "MAT_PDIR1 : exposant R1 de la loi JWL."
+unite = "-"
+
+[parametres.law5_r2]
+libelle = "R2 (JWL)"
+description = "MAT_PDIR2 : exposant R2 de la loi JWL."
+unite = "-"
+
+[parametres.law5_omega]
+libelle = "ω (JWL)"
+description = "Omega : coefficient ω (omega) de la loi JWL."
+unite = "-"
+
+[parametres.law5_d]
+libelle = "Vitesse de détonation D"
+description = "MAT_D : vitesse de détonation de l'explosif. TNT des maquettes : 0,693 cm/µs (6930 m/s)."
+unite = "cm/us"
+
+[parametres.law5_pcj]
+libelle = "Pression de Chapman-Jouguet"
+description = "MAT_PC : pression de Chapman-Jouguet du front de détonation."
+unite = "MPa"
+
+[parametres.law5_e0]
+libelle = "Énergie de détonation volumique E0"
+description = "MAT_E0 : énergie de détonation par unité de volume (produits JWL)."
+unite = "MPa"
+
+[parametres.law5_eadd]
+libelle = "Énergie additionnelle volumique"
+description = "MAT_E (E_add) : énergie additionnelle par unité de volume, étalée entre T_start et T_stop. 0 : pas d'énergie additionnelle (la carte Tstart/Tstop reste écrite à blanc)."
+unite = "MPa"
+
+[parametres.law5_tstart]
+libelle = "Début d'apport d'énergie"
+description = "T_start : début de l'énergie additionnelle (seulement si E_add > 0). Carte écrite à blanc sinon."
+unite = "us"
+
+[parametres.law5_tstop]
+libelle = "Fin d'apport d'énergie"
+description = "T_stop : fin de l'énergie additionnelle."
+unite = "us"
+
+[parametres.law5_p0]
+libelle = "Pression initiale des produits"
+description = "LAW5_P0 : pression initiale P0 des produits de détonation (les maquettes mettent 1e-6 Mbar pour éviter un vide initial)."
+unite = "MPa"
+
+[parametres.law5_psh]
+libelle = "Décalage de pression (PSH)"
+description = "LAW5_PSH : pression de décalage P_sh de LAW5."
+unite = "MPa"
+
+[parametres.law5_b_non_reagi]
+libelle = "Compressibilité de l'explosif non réagi"
+description = "B_unreacted : module de compressibilité (bulk modulus) de l'explosif encore non détoné."
+unite = "MPa"
+
+# /EOS/POLYNOMIAL (option EOS 3) :
+# P = C0 + C1 μ + C2 μ² + C3 μ³ + (C4 + C5 μ) E/V, μ = ρ/ρ0 - 1.
+[parametres.eos_poly_c0]
+libelle = "EOS polynomial — C0"
+description = "C0 de /EOS/POLYNOMIAL (option 3), en pression."
+unite = "MPa"
+
+[parametres.eos_poly_c1]
+libelle = "EOS polynomial — C1"
+description = "C1 de /EOS/POLYNOMIAL : coefficient de terme linéaire en μ, assimilable au module de compressibilité."
+unite = "MPa"
+
+[parametres.eos_poly_c2]
+libelle = "EOS polynomial — C2"
+description = "C2 de /EOS/POLYNOMIAL : coefficient en μ²."
+unite = "MPa"
+
+[parametres.eos_poly_c3]
+libelle = "EOS polynomial — C3"
+description = "C3 de /EOS/POLYNOMIAL : coefficient en μ³."
+unite = "MPa"
+
+[parametres.eos_poly_c4]
+libelle = "EOS polynomial — C4"
+description = "C4 de /EOS/POLYNOMIAL : coefficient du terme énergétique (C4 E/V), sans dimension."
+unite = "-"
+
+[parametres.eos_poly_c5]
+libelle = "EOS polynomial — C5"
+description = "C5 de /EOS/POLYNOMIAL : coefficient de (μ E/V), sans dimension."
+unite = "-"
+
+[parametres.eos_poly_e0]
+libelle = "EOS polynomial — énergie volumique initiale E0"
+description = "MAT_EA : énergie interne initiale par unité de volume de /EOS/POLYNOMIAL (même dimension qu'une pression)."
+unite = "MPa"
+
+[parametres.eos_poly_psh]
+libelle = "EOS polynomial — décalage P_sh"
+description = "MAT_PSH : décalage de pression de /EOS/POLYNOMIAL."
+unite = "MPa"
+
+# /EOS/IDEAL-GAS (option EOS 12, IDEAL-GAS-VE en export 2026) :
+# P = (γ - 1) E/V + ... avec carte Gamma P0 Psh T0.
+[parametres.eos_gaz_gamma]
+libelle = "EOS gaz parfait — γ"
+description = "Gamma : rapport des capacités thermiques (1,4 pour l'air)."
+unite = "-"
+
+[parametres.eos_gaz_p0]
+libelle = "EOS gaz parfait — pression initiale P0"
+description = "LAW5_P0 : pression initiale du gaz (1e-6 Mbar dans les maquettes, soit ~0,1 MPa = 1 atm)."
+unite = "MPa"
+
+[parametres.eos_gaz_psh]
+libelle = "EOS gaz parfait — décalage P_sh"
+description = "LAW5_PSH : décalage de pression de /EOS/IDEAL-GAS."
+unite = "MPa"
+
+[parametres.eos_gaz_t0]
+libelle = "EOS gaz parfait — température initiale T0"
+description = "T_Initial : température initiale du gaz, en kelvins."
+unite = "K"
+
 # --- LAW62 (VISC_HYP), visco-hyperélastique (0.6) ----------------------------
 # Champs relevés dans matl62_visc_hyp.cfg, FORMAT(radioss2022). Le coefficient
 # de Poisson global est le paramètre commun « coefficient_poisson ».
@@ -1182,7 +1362,8 @@ parametres = ["module_young"]
 nom = "thermique"
 types = ["elasto_plastique"]
 libelle = "Thermique"
-parametres = ["temperature_fusion", "capacite_thermique_volumique", "temperature_reference"]
+parametres = ["temperature_fusion", "temperature_max",
+              "capacite_thermique_volumique", "temperature_reference"]
 
 [[groupes]]
 nom = "filtrage"
@@ -1266,6 +1447,43 @@ parametres = ["l97_rho_ref", "l97_p0", "l97_psh", "l97_ibfrac",
               "l97_al1", "l97_al2", "l97_al3", "l97_al4", "l97_al5",
               "l97_bl1", "l97_bl2", "l97_bl3", "l97_bl4", "l97_bl5",
               "l97_rl1", "l97_rl2", "l97_rl3", "l97_rl4", "l97_rl5"]
+
+# Lot 2a : LAW5 JWL (explosif des multi-matériaux LAW51).
+[[groupes]]
+nom = "law5"
+libelle = "LAW5 (JWL, explosif)"
+types = ["explosif"]
+parametres = ["law5_a", "law5_b", "law5_r1", "law5_r2", "law5_omega",
+              "law5_d", "law5_pcj", "law5_e0", "law5_eadd",
+              "law5_tstart", "law5_tstop",
+              "law5_p0", "law5_psh", "law5_b_non_reagi"]
+
+# Lot 2a : LAW6 fluide/gaz et sa coupure de pression commune avec LAW4.
+[[groupes]]
+nom = "hydro"
+libelle = "Hydrodynamique (coupure de pression)"
+types = ["elasto_plastique", "fluide"]
+parametres = ["hyd_pression_min"]
+
+[[groupes]]
+nom = "law6"
+libelle = "LAW6 (fluide visqueux)"
+types = ["fluide"]
+parametres = ["law6_viscosite_cine"]
+
+# Lot 2a : équations d'état compagnons, même ID que la carte /MAT.
+[[groupes]]
+nom = "eos_polynomial"
+libelle = "EOS polynomiale (LAW4)"
+types = ["elasto_plastique"]
+parametres = ["eos_poly_c0", "eos_poly_c1", "eos_poly_c2", "eos_poly_c3",
+              "eos_poly_c4", "eos_poly_c5", "eos_poly_e0", "eos_poly_psh"]
+
+[[groupes]]
+nom = "eos_gaz"
+libelle = "EOS gaz parfait (LAW6)"
+types = ["fluide"]
+parametres = ["eos_gaz_gamma", "eos_gaz_p0", "eos_gaz_psh", "eos_gaz_t0"]
 
 # LAW62 sert aux mousses ET aux élastomères (0.6) : son onglet s'affiche pour
 # les deux types.
@@ -2385,6 +2603,235 @@ valeurs.MLAW97_RL2 = "l97_rl2"
 valeurs.MLAW97_RL3 = "l97_rl3"
 valeurs.MLAW97_RL4 = "l97_rl4"
 valeurs.MLAW97_RL5 = "l97_rl5"
+
+# ==============================================================================
+# Lot 2a — EOS COMPAGNONS (genre « eos »)
+# ==============================================================================
+# Ces modèles ne sont PAS choisis par l'utilisateur : la loi qui les réclame
+# les désigne par `eos = "..."`, et composer_insertion émet la carte /EOS de
+# même ID juste après la carte /MAT. Une seule carte EOS par matériau dans les
+# schémas visés (LAW4 → polynomial, LAW6 → ideal-gas). Le .cfg mat_EOS regroupe
+# toutes les équations d'état sous un seul alias « EOS » : les repères de
+# champs sélectionnent la bonne variante (option EOS 3 ou 12).
+
+[modeles.eos_polynomial]
+genre = "eos"
+libelle = "EOS polynomiale — /EOS/POLYNOMIAL (compagnon LAW4)"
+famille = "MAT"
+alias = "EOS"
+entete = "/EOS/POLYNOMIAL/{id}"
+
+[[modeles.eos_polynomial.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.eos_polynomial.lignes]]
+# Option EOS 3, carte 1 : C0 C1 C2 C3. En radioss2026 le gabarit de la carte
+# 2 de l'option 16 contient les mêmes quatre champs en préfixe d'une ligne de
+# cinq : choisir_gabarit retient le plus complet, le 5e champ (C4 de l'option
+# 16) reste blanc sans conséquence.
+reperes = ["MAT_C0", "MAT_C1", "MAT_C2", "MAT_C3"]
+valeurs.MAT_C0 = "eos_poly_c0"
+valeurs.MAT_C1 = "eos_poly_c1"
+valeurs.MAT_C2 = "eos_poly_c2"
+valeurs.MAT_C3 = "eos_poly_c3"
+
+[[modeles.eos_polynomial.lignes]]
+# Option EOS 3, carte 2 : C4 C5 E0 Psh (C6 existe en 2026, laissé blanc).
+reperes = ["MAT_C4", "MAT_C5", "MAT_EA", "MAT_PSH"]
+valeurs.MAT_C4 = "eos_poly_c4"
+valeurs.MAT_C5 = "eos_poly_c5"
+valeurs.MAT_EA = "eos_poly_e0"
+valeurs.MAT_PSH = "eos_poly_psh"
+
+[modeles.eos_ideal_gas]
+genre = "eos"
+libelle = "EOS gaz parfait — /EOS/IDEAL-GAS (compagnon LAW6)"
+famille = "MAT"
+alias = "EOS"
+entete = "/EOS/IDEAL-GAS/{id}"
+
+[[modeles.eos_ideal_gas.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.eos_ideal_gas.lignes]]
+# Option EOS 12 du .cfg : Gamma P0 Psh T_initial. Le mot-clé d'export 2026
+# est IDEAL-GAS-VE, mais l'import accepte encore IDEAL-GAS (table
+# EOS_Keyword), et les maquettes lot 0 validées Starter/Engine utilisent
+# /EOS/IDEAL-GAS.
+reperes = ["Gamma", "LAW5_P0", "LAW5_PSH", "T_Initial"]
+valeurs.Gamma = "eos_gaz_gamma"
+valeurs.LAW5_P0 = "eos_gaz_p0"
+valeurs.LAW5_PSH = "eos_gaz_psh"
+valeurs.T_Initial = "eos_gaz_t0"
+
+# ==============================================================================
+# Lot 2a — LAW4 HYD_JCOOK (cuivre/acier hydrodynamique + EOS polynomial)
+# ==============================================================================
+
+[modeles.law4_hyd_jcook]
+genre = "loi"
+type = "elasto_plastique"
+libelle = "Hydrodynamique Johnson-Cook — LAW4 (HYD_JCOOK) + EOS polynomial"
+famille = "MAT"
+alias = "LAW4"
+entete = "/MAT/LAW4/{id}"
+eos = "eos_polynomial"
+# Comme LAW97 : seul rho est exigé par le Starter (CHECK MAT_RHO > 0). Les
+# paramètres de Johnson-Cook restent facultatifs pour couvrir un fluide
+# hydrodynamique sans résistance ; les maquettes les renseignent tous.
+obligatoires = ["masse_volumique"]
+
+[[modeles.law4_hyd_jcook.controles]]
+motif = "la masse volumique initiale doit être strictement positive"
+element = "masse_volumique"
+min = 0
+exclues = ["min"]
+
+[[modeles.law4_hyd_jcook.controles]]
+# Erreur Starter 594 : Rho0Cp nul avec dépendance thermique (Tmelt/Tmax).
+motif = "la capacité thermique volumique (RhoCp) est obligatoire quand une température de fusion est saisie"
+element = "capacite_thermique_volumique"
+exige_par = "temperature_fusion"
+
+[[modeles.law4_hyd_jcook.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.law4_hyd_jcook.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.law4_hyd_jcook.lignes]]
+reperes = ["MAT_E", "MAT_NU"]
+valeurs.MAT_E = "module_young"
+valeurs.MAT_NU = "coefficient_poisson"
+
+[[modeles.law4_hyd_jcook.lignes]]
+# A B n EPS_max SIG_max (mêmes noms de champs que la ligne JC de LAW2).
+reperes = ["MAT_SIGY", "MAT_BETA", "MAT_HARD", "MAT_EPS", "MAT_SIG"]
+valeurs.MAT_SIGY = "jc_a"
+valeurs.MAT_BETA = "jc_b"
+valeurs.MAT_HARD = "jc_n"
+valeurs.MAT_EPS = "jc_eps_max"
+valeurs.MAT_SIG = "jc_sig_max"
+
+[[modeles.law4_hyd_jcook.lignes]]
+reperes = ["MAT_PC"]
+valeurs.MAT_PC = "hyd_pression_min"
+
+[[modeles.law4_hyd_jcook.lignes]]
+# C EPS_dot0 m T_melt T_max.
+reperes = ["MAT_SRC", "MAT_SRP", "MAT_M", "MAT_TMELT", "MAT_TMAX"]
+valeurs.MAT_SRC = "jc_c"
+valeurs.MAT_SRP = "jc_vitesse_reference"
+valeurs.MAT_M = "jc_m"
+valeurs.MAT_TMELT = "temperature_fusion"
+valeurs.MAT_TMAX = "temperature_max"
+
+[[modeles.law4_hyd_jcook.lignes]]
+# La mise en page du .cfg réserve 40 colonnes entre RHOCP (colonne 0) et T0
+# (colonne 60) ; choisir_gabarit prend le gabarit dédié.
+reperes = ["MAT_SPHEAT", "MAT_T0"]
+valeurs.MAT_SPHEAT = "capacite_thermique_volumique"
+valeurs.MAT_T0 = "temperature_reference"
+
+# ==============================================================================
+# Lot 2a — LAW5 JWL (explosif des LAW51 Iform 12, sans EOS séparée)
+# ==============================================================================
+
+[modeles.law5_jwl]
+genre = "loi"
+type = "explosif"
+libelle = "Explosif JWL — LAW5 (JWL)"
+famille = "MAT"
+alias = "LAW5"
+entete = "/MAT/LAW5/{id}"
+obligatoires = ["masse_volumique"]
+
+[[modeles.law5_jwl.controles]]
+motif = "la masse volumique initiale doit être strictement positive"
+element = "masse_volumique"
+min = 0
+exclues = ["min"]
+
+[[modeles.law5_jwl.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.law5_jwl.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.law5_jwl.lignes]]
+# A B R1 R2 Omega : les noms cfg des exposants sont MAT_PDIR1/MAT_PDIR2.
+reperes = ["MAT_A", "MAT_B", "MAT_PDIR1", "MAT_PDIR2", "Omega"]
+valeurs.MAT_A = "law5_a"
+valeurs.MAT_B = "law5_b"
+valeurs.MAT_PDIR1 = "law5_r1"
+valeurs.MAT_PDIR2 = "law5_r2"
+valeurs.Omega = "law5_omega"
+
+[[modeles.law5_jwl.lignes]]
+# D PCJ E0 E_add I_bfrac Q_opt. Les deux drapeaux de combustion sont fixés à
+# 0 (combustion paramétrée par la détonation /DFS, comme les maquettes) :
+# l'utilisateur ne choisit pas QOPT=3 (carte LAW5_A/M/N non décrite).
+reperes = ["MAT_D", "MAT_PC", "MAT_E0", "MAT_E", "MAT_IBFRAC", "QOPT"]
+valeurs.MAT_D = "law5_d"
+valeurs.MAT_PC = "law5_pcj"
+valeurs.MAT_E0 = "law5_e0"
+valeurs.MAT_E = "law5_eadd"
+valeurs.MAT_IBFRAC = "=0"
+valeurs.QOPT = "=0"
+
+[[modeles.law5_jwl.lignes]]
+reperes = ["LAW5_P0", "LAW5_PSH", "BUNREACTED"]
+valeurs.LAW5_P0 = "law5_p0"
+valeurs.LAW5_PSH = "law5_psh"
+valeurs.BUNREACTED = "law5_b_non_reagi"
+
+[[modeles.law5_jwl.lignes]]
+# Carte conditionnelle du .cfg (QOPT 0/1, ou 2 avec E_add > 0). Toujours
+# écrite, même blanche : le lecteur de CFG indépendant l'attend pour QOPT=0,
+# et le Starter accepte les deux zéros.
+reperes = ["TSTART", "TSTOP"]
+valeurs.TSTART = "law5_tstart"
+valeurs.TSTOP = "law5_tstop"
+
+# ==============================================================================
+# Lot 2a — LAW6 HYD_VISC (air/gaz + /EOS/IDEAL-GAS)
+# ==============================================================================
+
+[modeles.law6_hyd_visc]
+genre = "loi"
+type = "fluide"
+libelle = "Fluide visqueux hydrodynamique — LAW6 (HYD_VISC) + EOS gaz parfait"
+famille = "MAT"
+alias = "LAW6"
+entete = "/MAT/LAW6/{id}"
+eos = "eos_ideal_gas"
+obligatoires = ["masse_volumique"]
+
+[[modeles.law6_hyd_visc.controles]]
+motif = "la masse volumique initiale doit être strictement positive"
+element = "masse_volumique"
+min = 0
+exclues = ["min"]
+
+[[modeles.law6_hyd_visc.lignes]]
+reperes = ["TITLE"]
+valeurs.TITLE = "@nom"
+
+[[modeles.law6_hyd_visc.lignes]]
+reperes = ["MAT_RHO"]
+valeurs.MAT_RHO = "masse_volumique"
+
+[[modeles.law6_hyd_visc.lignes]]
+# DAMP1 = viscosité cinématique Nu, MAT_PC = coupure de pression.
+reperes = ["DAMP1", "MAT_PC"]
+valeurs.DAMP1 = "law6_viscosite_cine"
+valeurs.MAT_PC = "hyd_pression_min"
 
 # --- /FAIL/BIQUAD ------------------------------------------------------------
 

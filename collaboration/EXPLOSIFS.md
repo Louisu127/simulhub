@@ -24,7 +24,7 @@ axisymétrique).
 | --- | --- | --- |
 | 0 | Maquettes manuscrites de faisabilité : cylindre LAW51, plaque TYPE18, mini charge creuse ; chaîne Starter/Engine locale ; note de décision | **Terminé (IA), à essayer par Louis** — [maquettes/](explosifs/maquettes/) |
 | 1 | `/DFS` dans SimulHub : `/DFS/DETPOINT` (point, nœud, groupe) et `/DFS/DETPLAN` ; pas de cordeau (`/DETCORD`) ni de ligne pour l'instant | **Terminé** : cœur `radcoeur` ([PR #115](https://github.com/Louisu127/simulhub/pull/115) fusionnée, 17 tests + Starter/Engine réels) et interface bureau lot 1b (`BoiteDetonation` + menus, 5 tests Qt, catalogue EN) |
-| 2 | Matériaux/EOS dans `rad_materiaux_lois.toml` : LAW4 (+ EOS polynomial/linéaire), LAW5 JWL, LAW6 (+ EOS ideal-gas), LAW51 Iform 12 ; LAW97 fusionnée via la [PR 113](https://github.com/Louisu127/simulhub/pull/113) | À faire (formats relevés, voir ci-dessous) |
+| 2 | Matériaux/EOS dans `rad_materiaux_lois.toml` : LAW4 (+ EOS polynomial), LAW5 JWL, LAW6 (+ EOS ideal-gas), LAW51 Iform 12 ; LAW97 fusionnée via la [PR 113](https://github.com/Louisu127/simulhub/pull/113) | **2a terminé (02/01, PR à venir)** : LAW4/LAW5/LAW6 + `/EOS/POLYNOMIAL` et `/EOS/IDEAL-GAS` compagnons (schéma v0.10, type `fluide`, 11 tests + Starter/Engine réels). **2b à faire** : LAW51 Iform 12 |
 | 3 | Domaine ALE/Euler + cylindre d'expansion dans SimulHub : `/PROP/SOLID Iale=2`, `/ALE/MUSCL`, initialisation des phases par régions et/ou `/INIVOL`, bords `/EBCS/NRF` | À faire ; maquette manuscrite validée |
 | 4 | Couplage `/INTER/TYPE18` + plaque soufflée dans SimulHub | À faire ; maquette manuscrite validée |
 | 5 | Charge creuse quart + cible acier : géométrie conique, liner, cible, maillage et coût maîtrisés | À faire ; mini maquette 4 phases validée |
@@ -229,6 +229,69 @@ ID nœud, groupe existant, nœuds sélectionnés), le matériau (pré-sélection
 premier explosif LAW5/LAW97/LAW51 du modèle), le temps et un aperçu en direct ;
 5 tests Qt dans `tests/test_hub_modele.py`, catalogue anglais complété
 (`test_hub_langue.py` vert, `maj_catalogues --verifier` OK).
+
+## Lot 2a — LAW4/LAW5/LAW6 et EOS compagnons dans le schéma matériaux (02/01/2027)
+
+Schéma `radcoeur/rad_materiaux_lois.toml` **v0.10** (aucune UI dédiée : la
+fiche matériau est générée depuis le schéma, comme pour LAW97) :
+
+- Nouveau type `fluide` (LAW6 air/gaz) ; LAW4 reste `elasto_plastique` et
+  LAW5 JWL rejoint `explosif` à côté de LAW97.
+- `law4_hyd_jcook` (`/MAT/LAW4`, alias CFG `LAW4/HYD_JCOOK`) : lignes
+  `RHO` ; `E nu` ; `A B n epsmax sigmax` (champs JC réutilisés) ; `Pmin` ;
+  `C epsdot0 m Tmelt Tmax` ; `RHOCP Tr`. Un contrôle `exige_par` réclame
+  `capacite_thermique_volumique` si `temperature_fusion` est saisie
+  (**erreur Starter 594** « Rho0Cp is zero … temperature dependency »).
+- `law5_jwl` (`/MAT/LAW5`) : `RHO` ; `A B R1 R2 Omega`
+  (`MAT_PDIR1/2`) ; `D PCJ E0 Eadd IBFrac QOPT` avec **IBFrac=QOPT=0 en
+  constantes** (`=0`) ; `P0 PSH Bunreacted` ; ligne `Tstart/Tstop` toujours
+  écrite (blanche sinon), car le lecteur CFG l'attend pour QOPT=0.
+- `law6_hyd_visc` (`/MAT/LAW6`) : `RHO` ; `DAMP1` (viscosité cinématique
+  `Nu`, nouvelle unité `cm2/s`, dimension L²/T) + `Pmin`.
+- **EOS compagnons** : modèles de genre `eos` (`eos_polynomial`,
+  `eos_ideal_gas`, tous deux alias CFG `EOS`, famille `MAT`) reliés à leur loi
+  par la nouvelle clé `eos = "..."`. `composer_insertion` émet
+  automatiquement la carte `/EOS/.../<même ID>` **juste après le `/MAT`** ;
+  la validation du schéma refuse une référence `eos` absente ou non-`eos`.
+  En-têtes : `/EOS/POLYNOMIAL/{id}` (option EOS 3 : `C0..C3` puis
+  `C4 C5 E0 Psh`, `C6` 2026 laissé blanc) et `/EOS/IDEAL-GAS/{id}`
+  (option EOS 12 : `Gamma P0 Psh T_initial` ; le .cfg 2026 exporte
+  `IDEAL-GAS-VE` mais l'import accepte encore `IDEAL-GAS`, utilisé par les
+  maquettes).
+- Paramètres ajoutés : `hyd_pression_min`, `temperature_max`,
+  `law6_viscosite_cine`, 14 paramètres JWL `law5_*`, 8 `eos_poly_*`,
+  4 `eos_gaz_*` ; unités `cm/us`, `cm2/s`, `mm2/s`, `m2/s`. Groupes
+  d'onglets : LAW5, LAW6, Hydro (Pmin commun LAW4/6), EOS polynomiale,
+  EOS gaz.
+
+Vérifications du 02/01/2027 :
+
+- **Lecteur CFG indépendant** (`tests/test_hub_materiaux_cfg.py`,
+  `SIMULHUB_CFG_RADIOSS` donné) : les 3 lois × 2 années de catalogue
+  (2025/2026) × 3 systèmes d'unités × matériau complet/minimal passent,
+  et les 2 EOS sont relues champ par champ avec `EOS_Options` fixé (3/12).
+  11 nouveaux cas de test (structure/types, référence `eos` invalide,
+  round-trip EOS, ordre MAT→EOS + drapeaux LAW5, **valeurs exactes des
+  maquettes** en `g-cm-us` : 8,96 / 0,4229 / 0,0009…, 1,63 / 3,712 / 0,693 /
+  0,21, 0,0012 / 1,4 / 1e-6). 87 tests dans ce fichier.
+- **Starter + Engine réels** (OpenCourant 2026, dossier temporaire) :
+  remplacement des trois blocs matériaux du cylindre lot 0 validé
+  (`lot0_cyl_0000.rad`) par les cartes composées par SimulHub
+  (mêmes IDs 1/2/3 et valeurs physiques, catalogue 2025) → Starter
+  **0 erreur / 4 avertissements**, exactement les avertissements connus
+  100214 (LAW51 ×3) et 100217 (PROP). Engine : **NORMAL TERMINATION**,
+  83 cycles jusqu'à 12 µs, énergie interne en hausse (détonation),
+  animations + T01 produits.
+- Suite `tests/` complète verte à l'exception de l'échec préexistant
+  `test_hub_bibliotheques.py::test_page_vide_et_import_sans_cfg`
+  (3 actions au menu Bibliothèques — dont « Cartes préremplies » — contre
+  2 attendues ; aucun fichier GUI touché en 2a). Suite legacy
+  `outils/RadEdit/test_rad_materiaux.py` verte (193 tests, les 3 instantanés
+  types/groupes/lois mis à jour) ; `maj_catalogues --verifier` OK.
+
+Reste lot 2b : `/MAT/LAW51` Iform 12 (carte blanche, `Iform`, `NU/Nu_Vol`,
+lignes `MatID ALPHA`) comme modèle de schéma **avec listes**
+(2 à 4 sous-matériaux), puis le cylindre SimulHub du lot 3.
 
 ## Avertissements connus à éclaircir au lot 2/3
 

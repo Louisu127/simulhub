@@ -231,7 +231,7 @@ FORMAT_PROFILS = 5  # seulement si un matériau précise ses modèles
 # « viscosite » ajouté en 0.5 (/VISC/PRONY, /VISC/LPRONY). Comme une rupture,
 # une viscosité n'a pas de type de matériau : elle est filtrée par sa liste de
 # lois compatibles (M10).
-GENRES = ("loi", "rupture", "viscosite")
+GENRES = ("loi", "rupture", "viscosite", "eos")
 
 # Contenu d'une liste de cellules, voir [[modeles.x.listes]]. Les trois
 # premiers s'appliquent à un faisceau, « valeurs » à une série (0.5).
@@ -478,6 +478,7 @@ class Modele:
     options: tuple[Option, ...] = ()
     listes: tuple[SpecListe, ...] = ()
     controles: tuple[Controle, ...] = ()              # M13
+    eos: str = ""                                     # lot 2a : carte /EOS compagnon de même ID
 
     @property
     def type(self) -> str:
@@ -990,6 +991,21 @@ def valider_schema(brut: dict, nom: str = NOM_SCHEMA) -> Schema:
                     f"modèle « {modele.nom} » : loi compatible « {loi} » inconnue."
                 )
 
+    # Lot 2a : une loi peut déclarer une carte EOS compagnon de même ID.
+    for modele in modeles.values():
+        if not modele.eos:
+            continue
+        if modele.genre != "loi":
+            raise refus(
+                f"modèle « {modele.nom} » : la clé `eos` n'est autorisée que sur une loi."
+            )
+        cible = modeles.get(modele.eos)
+        if cible is None or cible.genre != "eos":
+            raise refus(
+                f"modèle « {modele.nom} » : `eos = {modele.eos!r}` désigne un modèle "
+                "absent ou qui n'est pas de genre « eos »."
+            )
+
     return Schema(
         version=version,
         unites=unites,
@@ -1187,6 +1203,7 @@ def _valider_modele(cle, desc, parametres, courbes, faisceaux, series, types,
         listes=tuple(listes),
         controles=tuple(_valider_controle(cle, rang, brut, parametres, series, refus)
                         for rang, brut in enumerate(desc.get("controles", []), start=1)),
+        eos=str(desc.get("eos", "")),
     )
 
 
@@ -2664,8 +2681,17 @@ def composer_insertion(
             f"{materiau.nom} est de type « {schema.types[materiau.type].libelle} » ; "
             f"la loi « {loi.libelle} » ne s'applique pas à ce type."
         )
-    # Ordre d'écriture : /MAT, /VISC (qui le complète), /FAIL.
+    # Ordre d'écriture : /MAT, /EOS (équation d'état compagnon de même ID, lot 2a),
+    # /VISC (qui le complète), /FAIL.
     modeles = [loi]
+    if loi.eos:
+        eos_modele = schema.modeles.get(loi.eos)
+        if eos_modele is None or eos_modele.genre != "eos":
+            raise ErreurMateriaux(
+                f"{loi.libelle} : équation d'état « {loi.eos} » déclarée par `eos` "
+                "absente du schéma ou de genre « eos »."
+            )
+        modeles.append(eos_modele)
     if nom_viscosite:
         modeles.append(_modele_additionnel(schema, nom_viscosite, "viscosite", nom_loi,
                                            loi.libelle, "Viscosité"))
